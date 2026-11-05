@@ -128,14 +128,16 @@ class DefinitionFirstTest(unittest.TestCase):
         for name in ('int_rel_def', 'int_abs_rep', 'int_rep_abs',
                      'int_class_def', 'int_rep_def', 'int_of_nat_def',
                      'int_plus_def', 'int_times_def', 'int_less_eq_def',
-                     'int_less_def'):
+                     'int_less_def', 'int_minus_def',
+                     'int_nat_power_def_1', 'int_nat_power_def_2'):
             self.assertIsNotNone(theory.get_theorem(name), name)
         basic.load_theory('rat')
         for name in ('rat_rel_def', 'rat_abs_rep', 'rat_rep_abs',
                      'rat_class_def', 'rat_rep_def', 'rat_of_nat_def',
                      'rat_plus_def', 'rat_minus_def', 'rat_times_def',
                      'rat_zero_def', 'rat_one_def', 'rat_less_eq_def',
-                     'rat_less_def'):
+                     'rat_less_def', 'rat_nat_power_def_1',
+                     'rat_nat_power_def_2'):
             self.assertIsNotNone(theory.get_theorem(name), name)
 
     def testRealConstructed(self):

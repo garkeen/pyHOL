@@ -46,7 +46,7 @@ F 和 D 不是第三、第四条债务轴：F 是"能不能写"的机制前提�
 
 | 轨道 | 机制 | 内容覆盖 | 验证 |
 |---|---|---|---|
-| **L** | 基础逻辑/集合/序/列表/良基可用；`int`/`rat`/`real` 均已构造；类型定义原语已用于 `int`/`rat`/`real` | 62 个 `.pyhol`；3875 条 theorem 条目；7 条显式 axiom；891 个 z3 步分布在 23 个文件；D1/D2/D3/D4 已补 66 个定义 | `.cache` 无 JSON 快照，需重建 |
+| **L** | 基础逻辑/集合/序/列表/良基可用；`int`/`rat`/`real` 均已构造；类型定义原语已用于 `int`/`rat`/`real` | 62 个 `.pyhol`；3875 条 theorem 条目；7 条显式 axiom；891 个 z3 步分布在 23 个文件；D1/D2/D3/D4 已补 69 个定义 | `.cache` 无 JSON 快照，需重建 |
 | **A** | A1–A4 地基完成；A5 部分开始；A6 未开始；堆模型只有雏形 | 30 个目标文件中：1 个完整、1 个部分、28 个未开始；941 条声明中完整 11 条，部分 28 条，其余 902 条未动 | auto2 样本未开始 |
 | **F** | F1–F6 完成；F7 部分；F8/F9 未实现 | 4 个互递归样本、单函数样本与测试已落地 | 样本按文档为 VALID，需按 `debt.md` §8 重放复核 |
 | **D** | 审计已登记，未修复 | 6 条严重项 + 特判/静默失败/死代码清单 | 修复后每项需回归测试 |
@@ -531,7 +531,7 @@ python -m repl.client --port 8854 --stdin < steps.txt
 | 唯一常量名 | 45 | **12** |
 | 无同名定义的常量 | 34 | **3** |
 
-新增 66 个定义：
+新增 69 个定义：
 
 - D1 的 6 个：`iterate.itset`、`nat.nat_divide`、`nat.nat_modulus`、
   `set.card`、`set.countable`、`real.real_inverse`；
@@ -546,12 +546,12 @@ python -m repl.client --port 8854 --stdin < steps.txt
   `tagged_partition`、`tagged_fine`、`riemann_sum`、
   `has_integral_compact_interval`、`has_integral`；`of_int`（用 `of_nat`
   与符号的 `THE` 定义）；
-- D4 的 26 个：`int` 的 `int_rel`、`int_class`、`int_rep`、`of_nat`、
-  `plus`、`times`、`less_eq`、`less`；`rat` 的 `rat_rel`、`rat_class`、
-  `rat_rep`、`of_nat`、`plus`、`minus`、`times`、`zero`、`one`、
-  `less_eq`、`less`；`real` 的 `real_rel`、`real_class`、`real_rep`、
-  `of_nat`、`plus`、`times`、`less_eq`。`int`、`rat`、`real` 现在都是
-  quotient 类型，不再是 `TConst` 加公理。
+- D4 的 29 个：`int` 的 `int_rel`、`int_class`、`int_rep`、`of_nat`、
+  `plus`、`times`、`less_eq`、`less`、`minus`、`power`；`rat` 的
+  `rat_rel`、`rat_class`、`rat_rep`、`of_nat`、`plus`、`minus`、`times`、
+  `zero`、`one`、`less_eq`、`less`、`power`；`real` 的 `real_rel`、
+  `real_class`、`real_rep`、`of_nat`、`plus`、`times`、`less_eq`。
+  `int`、`rat`、`real` 现在都是 quotient 类型，不再是 `TConst` 加公理。
 
 同时把 `net 'a` 和 `topology 'a` 从公理式类型改成 `typeabbrev`：
 `net 'a = ('a set set, 'a set) prod`（滤子 + 极限点集），

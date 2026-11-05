@@ -21,9 +21,15 @@ def plus :: int ⇒ int ⇒ int = x + y = int_class (Pair (fst (int_rep x) + fst
 
 def times :: int ⇒ int ⇒ int = x * y = int_class (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y)))
 
+fun power :: int ⇒ nat ⇒ int
+  | x ^ (0::nat) = 1
+  | x ^ Suc n = x * x ^ n
+
 def int_divides :: int ⇒ int ⇒ bool = int_divides p q ⟷ (∃m. m * p = q)
 
 def uminus :: 'a ⇒ 'a = uminus x = THE y. x + y = 0
+
+def minus :: int ⇒ int ⇒ int = x - y = x + -y
 
 def abs :: 'a ⇒ 'a = abs n = (if 0 ≤ n then n else -n) [hint_rewrite]
 

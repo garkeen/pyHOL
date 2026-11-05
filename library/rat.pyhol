@@ -18,6 +18,10 @@ def minus :: rat ⇒ rat ⇒ rat = x - y = rat_class (Pair (fst (rat_rep x) * of
 
 def times :: rat ⇒ rat ⇒ rat = x * y = rat_class (Pair (fst (rat_rep x) * fst (rat_rep y)) (snd (rat_rep x) * snd (rat_rep y)))
 
+fun power :: rat ⇒ nat ⇒ rat
+  | x ^ (0::nat) = 1
+  | x ^ Suc n = x * x ^ n
+
 def zero :: rat = (0::rat) = of_nat 0
 
 def one :: rat = (1::rat) = of_nat 1
