@@ -4,9 +4,9 @@ description "Basics of topological spaces"
 
 header "Basic definitions"
 
-type topology 'a
+typeabbrev topology 'a = 'a set set
 
-const open_in :: 'a topology ⇒ 'a set ⇒ bool
+def open_in :: 'a topology ⇒ 'a set ⇒ bool = open_in S U ⟷ U ∈ S
 
 def top_total_space :: 'a topology ⇒ 'a set = top_total_space S = ⋃({U. open_in S U})
 

@@ -4,7 +4,7 @@ description "Basic results about integral."
 
 const has_integral :: (real ⇒ real) ⇒ real ⇒ real set ⇒ bool
 
-const continuous_on :: (real ⇒ real) ⇒ real set ⇒ bool
+def continuous_on :: (real ⇒ real) ⇒ real set ⇒ bool = continuous_on f s ⟷ (∀x. x ∈ s ⟶ (∀e. 0 < e ⟶ (∃d. 0 < d ∧ (∀x1. x1 ∈ s ∧ abs (x1 - x) < d ⟶ abs (f x1 - f x) < e))))
 
 def integrable_on :: (real ⇒ real) ⇒ real set ⇒ bool = integrable_on f i ⟷ (∃y. has_integral f y i) [hint_rewrite]
 
@@ -412,11 +412,11 @@ theorem integrable_combine
   fixes a :: real, b :: real, c :: real, f :: real => real
   prop a <= c & c <= b & integrable_on f (real_closed_interval a c) & integrable_on f (real_closed_interval c b) --> integrable_on f (real_closed_interval a b)
 
-const at :: real ⇒ real net
+def at :: real ⇒ real net = at a = Pair (λu. real_open u ∧ a ∈ u) {a}
 
-const has_v_derivative :: (real ⇒ real) ⇒ real ⇒ real net ⇒ bool
+def has_v_derivative :: (real ⇒ real) ⇒ real ⇒ real net ⇒ bool = has_v_derivative f l net ⟷ (∀e. 0 < e ⟶ eventually (λx. abs ((f x - f (netlimit net)) / (x - netlimit net) - l) < e) net)
 
-const continuous :: ('a ⇒ real) ⇒ 'a net ⇒ bool
+def continuous :: ('a ⇒ real) ⇒ 'a net ⇒ bool = continuous f net ⟷ (∀e. 0 < e ⟶ eventually (λx. abs (f x - f (netlimit net)) < e) net)
 
 theorem integral_has_v_derivative_pointwise
   fixes a :: real, b :: real, f :: real => real, x :: real

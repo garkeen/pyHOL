@@ -12,14 +12,11 @@ LIBRARY = Path(__file__).resolve().parents[2] / 'library'
 DEFINITION_TYPES = {'def', 'def.ind', 'def.pred', 'type.ind', 'type.abbrev',
                     'type.quot', 'class'}
 
-# Remaining definition debt after D1 and the logic-constant definitions.
+# Remaining definition debt after D1, D2, and D3.
 # Update this ledger when a batch lands.
 EXPECTED_UNDEFINED = {
     'Some', '_VAR', 'undefined',
-    'at', 'at_infinity', 'atreal', 'continuous', 'continuous_on', 'eventually',
-    'has_integral', 'has_real_integral', 'has_v_derivative', 'infsum',
-    'netlimit', 'of_int', 'open_in', 'real_compact', 'sequentially',
-    'uminus', 'within',
+    'has_integral', 'has_real_integral', 'infsum', 'of_int',
 }
 
 
@@ -75,6 +72,10 @@ class DefinitionFirstTest(unittest.TestCase):
         basic.load_theory('real')
         self.assertIsNotNone(theory.get_theorem('real_inverse_def'))
 
+    def testUminusDefined(self):
+        basic.load_theory('int')
+        self.assertIsNotNone(theory.get_theorem('uminus_def'))
+
     def testLogicConstantsDefined(self):
         basic.load_theory('logic_base')
         for name in ('true_def', 'false_def', 'conj_def', 'disj_def',
@@ -91,6 +92,21 @@ class DefinitionFirstTest(unittest.TestCase):
             self.assertIsNotNone(item, name)
             self.assertEqual(item.ty, 'thm', name)
             self.assertTrue(item.steps, name)
+            self.assertIsNotNone(theory.get_theorem(name), name)
+
+    def testNetAndTopologyDefined(self):
+        basic.load_theory('metric')
+        for name in ('netfilter_def', 'netlimits_def', 'within_def',
+                     'eventually_def', 'sequentially_def', 'netlimit_def',
+                     'at_infinity_def', 'real_compact_def'):
+            self.assertIsNotNone(theory.get_theorem(name), name)
+        basic.load_theory('topology')
+        self.assertIsNotNone(theory.get_theorem('open_in_def'))
+
+    def testAnalysisPredicatesDefined(self):
+        basic.load_theory('integral')
+        for name in ('at_def', 'continuous_def', 'continuous_on_def',
+                     'has_v_derivative_def'):
             self.assertIsNotNone(theory.get_theorem(name), name)
 
     def testUndefinedConstantLedger(self):

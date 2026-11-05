@@ -15,7 +15,7 @@ const plus :: int ⇒ int ⇒ int
 
 def int_divides :: int ⇒ int ⇒ bool = int_divides p q ⟷ (∃m. m * p = q)
 
-const uminus :: 'a ⇒ 'a
+def uminus :: 'a ⇒ 'a = uminus x = THE y. x + y = 0
 
 def abs :: 'a ⇒ 'a = abs n = (if 0 ≤ n then n else -n) [hint_rewrite]
 

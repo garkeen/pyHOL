@@ -1366,7 +1366,7 @@ theorem real_summable_mul_right
   prop real_summable (from m) x --> real_summable (from n) (%k. abs (y k)) --> real_summable (from p) (%k. sum ({0..k}) (%i. x i * y (k - i)))
   [hint_backward,hint_backward1]
 
-const atreal :: real ⇒ real net
+def atreal :: real ⇒ real net = atreal a = at a
 
 theorem withinreal_univ
   fixes x :: real

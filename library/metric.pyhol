@@ -2,9 +2,13 @@ theory metric
 imports misc
 description "Formalization of general topological and metric spaces. Refer to metric.ml from HOL Light."
 
-type net 'a
+typeabbrev net 'a = ('a set set, 'a set) prod
 
-const within :: 'a net ⇒ 'a set ⇒ 'a net
+def netfilter :: 'a net ⇒ 'a set set = netfilter n = fst n
+
+def netlimits :: 'a net ⇒ 'a set = netlimits n = snd n
+
+def within :: 'a net ⇒ 'a set ⇒ 'a net = within net s = Pair (λt. ∃u. netfilter net u ∧ t = u Int s) (netlimits net)
 
 theorem net_within_univ
   fixes net :: 'a net
@@ -16,7 +20,7 @@ theorem within_within
   prop within (within net s) t = within net (s Int t)
   [hint_rewrite,hint_rewrite_sym]
 
-const eventually :: ('a ⇒ bool) ⇒ 'a net ⇒ bool
+def eventually :: ('a ⇒ bool) ⇒ 'a net ⇒ bool = eventually P net ⟷ netfilter net = {} ∨ (∃u. netfilter net u ∧ (∀x. u x ∧ ¬ netlimits net x ⟶ P x))
 
 def trivial_limit :: 'a net ⇒ bool = trivial_limit net ⟷ eventually (λx. false) net [hint_rewrite,hint_rewrite_sym]
 
@@ -225,7 +229,7 @@ proof
     #[5] ∀x. false ⟶ P x
 qed
 
-const sequentially :: nat net
+def sequentially :: nat net = sequentially = Pair (λu. ∃N. ∀n. N ≤ n ⟶ u n) {}
 
 theorem eventually_sequentially
   fixes P :: nat => bool
@@ -594,9 +598,9 @@ theorem eventually_lbound_le_sequentially
   prop (?b. eventually (%n. b <= f n) sequentially) <--> (?b. !n. b <= f n)
   [hint_rewrite]
 
-const netlimit :: 'a net ⇒ 'a
+def netlimit :: 'a net ⇒ 'a = netlimit net = The (λx. netlimits net x)
 
-const at_infinity :: real net
+def at_infinity :: real net = at_infinity = Pair (λu. ∃b. ∀x. b ≤ abs x ⟶ u x) {}
 
 def at_posinfinity :: real net = at_posinfinity = at_infinity
 
@@ -862,7 +866,7 @@ theorem not_real_bounded_univ
   prop ~(real_bounded univ)
   [hint_backward]
 
-const real_compact :: real set ⇒ bool
+def real_compact :: real set ⇒ bool = real_compact s ⟷ (∀K. (∀u. u ∈ K ⟶ real_open u) ⟶ s ⊆ Union K ⟶ (∃K1. K1 ⊆ K ∧ finite K1 ∧ s ⊆ Union K1))
 
 theorem real_compact_interval
   fixes a :: real, b :: real
