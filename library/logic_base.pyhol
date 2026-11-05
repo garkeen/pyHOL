@@ -71,23 +71,35 @@ axiom disjE
   prop A ∨ B ⟶ (A ⟶ C) ⟶ (B ⟶ C) ⟶ C
   [hint_backward1]
 
-axiom negI
+theorem negI
   fixes A :: bool
   prop (A ⟶ false) ⟶ ¬A
   [hint_backward]
+proof
+  ← intro goal=0
+  ← rewrite neg_def goal=2
+qed
 
-axiom negE
+theorem negE
   fixes A :: bool
   prop ¬A ⟶ A ⟶ false
   [hint_backward,hint_forward]
+proof
+  ← intro goal=0
+  ← rewrite target=fact neg_def sym=false goal=3 facts=[1]
+  ← apply_prev goal=3 facts=[4,2]
+qed
 
 axiom falseE
   fixes A :: bool
   prop false ⟶ A
 
-axiom trueI
+theorem trueI
   prop true
   [hint_backward,hint_resolve]
+proof
+  ← rewrite true_def goal=0
+qed
 
 axiom exI
   fixes P :: 'a ⇒ bool, a :: 'a
