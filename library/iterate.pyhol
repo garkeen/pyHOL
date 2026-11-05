@@ -2,12 +2,6 @@ theory iterate
 imports set, real
 description "Basic results about iterate."
 
-const neutral :: ('a ⇒ 'a ⇒ 'a) ⇒ 'a
-
-const monoidal :: ('a ⇒ 'a ⇒ 'a) ⇒ bool
-
-const itset :: ('b ⇒ 'a ⇒ 'a) ⇒ 'b set ⇒ 'a ⇒ 'a
-
 def nat_interval :: nat ⇒ nat ⇒ nat set = {m..n} = {p. m ≤ p ∧ p ≤ n} [hint_rewrite]
 
 theorem finite_natseg
@@ -322,6 +316,8 @@ theorem monoidal_ac
   [hint_backward,hint_forward]
 
 def support :: ('a ⇒ 'a ⇒ 'a) ⇒ ('b ⇒ 'a) ⇒ 'b set ⇒ 'b set = support op f s = {x. x ∈ s ∧ ¬(f x = neutral op)} [hint_rewrite]
+
+def itset :: ('b ⇒ 'a ⇒ 'a) ⇒ 'b set ⇒ 'a ⇒ 'a = itset f s b = (THE g. g ({}::'b set) = b ∧ (∀x. ∀s. finite s ⟶ g (insert x s) = (if x ∈ s then g s else f x (g s)))) s
 
 def iterate :: ('a ⇒ 'a ⇒ 'a) ⇒ 'b set ⇒ ('b ⇒ 'a) ⇒ 'a = iterate op s f = (if finite (support op f s) then itset (λx. λa. op (f x) a) (support op f s) (neutral op) else neutral op) [hint_rewrite]
 
@@ -843,54 +839,19 @@ theorem iterate_reflect
   prop monoidal op --> iterate op ({m..n}) x = (if n < m then neutral op else iterate op ({0..n - m}) (%i. x (n - i)))
   [hint_backward]
 
-header "Missing monoidal/neutral definitions and numseg clauses"
+header "Missing numseg clauses"
 
-axiom finite_recursion
+theorem finite_recursion
   fixes f :: 'b ⇒ 'a ⇒ 'a, b :: 'a
   prop (∀x. ∀y. ∀s. ¬(x = y) ⟶ f x (f y s) = f y (f x s)) ⟶ itset f ∅ b = b ∧ (∀x. ∀s. finite s ⟶ itset f (insert x s) b = (if x ∈ s then itset f s b else f x (itset f s b)))
-
-axiom monoidal_def
-  fixes op :: 'a ⇒ 'a ⇒ 'a
-  prop monoidal op ⟷ (∀x. ∀y. op x y = op y x) ∧ (∀x. ∀y. ∀z. op x (op y z) = op (op x y) z) ∧ (∀x. op (neutral op) x = x)
-  [hint_rewrite]
-
-axiom neutral_def
-  fixes op :: 'a ⇒ 'a ⇒ 'a
-  prop neutral op = (THE x. ∀y. op x y = y ∧ op y x = y)
-  [hint_rewrite]
-
-axiom finite_natseg_le
-  fixes n :: nat
-  prop finite ({x. x ≤ n})
-  [hint_backward]
-
-axiom finite_natseg_lt
-  fixes n :: nat
-  prop finite ({x. x < n})
-  [hint_backward]
-
-axiom member_numseg
-  fixes x :: nat, m :: nat, n :: nat
-  prop x ∈ {m..n} ⟷ m ≤ x ∧ x ≤ n
-  [hint_rewrite]
 
 axiom natseg_clauses_le_1
   fixes k :: nat
   prop {i::nat. i ≤ 0} = {0}
   [hint_rewrite]
 
-axiom natseg_clauses_le_2
-  fixes k :: nat
-  prop {i. i ≤ Suc k} = insert (Suc k) ({i. i ≤ k})
-  [hint_rewrite]
-
 axiom natseg_clauses_lt_1
   fixes k :: nat
   prop {i::nat. i < 0} = ∅
-  [hint_rewrite]
-
-axiom natseg_clauses_lt_2
-  fixes k :: nat
-  prop {i. i < Suc k} = insert k ({i. i < k})
   [hint_rewrite]
 

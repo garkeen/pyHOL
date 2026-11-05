@@ -3941,9 +3941,9 @@ proof
     #[11] odd (Suc (2 * m))
 qed
 
-const nat_divide :: nat ⇒ nat ⇒ nat
+def nat_divide :: nat ⇒ nat ⇒ nat = nat_divide m n = (if n = 0 then 0 else THE q. ∃r. m = q * n + r ∧ r < n)
 
-const nat_modulus :: nat ⇒ nat ⇒ nat
+def nat_modulus :: nat ⇒ nat ⇒ nat = nat_modulus m n = (if n = 0 then m else THE r. ∃q. m = q * n + r ∧ r < n)
 
 fun fact :: nat ⇒ nat
   | fact 0 = 1
@@ -5434,7 +5434,7 @@ proof
   ← rule divmod_exist goal=14
 qed
 
-axiom division_0
+theorem division_0
   fixes m :: nat, n :: nat
   prop if n = 0 then m DIV n = 0 ∧ m MOD n = m else m = m DIV n * n + m MOD n ∧ m MOD n < n
   [hint_backward]

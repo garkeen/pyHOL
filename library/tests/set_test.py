@@ -2,9 +2,10 @@
 
 """Subset/finite-set/cardinality closure lemmas.
 
-Active: the newly proved subset, finite-set and cardinality lemmas replay
-VALID, and the remaining non-VALID items are pinned to exactly the three
-deliberate axioms.
+Active: the subset and finite-set lemmas replay VALID. `card` and `countable`
+are now definitions; the two card recursion equations are theorem statements
+without proofs in the definition-first phase, so the card layer is pinned to
+DEP_FAILED until those proofs land.
 Passive: `insert a (delete A a) = A` needs its hypothesis, `finite A` cannot
 be had from the insert lemma alone, `card_insert` needs the non-membership
 hypothesis, `insert x A Sub B` needs the subset hypothesis, and the set instance
@@ -33,17 +34,21 @@ NEW_LEMMAS = ['subsetE', 'subset_refl', 'subset_trans', 'subset_diff',
               'image_insert',
               'image_combine', 'insert_absorb',
               'less_than_eq_empty', 'less_than_eq_insert', 'less_than_finite',
-              'less_than_card',
               'lfp_lowerbound', 'lfp_greatest', 'lfp_fix_upper', 'lfp_fix_lower']
 
-# The cardinality layer: `card_image_inj` (the P-instantiation of
-# `finite_def`), the monotonicity facts, and element-level helpers whose
-# extra hypotheses are *not* redundant (see the passive tests below).
-CARD_LEMMAS = ['card_image_inj', 'card_mono', 'card_image_le',
-               'card_subset_eq', 'insert_subset_imp',
-               'card_le_bound_empty', 'not_mem_delete_self',
-               'delete_subset_insert_imp',
-               'surjective_imp_injective', 'surjective_iff_injective']
+# The cardinality layer: element-level helpers whose extra hypotheses are
+# *not* redundant (see the passive tests below). The card-dependent lemmas
+# are split out into CARD_LEMMAS_PENDING.
+CARD_LEMMAS = ['insert_subset_imp', 'not_mem_delete_self',
+               'delete_subset_insert_imp']
+
+# Card-dependent lemmas. They use `card_empty`/`card_insert`, which are
+# theorem statements without proofs until the definition-first phase ends.
+CARD_LEMMAS_PENDING = ['less_than_card', 'card_image_inj', 'card_mono',
+                       'card_image_le', 'card_subset_eq',
+                       'card_le_bound_empty',
+                       'surjective_imp_injective',
+                       'surjective_iff_injective']
 
 # Set algebra used when porting list facts (`set (xs @ ys)`, and the
 # `strict_sorted`/`ordered_insert` proofs): union/insert manipulation, singleton
@@ -53,15 +58,22 @@ LIST_SUPPORT_LEMMAS = ['empty_union', 'insert_union', 'insert_comm',
                        'subset_union_left', 'subset_union_right',
                        'all_mem_elim', 'mem_insert_self', 'insert_idem']
 
-# What is left over after the cardinality layer: only the deliberate axioms
-# (`set_equal_iff` plus the two `card` recursion axioms).  Pinned so that
-# anything slipping back to a non-VALID state fails this test loudly.
+# What is left over after the cardinality layer. `set_equal_iff` is still a
+# deliberate axiom; `card_empty`/`card_insert` are the recursion equations
+# waiting to be proved from the new definition. Pinned so that anything
+# slipping back to a non-VALID state fails this test loudly.
 EXPECTED_NON_GREEN = {
-    # deliberate axioms: set extensionality, and the card recursion (see the
-    # comment above `axiom card_empty` in set.pyhol for why card is axiomatized)
     'set_equal_iff': 'AXIOM',
-    'card_empty': 'AXIOM',
-    'card_insert': 'AXIOM',
+    'card_empty': 'UNPROVED',
+    'card_insert': 'UNPROVED',
+    'less_than_card': 'DEP_FAILED',
+    'card_image_inj': 'DEP_FAILED',
+    'card_le_bound_empty': 'DEP_FAILED',
+    'card_mono': 'DEP_FAILED',
+    'card_image_le': 'DEP_FAILED',
+    'card_subset_eq': 'DEP_FAILED',
+    'surjective_imp_injective': 'DEP_FAILED',
+    'surjective_iff_injective': 'DEP_FAILED',
 }
 
 
@@ -79,6 +91,8 @@ class SetTheoryTest(unittest.TestCase):
                                            trust=COMPUTATION_ORACLES)
         for name in NEW_LEMMAS + CARD_LEMMAS + LIST_SUPPORT_LEMMAS:
             self.assertEqual(statuses.get(name), 'VALID', errors)
+        for name in CARD_LEMMAS_PENDING:
+            self.assertEqual(statuses.get(name), 'DEP_FAILED', errors)
         self.assertEqual({k: v for k, v in statuses.items() if v != 'VALID'},
                          EXPECTED_NON_GREEN, errors)
 

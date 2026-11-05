@@ -27,7 +27,7 @@ def diff :: 'a set ⇒ 'a set ⇒ 'a set = diff A B = (λx. A x ∧ ¬ B x)
 -- transcribed from auto2 literally (`set ys - {x}`), which is why the ported
 -- list lemmas are written that way.
 --
--- Notes on the mechanics (see PROGRAM_VERIFICATION_PORT.md §13.4):
+-- Notes on the mechanics:
 --  * Terms keep the *generic* constant name (`minus`), so this definition is an
 --    ordinary equation about `minus` restricted to `'a set`; nothing about
 --    nat/int/real is affected.
@@ -44,7 +44,7 @@ def minus :: 'a set ⇒ 'a set ⇒ 'a set = A - B = diff A B
 
 def collect :: ('a ⇒ bool) ⇒ 'a set = collect P = (λx. P x)
 
-const countable :: 'a set ⇒ bool
+def countable :: 'a set ⇒ bool = countable A = (∃f. ∀a. a ∈ A ⟶ ∃n::nat. f n = a)
 
 def Union :: 'a set set ⇒ 'a set = Union A = (λx. ∃S. A S ∧ S x)
 
@@ -81,7 +81,7 @@ def from :: nat ⇒ nat set = from n = (λm. n ≤ m)
 
 def univ :: 'a set = univ = (λx. true)
 
-const card :: 'a set ⇒ nat
+def card :: 'a set ⇒ nat = card A = (if finite A then THE n. ∃f. (∀i. i < n ⟶ f i ∈ A) ∧ (∀a. a ∈ A ⟶ ∃i. i < n ∧ f i = a) ∧ (∀i. ∀j. i < n ⟶ j < n ⟶ f i = f j ⟶ i = j) else 0)
 
 def has_size :: 'a set ⇒ nat ⇒ bool = has_size A n ⟷ finite A ∧ card A = n
 
@@ -964,24 +964,16 @@ qed
 
 header "Cardinality and surjectivity"
 
--- `card` is AXIOMATIZED, not defined, and this is deliberate.  A real
--- definition would be `card A = the n such that A is in bijection with
--- {0..<n}` (or: A has a distinct enumeration of length n); using either
--- form requires proving that witness n is unique, i.e. the pigeonhole
--- principle, which this library does not have (holpy also has no
--- type-definition primitive, so the usual `finited` quotient route is
--- closed too).
---
--- The two equations below characterize card on *every finite set* -- by
--- `finite_induct` they pin down card A for all finite A -- so this is a
--- complete recursion, not an arbitrary axiomatization.  It has the same
--- status as the deliberate `set_equal_iff` axiom above: listed as AXIOM by
--- the verifier and surfaced in the trust report.
-axiom card_empty
+-- `card` is defined above via `THE n. ...`: A is in bijection with
+-- {i. i < n}.  The two equations below are the characteristic recursion for
+-- finite sets.  They are theorem statements without proofs in the
+-- definition-first phase; proving them needs uniqueness of the witness n
+-- (the pigeonhole principle), which is still missing from the library.
+theorem card_empty
   fixes A :: 'a set
   prop card ({}::'a set) = 0
 
-axiom card_insert
+theorem card_insert
   fixes A :: 'a set, a :: 'a
   prop finite A --> ~(a Mem A) --> card (insert a A) = Suc (card A)
 

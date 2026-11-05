@@ -19,7 +19,7 @@ def minus :: real ⇒ real ⇒ real = x - y = x + -y [hint_rewrite]
 
 const times :: real ⇒ real ⇒ real
 
-const real_inverse :: real ⇒ real
+def real_inverse :: real ⇒ real = real_inverse x = (if x = 0 then 0 else THE y. x * y = 1)
 
 def real_divide :: real ⇒ real ⇒ real = x / y = x * real_inverse y [hint_rewrite]
 
@@ -229,8 +229,8 @@ qed
 -- z3 oracle, which is how the whole real order layer below is proved (the
 -- type `real` is abstract and `<=` is an uninterpreted constant here, so
 -- none of these facts is derivable without the oracle).  They discharge the
--- class premises that `'a::linorder` injects (see PROGRAM_VERIFICATION_PORT.md
--- §11, §14), so a generic lemma about `'a::linorder` can be used at `real`.
+-- class premises that `'a::linorder` injects, so a generic lemma about
+-- `'a::linorder` can be used at `real`.
 
 theorem real_preorder
   prop preorder (less_eq :: real ⇒ real ⇒ bool)
