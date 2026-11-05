@@ -81,10 +81,21 @@ class DefinitionFirstTest(unittest.TestCase):
                      'neg_def', 'exists_def', 'The_def', 'IF_def'):
             self.assertIsNotNone(theory.get_theorem(name), name)
 
+    def testLogicRulesDerived(self):
+        basic.load_theory('logic_base')
+        for name in ('trueI', 'negI', 'negE', 'disjI1', 'disjI2',
+                     'falseE', 'conjI', 'conjD1', 'conjD2', 'disjE',
+                     'exI', 'exE', 'the_equality', 'if_P', 'if_not_P'):
+            item = _item('logic_base', name)
+            self.assertIsNotNone(item, name)
+            self.assertEqual(item.ty, 'thm', name)
+            self.assertTrue(item.steps, name)
+            self.assertIsNotNone(theory.get_theorem(name), name)
+
     def testUndefinedConstantLedger(self):
         undefined, _ = _scan_library()
         self.assertEqual(undefined, EXPECTED_UNDEFINED)
 
     def testAxiomLedger(self):
         _, axioms = _scan_library()
-        self.assertEqual(axioms, 18)
+        self.assertEqual(axioms, 8)

@@ -326,6 +326,30 @@ class MethodTest(unittest.TestCase):
             lines={'0': 'A Sub B --> B Sub C --> A Sub C'}
         )
 
+    def testEqApply(self):
+        test_method(self,
+            'logic_base',
+            vars={'A': 'bool', 'B': 'bool'},
+            assms=['(λf::bool ⇒ bool ⇒ bool. f A B) = (λf. f true true)'],
+            concl='A',
+            method_name='eq_apply',
+            args={'s': 'λp::bool. λq::bool. p'},
+            prevs=[0],
+            lines={'1': 'A = true'}
+        )
+
+    def testEqApplyFail(self):
+        test_method(self,
+            'logic_base',
+            vars={'A': 'bool'},
+            assms=['A'],
+            concl='A',
+            method_name='eq_apply',
+            args={'s': 'A'},
+            prevs=[0],
+            failed=AssertionError
+        )
+
     def testApplyResolveStepThms(self):
         """set has no hint_resolve lemmas yet, so nothing applies to x Mem empty_set."""
         self.run_search_thm(

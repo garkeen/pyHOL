@@ -1420,6 +1420,52 @@ class inst(Method):
             _inst_exists.apply(state, id, data, prevs)
 
 
+@register_method('eq_apply')
+class eq_apply(Method):
+    """Apply both sides of a function equality fact to a term.
+
+    data keys: s (the argument).
+    """
+    def __init__(self):
+        self.sig = ['s']
+        self.limit = None
+
+    def search(self, state, id, prevs):
+        if len(prevs) != 1:
+            return []
+        prop = state.get_proof_item(prevs[0]).th.prop
+        if not prop.is_equals():
+            return []
+        if not prop.lhs.get_type().is_fun():
+            return []
+        return [{}]
+
+    def display_step(self, state, data):
+        return pprint.N("Apply equality to argument")
+
+    def apply(self, state, id, data, prevs):
+        with context.fresh_context(vars=state.get_vars(id)):
+            t = context.parse_term(data['s'])
+            for v in t.get_vars():
+                if v.name not in context.ctxt.vars:
+                    raise AssertionError('eq_apply: extra variable %s' % v.name)
+
+        prop = state.get_proof_item(prevs[0]).th.prop
+        if not prop.is_equals():
+            raise AssertionError('eq_apply: fact is not an equality')
+        T = prop.lhs.get_type()
+        if not T.is_fun():
+            raise AssertionError('eq_apply: fact is not a function equality')
+        if T.domain_type() != t.get_type():
+            raise AssertionError(
+                'eq_apply: argument has type %s, expected %s'
+                % (t.get_type(), T.domain_type()))
+
+        state.add_line_before(id, 1)
+        state.set_line(id, 'eq_apply', args=t, prevs=prevs)
+        state.line_meta[str(id)] = {'fact': True}
+
+
 @register_method('assumption')
 class assumption(Method):
     """Close a goal whose proposition is one of its own assumptions."""

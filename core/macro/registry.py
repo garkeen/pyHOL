@@ -501,6 +501,24 @@ class forall_elim_gen_macro(Macro):
             pt = pt.on_prop(beta_norm_conv())
         return pt
 
+class eq_apply_macro(Macro):
+    """Apply both sides of a function equality to the same argument."""
+    def __init__(self):
+        self.level = 1
+        self.sig = Term
+        self.limit = None
+
+    def get_proof_term(self, args, pts):
+        assert len(pts) == 1, "eq_apply"
+        assert isinstance(args, Term), "eq_apply"
+        eq_pt = pts[0]
+        assert eq_pt.prop.is_equals(), "eq_apply: not an equality"
+
+        pt = eq_pt.combination(ProofTerm.reflexive(args))
+        if pt.prop.beta_norm() != pt.prop:
+            pt = pt.on_prop(beta_norm_conv())
+        return pt
+
 class trivial_macro(Macro):
     """Prove a proposition of the form A_1 --> ... --> A_n --> B, where
     B agrees with one of A_i.
@@ -586,6 +604,7 @@ theory.global_macros.update({
     "rewrite_fact_sym": rewrite_fact_macro(sym=True),
     "rewrite_fact_with_prev": rewrite_fact_with_prev_macro(),
     "forall_elim_gen": forall_elim_gen_macro(),
+    "eq_apply": eq_apply_macro(),
     "trivial": trivial_macro(),
     "auto_close": auto_close_macro(),
 })

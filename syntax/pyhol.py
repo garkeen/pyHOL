@@ -396,6 +396,7 @@ _METHOD_POSITIONAL = {
     'type_cases': ['case'],
     'trans': ['s'],
     'inst': ['s'],
+    'eq_apply': ['s'],
     'elim': ['names'],
     'unfold': ['theorem'],
     'var': ['name', 'type'],
