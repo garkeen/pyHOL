@@ -12,10 +12,10 @@ LIBRARY = Path(__file__).resolve().parents[2] / 'library'
 DEFINITION_TYPES = {'def', 'def.ind', 'def.pred', 'type.ind', 'type.abbrev',
                     'type.quot', 'class'}
 
-# Remaining definition debt after D1. Update this ledger when a batch lands.
+# Remaining definition debt after D1 and the logic-constant definitions.
+# Update this ledger when a batch lands.
 EXPECTED_UNDEFINED = {
-    'IF', 'Some', 'The', '_VAR', 'conj', 'disj', 'exists', 'false', 'neg',
-    'true', 'undefined',
+    'Some', '_VAR', 'undefined',
     'at', 'at_infinity', 'atreal', 'continuous', 'continuous_on', 'eventually',
     'has_integral', 'has_real_integral', 'has_v_derivative', 'infsum',
     'netlimit', 'of_int', 'open_in', 'real_compact', 'sequentially',
@@ -74,6 +74,12 @@ class DefinitionFirstTest(unittest.TestCase):
     def testRealInverseDefined(self):
         basic.load_theory('real')
         self.assertIsNotNone(theory.get_theorem('real_inverse_def'))
+
+    def testLogicConstantsDefined(self):
+        basic.load_theory('logic_base')
+        for name in ('true_def', 'false_def', 'conj_def', 'disj_def',
+                     'neg_def', 'exists_def', 'The_def', 'IF_def'):
+            self.assertIsNotNone(theory.get_theorem(name), name)
 
     def testUndefinedConstantLedger(self):
         undefined, _ = _scan_library()

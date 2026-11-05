@@ -4,23 +4,23 @@ description "Foundation of higher-order logic"
 
 header "Basic operators in logic"
 
-const conj :: bool ⇒ bool ⇒ bool
+def true :: bool = true = ((λp::bool. p) = (λp::bool. p))
 
-const neg :: bool ⇒ bool
+def false :: bool = false = (∀p::bool. p)
 
-const disj :: bool ⇒ bool ⇒ bool
+def neg :: bool ⇒ bool = neg p = (p ⟶ false)
 
-const true :: bool
+def conj :: bool ⇒ bool ⇒ bool = conj p q = ((λf::bool ⇒ bool ⇒ bool. f p q) = (λf. f true true))
 
-const false :: bool
+def disj :: bool ⇒ bool ⇒ bool = disj p q = (∀r::bool. (p ⟶ r) ⟶ (q ⟶ r) ⟶ r)
 
-const exists :: ('a ⇒ bool) ⇒ bool
-
-const IF :: bool ⇒ 'a ⇒ 'a ⇒ 'a
+def exists :: ('a ⇒ bool) ⇒ bool = exists P = (∀q::bool. (∀x::'a. P x ⟶ q) ⟶ q)
 
 const Some :: ('a ⇒ bool) ⇒ 'a
 
-const The :: ('a ⇒ bool) ⇒ 'a
+def The :: ('a ⇒ bool) ⇒ 'a = The P = Some (λx. P x ∧ (∀y. P y ⟶ y = x))
+
+def IF :: bool ⇒ 'a ⇒ 'a ⇒ 'a = IF P x y = The (λz. (P ∧ z = x) ∨ (¬P ∧ z = y))
 
 -- What a definition leaves unspecified.  Isabelle declares this the same way
 -- (`axiomatization undefined :: 'a`), and no rewrite rule may be stated for

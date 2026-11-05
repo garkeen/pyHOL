@@ -46,7 +46,7 @@ F 和 D 不是第三、第四条债务轴：F 是"能不能写"的机制前提�
 
 | 轨道 | 机制 | 内容覆盖 | 验证 |
 |---|---|---|---|
-| **L** | 基础逻辑/集合/序/列表/良基可用；类型定义原语缺；数系仍是公理式 | 62 个 `.pyhol`；3858 条 theorem 条目；23 条显式 axiom；891 个 z3 步分布在 23 个文件；D1 已补 6 个定义 | `.cache` 无 JSON 快照，需重建 |
+| **L** | 基础逻辑/集合/序/列表/良基可用；类型定义原语缺；数系仍是公理式 | 62 个 `.pyhol`；3858 条 theorem 条目；23 条显式 axiom；891 个 z3 步分布在 23 个文件；D1/D3 已补 14 个定义 | `.cache` 无 JSON 快照，需重建 |
 | **A** | A1–A4 地基完成；A5 部分开始；A6 未开始；堆模型只有雏形 | 30 个目标文件中：1 个完整、1 个部分、28 个未开始；941 条声明中完整 11 条，部分 28 条，其余 902 条未动 | auto2 样本未开始 |
 | **F** | F1–F6 完成；F7 部分；F8/F9 未实现 | 4 个互递归样本、单函数样本与测试已落地 | 样本按文档为 VALID，需按 `debt.md` §8 重放复核 |
 | **D** | 审计已登记，未修复 | 6 条严重项 + 特判/静默失败/死代码清单 | 修复后每项需回归测试 |
@@ -516,7 +516,7 @@ python -m repl.client --port 8854 --stdin < steps.txt
 |---|---|---|
 | **D1** | `iterate` 重复/过期公理 + `itset` 定义；`nat_divide`/`nat_modulus`；`card`/`countable`；`real_inverse` | **完成** |
 | **D2** | `uminus`/`of_int` 的类型相关定义；`at`/`continuous`/`integral`/`eventually`/`within`/`netlimit` 等分析/拓扑谓词 | 未开始 |
-| **D3** | `logic_base` 的 19 条逻辑公理：把 `conj`/`disj`/`neg`/`exists`/`true`/`false`/`IF`/`The` 等改成定义或降级 | 未开始 |
+| **D3** | `logic_base` 的 19 条逻辑公理：把 `conj`/`disj`/`neg`/`exists`/`true`/`false`/`IF`/`The` 等改成定义或降级 | **部分**：8 个逻辑常量已定义；19 条规则仍是公理，待证明后降级 |
 | **D4** | `int`/`rat`/`real`/`topology`/`net` 的类型构造 | 未开始 |
 | **D5** | 缺失理论族与缺失定理语句 | 未开始 |
 
@@ -527,17 +527,20 @@ python -m repl.client --port 8854 --stdin < steps.txt
 | 指标 | 改造前 | 改造后 |
 |---|---:|---:|
 | `thm.ax`（显式公理） | 34 | **23** |
-| `def.ax`（常量声明） | 57 | **49** |
-| 唯一常量名 | 45 | **38** |
-| 无同名定义的常量 | 34 | **28** |
+| `def.ax`（常量声明） | 57 | **41** |
+| 唯一常量名 | 45 | **29** |
+| 无同名定义的常量 | 34 | **20** |
 
-新增 6 个定义：
+新增 14 个定义：
 
-- `iterate.itset`：用 `THE g. ...` 的选择定义，对应 HOL Light `ITSET` 的语义；
-- `nat.nat_divide` / `nat.nat_modulus`：带零分支的 `THE` 定义；
-- `set.card`：用 `THE n.` 加“到 `{i. i < n}` 的双射”定义；
-- `set.countable`：用“nat 上的满射”定义；
-- `real.real_inverse`：用 `THE y. x * y = 1` 加零分支定义。
+- D1 的 6 个：`iterate.itset`、`nat.nat_divide`、`nat.nat_modulus`、
+  `set.card`、`set.countable`、`real.real_inverse`；
+- D3 的 8 个逻辑常量：`true`、`false`、`conj`、`disj`、`neg`、`exists`、
+  `The`、`IF`。
+
+D3 目前只做“常量定义化”，没有把 19 条规则降级：`conjI`、`disjE`、
+`trueI`、`the_equality`、`if_P` 等仍是公理。这样库的验证状态不变；等这些规则
+从定义证明出来后再逐条删公理。
 
 删除/降级 11 条公理：
 
@@ -554,10 +557,10 @@ python -m repl.client --port 8854 --stdin < steps.txt
 - `set` 1 条（`set_equal_iff`，性质公理）；
 - `sums` 1 条（`sub_abs`，性质公理）。
 
-当前剩下的 28 个无定义常量：
+当前剩下的 20 个无定义常量：
 
-- **逻辑原语 11 个**：`IF`、`Some`、`The`、`_VAR`、`conj`、`disj`、`exists`、
-  `false`、`neg`、`true`、`undefined`（归 D3）；
+- **逻辑原语 3 个**：`Some`、`_VAR`、`undefined`（`Some` 是 choice 原语，
+  `_VAR` 是证明行标记，`undefined` 是未覆盖输入的出口）；
 - **分析/拓扑/net 17 个**：`at`、`at_infinity`、`atreal`、`continuous`、
   `continuous_on`、`eventually`、`has_integral`、`has_real_integral`、
   `has_v_derivative`、`infsum`、`netlimit`、`of_int`、`open_in`、
@@ -573,8 +576,9 @@ D1 后已跑：
 - `theories/real/tests`：4 passed；
 - `library/tests/list_test.py`：3 passed（约 109 秒，接近 2 分钟上限）；
 - `library/tests/lists_ex_test.py`：11 passed；
-- `library/tests/definition_test.py`：6 passed（钉住 D1 的定义、待证状态、
-  28 个剩余无定义常量和 23 条公理的总账）。
+- `library/tests/definition_test.py`：7 passed（钉住 D1/D3 的定义、待证状态、
+  20 个剩余无定义常量和 23 条公理的总账）；
+- `theories/logic/tests/logic_test.py` + `library/tests/set_test.py`：33 passed。
 
 `set` 的 `validate_theory(force=True)` 现在报告：非卡片引理仍 `VALID`；
 `set_equal_iff` 为 `AXIOM`；`card_empty`/`card_insert` 为 `UNPROVED`；

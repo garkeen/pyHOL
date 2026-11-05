@@ -335,6 +335,8 @@ python validate_library.py
 - 度量路径里嵌套模式的调用重命名不完整，部分形状会诚实退回公理。
 - 参数化 datatype 的 size 族归纳有两条已知重放失败。
 - `int`/`rat`/`real`/`topology`/`net` 仍是公理式类型；类型定义原语未实现。
+- `logic_base` 的 `true`/`false`/`conj`/`disj`/`neg`/`exists`/`The`/`IF`
+  已定义；19 条特征规则仍是公理，待证明后降级。
 - `set` 只剩 `set_equal_iff` 一条刻意保留的公理；`card`/`countable` 已定义，
   `card_empty`/`card_insert` 是待证 theorem。
 - `library/mem.pyhol` 只是堆模型雏形；auto2 Imperative 阶段需要的带类型堆、
