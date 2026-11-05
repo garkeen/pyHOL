@@ -334,9 +334,9 @@ python validate_library.py
 - 递归 `fun` 落在互递归 datatype 家族上仍走公理；家族缺 subterm/size 关系。
 - 度量路径里嵌套模式的调用重命名不完整，部分形状会诚实退回公理。
 - 参数化 datatype 的 size 族归纳有两条已知重放失败。
-- `int` 与 `rat` 已改为 quotient 构造（`nat × nat` 的差、`int × nat` 的交叉乘）；
-  `real` 仍是公理式类型；`topology`/`net` 已改为 typeabbrev
-  （开集族、滤子 + 极限点集）；类型定义原语未实现。
+- `int`、`rat`、`real` 均已改为 quotient 构造（`nat × nat` 的差、
+  `int × nat` 的交叉乘、`nat ⇒ rat` 上 Cauchy 序列的商）；
+  `topology`/`net` 已改为 typeabbrev（开集族、滤子 + 极限点集）。
 - `logic_base` 的 `true`/`false`/`conj`/`disj`/`neg`/`exists`/`The`/`IF`
   已定义；19 条特征规则中 16 条已证明，只剩 `classical`、`eta_conversion`、
   `some_AX` 三条地基公理（对应 HOL Light 的三条数学公理）。

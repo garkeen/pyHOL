@@ -3,9 +3,15 @@ imports rat, order
 domains real
 description "real numbers"
 
-type real
+def real_rel :: (nat ⇒ rat) ⇒ (nat ⇒ rat) ⇒ bool = real_rel s t ⟷ (∀e. 0 < e ⟶ (∃N. ∀n. N ≤ n ⟶ abs (s n - t n) < e))
 
-const of_nat :: nat ⇒ real
+quotient real (mk_real, dest_real) real_rel
+
+def real_class :: (nat ⇒ rat) ⇒ real = real_class s = mk_real (λt. real_rel s t)
+
+def real_rep :: real ⇒ nat ⇒ rat = real_rep x = (THE s. dest_real x s)
+
+def of_nat :: nat ⇒ real = of_nat n = real_class (λk. of_nat n)
 
 def of_int :: int ⇒ real = of_int n = (THE x. (∃m::nat. n = of_nat m ∧ x = of_nat m) ∨ (∃m::nat. n = - of_nat m ∧ x = - of_nat m))
 
@@ -13,11 +19,11 @@ def zero :: real = (0::real) = of_nat 0 [hint_rewrite,hint_rewrite_sym]
 
 def one :: real = (1::real) = of_nat 1 [hint_rewrite,hint_rewrite_sym]
 
-const plus :: real ⇒ real ⇒ real
+def plus :: real ⇒ real ⇒ real = x + y = real_class (λk. real_rep x k + real_rep y k)
 
 def minus :: real ⇒ real ⇒ real = x - y = x + -y [hint_rewrite]
 
-const times :: real ⇒ real ⇒ real
+def times :: real ⇒ real ⇒ real = x * y = real_class (λk. real_rep x k * real_rep y k)
 
 def real_inverse :: real ⇒ real = real_inverse x = (if x = 0 then 0 else THE y. x * y = 1)
 
@@ -27,7 +33,7 @@ fun power :: real ⇒ nat ⇒ real
   | x ^ (0::nat) = 1
   | x ^ Suc m = x * x ^ m
 
-const less_eq :: real ⇒ real ⇒ bool
+def less_eq :: real ⇒ real ⇒ bool = x ≤ y ⟷ (∀e. 0 < e ⟶ (∃N. ∀n. N ≤ n ⟶ real_rep x n ≤ real_rep y n + e))
 
 def less :: real ⇒ real ⇒ bool = x < y ⟷ ¬(y ≤ x) [hint_rewrite]
 

@@ -133,7 +133,16 @@ class DefinitionFirstTest(unittest.TestCase):
         basic.load_theory('rat')
         for name in ('rat_rel_def', 'rat_abs_rep', 'rat_rep_abs',
                      'rat_class_def', 'rat_rep_def', 'rat_of_nat_def',
-                     'rat_plus_def', 'rat_minus_def', 'rat_times_def'):
+                     'rat_plus_def', 'rat_minus_def', 'rat_times_def',
+                     'rat_zero_def', 'rat_one_def', 'rat_less_eq_def',
+                     'rat_less_def'):
+            self.assertIsNotNone(theory.get_theorem(name), name)
+
+    def testRealConstructed(self):
+        basic.load_theory('real')
+        for name in ('real_rel_def', 'real_abs_rep', 'real_rep_abs',
+                     'real_class_def', 'real_rep_def', 'real_of_nat_def',
+                     'real_plus_def', 'real_times_def', 'real_less_eq_def'):
             self.assertIsNotNone(theory.get_theorem(name), name)
 
     def testUndefinedConstantLedger(self):

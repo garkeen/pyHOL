@@ -18,6 +18,14 @@ def minus :: rat ⇒ rat ⇒ rat = x - y = rat_class (Pair (fst (rat_rep x) * of
 
 def times :: rat ⇒ rat ⇒ rat = x * y = rat_class (Pair (fst (rat_rep x) * fst (rat_rep y)) (snd (rat_rep x) * snd (rat_rep y)))
 
+def zero :: rat = (0::rat) = of_nat 0
+
+def one :: rat = (1::rat) = of_nat 1
+
+def less_eq :: rat ⇒ rat ⇒ bool = x ≤ y ⟷ fst (rat_rep x) * of_nat (snd (rat_rep y)) ≤ fst (rat_rep y) * of_nat (snd (rat_rep x))
+
+def less :: rat ⇒ rat ⇒ bool = x < y ⟷ x ≤ y ∧ ¬(x = y)
+
 theorem rat_add_assoc
   fixes x :: rat, y :: rat, z :: rat
   prop x + (y + z) = x + y + z
