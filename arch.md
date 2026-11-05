@@ -336,8 +336,8 @@ python validate_library.py
 - 参数化 datatype 的 size 族归纳有两条已知重放失败。
 - `int`/`rat`/`real`/`topology`/`net` 仍是公理式类型；类型定义原语未实现。
 - `logic_base` 的 `true`/`false`/`conj`/`disj`/`neg`/`exists`/`The`/`IF`
-  已定义；19 条特征规则中 15 条已证明，只剩 `classical`、`extension`、
-  `eta_conversion`、`some_AX` 四条地基公理。
+  已定义；19 条特征规则中 16 条已证明，只剩 `classical`、`eta_conversion`、
+  `some_AX` 三条地基公理（对应 HOL Light 的三条数学公理）。
 - `set` 只剩 `set_equal_iff` 一条刻意保留的公理；`card`/`countable` 已定义，
   `card_empty`/`card_insert` 是待证 theorem。
 - `library/mem.pyhol` 只是堆模型雏形；auto2 Imperative 阶段需要的带类型堆、

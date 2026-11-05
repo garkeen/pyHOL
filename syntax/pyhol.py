@@ -397,6 +397,7 @@ _METHOD_POSITIONAL = {
     'trans': ['s'],
     'inst': ['s'],
     'eq_apply': ['s'],
+    'eq_abs': [],
     'elim': ['names'],
     'unfold': ['theorem'],
     'var': ['name', 'type'],

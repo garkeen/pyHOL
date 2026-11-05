@@ -186,10 +186,18 @@ axiom classical
   fixes A :: bool
   prop A ∨ ¬A
 
-axiom extension
+theorem extension
   fixes f :: 'a ⇒ 'b, g :: 'a ⇒ 'b
   prop (∀x. f x = g x) ⟶ f = g
   [hint_backward]
+proof
+  ← intro goal=0
+  ← trans s="λx. f x" goal=2
+  ← rewrite eta_conversion goal=3
+  → eq_abs goal=4 facts=[1]
+  ← trans s="λx. g x" goal=4
+  ← rewrite eta_conversion goal=7
+qed
 
 axiom some_AX
   fixes P :: 'a ⇒ bool, x :: 'a

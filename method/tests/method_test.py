@@ -350,6 +350,28 @@ class MethodTest(unittest.TestCase):
             failed=AssertionError
         )
 
+    def testEqAbs(self):
+        test_method(self,
+            'logic_base',
+            vars={'f': "'a => 'b", 'g': "'a => 'b"},
+            assms=['!x. f x = g x'],
+            concl='f = g',
+            method_name='eq_abs',
+            prevs=[0],
+            lines={'1': '(λx. f x) = (λx. g x)'}
+        )
+
+    def testEqAbsFail(self):
+        test_method(self,
+            'logic_base',
+            vars={'A': 'bool'},
+            assms=['A'],
+            concl='A',
+            method_name='eq_abs',
+            prevs=[0],
+            failed=AssertionError
+        )
+
     def testApplyResolveStepThms(self):
         """set has no hint_resolve lemmas yet, so nothing applies to x Mem empty_set."""
         self.run_search_thm(

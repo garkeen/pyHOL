@@ -3,7 +3,7 @@
 
 from typing import List, Tuple
 
-from kernel.term import Term, Inst, Lambda
+from kernel.term import Term, Inst, Lambda, Var
 from syntax.logicops import Not, And, Or, true, false, is_not, is_exists  # noqa: F401  (re-export)
 from kernel.thm import InvalidDerivationException
 from kernel import theory
@@ -519,6 +519,27 @@ class eq_apply_macro(Macro):
             pt = pt.on_prop(beta_norm_conv())
         return pt
 
+class eq_abs_macro(Macro):
+    """Abstract a pointwise equality under its bound variable."""
+    def __init__(self):
+        self.level = 1
+        self.sig = None
+        self.limit = None
+
+    def get_proof_term(self, args, pts):
+        assert args is None, "eq_abs"
+        assert len(pts) == 1, "eq_abs"
+        pt = pts[0]
+        assert pt.prop.is_forall(), "eq_abs: not a forall"
+        abs_body = pt.prop.arg
+        assert abs_body.body.is_equals(), "eq_abs: body is not an equality"
+
+        x = Var(abs_body.var_name, abs_body.var_T)
+        pt = pt.forall_elim(x).abstraction(x)
+        if pt.prop.beta_norm() != pt.prop:
+            pt = pt.on_prop(beta_norm_conv())
+        return pt
+
 class trivial_macro(Macro):
     """Prove a proposition of the form A_1 --> ... --> A_n --> B, where
     B agrees with one of A_i.
@@ -605,6 +626,7 @@ theory.global_macros.update({
     "rewrite_fact_with_prev": rewrite_fact_with_prev_macro(),
     "forall_elim_gen": forall_elim_gen_macro(),
     "eq_apply": eq_apply_macro(),
+    "eq_abs": eq_abs_macro(),
     "trivial": trivial_macro(),
     "auto_close": auto_close_macro(),
 })

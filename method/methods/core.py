@@ -1466,6 +1466,39 @@ class eq_apply(Method):
         state.line_meta[str(id)] = {'fact': True}
 
 
+@register_method('eq_abs')
+class eq_abs(Method):
+    """Abstract a forall fact whose body is an equality.
+
+    From `!x. A x = B x` derive `(%x. A x) = (%x. B x)`.
+    """
+    def __init__(self):
+        self.sig = []
+        self.limit = None
+
+    def search(self, state, id, prevs):
+        if len(prevs) != 1:
+            return []
+        prop = state.get_proof_item(prevs[0]).th.prop
+        if not prop.is_forall() or not prop.arg.body.is_equals():
+            return []
+        return [{}]
+
+    def display_step(self, state, data):
+        return pprint.N("Abstract pointwise equality")
+
+    def apply(self, state, id, data, prevs):
+        prop = state.get_proof_item(prevs[0]).th.prop
+        if not prop.is_forall():
+            raise AssertionError('eq_abs: fact is not a forall')
+        if not prop.arg.body.is_equals():
+            raise AssertionError('eq_abs: forall body is not an equality')
+
+        state.add_line_before(id, 1)
+        state.set_line(id, 'eq_abs', prevs=prevs)
+        state.line_meta[str(id)] = {'fact': True}
+
+
 @register_method('assumption')
 class assumption(Method):
     """Close a goal whose proposition is one of its own assumptions."""

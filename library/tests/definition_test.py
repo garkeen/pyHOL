@@ -85,7 +85,8 @@ class DefinitionFirstTest(unittest.TestCase):
         basic.load_theory('logic_base')
         for name in ('trueI', 'negI', 'negE', 'disjI1', 'disjI2',
                      'falseE', 'conjI', 'conjD1', 'conjD2', 'disjE',
-                     'exI', 'exE', 'the_equality', 'if_P', 'if_not_P'):
+                     'exI', 'exE', 'the_equality', 'if_P', 'if_not_P',
+                     'extension'):
             item = _item('logic_base', name)
             self.assertIsNotNone(item, name)
             self.assertEqual(item.ty, 'thm', name)
@@ -98,4 +99,4 @@ class DefinitionFirstTest(unittest.TestCase):
 
     def testAxiomLedger(self):
         _, axioms = _scan_library()
-        self.assertEqual(axioms, 8)
+        self.assertEqual(axioms, 7)
