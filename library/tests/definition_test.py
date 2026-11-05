@@ -123,6 +123,19 @@ class DefinitionFirstTest(unittest.TestCase):
         basic.load_theory('real')
         self.assertIsNotNone(theory.get_theorem('of_int_def'))
 
+    def testIntAndRatConstructed(self):
+        basic.load_theory('int')
+        for name in ('int_rel_def', 'int_abs_rep', 'int_rep_abs',
+                     'int_class_def', 'int_rep_def', 'int_of_nat_def',
+                     'int_plus_def', 'int_times_def', 'int_less_eq_def',
+                     'int_less_def'):
+            self.assertIsNotNone(theory.get_theorem(name), name)
+        basic.load_theory('rat')
+        for name in ('rat_rel_def', 'rat_abs_rep', 'rat_rep_abs',
+                     'rat_class_def', 'rat_rep_def', 'rat_of_nat_def',
+                     'rat_plus_def', 'rat_minus_def', 'rat_times_def'):
+            self.assertIsNotNone(theory.get_theorem(name), name)
+
     def testUndefinedConstantLedger(self):
         undefined, _ = _scan_library()
         self.assertEqual(undefined, EXPECTED_UNDEFINED)

@@ -2,15 +2,21 @@ theory rat
 imports int
 description "rational numbers"
 
-type rat
+def rat_rel :: (int, nat) prod ⇒ (int, nat) prod ⇒ bool = rat_rel p q ⟷ 0 < snd p ∧ 0 < snd q ∧ fst p * of_nat (snd q) = fst q * of_nat (snd p)
 
-const of_nat :: nat ⇒ rat
+quotient rat (mk_rat, dest_rat) rat_rel
 
-const plus :: rat ⇒ rat ⇒ rat
+def rat_class :: (int, nat) prod ⇒ rat = rat_class p = mk_rat (λq. rat_rel p q)
 
-const minus :: rat ⇒ rat ⇒ rat
+def rat_rep :: rat ⇒ (int, nat) prod = rat_rep x = (THE p. dest_rat x p)
 
-const times :: rat ⇒ rat ⇒ rat
+def of_nat :: nat ⇒ rat = of_nat n = rat_class (Pair (of_nat n) 1)
+
+def plus :: rat ⇒ rat ⇒ rat = x + y = rat_class (Pair (fst (rat_rep x) * of_nat (snd (rat_rep y)) + fst (rat_rep y) * of_nat (snd (rat_rep x))) (snd (rat_rep x) * snd (rat_rep y)))
+
+def minus :: rat ⇒ rat ⇒ rat = x - y = rat_class (Pair (fst (rat_rep x) * of_nat (snd (rat_rep y)) + -(fst (rat_rep y) * of_nat (snd (rat_rep x)))) (snd (rat_rep x) * snd (rat_rep y)))
+
+def times :: rat ⇒ rat ⇒ rat = x * y = rat_class (Pair (fst (rat_rep x) * fst (rat_rep y)) (snd (rat_rep x) * snd (rat_rep y)))
 
 theorem rat_add_assoc
   fixes x :: rat, y :: rat, z :: rat

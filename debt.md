@@ -46,7 +46,7 @@ F 和 D 不是第三、第四条债务轴：F 是"能不能写"的机制前提�
 
 | 轨道 | 机制 | 内容覆盖 | 验证 |
 |---|---|---|---|
-| **L** | 基础逻辑/集合/序/列表/良基可用；类型定义原语缺；数系仍是公理式 | 62 个 `.pyhol`；3875 条 theorem 条目；7 条显式 axiom；891 个 z3 步分布在 23 个文件；D1/D2/D3 已补 40 个定义 | `.cache` 无 JSON 快照，需重建 |
+| **L** | 基础逻辑/集合/序/列表/良基可用；`int`/`rat` 已构造；`real` 仍是公理式 | 62 个 `.pyhol`；3875 条 theorem 条目；7 条显式 axiom；891 个 z3 步分布在 23 个文件；D1/D2/D3/D4 已补 55 个定义 | `.cache` 无 JSON 快照，需重建 |
 | **A** | A1–A4 地基完成；A5 部分开始；A6 未开始；堆模型只有雏形 | 30 个目标文件中：1 个完整、1 个部分、28 个未开始；941 条声明中完整 11 条，部分 28 条，其余 902 条未动 | auto2 样本未开始 |
 | **F** | F1–F6 完成；F7 部分；F8/F9 未实现 | 4 个互递归样本、单函数样本与测试已落地 | 样本按文档为 VALID，需按 `debt.md` §8 重放复核 |
 | **D** | 审计已登记，未修复 | 6 条严重项 + 特判/静默失败/死代码清单 | 修复后每项需回归测试 |
@@ -517,7 +517,7 @@ python -m repl.client --port 8854 --stdin < steps.txt
 | **D1** | `iterate` 重复/过期公理 + `itset` 定义；`nat_divide`/`nat_modulus`；`card`/`countable`；`real_inverse` | **完成** |
 | **D2** | `uminus`/`of_int` 的类型相关定义；`at`/`continuous`/`integral`/`eventually`/`within`/`netlimit` 等分析/拓扑谓词 | **完成**（常量定义层面）：`net`/`topology` 改为 typeabbrev；net 核、拓扑 `open_in`、`real_compact`、`at`/`atreal`/`continuous`/`continuous_on`/`has_v_derivative`/`infsum`/`has_real_integral`、带标签分割的 `has_integral`、`uminus`、`of_int` 已定义 |
 | **D3** | `logic_base` 的 19 条逻辑公理：把 `conj`/`disj`/`neg`/`exists`/`true`/`false`/`IF`/`The` 等改成定义或降级 | **完成**：8 个逻辑常量已定义；16 条规则已证明；只剩 3 条标准 HOL 公理 |
-| **D4** | `int`/`rat`/`real` 的类型构造 | 未开始 |
+| **D4** | `int`/`rat`/`real` 的类型构造 | **部分**：`int` 已按 `nat × nat` 的差关系 quotient 构造；`rat` 已按 `int × nat` 的交叉乘关系 quotient 构造；`real` 仍未构造 |
 | **D5** | 缺失理论族与缺失定理语句 | 未开始 |
 
 ### 11.3 D1/D2/D3 结果
@@ -527,11 +527,11 @@ python -m repl.client --port 8854 --stdin < steps.txt
 | 指标 | 改造前 | 改造后 |
 |---|---:|---:|
 | `thm.ax`（显式公理） | 34 | **7** |
-| `def.ax`（常量声明） | 57 | **24** |
+| `def.ax`（常量声明） | 57 | **16** |
 | 唯一常量名 | 45 | **12** |
 | 无同名定义的常量 | 34 | **3** |
 
-新增 40 个定义：
+新增 55 个定义：
 
 - D1 的 6 个：`iterate.itset`、`nat.nat_divide`、`nat.nat_modulus`、
   `set.card`、`set.countable`、`real.real_inverse`；
@@ -545,7 +545,11 @@ python -m repl.client --port 8854 --stdin < steps.txt
   带标签分割与 gauge 的 `tag_of`、`left_of`、`right_of`、
   `tagged_partition`、`tagged_fine`、`riemann_sum`、
   `has_integral_compact_interval`、`has_integral`；`of_int`（用 `of_nat`
-  与符号的 `THE` 定义）。
+  与符号的 `THE` 定义）；
+- D4 的 15 个：`int` 的 `int_rel`、`int_class`、`int_rep`、`of_nat`、
+  `plus`、`times`、`less_eq`、`less`；`rat` 的 `rat_rel`、`rat_class`、
+  `rat_rep`、`of_nat`、`plus`、`minus`、`times`。`int` 与 `rat` 现在是
+  quotient 类型，不再是 `TConst` 加公理。
 
 同时把 `net 'a` 和 `topology 'a` 从公理式类型改成 `typeabbrev`：
 `net 'a = ('a set set, 'a set) prod`（滤子 + 极限点集），
@@ -595,8 +599,8 @@ D3 把 8 个逻辑常量改成定义，并证明了 16 条特征规则：`trueI`
 - `theories/real/tests`：4 passed；
 - `library/tests/list_test.py`：3 passed（约 109 秒，接近 2 分钟上限）；
 - `library/tests/lists_ex_test.py`：11 passed；
-- `library/tests/definition_test.py`：13 passed（钉住 D1/D2/D3 的定义、16 条已证
-  规则、3 个剩余无定义常量和 7 条公理的总账）；
+- `library/tests/definition_test.py`：14 passed（钉住 D1/D2/D3/D4 的定义、
+  16 条已证规则、3 个剩余无定义常量和 7 条公理的总账）；
 - `theories/logic/tests/logic_test.py` + `library/tests/set_test.py`：33 passed；
 - `method/tests/method_test.py`：78 passed（含 `eq_apply`/`eq_abs` 的正反例）。
 
@@ -607,8 +611,10 @@ D2 定义后各理论的 `validate_theory(force=True)`：
 - `topology`：`open_empty`/`open_union` 仍为 UNPROVED，与改造前一致；
 - `integral`：1 VALID / 132 UNPROVED / 2 DEP_FAILED，无 STEP_FAILED
   （`has_integral` 改为定义后与改造前一致）；
+- `int`：17 VALID / 181 UNPROVED，无 STEP_FAILED；与 quotient 构造前逐项一致；
+- `rat`：4 条环律为 UNPROVED，quotient 构造后无新增失败；
 - `real`：117 VALID / 110 UNPROVED / 120 DEP_FAILED，无 STEP_FAILED
-  （`of_int` 改为定义后新增状态，未引入失败）；
+  （`int`/`rat` 构造后与改造前逐项一致）；
 - `realintegral`：4 VALID / 152 UNPROVED / 153 DEP_FAILED，无 STEP_FAILED；
 - `realanalysis`：2 VALID / 213 UNPROVED / 34 DEP_FAILED / 3 STEP_FAILED，
   失败项是既有的 `real_bounded_*`，不是本次改动引入。

@@ -3,15 +3,23 @@ imports list, order
 domains integer
 description "integers"
 
-type int
+def int_rel :: (nat, nat) prod ⇒ (nat, nat) prod ⇒ bool = int_rel p q ⟷ fst p + snd q = fst q + snd p
 
-const of_nat :: nat ⇒ int
+quotient int (mk_int, dest_int) int_rel
+
+def int_class :: (nat, nat) prod ⇒ int = int_class p = mk_int (λq. int_rel p q)
+
+def int_rep :: int ⇒ (nat, nat) prod = int_rep x = (THE p. dest_int x p)
+
+def of_nat :: nat ⇒ int = of_nat n = int_class (Pair n 0)
 
 def zero :: int = (0::int) = of_nat 0
 
 def one :: int = (1::int) = of_nat 1
 
-const plus :: int ⇒ int ⇒ int
+def plus :: int ⇒ int ⇒ int = x + y = int_class (Pair (fst (int_rep x) + fst (int_rep y)) (snd (int_rep x) + snd (int_rep y)))
+
+def times :: int ⇒ int ⇒ int = x * y = int_class (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y)))
 
 def int_divides :: int ⇒ int ⇒ bool = int_divides p q ⟷ (∃m. m * p = q)
 
@@ -19,9 +27,9 @@ def uminus :: 'a ⇒ 'a = uminus x = THE y. x + y = 0
 
 def abs :: 'a ⇒ 'a = abs n = (if 0 ≤ n then n else -n) [hint_rewrite]
 
-const less_eq :: int ⇒ int ⇒ bool
+def less_eq :: int ⇒ int ⇒ bool = x ≤ y ⟷ fst (int_rep x) + snd (int_rep y) ≤ fst (int_rep y) + snd (int_rep x)
 
-const less :: int ⇒ int ⇒ bool
+def less :: int ⇒ int ⇒ bool = x < y ⟷ x ≤ y ∧ ¬(x = y)
 
 -- The order layer of `int`, plus the class instances that discharge what
 -- `'a::linorder` injects (mirroring `nat_preorder`/`nat_order`/`nat_linorder`/
