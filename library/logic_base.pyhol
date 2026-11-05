@@ -56,15 +56,27 @@ axiom conjD2
   prop A ∧ B ⟶ B
   [hint_backward1,hint_forward]
 
-axiom disjI1
+theorem disjI1
   fixes A :: bool, B :: bool
   prop A ⟶ A ∨ B
   [hint_backward]
+proof
+  ← intro goal=0
+  ← rewrite disj_def sym=false goal=2
+  ← intro r goal=3
+  ← apply_prev goal=7 facts=[5,1]
+qed
 
-axiom disjI2
+theorem disjI2
   fixes A :: bool, B :: bool
   prop B ⟶ A ∨ B
   [hint_backward]
+proof
+  ← intro goal=0
+  ← rewrite disj_def sym=false goal=2
+  ← intro r goal=3
+  ← apply_prev goal=7 facts=[6,1]
+qed
 
 axiom disjE
   fixes A :: bool, B :: bool, C :: bool

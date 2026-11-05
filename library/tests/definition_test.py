@@ -87,4 +87,4 @@ class DefinitionFirstTest(unittest.TestCase):
 
     def testAxiomLedger(self):
         _, axioms = _scan_library()
-        self.assertEqual(axioms, 20)
+        self.assertEqual(axioms, 18)
