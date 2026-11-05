@@ -7,7 +7,7 @@ type real
 
 const of_nat :: nat ⇒ real
 
-const of_int :: int ⇒ real
+def of_int :: int ⇒ real = of_int n = (THE x. (∃m::nat. n = of_nat m ∧ x = of_nat m) ∨ (∃m::nat. n = - of_nat m ∧ x = - of_nat m))
 
 def zero :: real = (0::real) = of_nat 0 [hint_rewrite,hint_rewrite_sym]
 

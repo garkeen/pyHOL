@@ -2,7 +2,25 @@ theory integral
 imports real, metric
 description "Basic results about integral."
 
-const has_integral :: (real ⇒ real) ⇒ real ⇒ real set ⇒ bool
+typeabbrev real_interval = (real, real) prod
+
+typeabbrev tagged_real = (real, real_interval) prod
+
+def tag_of :: tagged_real ⇒ real = tag_of p = fst p
+
+def left_of :: tagged_real ⇒ real = left_of p = fst (snd p)
+
+def right_of :: tagged_real ⇒ real = right_of p = snd (snd p)
+
+def tagged_partition :: tagged_real set ⇒ real set ⇒ bool = tagged_partition P s ⟷ finite P ∧ (∀p. p ∈ P ⟶ left_of p ≤ right_of p) ∧ (∀p. p ∈ P ⟶ (∀q. q ∈ P ⟶ ¬(p = q) ⟶ right_of p ≤ left_of q ∨ right_of q ≤ left_of p)) ∧ (∀x. x ∈ s ⟷ (∃p. p ∈ P ∧ left_of p ≤ x ∧ x ≤ right_of p))
+
+def tagged_fine :: tagged_real set ⇒ (real ⇒ real) ⇒ bool = tagged_fine P g ⟷ (∀p. p ∈ P ⟶ (∀x. left_of p ≤ x ⟶ x ≤ right_of p ⟶ abs (x - tag_of p) < g (tag_of p)))
+
+def riemann_sum :: tagged_real set ⇒ (real ⇒ real) ⇒ real = riemann_sum P f = sum P (λp. f (tag_of p) * (right_of p - left_of p))
+
+def has_integral_compact_interval :: (real ⇒ real) ⇒ real ⇒ real set ⇒ bool = has_integral_compact_interval f y i ⟷ (∀e. 0 < e ⟶ (∃g. (∀x. 0 < g x) ∧ (∀P. tagged_partition P i ⟶ tagged_fine P g ⟶ abs (riemann_sum P f - y) < e)))
+
+def has_integral :: (real ⇒ real) ⇒ real ⇒ real set ⇒ bool = has_integral f y s ⟷ (if (∃a. ∃b. s = real_closed_interval a b) then has_integral_compact_interval f y s else (∀e. 0 < e ⟶ (∃B. 0 < B ∧ (∀a. ∀b. a ≤ -B ⟶ B ≤ b ⟶ (∃z. has_integral_compact_interval (λx. if x ∈ s then f x else 0) z (real_closed_interval a b) ∧ abs (z - y) < e)))))
 
 def continuous_on :: (real ⇒ real) ⇒ real set ⇒ bool = continuous_on f s ⟷ (∀x. x ∈ s ⟶ (∀e. 0 < e ⟶ (∃d. 0 < d ∧ (∀x1. x1 ∈ s ∧ abs (x1 - x) < d ⟶ abs (f x1 - f x) < e))))
 
