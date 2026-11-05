@@ -4,7 +4,7 @@ description "Integrals of real->real functions; measures of real set. Refer to r
 
 def evalat :: (real ⇒ real) ⇒ real ⇒ real ⇒ real = evalat f a b = f b - f a [hint_rewrite]
 
-const has_real_integral :: (real ⇒ real) ⇒ real ⇒ real set ⇒ bool
+def has_real_integral :: (real ⇒ real) ⇒ real ⇒ real set ⇒ bool = has_real_integral f y s ⟷ has_integral f y s
 
 def real_integrable_on :: (real ⇒ real) ⇒ real set ⇒ bool = real_integrable_on f i ⟷ (∃y. has_real_integral f y i) [hint_rewrite]
 

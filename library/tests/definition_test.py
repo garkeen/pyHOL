@@ -16,7 +16,7 @@ DEFINITION_TYPES = {'def', 'def.ind', 'def.pred', 'type.ind', 'type.abbrev',
 # Update this ledger when a batch lands.
 EXPECTED_UNDEFINED = {
     'Some', '_VAR', 'undefined',
-    'has_integral', 'has_real_integral', 'infsum', 'of_int',
+    'has_integral', 'of_int',
 }
 
 
@@ -108,6 +108,12 @@ class DefinitionFirstTest(unittest.TestCase):
         for name in ('at_def', 'continuous_def', 'continuous_on_def',
                      'has_v_derivative_def'):
             self.assertIsNotNone(theory.get_theorem(name), name)
+
+    def testSeriesAndRealIntegralDefined(self):
+        basic.load_theory('transcendentals')
+        self.assertIsNotNone(theory.get_theorem('infsum_def'))
+        basic.load_theory('realintegral')
+        self.assertIsNotNone(theory.get_theorem('has_real_integral_def'))
 
     def testUndefinedConstantLedger(self):
         undefined, _ = _scan_library()

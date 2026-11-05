@@ -1,8 +1,8 @@
 theory transcendentals
-imports real, metric
+imports real, metric, sums
 description "Real transcendentals."
 
-const infsum :: nat set ⇒ (nat ⇒ 'a) ⇒ 'a
+def infsum :: nat set ⇒ (nat ⇒ real) ⇒ real = infsum s f = (THE l. ∀e. 0 < e ⟶ (∃N. ∀n. N ≤ n ⟶ abs (sum (s Int {0..n}) f - l) < e))
 
 def exp :: real ⇒ real = exp x = infsum (from 0) (λn. x ^ n / of_nat (fact n)) [hint_rewrite]
 

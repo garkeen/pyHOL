@@ -46,7 +46,7 @@ F 和 D 不是第三、第四条债务轴：F 是"能不能写"的机制前提�
 
 | 轨道 | 机制 | 内容覆盖 | 验证 |
 |---|---|---|---|
-| **L** | 基础逻辑/集合/序/列表/良基可用；类型定义原语缺；数系仍是公理式 | 62 个 `.pyhol`；3875 条 theorem 条目；7 条显式 axiom；891 个 z3 步分布在 23 个文件；D1/D2/D3 已补 29 个定义 | `.cache` 无 JSON 快照，需重建 |
+| **L** | 基础逻辑/集合/序/列表/良基可用；类型定义原语缺；数系仍是公理式 | 62 个 `.pyhol`；3875 条 theorem 条目；7 条显式 axiom；891 个 z3 步分布在 23 个文件；D1/D2/D3 已补 31 个定义 | `.cache` 无 JSON 快照，需重建 |
 | **A** | A1–A4 地基完成；A5 部分开始；A6 未开始；堆模型只有雏形 | 30 个目标文件中：1 个完整、1 个部分、28 个未开始；941 条声明中完整 11 条，部分 28 条，其余 902 条未动 | auto2 样本未开始 |
 | **F** | F1–F6 完成；F7 部分；F8/F9 未实现 | 4 个互递归样本、单函数样本与测试已落地 | 样本按文档为 VALID，需按 `debt.md` §8 重放复核 |
 | **D** | 审计已登记，未修复 | 6 条严重项 + 特判/静默失败/死代码清单 | 修复后每项需回归测试 |
@@ -515,7 +515,7 @@ python -m repl.client --port 8854 --stdin < steps.txt
 | 批次 | 内容 | 状态 |
 |---|---|---|
 | **D1** | `iterate` 重复/过期公理 + `itset` 定义；`nat_divide`/`nat_modulus`；`card`/`countable`；`real_inverse` | **完成** |
-| **D2** | `uminus`/`of_int` 的类型相关定义；`at`/`continuous`/`integral`/`eventually`/`within`/`netlimit` 等分析/拓扑谓词 | **部分**：`net`/`topology` 改为 typeabbrev；net 核、拓扑 `open_in`、`real_compact`、`at`/`atreal`/`continuous`/`continuous_on`/`has_v_derivative` 已定义；`uminus` 用 `THE` 定义；剩 `has_integral`/`has_real_integral`/`infsum`/`of_int` |
+| **D2** | `uminus`/`of_int` 的类型相关定义；`at`/`continuous`/`integral`/`eventually`/`within`/`netlimit` 等分析/拓扑谓词 | **部分**：`net`/`topology` 改为 typeabbrev；net 核、拓扑 `open_in`、`real_compact`、`at`/`atreal`/`continuous`/`continuous_on`/`has_v_derivative`/`infsum`/`has_real_integral` 已定义；`uminus` 用 `THE` 定义；剩 `has_integral`/`of_int` |
 | **D3** | `logic_base` 的 19 条逻辑公理：把 `conj`/`disj`/`neg`/`exists`/`true`/`false`/`IF`/`The` 等改成定义或降级 | **完成**：8 个逻辑常量已定义；16 条规则已证明；只剩 3 条标准 HOL 公理 |
 | **D4** | `int`/`rat`/`real` 的类型构造 | 未开始 |
 | **D5** | 缺失理论族与缺失定理语句 | 未开始 |
@@ -527,20 +527,21 @@ python -m repl.client --port 8854 --stdin < steps.txt
 | 指标 | 改造前 | 改造后 |
 |---|---:|---:|
 | `thm.ax`（显式公理） | 34 | **7** |
-| `def.ax`（常量声明） | 57 | **28** |
-| 唯一常量名 | 45 | **16** |
-| 无同名定义的常量 | 34 | **7** |
+| `def.ax`（常量声明） | 57 | **26** |
+| 唯一常量名 | 45 | **14** |
+| 无同名定义的常量 | 34 | **5** |
 
-新增 29 个定义：
+新增 31 个定义：
 
 - D1 的 6 个：`iterate.itset`、`nat.nat_divide`、`nat.nat_modulus`、
   `set.card`、`set.countable`、`real.real_inverse`；
 - D3 的 8 个逻辑常量：`true`、`false`、`conj`、`disj`、`neg`、`exists`、
   `The`、`IF`；
-- D2 的 15 个：net 核 `netfilter`、`netlimits`、`within`、`eventually`、
+- D2 的 17 个：net 核 `netfilter`、`netlimits`、`within`、`eventually`、
   `sequentially`、`netlimit`、`at_infinity`；`real_compact`；`open_in`；
   分析谓词 `at`、`continuous`、`continuous_on`、`has_v_derivative`、`atreal`；
-  `uminus`（用 `THE y. x + y = 0` 定义）。
+  `uminus`（用 `THE y. x + y = 0` 定义）；`infsum`（部分和极限）；
+  `has_real_integral`（定义为 `has_integral` 的实值特化）。
 
 同时把 `net 'a` 和 `topology 'a` 从公理式类型改成 `typeabbrev`：
 `net 'a = ('a set set, 'a set) prod`（滤子 + 极限点集），
@@ -571,14 +572,15 @@ D3 把 8 个逻辑常量改成定义，并证明了 16 条特征规则：`trueI`
 - `set` 1 条（`set_equal_iff`，性质公理）；
 - `sums` 1 条（`sub_abs`，性质公理）。
 
-当前剩下的 7 个无定义常量：
+当前剩下的 5 个无定义常量：
 
 - **逻辑原语 3 个**：`Some`、`_VAR`、`undefined`（`Some` 是 choice 原语，
   `_VAR` 是证明行标记，`undefined` 是未覆盖输入的出口）；
-- **分析与数系 4 个**：`has_integral`、`has_real_integral`、`infsum`、
-  `of_int`（归 D2/D4）。`at`、`at_infinity`、`atreal`、`continuous`、
-  `continuous_on`、`eventually`、`has_v_derivative`、`netlimit`、`open_in`、
-  `real_compact`、`sequentially`、`uminus`、`within` 已定义。
+- **分析与数系 2 个**：`has_integral`、`of_int`（归 D2/D4）。
+  `at`、`at_infinity`、`atreal`、`continuous`、`continuous_on`、
+  `eventually`、`has_real_integral`、`has_v_derivative`、`infsum`、
+  `netlimit`、`open_in`、`real_compact`、`sequentially`、`uminus`、
+  `within` 已定义。
 
 ### 11.4 验证
 
@@ -590,8 +592,8 @@ D3 把 8 个逻辑常量改成定义，并证明了 16 条特征规则：`trueI`
 - `theories/real/tests`：4 passed；
 - `library/tests/list_test.py`：3 passed（约 109 秒，接近 2 分钟上限）；
 - `library/tests/lists_ex_test.py`：11 passed；
-- `library/tests/definition_test.py`：11 passed（钉住 D1/D2/D3 的定义、16 条已证
-  规则、7 个剩余无定义常量和 7 条公理的总账）；
+- `library/tests/definition_test.py`：12 passed（钉住 D1/D2/D3 的定义、16 条已证
+  规则、5 个剩余无定义常量和 7 条公理的总账）；
 - `theories/logic/tests/logic_test.py` + `library/tests/set_test.py`：33 passed；
 - `method/tests/method_test.py`：78 passed（含 `eq_apply`/`eq_abs` 的正反例）。
 
@@ -617,8 +619,9 @@ D2 先做不依赖类型构造的：
 |---|---|---|
 | `uminus` | pyHOL 的重载机制；能否从泛型 `'a ⇒ 'a` 拆成 `int`/`real` 实例 | **已完成**（`THE y. x + y = 0`） |
 | `of_int` | `int` 的表示 | D4 |
-| `has_integral` / `has_real_integral` | 带标签分割、gauge 与极限 | D2 |
-| `infsum` | 无穷级数/收敛 | D2 |
+| `has_integral` | 带标签分割、gauge 与极限 | D2 |
+| `has_real_integral` | 实值特化 | **已完成**（定义为 `has_integral`） |
+| `infsum` | 部分和极限 | **已完成**（`THE` 部分和极限） |
 | `at` / `atreal` / `at_infinity` / `continuous` / `continuous_on` / `has_v_derivative` / `eventually` / `netlimit` / `sequentially` / `within` | `net` 的构造 | **已完成**（typeabbrev + def） |
 | `open_in` / `real_compact` | `topology`/`real set` 的构造 | **已完成**（typeabbrev + def） |
 
