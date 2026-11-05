@@ -1,12 +1,14 @@
-# util 分家落锁（ARCHITECTURE_AUDIT.md §9.4）。
+# Locks down the util/ split.
 #
-# util/ 的职责是纯工具（name / typecheck / unionfind）——kernel 的合法
-# 伙伴，不依赖任何项目模块。项工具（function/list/set/string，语法糖
-# 项构造器）已迁 syntax/，多项式（poly，nat/real/integer 的项工具）已
-# 迁 theories/poly.py。本测试断住这条界：util/ 任何文件都不得 import
-# kernel/syntax/theories/core/method/solvers，否则分家等于白做。
+# util/ is for pure tools (name / typecheck / unionfind) and is a legal
+# partner of kernel: it must not depend on any project module. Term
+# helpers (function/list/set/string constructors) moved to syntax/;
+# polynomial helpers (poly, used by nat/real/integer) moved to
+# theories/poly.py. This test pins the boundary: no file under util/ may
+# import kernel/syntax/theories/core/method/solvers.
 #
-# 白名单为空。util/tests 是断言夹具，不在扫描范围。
+# The whitelist is empty. util/tests is the assertion fixture and is
+# not scanned.
 
 import ast
 import io

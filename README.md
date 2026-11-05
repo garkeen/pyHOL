@@ -36,6 +36,12 @@ cd frontend && npm install && npm run dev
 
 前端路由：`/` 首页、`/ide` HOL 证明 IDE、`/program` 程序验证 IDE、`/manual` 手册阅读。
 
+## 文档
+
+- [`arch.md`](arch.md) — 项目架构总览（分层、信任模型、数据流、依赖律）
+- [`debt.md`](debt.md) — 两条债务合并后的总目标、覆盖率、路线图与验收
+- [`manual/`](manual/) — 7 章架构手册（越根本越详细）
+
 ## 测试与验证
 
 ```bash

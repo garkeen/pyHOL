@@ -28,7 +28,7 @@ const less :: int ⇒ int ⇒ bool
 -- `nat_linorder_lt`/`nat_linorder_lt_le` in library/order.pyhol).  `type int`
 -- is abstract and `<=`/`<` are uninterpreted constants, so every item here is
 -- proved by the z3 oracle -- which is exactly the case LIBRARY_ORACLES admits
--- int/real entries for (PROGRAM_VERIFICATION_PORT.md §13.3).  With these, a
+-- int/real entries for.  With these, a
 -- generic lemma stated with `'a::linorder` can be used at `int`.
 
 theorem int_le_refl

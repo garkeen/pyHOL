@@ -1,4 +1,4 @@
-# Step 3 regression test (ARCHITECTURE_AUDIT.md §8 step 3):
+# Regression test for macro import paths:
 #
 #   The integer omega-family macros were moved from conv.py to macro.py
 #   in b947a8a7 without their full imports (refl, rewr_conv, matcher,

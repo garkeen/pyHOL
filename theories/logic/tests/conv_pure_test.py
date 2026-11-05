@@ -1,5 +1,5 @@
 # Author: Bohua Zhan
-# Step 1a acceptance test (ARCHITECTURE_AUDIT.md §8 step 1):
+# Acceptance test for primitive-only conv output:
 #
 #   Convs must not emit macro nodes. sort_conj/norm_full build their
 #   proofs via the theorem-application helper; the exported proof must

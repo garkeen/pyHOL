@@ -1,4 +1,4 @@
-# Step 1 regression test (ARCHITECTURE_AUDIT.md §8 step 1):
+# Regression test for premise injection in integer convs:
 #
 #   int_neq_false_conv / int_gcd_compares no longer emit the
 #   int_const_ineq macro node themselves: the sign fact (|- c > 0 or
@@ -74,7 +74,7 @@ class ConvPremiseInjectionTest(unittest.TestCase):
 
     def testConvHasNoMacroEmission(self):
         """The two restructured convs must not contain macro-name
-        emissions (audit iron law: conv 不得出现宏名)."""
+        emissions."""
         import inspect
         for conv_cls in (int_neq_false_conv, int_gcd_compares):
             src = inspect.getsource(conv_cls)

@@ -1,5 +1,5 @@
 # Author: Bohua Zhan
-# Step 0 acceptance test (ARCHITECTURE_AUDIT.md §8 step 0):
+# Kernel-independence acceptance test:
 #
 #   Prove a theorem using ONLY kernel + syntax (no core,
 #   no domains, no solvers), with a macro, and close it via pure
@@ -10,7 +10,7 @@
 # no macros registered by core/macro (their proof machinery lives
 # in core.conv).
 #
-# This test is the "kernel断奶" acceptance test: it must pass without
+# This test is the kernel-independence acceptance test: it must pass without
 # importing anything from core.
 
 import io

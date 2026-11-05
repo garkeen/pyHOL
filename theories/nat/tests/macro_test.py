@@ -1,11 +1,10 @@
 # theories/nat/tests/macro_test.py - test_macro cases for the nat macros.
 #
 # The nat macros were previously only exercised indirectly (library
-# replay, interval/function convs).  With the adapter refactor
-# (ARCHITECTURE_AUDIT.md §7.3, second half: proof logic moved to
-# module-level *_proof functions, macro classes are thin adapters) the
-# eval / get_proof_term / verify chain of each macro gets direct
-# test_macro coverage here, per AGENTS.md ("宏用 test_macro").
+# replay, interval/function convs). With the adapter refactor (proof
+# logic moved to module-level *_proof functions, macro classes are thin
+# adapters), the eval / get_proof_term / verify chain of each macro gets
+# direct test_macro coverage here.
 
 import unittest
 

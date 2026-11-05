@@ -1,8 +1,9 @@
 # Author: Bohua Zhan
 # tactic/steps.py - Tactic base class and the backward tactic steps.
-# L2 逆向翻译层（ARCHITECTURE_AUDIT.md §2）：每个 Tactic 子类把 goal
-# 形状分析翻译成宏名+参数（+显式子目标），不含推导逻辑、无组合子。
-# goal 概念见 tactic/goal.py。
+# L2 backward-translation layer: each Tactic subclass translates a goal
+# shape into a macro name plus arguments (and explicit subgoals). It
+# contains no derivation logic and no combinators. The Goal concept
+# lives in tactic/goal.py.
 
 from copy import copy
 

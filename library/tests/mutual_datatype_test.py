@@ -11,8 +11,8 @@ family's premises, which is what the family is for.
 
 What a family does *not* get yet is a subterm relation and a size: a
 descent that crosses the family is not structural on one member, and the
-relation that covers it is the family's own, over the sum of its members
-(`PROGRAM_VERIFICATION_PORT.md`).  A `fun` that recurses over a family
+relation that covers it is the family's own, over the sum of its members.
+A `fun` that recurses over a family
 therefore keeps its axioms; the members' destructors (which pattern
 matching needs) are generated, and the test pins both.
 

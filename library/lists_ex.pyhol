@@ -5,7 +5,7 @@ description "Lists, examples (auto2 Lists_Ex.thy): strict_sorted, ordered_insert
 -- Port of auto2's Lists_Ex.thy, the part that does not need Mapping_Str.  The
 -- statement style follows auto2: the order constraint is written `'a::linorder`,
 -- which the item layer turns into the class premises declared by the `class`
--- items in library/order.pyhol (see PROGRAM_VERIFICATION_PORT.md §11, §14):
+-- items in library/order.pyhol:
 --
 --     linorder (less_eq::'a ⇒ 'a ⇒ bool) ⟶
 --     linorder_lt (less::'a ⇒ 'a ⇒ bool) ⟶
@@ -18,12 +18,11 @@ description "Lists, examples (auto2 Lists_Ex.thy): strict_sorted, ordered_insert
 -- auto2's Lists_Ex.thy defines `strict_sorted` only, but `sorted` (the `<=`
 -- version, from Isabelle's List.thy) is ported here as well: auto2's
 -- development uses it in Quicksort (4x), LinkedList (4x) and Rect_Intersect
--- (1x).  See PROGRAM_VERIFICATION_PORT.md §8.1.
+-- (1x).
 --
 -- Set difference can be written `A - B` here: `-` is the overloaded arithmetic
 -- operator and library/set.pyhol gives it a set instance (`A - B = diff A B`,
--- theorem `fun_minus_def`), so auto2's statements transcribe literally.  See
--- PROGRAM_VERIFICATION_PORT.md §13.4 for the mechanism and its boundary.
+-- theorem `fun_minus_def`), so auto2's statements transcribe literally.
 
 fun strict_sorted :: 'a list ⇒ bool
   | strict_sorted ([]::'a list) ⟷ true
@@ -33,7 +32,7 @@ fun strict_sorted :: 'a list ⇒ bool
 -- rewrite engine; here each half is a lemma, which also keeps two branches of
 -- one induction from deriving the *same* intermediate proposition (stable IDs
 -- are assigned per proposition, so a shared intermediate is reachable from
--- only one branch -- see PROGRAM_VERIFICATION_PORT.md §12.1.1).
+-- only one branch).
 
 theorem strict_sorted_cons_head
   fixes x :: 'a::linorder, xs :: 'a::linorder list
@@ -400,8 +399,7 @@ header "Ordered insert"
 
 -- auto2 states this at `'a::ord` (no laws, only `<` and `=`); in holpy the
 -- annotation on a *definition* is a marker: the body's `<` is the generic
--- overloaded constant, so no premise is injected (see
--- PROGRAM_VERIFICATION_PORT.md §11.3).
+-- overloaded constant, so no premise is injected.
 
 fun ordered_insert :: 'a ⇒ 'a list ⇒ 'a list
   | ordered_insert x ([]::'a list) = [x]

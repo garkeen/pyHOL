@@ -1,5 +1,5 @@
-# Rewrite step 2 lint (ARCHITECTURE_AUDIT.md §8: "每步加 import 方向
-# lint（AST 扫描），白名单逐步缩短").
+# Import-direction lint (AST scan): every layer boundary is checked and
+# the whitelist shrinks over time.
 #
 # Locks the dissolution of the tactic<->auto import cycle:
 #   - tactic/steps.py must not reference core.auto (the cycle

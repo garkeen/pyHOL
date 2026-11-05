@@ -1,7 +1,6 @@
 # core/conv/inst.py - Primitive theorem instantiation for convs.
 #
-# Step 1 of the rewrite plan (ARCHITECTURE_AUDIT.md §8): convs must not
-# emit macro nodes (audit iron law: conv 不得出现宏名). A conv's output
+# Convs must not emit macro nodes. A conv's output
 # expands to primitives on export, and an apply_theorem line inside it
 # would make the exported proof depend on the macro registry.
 #

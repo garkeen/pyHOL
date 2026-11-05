@@ -20,8 +20,7 @@ description "Orders as explicit relations (phase 3 of the auto2 port)."
 -- independent overloaded constants (nat defines each by its own recursion).
 -- The premises are discharged at the *use* site by the instance theorems below
 -- (`nat_linorder`, `nat_linorder_lt`), so nothing below the item layer knows
--- about classes.  See PROGRAM_VERIFICATION_PORT.md §11 for the design and its
--- boundaries.
+-- about classes.
 
 def preorder :: ('a ⇒ 'a ⇒ bool) ⇒ bool = preorder le ⟷ (∀x. le x x) ∧ (∀x. ∀y. ∀z. le x y ⟶ le y z ⟶ le x z) [hint_rewrite]
 

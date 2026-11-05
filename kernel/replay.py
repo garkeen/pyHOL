@@ -1,7 +1,6 @@
 # kernel/replay.py - Pure primitive replay with assumption rules.
 #
-# Step 0 of the rewrite plan (ARCHITECTURE_AUDIT.md §8): the kernel-side
-# half of verify. It knows ONLY:
+# The kernel-side half of verify. It knows ONLY:
 #
 #   * the 15 primitive derivation rules,
 #   * theorem / variable / reference lines,

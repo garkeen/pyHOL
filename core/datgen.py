@@ -838,8 +838,7 @@ def expand_size(data):
     if data.get('groups') is not None:
         # A family's size is itself mutual (`size_t1` calls `size_t2` and
         # back), so it is a mutual `fun` block rather than one of these
-        # equations, and it is not generated yet
-        # (`PROGRAM_VERIFICATION_PORT.md`).  Nothing else depends on the
+        # equations, and it is not generated yet.  Nothing else depends on the
         # family, and a member without a size is what a datatype like
         # `state` already is.
         return None
@@ -908,7 +907,7 @@ def _expand_family(data, content):
     crosses the family is not structural on one member, and the relation
     that covers it is the family's own (over the sum of its members) --
     the same shape the mutual `fun` encoding builds for functions, not
-    ported for datatypes yet (`PROGRAM_VERIFICATION_PORT.md`).  A `fun`
+    ported for datatypes yet.  A `fun`
     that recurses over a family therefore has nothing to descend through
     and keeps its axioms, which is what a definition over a datatype
     without a size already does.

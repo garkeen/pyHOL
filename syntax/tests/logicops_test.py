@@ -1,7 +1,7 @@
 # Tests for syntax/logicops.py recognition predicates.
 #
-# These predicates were methods installed on Term until the C2 fix
-# (ARCHITECTURE_AUDIT.md task F). testStripConj/testStripDisj moved here
+# These predicates were methods installed on Term until the C2 fix.
+# testStripConj/testStripDisj moved here
 # from kernel/tests/term_test.py so the tests follow the module; the
 # remaining cases cover the other five predicates.
 

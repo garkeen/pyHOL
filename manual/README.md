@@ -1,6 +1,7 @@
 # pyHOL 手册
 
-> 项目主页见顶层 [`../README.md`](../README.md)。本页只是手册 7 章的阅读索引。
+> 项目主页见顶层 [`../README.md`](../README.md)，架构总览见 [`../arch.md`](../arch.md)，
+> 债务与进度见 [`../debt.md`](../debt.md)。本页只是手册 7 章的阅读索引。
 
 ## 阅读路线
 

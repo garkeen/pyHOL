@@ -487,7 +487,7 @@ class DatatypeFamilyTest(unittest.TestCase):
     The family's *subterm relation* and *size* are not generated: a
     descent that crosses the family is not structural on one member, and
     the relation that covers it is the family's own, over the sum of its
-    members (`PROGRAM_VERIFICATION_PORT.md`).  The tests here pin that
+    members.  The tests here pin that
     boundary as well: a `fun` recursing over a family keeps its axioms.
     """
 

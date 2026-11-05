@@ -1,1 +1,2 @@
-# tactic/tests/ - L2 tactic 层的测试（goal 概念 + 各战术 step）。
+# tactic/tests/ - Tests for the L2 tactic layer (Goal concept + each
+# tactic step).

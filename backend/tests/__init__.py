@@ -1,3 +1,4 @@
-# backend/tests/ - Backend API 测试目录。
-# 目前只有 test_backend_api.py 的知识归档（非可运行测试），
-# 真正的 pytest 测试待写（/api/* 端点覆盖 + 临时目录隔离）。
+# backend/tests/ - Backend API tests.
+# Currently only test_backend_api.py holds the knowledge archive (not a
+# runnable test); the real pytest suite is still to be written
+# (/api/* endpoint coverage + temporary-directory isolation).

@@ -547,7 +547,7 @@ class int_gcd_compares(Conv):
     """Elimates the greatest common divisor of coefficients in comparison.
 
     The fact |- g > 0 for the gcd g is an oracle computation. A conv
-    cannot emit macro nodes (audit iron law: conv 不得出现宏名), so the
+    cannot emit macro nodes, so the
     caller supplies it via mk_premise: an int -> ProofTerm function
     producing |- g > 0.
 

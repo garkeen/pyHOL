@@ -1,7 +1,6 @@
 # kernel/bootstrap.py - Kernel-only bootstrap macros and expander.
 #
-# Step 0 of the rewrite plan (ARCHITECTURE_AUDIT.md §8 step 0): the
-# proof machinery needed to prove theorems with kernel+syntax alone.
+# The proof machinery needed to prove theorems with kernel+syntax alone.
 #
 #   * bootstrap_macros: registry of macros whose get_proof_term builds
 #     ProofTerm trees with PRIMITIVES ONLY -- no conv, no matcher, no

@@ -8,7 +8,7 @@
 #                 (intros, apply_theorem, beta_norm, auto_close, ...)
 #   z3.py         Z3 oracle macro (by-name injection slot)
 #
-# simp_sweep moved here in rewrite step 2 (ARCHITECTURE_AUDIT.md §8): it
-# is macro expansion machinery, not a tactic, and its old home in
+# simp_sweep moved here because it is macro expansion machinery, not a
+# tactic, and its old home in
 # tactic.py forced tactic.py to import core.auto, forming a
 # tactic<->auto import cycle.

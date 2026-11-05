@@ -1,4 +1,4 @@
-# Step 3 invariant lint (ARCHITECTURE_AUDIT.md §8 step 3, §7.3):
+# Invariant lint:
 #
 #   1. A macro class that defines get_proof_term must NOT define a
 #      custom eval: eval derives from the expansion via the Macro base

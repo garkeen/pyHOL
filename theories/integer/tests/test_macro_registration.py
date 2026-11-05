@@ -1,5 +1,5 @@
 # Author: Bohua Zhan
-# Step 1b regression test (ARCHITECTURE_AUDIT.md §8 step 1):
+# Regression test for integer macro registration:
 #
 #   The integer macros moved from conv.py to macro.py. Registration is
 #   by decorator at import time -- this test guards against the move
@@ -30,8 +30,7 @@ class IntegerMacroRegistrationTest(unittest.TestCase):
         self.assertEqual(missing, [])
 
     def testConvHasNoMacros(self):
-        """conv.py must not define Macro subclasses (audit iron law:
-        conv 不得出现宏名)."""
+        """conv.py must not define Macro subclasses."""
         import theories.integer.conv as integer_conv
         from kernel.macro import Macro
         for name in dir(integer_conv):

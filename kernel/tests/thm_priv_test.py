@@ -1,15 +1,22 @@
-# Thm 构造私有化落锁（ARCHITECTURE_AUDIT.md §7.3）。
+# Locks down private Thm construction.
 #
-# 信任模型的墙：15 推理原语 + 3 假设规则（sorry / axiom / oracle）是
-# 仅有的凭空构造定理的入口。kernel 之外的生产代码不得裸调 Thm(...)：
+# The trust boundary: the 15 primitive rules plus the 3 assumption rules
+# (sorry / axiom / oracle) are the only ways to create a theorem from
+# nothing. Production code outside kernel/ must not call Thm(...)
+# directly:
 #
-#   - 开洞语句走 tactic.goal.Goal（内部经 Thm.sorry），或语法层
-#     前门直接走 Thm.sorry（syntax 低于 tactic，不许 import tactic.goal）；
-#   - 公理装载走 core.defcheck.mk_axiom（内部经 Thm.axiom）；
-#   - level-0 宏 eval 走 kernel.thm.oracle_thm（具名洞）；
-#   - 其余一律经 ProofTerm 推导后取 .th，或引用已有 Thm。
+#   - open goals go through tactic.goal.Goal (which uses Thm.sorry
+#     internally), or through the syntax front door for Thm.sorry
+#     (syntax sits below tactic and must not import tactic.goal);
+#   - axiom loading goes through core.defcheck.mk_axiom (which uses
+#     Thm.axiom internally);
+#   - level-0 macro eval goes through kernel.thm.oracle_thm (a named
+#     hole);
+#   - everything else goes through ProofTerm and takes .th, or reuses
+#     an existing Thm.
 #
-# 白名单为空。tests/（断言需要构造期望值）与 kernel/（墙内）除外。
+# The whitelist is empty. tests/ (which construct expected values) and
+# kernel/ (inside the boundary) are exempt.
 
 import ast
 import io

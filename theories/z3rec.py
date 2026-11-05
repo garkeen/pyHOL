@@ -64,7 +64,7 @@ def mk_int_const_ineq_pt(value):
     int_const_ineq oracle macro (level 0): |- c > 0 or |- c < 0.
 
     Emission lives at the prover layer; the conv layer receives the
-    fact as a parameter (audit iron law: conv 不得出现宏名).
+    fact as a parameter (convs must not emit macro names).
 
     """
     if value > 0:

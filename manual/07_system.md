@@ -45,7 +45,7 @@ method/ + backend/ 应用层（Method/ProofState/Flask API）
 `typeabbrev` 的语法是 `typeabbrev <name> [<args>] = <type>`（如 `typeabbrev set 'a = 'a => bool`）；
 `quotient` 的语法是 `quotient <name> (<abs>, <rep>) <relation>`。二者都不进入内核类型表：
 `typeabbrev` 在解析期被 `parse_type` 直接展开，`quotient` 经 `core/items.py::Quotient` 产出
-`TConst` 与常量扩展。详见 [`../FOUNDATION_DEBT.md`](../FOUNDATION_DEBT.md) §1–2。
+`TConst` 与常量扩展。详见 [`../debt.md`](../debt.md) §2.2。
 
 ### 2.3 理论加载流程
 
@@ -90,7 +90,7 @@ method/ + backend/ 应用层（Method/ProofState/Flask API）
 - `real/`：`conv.py` + `macro.py` + `method.py` + `simplex.py`/`simplex_strict.py`（后两者**不**被 `__init__.py` 引入，刻意懒装载）；
 - `function/`、`expr/`：`macro.py`（+ `method.py`），无 `conv.py`。
 
-`theories/` 顶层还有跨域非域模块 `poly.py`、`z3rec.py`（内容层的先例，见 `ARCHITECTURE_AUDIT.md` §7.4）。
+`theories/` 顶层还有跨域非域模块 `poly.py`、`z3rec.py`（内容层的先例）。
 
 `method/methods/__init__.py` 预加载 `nat`/`real`/`function`/`expr` 四个领域包（以及 `method.methods.z3`、`imperative.imp`，后者注册 `vcg` 方法），
 确保方法在任何理论加载前就可用（IDE 方法列表需要）；`logic` 与 `integer` 由 `.pyhol` 的 `domains` 声明在加载期激活（`theories/integer/__init__.py` 负责 omega 的 auto 注册）。
@@ -205,7 +205,7 @@ Vue 3 + Vite 单页应用，路由（`src/router.js`）：
 依赖改动则整文件重验；`force=True` 全量）。四态判定与信任报告在 `verify`，重放原语在 `kernel/replay.py`。
 
 跨理论累积的状态表（供 `/api/theory-status` 读取）住在 `core/basic.py`（`statuses`/`errors` +
-`get_all_statuses`/`set_status`/`set_error`——2026-09 从 kernel 迁出，见 `ARCHITECTURE_AUDIT.md` §7.4）。
+`get_all_statuses`/`set_status`/`set_error`——2026-09 从 kernel 迁出）。
 `method/` 只提供注入的 replay 函数（`method/stable_state.py::_verify_replay`），不参与状态判定。
 
 ## 7. 目录索引
@@ -258,7 +258,7 @@ Method.apply -> Tactic / Macro -> ProofTerm
 
 - `verify(compute_only=True)` 是方法层的增量校验：每行都重推，但跳过最后的独立原语重放；
   完整 `verify()` 才跑 `kernel/replay` 的独立重放。
-- `repl`/`backend` 都只调 `method` 通道，不直连内核（见目录索引与 `ARCHITECTURE_AUDIT.md` §4）。
+- `repl`/`backend` 都只调 `method` 通道，不直连内核（见目录索引）。
 
 
 ---

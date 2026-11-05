@@ -157,7 +157,7 @@ class ListsExTheoryTest(unittest.TestCase):
     def testRemoveEltListSetUsesMinusNotation(self):
         """The statement follows auto2 literally (`set ys - {x}`): set.pyhol
         gives the overloaded operator `minus` a set instance, so `-` is set
-        difference.  See PROGRAM_VERIFICATION_PORT.md §13.4."""
+        difference."""
         basic.load_theory('lists_ex')
         with global_setting(unicode=False):
             prop = str(theory.get_theorem('remove_elt_list_set').prop)
