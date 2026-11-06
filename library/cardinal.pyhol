@@ -60,14 +60,98 @@ theorem nat_infinite
 
 theorem countable_nat
   prop countable (univ::nat set)
+proof
+  ← rewrite countable_def sym=false goal=0
+    #[1] ?f. !a::nat. a Mem univ --> (?n::nat. f n = a)
+  ← inst "(%n::nat. n)" goal=1
+    #[2] !a::nat. a Mem univ --> (?n. n = a)
+  ← intro a goal=2
+    #[3] _VAR a
+    #[4] a Mem univ
+    #[5] ?n. n = a
+  ← inst a goal=5
+    #[6] a = a
+  ← rule eq_refl goal=6
+    #[7] a = a
+qed
 
 theorem countable_subset
   fixes A :: 'a set, B :: 'a set
   prop countable B ⟶ A ⊆ B ⟶ countable A
+proof
+  ← intro goal=0
+    #[1] countable B
+    #[2] A Sub B
+    #[3] countable A
+  → rewrite countable_def sym=false target=fact goal=3 facts=[1]
+    #[4] ?f. !a. a Mem B --> (?n::nat. f n = a)
+  ← rewrite countable_def sym=false goal=3
+    #[5] ?f. !a. a Mem A --> (?n::nat. f n = a)
+  elim f goal=5 facts=[4]
+    #[6] _VAR f
+    #[7] !a. a Mem B --> (?n. f n = a)
+    #[8] ?f. !a. a Mem A --> (?n::nat. f n = a)
+    #[9] countable A
+  ← inst f goal=8
+    #[10] !a. a Mem A --> (?n. f n = a)
+  ← intro a goal=10
+    #[11] _VAR a
+    #[12] a Mem A
+    #[13] ?n. f n = a
+  → rewrite subset_def sym=false target=fact goal=13 facts=[2]
+    #[14] !x. x Mem A --> x Mem B
+  → forward goal=13 facts=[14,12]
+    #[15] a Mem B
+  → forward goal=13 facts=[7,15]
+    #[16] ?n. f n = a
+  ← apply_prev goal=13 facts=[16]
+qed
 
 theorem countable_image
   fixes f :: 'a ⇒ 'b, A :: 'a set
   prop countable A ⟶ countable (image f A)
+proof
+  ← intro goal=0
+    #[1] countable A
+    #[2] countable (image f A)
+  → rewrite countable_def sym=false target=fact goal=2 facts=[1]
+    #[3] ?f. !a. a Mem A --> (?n::nat. f n = a)
+  ← rewrite countable_def sym=false goal=2
+    #[4] ?f1. !a. a Mem image f A --> (?n::nat. f1 n = a)
+  elim g goal=4 facts=[3]
+    #[5] _VAR g
+    #[6] !a. a Mem A --> (?n. g n = a)
+    #[7] ?f1. !a. a Mem image f A --> (?n::nat. f1 n = a)
+    #[8] countable (image f A)
+  ← inst "(%n. f (g n))" goal=7
+    #[9] !a. a Mem image f A --> (?n. f (g n) = a)
+  ← intro a goal=9
+    #[10] _VAR a
+    #[11] a Mem image f A
+    #[12] ?n. f (g n) = a
+  → rewrite in_image sym=false target=fact goal=12 facts=[11]
+    #[13] ?x. x Mem A & a = f x
+  elim x goal=12 facts=[13]
+    #[14] _VAR x
+    #[15] x Mem A & a = f x
+    #[16] ?n. f (g n) = a
+  → forward conj_d1 goal=16 facts=[15]
+    #[17] x Mem A
+  → forward conj_d2 goal=16 facts=[15]
+    #[18] a = f x
+  → forward goal=16 facts=[6,17]
+    #[19] ?n. g n = x
+  elim n goal=16 facts=[19]
+    #[20] _VAR n
+    #[21] g n = x
+    #[22] ?n. f (g n) = a
+  ← inst n goal=22
+    #[23] f (g n) = a
+  ← rewrite source=prev goal=23 facts=[21]
+    #[24] f x = a
+  ← rewrite source=prev sym=true goal=24 facts=[18]
+    #[25] f x = a
+qed
 
 theorem countable_union
   fixes A :: 'a set, B :: 'a set
@@ -123,8 +207,15 @@ proof
     #[2] countable ({x. x ∈ s ∧ P x})
   ← rule countable_subset goal=2 facts=[1]
     #[3] {x. x ∈ s ∧ P x} ⊆ s
-  ← z3 goal=3
-    #[4] {x. x ∈ s ∧ P x} ⊆ s
+  ← rewrite subset_def sym=false goal=3
+    #[4] !x. x Mem {x1. x1 Mem s & P x1} --> x Mem s
+  ← intro x goal=4
+    #[5] _VAR x
+    #[6] x Mem {x1. x1 Mem s & P x1}
+    #[7] x Mem s
+  → rewrite member_collect sym=false target=fact goal=7 facts=[6]
+    #[8] x Mem s & P x
+  → forward conj_d1 goal=7 facts=[8]
 qed
 
 theorem countable_subset_nat

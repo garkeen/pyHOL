@@ -46,7 +46,7 @@ F 和 D 不是第三、第四条债务轴：F 是"能不能写"的机制前提�
 
 | 轨道 | 机制 | 内容覆盖 | 验证 |
 |---|---|---|---|
-| **L** | 基础逻辑/集合/序/数系/列表/良基可用；`int`/`rat`/`real` 已用 quotient，`topology`/`net` 已 typeabbrev | 97 个 `.pyhol`；4,754 条 theorem；4 条显式 axiom；891 个 z3 步分布在 23 个文件；重复层与手写命名已清，剩余项见 §2.4、§10 | 新理论可加载；尚无全库独立重放快照 |
+| **L** | 基础逻辑/集合/序/数系/列表/良基可用；`int`/`rat`/`real` 已用 quotient，`topology`/`net` 已 typeabbrev | 97 个 `.pyhol`；4,754 条 theorem；4 条显式 axiom；890 个 z3 步分布在 22 个文件；重复层与手写命名已清，剩余项见 §2.4、§10 | 新理论可加载；尚无全库独立重放快照 |
 | **A** | A5/A6 的模块和声明名已铺开；堆模型、分离逻辑、各实例已有定义 | A5 14 个 Functional 模块、A6 16 个 Imperative 模块；A6 语义占位已全部修完 | 尚未逐文件 `validate_one`；A5/A6 定理均未证 |
 | **F** | F7 部分；F8/F9 未实现 | 互递归样本、单函数样本与测试已存在 | 样本需按 §8 重放复核 |
 | **D** | §5.1–5.3 的特判、静默失败、死代码清单 | 见 §5 | 修复后每项需回归测试 |
@@ -74,23 +74,23 @@ HOL 库还有大量未证/公理/z3 步，A5/A6 的证明债仍未清。
 
 ### 2.3 未证内容：z3 步
 
-全库当前 **891 个显式 z3 步，分布在 23 个文件**。这些是"当年找不到的引理"
+全库当前 **890 个显式 z3 步，分布在 22 个文件**。这些是"当年找不到的引理"
 的直接证据；基础库禁用 `simp`/`auto`/`norm`/`z3`，每一步都要换成手写证明。
 `nat.pyhol` 已经是 0，可作为替换范式。
 
 | 文件 | 步数 | 文件 | 步数 |
 |---|---:|---|---:|
-| `transcendentals` | 193 | `realanalysis` | 19 |
-| `real` | 149 | `lcm` | 18 |
-| `trig_series` | 76 | `int` | 16 |
-| `realseries` | 59 | `products` | 14 |
-| `prime` | 54 | `iterate` | 12 |
-| `realderivative` | 53 | `misc` | 12 |
-| `trig_atn` | 42 | `trig_sin_cos` | 11 |
-| `sums` | 37 | `realset` | 6 |
-| `trig_exp_log` | 37 | `hoare` | 2 |
-| `realintegral` | 34 | `floor` | 1 |
-| `metric` | 25 | `cardinal` | 1 |
+| `transcendentals` | 193 | `real` | 149 |
+| `trig_series` | 76 | `realseries` | 59 |
+| `prime` | 54 | `realderivative` | 53 |
+| `trig_atn` | 42 | `sums` | 37 |
+| `trig_exp_log` | 37 | `realintegral` | 34 |
+| `metric` | 25 | `gcd` | 20 |
+| `realanalysis` | 19 | `lcm` | 18 |
+| `int` | 16 | `products` | 14 |
+| `iterate` | 12 | `misc` | 12 |
+| `trig_sin_cos` | 11 | `realset` | 6 |
+| `hoare` | 2 | `floor` | 1 |
 | `gcd` | 20 | **合计** | **891** |
 
 替换时注意：`.cache/check.py` 不注入 z3 后端，是真正能卡住显式 z3 步的
@@ -256,7 +256,7 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
    `topology`/`metric`。
 3. **补 F7/F8/F9**：`fun_cases`、`partial_function`、`size_change`。
 4. **清 891 个 z3 步**：基础库的 z3 步逐条换成手写证明。
-5. **最后处理 2,545 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
+5. **最后处理 2,541 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
 
 ## 7. 总验收
 
@@ -376,7 +376,7 @@ python -m repl.client --port 8854 --stdin < steps.txt
 | `class` | 5 |
 | `quotient` | 3 |
 
-其中 `theorem` 里 **2,209 条有 `proof`，2,545 条没有**；另有 **891 个
+其中 `theorem` 里 **2,213 条有 `proof`，2,541 条没有**；另有 **890 个
 `← z3` 步**。这说明当前“定义层完成”不等于“内容可验证”，证明债仍然是主体。
 
 按职责可分成八组（每组文件数相加为 97）：
@@ -454,4 +454,4 @@ python -m repl.client --port 8854 --stdin < steps.txt
 2. **决定并列分支的归属**：`integral`/`realintegral`、`filter`/`metric`、
    `topology`/`metric`。
 3. **清 891 个 z3 步**：基础库的 z3 步逐条换成手写证明。
-4. **最后处理 2,545 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
+4. **最后处理 2,541 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
