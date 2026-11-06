@@ -35,13 +35,13 @@ def int_itree_tree_set_node :: inode ref option ⇒ inode ref option ⇒ nat idx
 
 fun int_tree_insert_fuel :: nat ⇒ nat idx_interval ⇒ inode ref option ⇒ inode ref option heap_monad
   | int_tree_insert_fuel 0 it b = return b
-  | int_tree_insert_fuel (Suc n) it b = (if b = None then int_tree_constr None it (high (ival it)) None else bind (ref_get_m (the b)) (λt. if it = in_val t then return b else if iilt it (in_val t) then bind (int_tree_insert_fuel n it (from_addr_opt (in_lsub t))) (λq. int_itree_tree_set_node b q (in_val t) (max3 (in_val t) (in_tmax t) (in_tmax t)) (from_addr_opt (in_rsub t))) else bind (int_tree_insert_fuel n it (from_addr_opt (in_rsub t))) (λq. int_itree_tree_set_node b (from_addr_opt (in_lsub t)) (in_val t) (max3 (in_val t) (in_tmax t) (in_tmax t)) q)))
+  | int_tree_insert_fuel (Suc n) it b = (if b = None then int_tree_constr None it (high (ival it)) None else bind (ref_get_m (the b)) (λt. if it = in_val t then return b else if iilt it (in_val t) then bind (int_tree_insert_fuel n it (from_addr_opt (in_lsub t))) (λq. bind (get_tmax q) (λqm. bind (get_tmax (from_addr_opt (in_rsub t))) (λrm. int_itree_tree_set_node b q (in_val t) (max3 (in_val t) qm rm) (from_addr_opt (in_rsub t))))) else bind (int_tree_insert_fuel n it (from_addr_opt (in_rsub t))) (λq. bind (get_tmax (from_addr_opt (in_lsub t))) (λlm. bind (get_tmax q) (λqm. int_itree_tree_set_node b (from_addr_opt (in_lsub t)) (in_val t) (max3 (in_val t) lm qm) q)))))
 
 def int_tree_insert :: nat idx_interval ⇒ inode ref option ⇒ inode ref option heap_monad = int_tree_insert it b = HeapM (λh. execute (int_tree_insert_fuel (lim h) it b) h) [hint_rewrite]
 
 fun int_tree_search_fuel :: nat ⇒ inode ref option ⇒ nat interval ⇒ bool heap_monad
   | int_tree_search_fuel 0 b x = return false
-  | int_tree_search_fuel (Suc n) b x = (if b = None then return false else bind (ref_get_m (the b)) (λt. if is_overlap (ival (in_val t)) x then return true else if ¬(in_lsub t = None) then int_tree_search_fuel n (from_addr_opt (in_lsub t)) x else int_tree_search_fuel n (from_addr_opt (in_rsub t)) x))
+  | int_tree_search_fuel (Suc n) b x = (if b = None then return false else bind (ref_get_m (the b)) (λt. if is_overlap (ival (in_val t)) x then return true else if in_lsub t = None then int_tree_search_fuel n (from_addr_opt (in_rsub t)) x else bind (ref_get_m (the (from_addr_opt (in_lsub t)))) (λlt. if in_tmax lt ≥ low x then int_tree_search_fuel n (from_addr_opt (in_lsub t)) x else int_tree_search_fuel n (from_addr_opt (in_rsub t)) x)))
 
 def int_tree_search :: inode ref option ⇒ nat interval ⇒ bool heap_monad = int_tree_search b x = HeapM (λh. execute (int_tree_search_fuel (lim h) b x) h) [hint_rewrite]
 
@@ -106,8 +106,6 @@ fun write_int_tree_fuel :: nat ⇒ interval_tree ⇒ inode ref option heap_monad
 
 def write_int_tree :: interval_tree ⇒ inode ref option heap_monad = write_int_tree t = HeapM (λh. execute (write_int_tree_fuel (lim h) t) h) [hint_rewrite]
 
-def insert_impl :: nat idx_interval ⇒ inode ref option ⇒ inode ref option heap_monad = insert_impl it b = int_tree_insert it b [hint_rewrite]
-
 def write_int_tree_pair :: nat idx_interval × interval_tree ⇒ (nat idx_interval × inode ref option) heap_monad = write_int_tree_pair r = bind (write_int_tree (snd r)) (λp. return (fst r, p)) [hint_rewrite]
 
 def int_tree_del_min :: inode ref option ⇒ (nat idx_interval × inode ref option) heap_monad = int_tree_del_min b = bind (read_int_tree b) (λt. write_int_tree_pair (it_del_min t)) [hint_rewrite]
@@ -115,8 +113,6 @@ def int_tree_del_min :: inode ref option ⇒ (nat idx_interval × inode ref opti
 def int_tree_del_elt :: inode ref option ⇒ inode ref option heap_monad = int_tree_del_elt b = bind (read_int_tree b) (λt. write_int_tree (it_delete_elt t)) [hint_rewrite]
 
 def delete_impl :: nat idx_interval ⇒ inode ref option ⇒ inode ref option heap_monad = delete_impl x b = bind (read_int_tree b) (λt. write_int_tree (it_delete x t)) [hint_rewrite]
-
-def search_impl :: inode ref option ⇒ nat interval ⇒ bool heap_monad = search_impl b x = int_tree_search b x [hint_rewrite]
 
 header "Deletion correctness statements"
 
@@ -134,7 +130,7 @@ theorem int_tree_delete_to_fun
 
 theorem search_impl_correct
   fixes t :: interval_tree, b :: inode ref option, x :: nat interval
-  prop hoare_triple (int_tree t b) (search_impl b x) (λr. times_assn (int_tree t b) (pure_assn (r = it_search t x)))
+  prop hoare_triple (int_tree t b) (int_tree_search b x) (λr. times_assn (int_tree t b) (pure_assn (r = it_search t x)))
 
 theorem int_tree_delete_rule
   fixes S :: nat idx_interval set, b :: inode ref option, x :: nat idx_interval

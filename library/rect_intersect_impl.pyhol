@@ -4,7 +4,7 @@ description "Imperative rectangle-intersection sweep"
 
 def rect_inter_init :: nat rectangle list ⇒ nat operation array heap_monad = rect_inter_init rects = bind (array_of_list (append (ins_ops rects) (del_ops rects))) (λp. bind (quicksort_all p) (λu. return p)) [hint_rewrite]
 
-def rect_inter_next :: nat operation array ⇒ inode ref option ⇒ nat ⇒ inode ref option heap_monad = rect_inter_next a b k = bind (array_nth a k) (λoper. if is_ins oper then int_tree_insert (IdxInterval (op_int oper) (op_idx oper)) b else return b) [hint_rewrite]
+def rect_inter_next :: nat operation array ⇒ inode ref option ⇒ nat ⇒ inode ref option heap_monad = rect_inter_next a b k = bind (array_nth a k) (λoper. if is_ins oper then int_tree_insert (IdxInterval (op_int oper) (op_idx oper)) b else delete_impl (IdxInterval (op_int oper) (op_idx oper)) b) [hint_rewrite]
 
 fun rect_inter_impl_fuel :: nat ⇒ nat operation array ⇒ inode ref option ⇒ nat ⇒ bool heap_monad
   | rect_inter_impl_fuel 0 a b k = return false

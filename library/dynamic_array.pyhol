@@ -120,5 +120,3 @@ theorem push_array_basic_abs
 theorem push_array_fun_abs
   fixes x :: 'a, xs :: 'a list, n :: nat
   prop n ≤ length xs ⟶ abs_array (push_array_fun x (xs, n)) = append (abs_array (xs, n)) [x]
-
-def array_swap :: 'a dynamic_array ⇒ nat ⇒ nat ⇒ unit heap_monad = array_swap d i j = array_swap_d d i j [hint_rewrite]

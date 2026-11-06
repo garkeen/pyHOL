@@ -32,9 +32,9 @@ fun dstate_update_heap_fuel :: nat ⇒ graph ⇒ nat ⇒ nat ⇒ nat array ⇒ n
 
 def dstate_update_heap :: graph ⇒ nat ⇒ nat ⇒ nat array ⇒ nat indexed_pqueue ⇒ nat indexed_pqueue heap_monad = dstate_update_heap G m k a pq = HeapM (λh. execute (dstate_update_heap_fuel (lim h) G m k a pq) h) [hint_rewrite]
 
-def dijkstra_extract_min :: dijkstra_state ⇒ ((nat × nat) × dijkstra_state) heap_monad = dijkstra_extract_min s = bind (idx_pqueue_pop (heap_pq s)) (λr. return (fst r, s)) [hint_rewrite]
+def dijkstra_extract_min :: dijkstra_state ⇒ ((nat × nat) × dijkstra_state) heap_monad = dijkstra_extract_min s = bind (delete_min_idx_pqueue (heap_pq s)) (λr. return (fst r, Dijkstra_State (est_a s) (snd r))) [hint_rewrite]
 
-def dijkstra_step_impl :: graph ⇒ dijkstra_state ⇒ dijkstra_state heap_monad = dijkstra_step_impl G s = bind (dijkstra_extract_min s) (λr. return (snd r)) [hint_rewrite]
+def dijkstra_step_impl :: graph ⇒ dijkstra_state ⇒ dijkstra_state heap_monad = dijkstra_step_impl G s = bind (dijkstra_extract_min s) (λr. bind (dstate_update_est G (fst (fst r)) (gsize G) (heap_pq (snd r)) (est_a (snd r))) (λa2. bind (dstate_update_heap G (fst (fst r)) (gsize G) a2 (heap_pq (snd r))) (λpq2. return (Dijkstra_State a2 pq2)))) [hint_rewrite]
 
 fun dijkstra_loop_fuel :: nat ⇒ graph ⇒ dijkstra_state ⇒ nat ⇒ dijkstra_state heap_monad
   | dijkstra_loop_fuel 0 G s k = return s
@@ -69,23 +69,17 @@ theorem dstate_update_heap_to_fun
   prop m < length e ⟶ (∀i. i ∈ keys_of M ⟶ i < length e) ⟶ hoare_triple (times_assn (snga_assn a e) (idx_pqueue_map M (length e) pq)) (dstate_update_heap G m (length e) a pq) (λr. dstate_assn (DState e (map_update_all (λi. nth e i) M)) (Dijkstra_State a r))
 
 theorem dijkstra_extract_min_rule
-  fixes G :: graph, s :: dijkstra_state
-  prop hoare_triple (dstate_assn (dijkstra_start_state G) s) (dijkstra_extract_min s) (λr. dstate_assn (dijkstra_start_state G) (snd r))
+  fixes S :: dstate, s :: dijkstra_state
+  prop hoare_triple (dstate_assn S s) (dijkstra_extract_min s) (λr. times_assn (dstate_assn (DState (est S) (delete_map (fst (fst r)) (dstate_heap S))) (snd r)) (pure_assn (is_heap_min (fst (fst r)) (dstate_heap S))))
 
 theorem dijkstra_step_impl_to_fun
-  fixes G :: graph, s :: dijkstra_state
-  prop hoare_triple (dstate_assn (dijkstra_start_state G) s) (dijkstra_step_impl G s) (λst2. dstate_assn (dijkstra_start_state G) st2)
-
-theorem dijkstra_step_impl_correct
   fixes G :: graph, S :: dstate, s :: dijkstra_state
-  prop hoare_triple (dstate_assn S s) (dijkstra_step_impl G s) (λst2. dstate_assn S st2)
+  prop hoare_triple (dstate_assn S s) (dijkstra_step_impl G s) (λst2. ex_assn (λS2. times_assn (dstate_assn S2 st2) (pure_assn (∃m. is_heap_min m (dstate_heap S) ∧ S2 = dijkstra_step G m S))))
 
 theorem dijkstra_loop_correct
-  fixes G :: graph, k :: nat, S :: dstate, s :: dijkstra_state
-  prop hoare_triple (dstate_assn S s) (dijkstra_loop G k s) (λst2. dstate_assn S st2)
+  fixes G :: graph, S :: dstate, s :: dijkstra_state, k :: nat
+  prop hoare_triple (dstate_assn S s) (dijkstra_loop G k s) (λst2. ex_assn (λS2. dstate_assn S2 st2))
 
 theorem dijkstra_correct
   fixes G :: graph
-  prop hoare_triple emp (dijkstra G) (λst2. times_assn (dstate_assn (dijkstra_start_state G) st2) top_assn)
-
-def dstate :: dstate ⇒ dijkstra_state ⇒ assn = dstate S p = dstate_assn S p [hint_rewrite]
+  prop hoare_triple emp (dijkstra G) (λst2. ex_assn (λS. times_assn (dstate_assn S st2) (pure_assn (graph_inv G S ∧ unknown_set S = {} ∧ (∀i. i ∈ verts G ∧ has_dist G 0 i ⟶ nth (est S) i = dist G 0 i)))))
