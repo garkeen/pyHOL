@@ -179,8 +179,6 @@ proof
     #[11] real_open_interval a b ⊆ real_closed_interval a b
 qed
 
-def tendsto_real :: ('a ⇒ real) ⇒ real ⇒ 'a net ⇒ bool = tendsto_real f l net ⟷ (∀e. 0 < e ⟶ eventually (λx. abs (f x - l) < e) net) [hint_rewrite]
-
 def reallim :: 'a net ⇒ ('a ⇒ real) ⇒ real = reallim net f = (THE l. tendsto_real f l net) [hint_rewrite]
 
 theorem reallim_trivial
@@ -956,12 +954,6 @@ theorem reallim_eventually_lbound
 theorem reallim_sequentially_within
   fixes f :: nat => real, l :: real, s :: nat set
   prop tendsto_real f l sequentially --> tendsto_real f l (within sequentially s)
-
-def real_sums :: (nat ⇒ real) ⇒ real ⇒ nat set ⇒ bool = real_sums f l s ⟷ tendsto_real (λn. sum (s ∩ {0..n}) f) l sequentially [hint_rewrite]
-
-def real_infsum :: nat set ⇒ (nat ⇒ real) ⇒ real = real_infsum s f = (THE l. real_sums f l s)
-
-def real_summable :: nat set ⇒ (nat ⇒ real) ⇒ bool = real_summable s f ⟷ (∃l. real_sums f l s) [hint_rewrite]
 
 theorem real_series_cauchy
   fixes f :: nat => real, s :: nat set

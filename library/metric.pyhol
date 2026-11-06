@@ -873,3 +873,10 @@ theorem real_compact_interval
   prop real_compact (real_closed_interval a b)
   [hint_backward]
 
+def tendsto_real :: ('a ⇒ real) ⇒ real ⇒ 'a net ⇒ bool = tendsto_real f l net ⟷ (∀e. 0 < e ⟶ eventually (λx. abs (f x - l) < e) net) [hint_rewrite]
+
+def real_sums :: (nat ⇒ real) ⇒ real ⇒ nat set ⇒ bool = real_sums f l s ⟷ tendsto_real (λn. sum (s ∩ {0..n}) f) l sequentially [hint_rewrite]
+
+def real_infsum :: nat set ⇒ (nat ⇒ real) ⇒ real = real_infsum s f = (THE l. real_sums f l s)
+
+def real_summable :: nat set ⇒ (nat ⇒ real) ⇒ bool = real_summable s f ⟷ (∃l. real_sums f l s) [hint_rewrite]

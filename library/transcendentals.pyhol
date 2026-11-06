@@ -2,9 +2,7 @@ theory transcendentals
 imports real, metric, sums
 description "Real transcendentals."
 
-def infsum :: nat set ⇒ (nat ⇒ real) ⇒ real = infsum s f = (THE l. ∀e. 0 < e ⟶ (∃N. ∀n. N ≤ n ⟶ abs (sum (s Int {0..n}) f - l) < e))
-
-def exp :: real ⇒ real = exp x = infsum (from 0) (λn. x ^ n / of_nat (fact n)) [hint_rewrite]
+def exp :: real ⇒ real = exp x = real_infsum (from 0) (λn. x ^ n / of_nat (fact n)) [hint_rewrite]
 
 theorem real_exp_add
   fixes x :: real, y :: real
@@ -186,7 +184,7 @@ proof
     #[8] ¬(1 + x < 0)
     #[9] 1 + x ≤ exp x
   ← rewrite exp_def sym=false goal=9
-    #[10] 1 + x ≤ infsum (from 0) (λn. x ^ n / of_nat (fact n))
+    #[10] 1 + x ≤ real_infsum (from 0) (λn. x ^ n / of_nat (fact n))
 qed
 
 theorem real_exp_lt_1
@@ -307,9 +305,9 @@ theorem real_exp_bound_lemma
   prop 0 <= x --> x <= real_inverse 2 --> exp x <= 1 + 2 * x
   [hint_backward,hint_backward1]
 
-def cos :: real ⇒ real = cos x = infsum (from 0) (λn. if even n then -1 ^ (n DIV 2) * x ^ n / of_nat (fact n) else 0)
+def cos :: real ⇒ real = cos x = real_infsum (from 0) (λn. if even n then -1 ^ (n DIV 2) * x ^ n / of_nat (fact n) else 0)
 
-def sin :: real ⇒ real = sin x = infsum (from 0) (λn. if even n then 0 else -1 ^ ((n - 1) DIV 2) * x ^ n / of_nat (fact n))
+def sin :: real ⇒ real = sin x = real_infsum (from 0) (λn. if even n then 0 else -1 ^ ((n - 1) DIV 2) * x ^ n / of_nat (fact n))
 
 theorem sin_circle
   fixes x :: real
