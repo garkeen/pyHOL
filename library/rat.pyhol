@@ -191,3 +191,21 @@ theorem rat_integer_mult
 theorem rat_integer_neg
   fixes x :: rat
   prop rat_integer x ⟶ rat_integer (-x)
+
+header "Order instances"
+
+theorem rat_preorder
+  prop preorder (less_eq :: rat ⇒ rat ⇒ bool)
+
+theorem rat_order
+  prop order (less_eq :: rat ⇒ rat ⇒ bool)
+
+theorem rat_linorder
+  prop linorder (less_eq :: rat ⇒ rat ⇒ bool)
+
+theorem rat_linorder_lt
+  prop linorder_lt (less :: rat ⇒ rat ⇒ bool)
+
+theorem rat_linorder_lt_le
+  prop linorder_lt_le (less_eq :: rat ⇒ rat ⇒ bool) (less :: rat ⇒ rat ⇒ bool)
+

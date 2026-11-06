@@ -555,7 +555,7 @@ proof
     #[11] ∀x. P x ⟶ x = a
 qed
 
-theorem the_i'
+theorem the_i_unique
   fixes P :: 'a ⇒ bool
   prop (∃!x. P x) ⟶ P (THE x. P x)
 proof
