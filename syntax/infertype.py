@@ -292,39 +292,41 @@ def infer_printed_type(t, *, ctxt=None):
 
     for i in range(100):
         clear_const_type(t)
-        type_infer(t, forbid_internal=False, ctxt=ctxt)
+        try:
+            type_infer(t, forbid_internal=False, ctxt=ctxt)
 
-        def has_internalT(T):
-            return any(is_internal_type(subT) for subT in T.get_tsubs())
+            def has_internalT(T):
+                return any(is_internal_type(subT) for subT in T.get_tsubs())
 
-        to_replace, to_replaceT = None, None
-        def find_to_replace(t):
-            nonlocal to_replace, to_replaceT
-            if (t.is_zero() or t.is_one() or \
-                (t.is_comb('of_nat', 1) and t.arg.is_binary() and t.arg.dest_binary() >= 2)) and \
-                has_internalT(t.get_type()):
-                replT = t.get_type()
-                if t.is_comb():
-                    t = t.fun
-                if to_replace is None or replT.size() < to_replaceT.size():
-                    to_replace = t
-                    to_replaceT = replT
-            elif t.is_const() and has_internalT(t.T):
-                if to_replace is None or t.T.size() < to_replaceT.size():
-                    to_replace = t
-                    to_replaceT = t.T
-            elif t.is_abs():
-                if has_internalT(t.var_T):
-                    if to_replace is None or t.var_T.size() < to_replaceT.size():
+            to_replace, to_replaceT = None, None
+            def find_to_replace(t):
+                nonlocal to_replace, to_replaceT
+                if (t.is_zero() or t.is_one() or \
+                    (t.is_comb('of_nat', 1) and t.arg.is_binary() and t.arg.dest_binary() >= 2)) and \
+                    has_internalT(t.get_type()):
+                    replT = t.get_type()
+                    if t.is_comb():
+                        t = t.fun
+                    if to_replace is None or replT.size() < to_replaceT.size():
                         to_replace = t
-                        to_replaceT = t.var_T
-                find_to_replace(t.body)
-            elif t.is_comb():
-                find_to_replace(t.fun)
-                find_to_replace(t.arg)
+                        to_replaceT = replT
+                elif t.is_const() and has_internalT(t.T):
+                    if to_replace is None or t.T.size() < to_replaceT.size():
+                        to_replace = t
+                        to_replaceT = t.T
+                elif t.is_abs():
+                    if has_internalT(t.var_T):
+                        if to_replace is None or t.var_T.size() < to_replaceT.size():
+                            to_replace = t
+                            to_replaceT = t.var_T
+                    find_to_replace(t.body)
+                elif t.is_comb():
+                    find_to_replace(t.fun)
+                    find_to_replace(t.arg)
 
-        find_to_replace(t)
-        recover_const_type(t)
+            find_to_replace(t)
+        finally:
+            recover_const_type(t)
 
         if to_replace is None:
             break

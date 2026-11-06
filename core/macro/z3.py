@@ -4,9 +4,9 @@
 # By-name injection (audit §6 supplement): this macro lives in the
 # oracle slot of the macro layer and must not module-import solver
 # code.  The solver backend (z3_loaded / check_z3 / solve) is injected
-# by solvers/z3wrapper.py when it is loaded; until then the macro
-# evaluates as an unchecked oracle that only prints a warning -- the
-# same behavior as z3-not-installed.
+# by solvers/z3wrapper.py when it is loaded.  A missing backend is a
+# hard failure: the macro must not mint an oracle theorem when the
+# solver is absent.
 
 from kernel.term import Term, Implies
 from kernel.thm import oracle_thm
@@ -46,12 +46,11 @@ class Z3Macro(Macro):
         self.limit = None
 
     def eval(self, args, prevs):
-        if backend.z3_loaded:
-            assms = [prev.prop for prev in prevs]
-            if backend.check_z3:
-                assert backend.solve(Implies(*(assms + [args]))), "Z3: not solved."
-        else:
-            print("Warning: Z3 is not installed")
+        if not backend.z3_loaded:
+            raise RuntimeError("Z3 is not installed")
+        assms = [prev.prop for prev in prevs]
+        if backend.check_z3:
+            assert backend.solve(Implies(*(assms + [args]))), "Z3: not solved."
 
         return oracle_thm(self.name, args, *(th.hyps for th in prevs))
 

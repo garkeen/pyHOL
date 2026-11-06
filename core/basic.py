@@ -1,6 +1,5 @@
 # Author: Bohua Zhan
 import os
-import re
 import json
 import hashlib
 import importlib
@@ -378,12 +377,15 @@ def load_theory_cache(filename):
         source_lines = source_text.split('\n')
         cache['source_hash'] = hashlib.sha1(
             source_text.encode('utf-8')).hexdigest()
-        # The names the file declares itself.  A `fun` expansion must not
+        # The names the file declares itself, taken from the parsed items
+        # rather than from the source text (a name in a comment or on an
+        # indented line is not a declaration).  A `fun` expansion must not
         # emit a rule the file states by hand further down -- `nat.pyhol`
         # writes `nat_less_induct` after the definition it belongs to, and
         # the generator, which expands the definition where the loader
         # reaches it, cannot see it in the theory yet.
-        declared = set(re.findall(r'^theorem\s+(\S+)', source_text, re.M))
+        declared = {item['name'] for item in data['content']
+                    if item['ty'] in ('thm', 'thm.ax')}
         cache['item_hashes'] = []
         cache['content'] = []
 

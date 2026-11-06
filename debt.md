@@ -49,7 +49,7 @@ F 和 D 不是第三、第四条债务轴：F 是"能不能写"的机制前提�
 | **L** | 基础逻辑/集合/序/数系/列表/良基可用；`int`/`rat`/`real` 已用 quotient，`topology`/`net` 已 typeabbrev | 99 个 `.pyhol`；4,792 条 theorem/axiom；7 条显式 axiom；891 个 z3 步分布在 23 个文件；重复层与手写命名已清，剩余项见 §2.4、§10 | 新理论可加载；尚无全库独立重放快照 |
 | **A** | A5/A6 的模块和声明名已铺开；堆模型、分离逻辑、各实例已有定义 | A5 14 个 Functional 模块、A6 16 个 Imperative 模块；A6 语义占位已修，剩余结构性问题见 §10.3 | 尚未逐文件 `validate_one`；A5/A6 定理均未证 |
 | **F** | F7 部分；F8/F9 未实现 | 互递归样本、单函数样本与测试已存在 | 样本需按 §8 重放复核 |
-| **D** | D1、D2、D4–D6、D9 已登记 | 剩余项见 §5 | 修复后每项需回归测试 |
+| **D** | D2、D6、D9 已登记 | 剩余项见 §5 | 修复后每项需回归测试 |
 
 **一句话读法**：机制层面已经能覆盖大部分基础数学和 auto2 的地基；内容层面
 HOL 库还有大量未证/公理/z3 步，A5/A6 的证明债仍未清。
@@ -212,10 +212,7 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 
 | 编号 | 位置 | 问题 |
 |---|---|---|
-| **D1** | `core/macro/z3.py` | z3 宏在求解器不可用时仍返回 `oracle_thm`；`COMPUTATION_ORACLES` 默认放行 `z3`，未安装 z3 时也能通过校验 |
 | **D2** | `core/basic.py` | `fungen.expand_item` 吞掉任何异常并退回公理化路径；生成器 bug 会被静默降级成"方程变公理" |
-| **D4** | `core/basic.py` | "用户已声明定理名"用正则扫源码文本，对缩进/注释/条目形式敏感 |
-| **D5** | `syntax/infertype.py` | 类型回填靠给 `Term` 注入属性、把 `t.T` 置 `None` 再恢复；恢复不在 `try/finally` 里 |
 | **D6** | `tactic/steps.py` | `_backward_rule` 按计数从末尾裁前提，不与 goal 实际假设匹配 |
 | **D9** | `library/finset.pyhol` 等 | `typeabbrev` 不携带不变量：`finset`/`vector` 只是 set/list |
 

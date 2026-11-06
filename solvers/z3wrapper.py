@@ -505,4 +505,4 @@ def _inject_z3_backend():
 _inject_z3_backend()
 
 
-# Z3Macro and Z3Method moved to logic/macros/z3.py and server/methods/z3.py
+# Z3Macro moved to core/macro/z3.py; the method layer registers its own.
