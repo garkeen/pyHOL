@@ -106,13 +106,27 @@ fun write_int_tree_fuel :: nat ⇒ interval_tree ⇒ inode ref option heap_monad
 
 def write_int_tree :: interval_tree ⇒ inode ref option heap_monad = write_int_tree t = HeapM (λh. execute (write_int_tree_fuel (lim h) t) h) [hint_rewrite]
 
-def write_int_tree_pair :: nat idx_interval × interval_tree ⇒ (nat idx_interval × inode ref option) heap_monad = write_int_tree_pair r = bind (write_int_tree (snd r)) (λp. return (fst r, p)) [hint_rewrite]
+def in_lsub_opt :: inode ⇒ inode ref option = in_lsub_opt t = from_addr_opt (in_lsub t) [hint_rewrite]
 
-def int_tree_del_min :: inode ref option ⇒ (nat idx_interval × inode ref option) heap_monad = int_tree_del_min b = bind (read_int_tree b) (λt. write_int_tree_pair (it_del_min t)) [hint_rewrite]
+def in_rsub_opt :: inode ⇒ inode ref option = in_rsub_opt t = from_addr_opt (in_rsub t) [hint_rewrite]
 
-def int_tree_del_elt :: inode ref option ⇒ inode ref option heap_monad = int_tree_del_elt b = bind (read_int_tree b) (λt. write_int_tree (it_delete_elt t)) [hint_rewrite]
+fun int_tree_del_min_fuel :: nat ⇒ inode ref option ⇒ (nat idx_interval × inode ref option) heap_monad
+  | int_tree_del_min_fuel 0 b = return (undefined, b)
+  | int_tree_del_min_fuel (Suc n) b = (if b = None then return ((undefined, None)) else bind (ref_get_m (the (b))) (λt. (if in_lsub t = None then return ((in_val t, in_rsub_opt (t))) else bind (int_tree_del_min_fuel (n) (in_lsub_opt (t))) (λr. bind (get_tmax (snd r)) (λlm. bind (get_tmax (in_rsub_opt (t))) (λrm. bind (int_itree_tree_set_node (b) (snd r) (in_val t) (max3 (in_val t) (lm) (rm)) (in_rsub_opt (t))) (λb2. return ((fst r, b2)))))))))
 
-def delete_impl :: nat idx_interval ⇒ inode ref option ⇒ inode ref option heap_monad = delete_impl x b = bind (read_int_tree b) (λt. write_int_tree (it_delete x t)) [hint_rewrite]
+fun int_tree_del_elt_fuel :: nat ⇒ inode ref option ⇒ inode ref option heap_monad
+  | int_tree_del_elt_fuel 0 b = return b
+  | int_tree_del_elt_fuel (Suc n) b = (if b = None then return (None) else bind (ref_get_m (the (b))) (λt. (if in_lsub t = None then return (in_rsub_opt (t)) else (if in_rsub t = None then return (in_lsub_opt (t)) else bind (int_tree_del_min_fuel (n) (in_rsub_opt (t))) (λr. bind (get_tmax (in_lsub_opt (t))) (λlm. bind (get_tmax (snd r)) (λrm. bind (int_itree_tree_set_node (b) (in_lsub_opt (t)) (fst r) (max3 (fst r) (lm) (rm)) (snd r)) (λb2. return (b2)))))))))
+
+fun int_tree_delete_fuel :: nat ⇒ nat idx_interval ⇒ inode ref option ⇒ inode ref option heap_monad
+  | int_tree_delete_fuel 0 x b = return b
+  | int_tree_delete_fuel (Suc n) x b = (if b = None then return (None) else bind (ref_get_m (the (b))) (λt. (if x = in_val t then int_tree_del_elt_fuel (n) (b) else (if iilt x (in_val t) then bind (int_tree_delete_fuel (n) (x) (in_lsub_opt (t))) (λq. bind (get_tmax (q)) (λlm. bind (get_tmax (in_rsub_opt (t))) (λrm. bind (int_itree_tree_set_node (b) (q) (in_val t) (max3 (in_val t) (lm) (rm)) (in_rsub_opt (t))) (λb2. return (b2))))) else bind (int_tree_delete_fuel (n) (x) (in_rsub_opt (t))) (λq. bind (get_tmax (in_lsub_opt (t))) (λlm. bind (get_tmax (q)) (λrm. bind (int_itree_tree_set_node (b) (in_lsub_opt (t)) (in_val t) (max3 (in_val t) (lm) (rm)) (q)) (λb2. return (b2)))))))))
+
+def int_tree_del_min :: inode ref option ⇒ (nat idx_interval × inode ref option) heap_monad = int_tree_del_min b = HeapM (λh. execute (int_tree_del_min_fuel (lim h) b) h) [hint_rewrite]
+
+def int_tree_del_elt :: inode ref option ⇒ inode ref option heap_monad = int_tree_del_elt b = HeapM (λh. execute (int_tree_del_elt_fuel (lim h) b) h) [hint_rewrite]
+
+def delete_impl :: nat idx_interval ⇒ inode ref option ⇒ inode ref option heap_monad = delete_impl x b = HeapM (λh. execute (int_tree_delete_fuel (lim h) x b) h) [hint_rewrite]
 
 header "Deletion correctness statements"
 
