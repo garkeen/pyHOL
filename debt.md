@@ -179,7 +179,7 @@ auto2 的 `HOL/Program_Verification/` 共 **30 个 `.thy`、941 个声明**：
 | **A3** | 序：`linorder` 谓词化 + `int`/`real` 实例 | 完成 |
 | **A4** | 良基与递归：`wf`/`acc`/`wfrec` + 关系归纳 + `function` 前端 | 完成 |
 | **A5** | Functional 领域库：`Mapping_Str`、`Union_Find`、`Interval`、`Arrays_Ex`、`Indexed_PQueue`、Quicksort… | **声明层覆盖**：14 个文件均有 pyHOL 模块；`Mapping_Str`、`Union_Find`、`Interval`、`Arrays_Ex`、`Indexed_PQueue`、`BST`、`RBTree`、`Quicksort`、`Interval_Tree`、`Rect_Intersect`、`Connectivity`、`Dijkstra` 已写入定义与定理语句；个别辅助引理按 pyHOL 名称重排 |
-| **A6** | Imperative：堆模型 + 分离逻辑基座 + 12 个实例 | **声明层完成**：16 个文件均有模块；`SepAuto` 的规则集已按目标补齐，`LinkedList` 补 `removeAll`/有序插入/插入排序/归并/复制/映射/过滤/折叠，`RBTree_Impl` 补旋转、平衡、组合与删除，`IntervalTree_Impl` 补删除，`Indexed_PQueue_Impl` 补上浮/下沉/删除/插入与映射断言；全部定理语句未证 |
+| **A6** | Imperative：堆模型 + 分离逻辑基座 + 12 个实例 | **声明名铺满（语义/命名待清理，见 §10）**：16 个文件均有模块；`SepAuto` 的规则集已按目标补齐，`LinkedList` 补 `removeAll`/有序插入/插入排序/归并/复制/映射/过滤/折叠，`RBTree_Impl` 补旋转、平衡、组合与删除，`IntervalTree_Impl` 补删除，`Indexed_PQueue_Impl` 补上浮/下沉/删除/插入与映射断言；全部定理语句未证，且 §10.3 列出的占位定义尚未修 |
 
 再次强调：A1–A4 是参考库的地基，不是 941 条目标声明。A5/A6 才是目标内容。
 
@@ -348,6 +348,9 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 | **D4** | `core/basic.py` | "用户已声明定理名"用正则扫源码文本，对缩进/注释/条目形式敏感 |
 | **D5** | `syntax/infertype.py` | 类型回填靠给 `Term` 注入属性、把 `t.T` 置 `None` 再恢复；恢复不在 `try/finally` 里 |
 | **D6** | `tactic/steps.py` | `_backward_rule` 按计数从末尾裁前提，不与 goal 实际假设匹配 |
+| **D7** | `core/basic.py` | `_apply_item` 捕获 `TheoryException` 后静默跳过重复常量；全局名字冲突会让后导入的函数/构造子被丢弃，已有理论中的项变成 ill-typed |
+| **D8** | `library/*_impl.pyhol` | 部分 A6 定义只是占位：`rbt_insert_imp` 不旋转平衡、`int_tree_insert/search` 不用 tmax、`update_idx_pqueue` 不上浮、`dijkstra_impl` 不提取/更新最短路、`rect_inter_next` 的 DEL 不删除 |
+| **D9** | `library/finset.pyhol` 等 | `typeabbrev` 不携带不变量：`finset`/`vector` 只是 set/list；`heap` 类没有实例律，`rat` 缺少 `linorder` 实例定理 |
 
 ### 5.2 特判/硬编码
 
@@ -738,3 +741,199 @@ D5 的缺失声明按 pyHOL 自己的未证定理依赖推，先补 `debt.md` §
   `theories/real/tests` + `theories/nat/tests`：42 passed；
 - 本轮新增文件在同一个进程中全部加载通过；尚未逐文件跑 `validate_one`，
   因此这里只声明“可加载/可解析”，不声明“已独立重放”。
+
+## 10. 库结构审计（2026-11-06）
+
+本节是“先定义、后证明”阶段的库级审计基线。方法：逐文件抽取 `def`/`fun`/
+`datatype`/`typeabbrev`/`quotient`/`class`/`inductive`/`axiom`，计算 import
+闭包内的同名冲突，并对受影响的闭包做 `str(prop)` 与构造子/签名抽查。
+
+### 10.1 规模与分层
+
+当前 `library/` 共 **104 个 `.pyhol`**，静态抽取到约 **5,874 条声明**：
+
+| 类别 | 数量 |
+|---|---:|
+| `theorem` | 4,815 |
+| `def` | 695 |
+| `fun` | 265 |
+| `datatype` | 44 |
+| `typeabbrev` | 14 |
+| `const` | 14 |
+| `inductive` | 12 |
+| `axiom` | 7 |
+| `class` | 5 |
+| `quotient` | 3 |
+
+其中 `theorem` 里 **2,209 条有 `proof`，2,606 条没有**；另有 **891 个
+`← z3` 步**。这说明当前“定义层完成”不等于“内容可验证”，证明债仍然是主体。
+
+按职责可分成八组（每组文件数相加为 104）：
+
+| 组 | 数量 | 文件 |
+|---|---:|---|
+| 逻辑/类型/序/格 | 16 | `logic_base` `logic` `class` `prod` `option` `either` `wf_base` `wf` `nat` `order` `set` `relation` `closure` `lattice` `filter` `topology` |
+| 数系/代数 | 13 | `int` `rat` `real` `floor` `realset` `card` `cardinal` `gcd` `lcm` `prime` `binomial` `euclid` `algebra` |
+| 列表/数据结构 | 12 | `list` `lists_ex` `multiset` `tree` `record` `vector` `finset` `mapping_str` `arrays_ex` `string` `interval` `prod_size` |
+| 分析 | 19 | `iterate` `sums` `products` `limits` `metric` `realanalysis` `transcendentals` `realderivative` `realintegral` `integral` `realseries` `realgamma` `interval_arith` `interval_sum` `trig_atn` `trig_exp_log` `trig_series` `trig_sin_cos` `misc` |
+| A5 Functional | 9 | `bst` `rbtree` `quicksort` `interval_tree` `rect_intersect` `connectivity` `dijkstra` `union_find` `indexed_pqueue` |
+| A6 Imperative | 20 | `heap` `mem` `hoare` `sep_logic` `sep_logic_base` `sep_auto` `sep_examples` `arrays_impl` `dynamic_array` `linked_list` `bst_impl` `rbtree_impl` `interval_tree_impl` `indexed_pqueue_impl` `union_find_impl` `quicksort_impl` `connectivity_impl` `dijkstra_impl` `rect_intersect_impl` `gcd_impl` |
+| 语言/示例 | 13 | `function` `expr` `gcl` `german` `mutual_completion` `mutual_datatype` `mutual_ex` `mutual_example` `mutual_examples` `mutual_relation` `measure_example` `rules_example` `wfrec_example` |
+| 求解器支持 | 2 | `sat` `smt` |
+
+这个分层目前只存在于 import 关系中，目录仍是扁平的 `library/`。因此“数学库”、
+“auto2 功能层”、“auto2 命令式层”、“示例/测试”会共享一个全局命名空间。
+
+### 10.2 P0：静默重名与坏项
+
+`core/basic.py:535-540` 的 `_apply_item` 捕获 `TheoryException` 后直接
+`pass`（注释是 “Skip duplicates”）。pyHOL 的常量和构造子是全局名字；一旦
+import 闭包里有两个同名声明，后一个会被静默丢弃，先前理论中保存的项仍然
+带着这个全局名字。结果不是“加载失败”，而是**定理项类型错误**。
+
+已确认的闭包内重名（非 overloaded）：
+
+| 名字 | 位置 | 影响 |
+|---|---|---|
+| `node_encode` | `linked_list:73`、`bst_impl:110`、`interval_tree_impl:92` | `bst_impl`/`interval_tree_impl` 自己的编码被丢弃，`get_term_sig` 返回 linked-list 版本 |
+| `Node` | `linked_list:6`、`rbtree:11`、`tree` | `rbtree_impl` 中 `os_list_def_2` 打印为 `Node` 但类型是 `rbt`，已复现 `TypeInferenceException` |
+| `in_traverse` / `tree_set` / `tree_sorted` | `bst`、`interval_tree` | `interval_tree_impl` 闭包里 bst 版本被 interval-tree 版本遮蔽，`btree_search_correct` 已复现类型错误 |
+| `inorder_preserve_set` / `tree_sorted_lr` | `bst`、`interval_tree` | 同名定理只能留一个 |
+| `is_path` / `joinable` / `path_join` | `connectivity`、`dijkstra` | `sep_examples` 闭包中 connectivity 版本遮蔽 dijkstra 版本，`path_join_is_path` 已复现类型错误 |
+| `comp_fun` | `set:53`、`function:164` | 两边定义方向相反：`set` 是 `λx. g (f x)`，`function` 是 `λx. f (g x)`；`realanalysis` 当前生效的是反方向版本 |
+| `from` | `set:80`、`misc:188` | 同一 `nat ⇒ nat set` 定义重复，后者被丢弃 |
+| `Pair` | `prod:8`、`hoare:16` | `hoare` 的 `state` 构造子被丢弃，`reg`/`heap`/`AssignV`/`AssignH` 未注册 |
+| `I` / `E` / `inv` / `trans` | `german`、`mutual_ex`、`dijkstra`、`relation` | 示例/领域名字过泛，单独加载可过，组合即冲突 |
+| `sup` / `inf` | `lattice`、`realset` | 泛格版本与实数集版本同名，当前不在同一闭包，但无法组合 |
+| `preorder` | `order:25`、`tree:17` | 序谓词与树遍历同名 |
+
+另外还有跨文件的定理重名：`countable_subset`/`countable_image`/
+`countable_union`（`card` 与 `cardinal`）、`pre_rule`（`hoare` 与
+`sep_auto`）、`inv_preserved`（`german` 与 `mutual_ex`）。
+
+结论：**D7 不是“命名不好看”，而是当前 A6 闭包已经产生坏项**。在修这个之前，
+任何“全库可加载”或“测试通过”都不能说明 A6 的定理语句是合法的。
+
+### 10.3 P0：定义与目标语义不一致
+
+这些不是证明没写，而是定义本身还没有实现目标操作：
+
+- `rbtree_impl.pyhol:47` 的 `rbt_insert_imp` 直接调 `rbt_insert_fuel`；
+  `rbt_insert_fuel` 只做普通 BST 插入，没有 `rbt_ins` 的旋转/平衡。
+- `interval_tree_impl.pyhol:38` 的 `int_tree_insert_fuel` 在递归后把
+  `max3 (in_val t) (in_tmax t) (in_tmax t)` 写回，完全忽略新子树 `q`；
+  `int_tree_search_fuel:44` 也没用 `tmax` 剪枝，和 `it_search` 不一致。
+- `indexed_pqueue_impl.pyhol:33` 的 `update_idx_pqueue` 只改数组值，
+  没有按 `update_idx_pqueue_fun` 做上浮/下沉。
+- `dijkstra_impl.pyhol:35-37` 的 `dijkstra_extract_min` 丢掉取出的最小点，
+  `dijkstra_step_impl` 不更新估计值/堆；`dijkstra` 不是 Dijkstra。
+- `rect_intersect_impl.pyhol:7` 的 `rect_inter_next` 在 `DEL` 分支直接返回
+  `b`，没有删除区间。
+- `rbtree_impl` 新增的 `btree_rotate_*`/`btree_balance*`/`btree_combine`
+  目前用 `read_rbtree`/`write_rbtree` 重建整棵树，不是目标中的原地旋转；
+  语义上可写规格，但不是原算法，性能与共享结构未验证。
+
+这些项应标成“未实现/占位”或补成一般实现，不能继续用目标定理名宣称已验证。
+
+### 10.4 P1：语义重复/并行实现
+
+| 簇 | 文件 | 判断 |
+|---|---|---|
+| 基数 | `card` / `cardinal` | `card` 无定义，只重复 `countable_*` 定理；`cardinal` 有 `card_eq`/`card_le`/`countable_set`。应合并，保留一套 `countable` API |
+| 堆模型 | `mem` / `heap` | `mem` 是旧的无类型 `nat ⇒ nat` 堆和 `ll`/`reached`；`heap` 是 A6 的类型化堆单子。`mem` 无 importer |
+| Hoare | `hoare` / `sep_logic` | `hoare` 是 `.imp` 的命令式语言，`sep_logic` 是堆分离逻辑；不是同一层，但 `hoare` 的 `state` 因 `Pair` 冲突已坏 |
+| 极限 | `limits` / `realanalysis` | `limits.has_limit` 是序列极限的单点旧接口；`realanalysis.reallim` 是 net 版。`limits` 无 importer |
+| 积分 | `integral` / `realintegral` | `realintegral` 的 `has_real_integral`、`real_integral`、`real_negligible` 分别是 `has_integral`、`integral`、`negligible` 的别名/包装；应统一命名 |
+| 级数 | `transcendentals.infsum` / `realanalysis.real_infsum` | 两个无限和定义，前者直接用 epsilon，后者走 `real_sums` |
+| 连续/导数 | `integral.continuous(_on)` / `realanalysis.real_continuous(_on)` / `realderivative.has_real_derivative` | 同一分析概念的多套命名；`integral.has_v_derivative` 与 `has_real_derivative` 也重叠 |
+| 滤子/网 | `filter` / `metric` | `filter` 有 `filt_eventually`/`filt_tendsto`/`principal`；`metric` 另有一套 `net`/`eventually`/`sequentially`/`within`。没有互相复用 |
+| 拓扑 | `topology` / `metric` | `topology` 是一般拓扑；`metric` 里另有 `real_open`/`real_closed`/`real_compact`，没有接到一般拓扑 |
+| 有限集/向量 | `set` / `finset` / `vector` | `finset = set`、`vector = list` 都是 `typeabbrev`；`is_finset`/`is_vector` 只是外部谓词，操作本身不携带不变量 |
+| 记录/积 | `prod` / `record` | `record` 是两字段 `datatype`，与 `prod` 功能重叠；目前只支持两个字段 |
+| 树 | `tree` / `bst` / `rbtree` / `interval_tree` | 通用树与三种专用树并存；专用字段/颜色/tmax 有理由，但 `Node` 构造子和 `tree_*` 名字没有隔离 |
+| 恒等/组合 | `logic.id` / `function.id_fun`；`set.comp_fun` / `function.comp_fun` | 前者重复恒等函数；后者是**方向相反**的组合，不只是重复 |
+| 上/下确界 | `lattice.sup/inf` / `realset.sup/inf` | 泛格接口与实数集接口同名；`realset` 应改为 `real_sup`/`real_inf` 或接到 `lattice` |
+| 旧示例 | `measure_example` / `wfrec_example` | 两个文件各自定义 `tri`、`TriZ`、`TriS`、`wfgen`、`tsum`；示例名进入库命名空间 |
+
+### 10.5 P1：命名规范
+
+- 207 条 theorem 名不是纯 snake_case，主要是 `_I`/`_D`/`_D1`/`_E1`
+  后缀、`Sem_AssignV`、`NEGLIGIBLE`、`Sup_upper`、`Pair_fst_snd` 等
+  HOL Light/auto2 风格；`_imp`/`_impl`/`_fun`/`_assn` 也没有统一语义。
+- `def`/`fun` 里的 CamelCase：`rotateL`、`rotateR`、`balanceR`、`balL`、
+  `balR`、`AssignV`、`AssignH`、`Skip`、`Entail`、`Valid`、`Sup`、`Inf`、
+  `The`、`IF`、`is_INS`、`is_DEL`、`heapOf`、`addrOf` 等。
+- 类型名：多数小写，但 `Heap`、`varType`、`scalarValue` 不是；构造子
+  `Node` 出现 3 次、`Pair` 出现 2 次、`TriZ`/`TriS` 各出现 2 次。
+- 前缀不统一：`real_*`/`reallim_*`/`has_real_*`/`real_integral` 混用；
+  `int_*` 与无前缀 `add_*`/`mult_*` 混用；`filt_*`/`eventually` 混用；
+  `fset_*`/`set_*` 混用；`idx_*`/`indexed_*` 混用。
+- 泛名过多：`insert`、`delete`、`union`、`image`、`set`、`map`、`from`、
+  `inv`、`I`、`E`、`path_join`、`tree_set`、`tree_sorted` 都是全局名字。
+- `class` 既是关键字又是理论名；`btree` 同时是 typeabbrev 和函数；
+  `idx_pqueue` 同时是 typeabbrev 和断言函数；`dstate` 同时是类型和别名；
+  `heap` 同时是 class、datatype 和函数名。类型/项命名空间虽分开，但读代码
+  和做全局检查时非常容易混淆。
+
+### 10.6 P1：划分与遗留
+
+- 无导入环（`get_import_order` 可完成）；问题不是循环，而是**并列分支**。
+- 无 importer 的文件里，`mem`、`limits`、`class` 是明显的遗留/空壳；
+  `filter`、`topology`、`finset`、`vector`、`record` 是 D5 新层，暂时没有
+  消费者；`sat`/`smt` 是求解器支持，不是数学库。
+- `interval_tree_impl` 为了 `to_addr_opt`/`from_addr_opt` 引入 `bst_impl`，
+  连带把 bst 的 `tree_set`/`tree_sorted`/`tree_sorted_lr` 带进闭包；应改为
+  直接依赖 `linked_list` 或把地址转换下沉到 `heap`/`sep_logic`。
+- `topology` 只为 `bij_on` 引入 `cardinal`；`bij_on` 应放到 `function`/
+  `relation` 层，避免一般拓扑依赖基数理论。
+- `card` 只为 `countable` 引入 `products` 的整条分析链；应直接依赖 `set`。
+- `sep_examples` 作为 umbrella 导入全部 A6，放大了所有重名；在命名修复前
+  它不能作为“A6 完整可加载”的证据。
+- `typeabbrev` 的 invariant 描述不成立：`finset` 的 description 说
+  “carrying their finiteness invariant”，但 `typeabbrev finset = set`；
+  `vector` 同理。要么改成带不变量字段/商类型，要么把描述改成“外部谓词”。
+
+### 10.7 机制使用
+
+- **7 条公理**：`classical`、`eta_conversion`、`some_AX` 是 HOL 地基；
+  `natseg_clauses_le_1`、`natseg_clauses_lt_1` 是 `{m..n}` 的定义方程，
+  `set_equal_iff` 是集合外延，`sub_abs` 是标准不等式。后四条应降为
+  theorem；前三条是 TCB。没有发现“用 axiom 直接声明一个常量/类型定义”的
+  情况。
+- **14 个 `const`**：3 个是内部原语（`Some`、`undefined`、`_VAR`），
+  2 个是堆编码类方法（`to_val`/`from_val`），9 个是算术/序重载
+  （`zero`/`one`/`of_nat`/`plus`/`minus`/`times`/`power`/`less_eq`/`less`）。
+  算术重载都有具体类型定义；堆编码类没有 `heap_encode` 实例律。
+- **3 个 quotient**：`int`/`rat`/`real` 用了商类型机制，这是对的；
+  `set`/`finset`/`vector`/`topology`/`filter`/`multiset` 用 `typeabbrev`
+  是透明别名，不是带不变量的子类型。
+- **5 个 class**：`ord`/`preorder`/`order`/`linorder` 是谓词化的序类，
+  `nat`/`int`/`real` 有实例定理；`rat` 只有 `less_eq`/`less` 定义，
+  没有 `rat_preorder`/`rat_linorder` 实例定理。`heap` 只有类声明，
+  没有任何 `heap_encode` 实例证明。
+- **`THE`/`SOME`/`undefined`**：`gcd`、`dist`、`integral`、`real_integral`、
+  `floor`、`netlimit`、`log`、`pi`、`sqrt`、`lattice` 的 `Sup`/`Inf`、
+  `itset` 等都用选择算子总化；`bst.del_min Tip`、`interval_tree.it_del_min Tip`
+  和动态数组填充用 `undefined`。这些是“总函数 + 任意值”的定义方式，不是公理，
+  但需要存在/唯一性定理和前置条件，否则规格会空洞。
+
+### 10.8 清理顺序
+
+1. **先修 D7**：让 `_apply_item` 对非 overloaded 重名**诚实报错**，并给
+   `sep_examples`/`rbtree_impl`/`interval_tree_impl` 加“坏项打印”回归测试。
+2. **改 P0 命名**：`Node` 改为 `LNode`/`RBTNode`/`TreeNode`；`Pair`（hoare）
+   改为 `State`；`tree_set`/`tree_sorted`/`in_traverse` 按 `bst_`/`itree_`
+   前缀；`is_path`/`joinable`/`path_join` 按 `conn_`/`graph_` 前缀；
+   `node_encode` 按容器改名。
+3. **统一 `comp_fun`**：保留 `function` 的标准组合，改掉 `set` 的反向组合，
+   或把两者明确命名为 `comp_fun`/`comp_fun_diagram`；在 `realanalysis` 上
+   重放 `comp_fun_def` 和所有用到 `∘` 的定理。
+4. **修 A6 占位定义**：红黑树插入平衡、区间树 tmax/搜索、优先队列 update、
+   Dijkstra、矩形删除；修不了就明确标成未实现，不能保留目标定理名。
+5. **合并重复层**：`card`→`cardinal`，`mem`→`heap`/删除，`limits`→
+   `realanalysis`，`integral`/`realintegral` 统一，`filter`/`metric` 统一，
+   `topology` 接管 `real_open`；清理 `class` 空壳和示例中的泛名。
+6. **再统一命名/目录**：确定一套前缀和 `_imp`/`_impl`/`_assn` 规则，之后
+   再做物理目录拆分；否则大规模 rename 会把导入图和验证缓存全部打散。
+7. **最后才做证明债**：先把 `natseg`/`set_equal_iff`/`sub_abs` 降为 theorem，
+   再处理 7 条公理、891 个 z3 步和 2,606 条无 proof 语句。
