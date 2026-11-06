@@ -104,6 +104,13 @@ def _backward_rule(th_name, goal, inst, prevs):
     As, _ = th.prop.subst_norm(inst).strip_implies()
     goal_Alen = len(goal.assums)
     if goal_Alen > 0:
+        # The theorem's conclusion matched the goal's whole proposition, so
+        # the goal's assumptions have to be the trailing premises here.
+        # Check that instead of trimming by count blindly.
+        if list(As[-goal_Alen:]) != list(goal.assums):
+            raise TacticException(
+                "_backward_rule: goal assumptions are not the trailing "
+                "premises of %s" % th_name)
         As = As[:-goal_Alen]
     pts = prevs + [Goal(A, goal.hyps).sorry() for A in As[len(prevs):]]
 
