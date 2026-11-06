@@ -701,7 +701,7 @@ class FunGenTest(unittest.TestCase):
         `nat list` is `list_size id` and of an `'a list` is
         `list_size zero_measure` -- the search builds them by itself, out
         of the sizes its argument types' datatypes have.  A datatype with
-        no parameter (the `tri` of measure_example) keeps the plain size,
+        no parameter (the `sample_tri` of wfrec_example) keeps the plain size,
         which is why nothing about the existing measures changes.
         """
         basic.load_theory('list')

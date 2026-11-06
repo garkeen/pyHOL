@@ -8,7 +8,7 @@ emitter writes them -- as named constants, whose defining equation is the
 cell's first step.
 
 The size measure and the whole emitted proof are covered end to end by
-`library/measure_example.pyhol` (a datatype of the file's own, so a size
+`library/wfrec_example.pyhol` (a datatype of the file's own, so a size
 function exists) and by library/tests/fungen_test.py.
 """
 

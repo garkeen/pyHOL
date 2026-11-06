@@ -9,8 +9,6 @@ fun binomial :: nat ⇒ nat ⇒ nat
   | binomial 0 (Suc k) = 0
   | binomial (Suc n) (Suc k) = binomial n k + binomial n (Suc k)
 
-def choose :: nat ⇒ nat ⇒ nat = choose n k = binomial n k [hint_rewrite]
-
 def falling_factorial :: nat ⇒ nat ⇒ nat = falling_factorial n k = (if k = 0 then 1 else n * falling_factorial (n - 1) (k - 1)) [hint_rewrite]
 
 def rising_factorial :: nat ⇒ nat ⇒ nat = rising_factorial n k = (if k = 0 then 1 else (n + k - 1) * rising_factorial n (k - 1)) [hint_rewrite]
@@ -44,10 +42,6 @@ theorem binomial_sym
 theorem binomial_sum
   fixes n :: nat
   prop nsum {k. k ≤ n} (λk. binomial n k) = 2 ^ n
-
-theorem binomial_choose
-  fixes n :: nat, k :: nat
-  prop choose n k = binomial n k
 
 theorem factorial_pos
   fixes n :: nat

@@ -269,3 +269,159 @@ theorem abs_assn_inverse
 theorem proper_rep_assn
   fixes P :: assn
   prop proper P ⟶ proper (rep_assn P)
+
+def hoare_triple_any :: assn ⇒ 'a heap_monad ⇒ ('a ⇒ assn) ⇒ bool = hoare_triple_any P c Q ⟷ hoare_triple P c (λr. times_assn (Q r) top_assn) [hint_rewrite]
+
+def entails_ex_assn :: assn ⇒ ('a ⇒ assn) ⇒ bool = entails_ex_assn P Q ⟷ (∀h. models h P ⟶ (∃x. models h (Q x))) [hint_rewrite]
+
+theorem hoare_triple_any_i
+  fixes P :: assn, c :: 'a heap_monad, Q :: 'a ⇒ assn
+  prop hoare_triple P c Q ⟶ hoare_triple_any P c Q
+
+theorem entails_ex_i
+  fixes P :: assn, Q :: 'a ⇒ assn, x :: 'a
+  prop entails P (Q x) ⟶ entails_ex_assn P Q
+
+theorem entails_ex_d
+  fixes P :: assn, Q :: 'a ⇒ assn
+  prop entails_ex_assn P Q ⟶ (∀h. models h P ⟶ (∃x. models h (Q x)))
+
+theorem emp_star
+  fixes P :: assn
+  prop times_assn emp P = P
+
+theorem star_emp
+  fixes P :: assn
+  prop times_assn P emp = P
+
+theorem pure_star
+  fixes P :: assn, b :: bool
+  prop times_assn P (pure_assn b) = (if b then P else bot_assn)
+
+header "Hoare rules for atomic commands"
+
+def assert_cmd :: ('a ⇒ bool) ⇒ 'a ⇒ 'a heap_monad = assert_cmd P x = (if P x then return x else fail) [hint_rewrite]
+
+def array_freeze :: 'a array ⇒ 'a list heap_monad = array_freeze a = HeapM (λh. SomeC (array_get h a, h)) [hint_rewrite]
+
+theorem execute_return
+  fixes x :: 'a, h :: heap
+  prop execute (return x) h = SomeC (x, h)
+
+theorem assert_rule
+  fixes R :: 'a ⇒ bool, x :: 'a
+  prop hoare_triple (pure_assn (R x)) (assert_cmd R x) (λr. pure_assn (r = x))
+
+theorem nth_rule
+  fixes a :: 'a array, xs :: 'a list, i :: nat
+  prop i < length xs ⟶ hoare_triple (snga_assn a xs) (array_nth a i) (λr. times_assn (snga_assn a xs) (pure_assn (r = nth xs i)))
+
+theorem length_rule
+  fixes a :: 'a array, xs :: 'a list
+  prop hoare_triple (snga_assn a xs) (array_len a) (λr. times_assn (snga_assn a xs) (pure_assn (r = length xs)))
+
+theorem lookup_rule
+  fixes p :: 'a ref, x :: 'a
+  prop hoare_triple (sngr_assn p x) (ref_get_m p) (λr. times_assn (sngr_assn p x) (pure_assn (r = x)))
+
+theorem freeze_rule
+  fixes a :: 'a array, xs :: 'a list
+  prop hoare_triple (snga_assn a xs) (array_freeze a) (λr. times_assn (snga_assn a xs) (pure_assn (r = xs)))
+
+theorem upd_rule
+  fixes a :: 'a array, xs :: 'a list, i :: nat, x :: 'a
+  prop i < length xs ⟶ hoare_triple (snga_assn a xs) (array_upd a i x) (λr. times_assn (snga_assn a (list_update xs i x)) (pure_assn (r = Unity)))
+
+theorem update_rule
+  fixes p :: 'a ref, x :: 'a, y :: 'a
+  prop hoare_triple (sngr_assn p y) (ref_set_m p x) (λr. sngr_assn p x)
+
+theorem array_lim_set
+  fixes a :: 'a array, xs :: 'a list, h :: heap
+  prop lim (array_set a xs h) = lim h
+
+theorem lim_set_gen
+  fixes l :: nat, r :: nat ⇒ nat, a :: nat ⇒ nat list
+  prop lim (heap_monad l r a) = l
+
+theorem array_alloc_def
+  fixes xs :: 'a list, h :: heap
+  prop alloc_array xs h = (Array (lim h), array_set (Array (lim h)) xs (heap_monad (lim h + 1) (refs h) (arrays h)))
+
+theorem refs_on_array_set
+  fixes a :: 'a array, xs :: 'a list, h :: heap, i :: nat
+  prop refs (array_set a xs h) i = refs h i
+
+theorem arrays_on_ref_set
+  fixes p :: 'a ref, x :: 'a, h :: heap, i :: nat
+  prop arrays (ref_set p x h) i = arrays h i
+
+theorem refs_on_array_alloc
+  fixes xs :: 'a list, h :: heap, i :: nat
+  prop refs (snd (alloc_array xs h)) i = refs h i
+
+theorem arrays_on_ref_alloc
+  fixes x :: 'a, h :: heap, i :: nat
+  prop arrays (snd (alloc_ref x h)) i = arrays h i
+
+theorem arrays_on_array_alloc
+  fixes xs :: 'a list, h :: heap, i :: nat
+  prop i < lim h ⟶ arrays (snd (alloc_array xs h)) i = arrays h i
+
+theorem refs_on_ref_alloc
+  fixes x :: 'a, h :: heap, i :: nat
+  prop i < lim h ⟶ refs (snd (alloc_ref x h)) i = refs h i
+
+theorem new_rule
+  fixes n :: nat, x :: 'a
+  prop hoare_triple emp (array_new n x) (λr. snga_assn r (repeat x n))
+
+theorem of_list_rule
+  fixes xs :: 'a list
+  prop hoare_triple emp (array_of_list xs) (λr. snga_assn r xs)
+
+theorem ref_rule
+  fixes x :: 'a
+  prop hoare_triple emp (ref_new x) (λr. sngr_assn r x)
+
+header "Compositional rules with explicit non-success"
+
+theorem bind_rule_neg
+  fixes P :: assn, f :: 'a heap_monad, Q :: 'a ⇒ assn, g :: 'a ⇒ 'b heap_monad, R :: 'b ⇒ assn
+  prop hoare_triple P f Q ⟶ ¬ hoare_triple P (bind f g) R ⟶ (∃x. ¬ hoare_triple (Q x) (g x) R)
+
+theorem sep_auto_pre_rule
+  fixes P :: assn, P2 :: assn, R :: assn, f :: 'a heap_monad, Q :: 'a ⇒ assn
+  prop ¬ hoare_triple (times_assn P R) f Q ⟶ entails P P2 ⟶ ¬ hoare_triple (times_assn P2 R) f Q
+
+theorem pre_rule2
+  fixes P :: assn, P2 :: assn, R :: assn, f :: 'a heap_monad, Q :: 'a ⇒ assn
+  prop hoare_triple P f Q ⟶ entails P2 (times_assn P R) ⟶ hoare_triple P2 f (λx. times_assn (Q x) R)
+
+theorem pre_ex_rule
+  fixes P :: 'a ⇒ assn, f :: 'b heap_monad, Q :: 'b ⇒ assn
+  prop ¬ hoare_triple (ex_assn P) f Q ⟷ (∃x. ¬ hoare_triple (P x) f Q)
+
+theorem pre_pure_rule
+  fixes P :: assn, b :: bool, f :: 'a heap_monad, Q :: 'a ⇒ assn
+  prop ¬ hoare_triple (times_assn P (pure_assn b)) f Q ⟷ (¬ hoare_triple P f Q ∧ b)
+
+theorem pre_pure_rule2
+  fixes b :: bool, f :: 'a heap_monad, Q :: 'a ⇒ assn
+  prop ¬ hoare_triple (pure_assn b) f Q ⟷ (¬ hoare_triple emp f Q ∧ b)
+
+theorem post_rule
+  fixes P :: assn, f :: 'a heap_monad, Q :: 'a ⇒ assn, R :: 'a ⇒ assn
+  prop hoare_triple P f Q ⟶ (∀x. entails (Q x) (R x)) ⟶ hoare_triple P f R
+
+theorem post_rule_neg
+  fixes P :: assn, f :: 'a heap_monad, Q :: 'a ⇒ assn, R :: 'a ⇒ assn
+  prop hoare_triple P f Q ⟶ ¬ hoare_triple P f R ⟶ (∃x. ¬ entails (Q x) (R x))
+
+theorem norm_pre_pure_iff
+  fixes P :: assn, b :: bool, c :: 'a heap_monad, Q :: 'a ⇒ assn
+  prop hoare_triple (times_assn P (pure_assn b)) c Q ⟷ (b ⟶ hoare_triple P c Q)
+
+theorem norm_pre_pure_iff2
+  fixes b :: bool, c :: 'a heap_monad, Q :: 'a ⇒ assn
+  prop hoare_triple (pure_assn b) c Q ⟷ (b ⟶ hoare_triple emp c Q)

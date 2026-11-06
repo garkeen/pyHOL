@@ -101,22 +101,22 @@ class FunGenLibraryTest(unittest.TestCase):
         from kernel import theory
         for thy, name in [('list', 'hd_def_2'), ('list', 'tl_def_2'),
                           ('list', 'last_def_2'), ('option', 'the_def_2'),
-                          ('measure_example', 'dbl_def_3'),
-                          ('measure_example', 'drop2_def_3'),
-                          ('measure_example', 'exdrop_def_3'),
+                          ('wfrec_example', 'dbl_def_3'),
+                          ('wfrec_example', 'drop2_def_3'),
+                          ('wfrec_example', 'exdrop_def_3'),
                           ('list', 'hd_exhaustive'), ('list', 'tl_induct'),
                           ('list', 'last_induct'), ('option', 'the_exhaustive'),
                           ('option', 'the_induct'),
                           ('list', 'hd_cases'), ('list', 'last_cases'),
                           ('option', 'the_cases'),
-                          ('measure_example', 'dbl_cases'),
-                          ('measure_example', 'drop2_cases'),
-                          ('measure_example', 'exdrop_cases'),
-                          ('measure_example', 'dbl_exhaustive'),
-                          ('measure_example', 'dbl_induct'),
-                          ('measure_example', 'drop2_induct'),
-                          ('measure_example', 'exdrop_exhaustive'),
-                          ('measure_example', 'exdrop_induct')]:
+                          ('wfrec_example', 'dbl_cases'),
+                          ('wfrec_example', 'drop2_cases'),
+                          ('wfrec_example', 'exdrop_cases'),
+                          ('wfrec_example', 'dbl_exhaustive'),
+                          ('wfrec_example', 'dbl_induct'),
+                          ('wfrec_example', 'drop2_induct'),
+                          ('wfrec_example', 'exdrop_exhaustive'),
+                          ('wfrec_example', 'exdrop_induct')]:
             item = self._by_name(name, thy)
             self.assertIsNotNone(item, 'missing %s' % name)
             self.assertEqual(item.ty, 'thm', '%s is not a theorem' % name)
@@ -150,7 +150,7 @@ class FunGenLibraryTest(unittest.TestCase):
         import io
         import os
         from core import basic as _basic
-        theories = ['expr', 'gcl', 'list', 'measure_example', 'lists_ex',
+        theories = ['expr', 'gcl', 'list', 'wfrec_example', 'lists_ex',
                     'multiset', 'nat', 'option', 'prod', 'real',
                     'realderivative', 'rules_example', 'wfrec_example']
         missing, total = [], 0
@@ -278,9 +278,9 @@ class FunGenLibraryTest(unittest.TestCase):
         from core import context
         from kernel import theory
         for thy, name in [('option', 'the_elims'), ('option', 'the_cases'),
-                          ('measure_example', 'drop2_elims'),
-                          ('measure_example', 'lexnat_elims'),
-                          ('measure_example', 'exdrop_elims'),
+                          ('wfrec_example', 'drop2_elims'),
+                          ('wfrec_example', 'lexnat_elims'),
+                          ('wfrec_example', 'exdrop_elims'),
                           ('list', 'filter_elims'), ('list', 'distinct_elims'),
                           ('list', 'hd_elims'),
                           ('lists_ex', 'strict_sorted_elims'),
@@ -338,32 +338,32 @@ class FunGenLibraryTest(unittest.TestCase):
         from core import context
         from kernel import theory
         cname = 'lexnat'
-        rel = self._by_name('%s_rel' % cname, 'measure_example')
+        rel = self._by_name('%s_rel' % cname, 'wfrec_example')
         self.assertIsNotNone(rel, '%s did not expand' % cname)
         self.assertEqual([it.name for it in
-                          basic.theory_cache['measure_example']['content']
+                          basic.theory_cache['wfrec_example']['content']
                           if it.name == cname and it.ty == 'def.ind'], [],
                          '%s is still an axiomatized fun' % cname)
         # Two columns: `wf` peels `wf_mlex` once per measure.
         wf_steps = [st.get('theorem') for st in
-                    self._by_name('%s_rel_wf' % cname, 'measure_example').steps]
+                    self._by_name('%s_rel_wf' % cname, 'wfrec_example').steps]
         self.assertEqual(wf_steps.count('wf_mlex'), 2,
                          'the relation is not a two-column chain: %s'
                          % wf_steps)
         for name in ['%s_m1' % cname, '%s_m2' % cname]:
-            self.assertIsNotNone(self._by_name(name, 'measure_example'),
+            self.assertIsNotNone(self._by_name(name, 'wfrec_example'),
                                  'no measure constant %s' % name)
         for name in ['%s_def_1' % cname, '%s_def_2' % cname,
                      '%s_def_3' % cname, '%s_rel_wf' % cname]:
-            item = self._by_name(name, 'measure_example')
+            item = self._by_name(name, 'wfrec_example')
             self.assertIsNotNone(item, 'missing %s' % name)
             with theory.fresh_theory():
-                context.set_context('measure_example', limit=('thm', name),
+                context.set_context('wfrec_example', limit=('thm', name),
                                     vars=dict(item.vars) if item.vars else {})
                 gaps = _replay(item, name, trust=COMPUTATION_ORACLES)
             self.assertEqual(gaps, 0, '%s has %d open goal(s)' % (name, gaps))
         steps = [st.get('theorem') for st in
-                 self._by_name('%s_def_3' % cname, 'measure_example').steps]
+                 self._by_name('%s_def_3' % cname, 'wfrec_example').steps]
         self.assertIn('mlex_leq', steps,
                       'the two-column walk never used mlex_leq')
 
@@ -386,20 +386,20 @@ class FunGenLibraryTest(unittest.TestCase):
         from kernel import theory
         for cname in ('qdbl', 'swapdec'):
             self.assertIsNotNone(
-                self._by_name('%s_rel' % cname, 'measure_example'),
+                self._by_name('%s_rel' % cname, 'wfrec_example'),
                 '%s did not expand' % cname)
         for name in ['qdbl_def_1', 'qdbl_def_2', 'qdbl_exhaustive',
                      'qdbl_induct', 'qdbl_rel_wf',
                      'swapdec_def_1', 'swapdec_def_2', 'swapdec_exhaustive',
                      'swapdec_induct', 'swapdec_rel_wf']:
-            item = self._by_name(name, 'measure_example')
+            item = self._by_name(name, 'wfrec_example')
             self.assertIsNotNone(item, 'missing %s' % name)
             with theory.fresh_theory():
-                context.set_context('measure_example', limit=('thm', name),
+                context.set_context('wfrec_example', limit=('thm', name),
                                     vars=dict(item.vars) if item.vars else {})
                 gaps = _replay(item, name, trust=COMPUTATION_ORACLES)
             self.assertEqual(gaps, 0, '%s has %d open goal(s)' % (name, gaps))
-        steps = self._by_name('swapdec_def_2', 'measure_example').steps
+        steps = self._by_name('swapdec_def_2', 'wfrec_example').steps
         swaps = [st for st in steps if st.get('theorem') == 'add_comm']
         self.assertTrue(swaps, 'the sum was never sorted: %s'
                         % [st.get('theorem') for st in steps])
@@ -408,7 +408,7 @@ class FunGenLibraryTest(unittest.TestCase):
                         'the replay applies at every sum of the goal')
         self.assertIn('distrib_l', [st.get('theorem') for st in
                                     self._by_name('qdbl_def_2',
-                                                  'measure_example').steps])
+                                                  'wfrec_example').steps])
 
     def test_a_size_recurses_into_its_parameters(self):
         """A size takes one measure per type parameter, and the search
@@ -508,10 +508,10 @@ class FunGenLibraryTest(unittest.TestCase):
         # per recursive position, and a definition that takes that size as
         # its measure.
         for name in ('tri3_size_less_%d' % k for k in (1, 2, 3)):
-            item = self._by_name(name, 'measure_example')
+            item = self._by_name(name, 'wfrec_example')
             self.assertIsNotNone(item, 'missing %s' % name)
             self.assertEqual(item.ty, 'thm', '%s is not a theorem' % name)
-        self.assertIsNotNone(self._by_name('t3count_m1', 'measure_example'),
+        self.assertIsNotNone(self._by_name('t3count_m1', 'wfrec_example'),
                              't3count did not find the size as a measure')
         # `t3count`'s second call is the one whose cell is not a lemma on
         # its own: `size y <= size x + (size y + size z)` needs
@@ -522,7 +522,7 @@ class FunGenLibraryTest(unittest.TestCase):
         # in that tree lays out a line and consumes the goal it closes --
         # the outer one has to name the fact the inner one produced.  The
         # item is replayed below, which is what judges those IDs.
-        self.assertIsNotNone(self._by_name('t3count_induct', 'measure_example'),
+        self.assertIsNotNone(self._by_name('t3count_induct', 'wfrec_example'),
                              't3count did not get an induction rule')
         # `hoare`'s `com` is parametric (`'a com`) and recurses twice in a
         # constructor (`Seq`, `Cond`).  `While b I c` also names an argument
@@ -559,10 +559,10 @@ class FunGenLibraryTest(unittest.TestCase):
         # cell whose closing is a cut tree rather than one rule.
         for thy, name in [('expr', 'aexp_size_def_3'),
                           ('expr', 'aexp_size_less_2'),
-                          ('measure_example', 'tri3_size_def_2'),
-                          ('measure_example', 'tri3_size_less_3'),
-                          ('measure_example', 't3count_def_2'),
-                          ('measure_example', 't3count_induct'),
+                          ('wfrec_example', 'tri3_size_def_2'),
+                          ('wfrec_example', 'tri3_size_less_3'),
+                          ('wfrec_example', 't3count_def_2'),
+                          ('wfrec_example', 't3count_induct'),
                           ('hoare', 'com_size_def_4'),
                           ('wfrec_example', 'tri_size_def_2')]:
             item = self._by_name(name, thy)
@@ -588,27 +588,27 @@ class FunGenLibraryTest(unittest.TestCase):
         from core import context
         from kernel import theory
         for cname in ('drop2', 'exdrop'):
-            wf = self._by_name('%s_rel_wf' % cname, 'measure_example')
+            wf = self._by_name('%s_rel_wf' % cname, 'wfrec_example')
             self.assertIsNotNone(wf, 'missing %s_rel_wf' % cname)
             self.assertEqual(wf.ty, 'thm', '%s_rel_wf is not a theorem' % cname)
             self.assertTrue(wf.steps, '%s_rel_wf has no proof' % cname)
         # The measure the file wrote becomes a column like any other.
-        self.assertIsNotNone(self._by_name('drop2_m1', 'measure_example'),
+        self.assertIsNotNone(self._by_name('drop2_m1', 'wfrec_example'),
                              'the given measure is not a measure column')
         self.assertIn('wf_mlex',
-                      self._theorems('drop2_rel_wf', 'measure_example'),
+                      self._theorems('drop2_rel_wf', 'wfrec_example'),
                       'the given measure is not on a chain')
         # The relation is the file's, and so are the proofs of it.
         self.assertIn('ex_less_wf',
-                      self._theorems('exdrop_rel_wf', 'measure_example'),
+                      self._theorems('exdrop_rel_wf', 'wfrec_example'),
                       'the relation was not proved from the file\'s wf lemma')
         self.assertIn('ex_drop_dec',
-                      self._theorems('exdrop_def_2', 'measure_example'),
+                      self._theorems('exdrop_def_2', 'wfrec_example'),
                       'the obligation was not discharged from the file\'s lemma')
         for name in ('drop2_def_2', 'exdrop_def_2'):
-            item = self._by_name(name, 'measure_example')
+            item = self._by_name(name, 'wfrec_example')
             with theory.fresh_theory():
-                context.set_context('measure_example', limit=('thm', name),
+                context.set_context('wfrec_example', limit=('thm', name),
                                     vars=dict(item.vars) if item.vars else {})
                 gaps = _replay(item, name, trust=COMPUTATION_ORACLES)
             self.assertEqual(gaps, 0, '%s has %d open goal(s)' % (name, gaps))

@@ -45,7 +45,7 @@ A5 = [
 A6 = [
     ('heap', 'bind'),
     ('sep_logic', 'hoare_triple'),
-    ('sep_auto', 'assert_cmd'),
+    ('sep_logic', 'assert_cmd'),
     ('arrays_impl', 'array_copy_imp'),
     ('dynamic_array', 'dyn_array'),
     ('linked_list', 'os_list'),
@@ -90,7 +90,7 @@ class D5A5A6Test(unittest.TestCase):
             theory.thy.get_term_sig(const, stvar=True)
 
     def testA6NoDeclarationErrors(self):
-        names = ['sep_logic', 'sep_auto', 'sep_logic_base', 'sep_examples',
+        names = ['sep_logic', 'sep_logic_base', 'sep_examples',
                  'arrays_impl', 'dynamic_array', 'linked_list', 'bst_impl',
                  'rbtree_impl', 'interval_tree_impl', 'indexed_pqueue_impl',
                  'union_find_impl', 'quicksort_impl', 'connectivity_impl',
