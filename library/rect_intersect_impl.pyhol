@@ -33,3 +33,5 @@ theorem rect_inter_to_fun_ind
 theorem rect_inter_all_correct
   fixes rects :: nat rectangle list
   prop is_rect_list rects ⟶ hoare_triple emp (rect_inter_all rects) (λr. pure_assn (r = has_rect_overlap rects))
+
+def operation_encode :: 'a::heap operation ⇒ nat = operation_encode oper = pair_encode (to_val (is_INS oper)) (pair_encode (to_val (op_pos oper)) (pair_encode (op_idx oper) (interval_encode (op_int oper)))) [hint_rewrite]

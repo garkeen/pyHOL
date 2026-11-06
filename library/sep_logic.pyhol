@@ -173,3 +173,99 @@ theorem bind_rule
 theorem return_rule
   fixes P :: assn, x :: 'a
   prop hoare_triple P (return x) (λy. times_assn P (pure_assn (y = x)))
+
+header "Agreement of heaps"
+
+theorem relH_D
+  fixes as :: nat set, h :: heap, h2 :: heap
+  prop relH as h h2 ⟶ in_range (h, as) ∧ in_range (h2, as)
+
+theorem relH_D2
+  fixes as :: nat set, h :: heap, h2 :: heap, a :: nat
+  prop relH as h h2 ⟶ a ∈ as ⟶ refs h a = refs h2 a ∧ arrays h a = arrays h2 a
+
+theorem relH_dist_union
+  fixes as :: nat set, as2 :: nat set, h :: heap, h2 :: heap
+  prop relH (as ∪ as2) h h2 ⟶ relH as h h2 ∧ relH as2 h h2
+
+theorem relH_ref
+  fixes as :: nat set, h :: heap, h2 :: heap, r :: 'a ref
+  prop relH as h h2 ⟶ addr_of_ref r ∈ as ⟶ ref_get h r = ref_get h2 r
+
+theorem relH_array
+  fixes as :: nat set, h :: heap, h2 :: heap, a :: 'a array
+  prop relH as h h2 ⟶ addr_of_array a ∈ as ⟶ array_get h a = array_get h2 a
+
+theorem relH_set_ref
+  fixes as :: nat set, h :: heap, r :: 'a ref, x :: 'a
+  prop relH {a. a < lim h ∧ ¬(a = addr_of_ref r)} h (ref_set r x h)
+
+theorem relH_set_array
+  fixes h :: heap, arr :: 'a array, xs :: 'a list
+  prop relH {a. a < lim h ∧ ¬(a = addr_of_array arr)} h (array_set arr xs h)
+
+theorem mod_relH
+  fixes as :: nat set, h :: heap, h2 :: heap, P :: assn
+  prop relH as h h2 ⟶ models (PHeap h as) P ⟶ models (PHeap h2 as) P
+
+header "Extensionality and entailment laws"
+
+theorem aseval_ext
+  fixes P :: assn_raw, Q :: assn_raw
+  prop (∀h. aseval P h ⟷ aseval Q h) ⟶ P = Q
+
+theorem assn_ext
+  fixes P :: assn, Q :: assn
+  prop (∀h. ∀as. models (PHeap h as) P ⟷ models (PHeap h as) Q) ⟶ P = Q
+
+theorem entails_frame1
+  fixes A :: assn, B :: assn, F :: assn, Q :: assn
+  prop ¬ entails (times_assn A F) Q ⟶ entails A B ⟶ ¬ entails (times_assn B F) Q
+
+theorem entails_frame2
+  fixes P :: assn, A :: assn, B :: assn, F :: assn
+  prop ¬ entails P (times_assn B F) ⟶ entails A B ⟶ ¬ entails P (times_assn A F)
+
+theorem entails_equiv_forward
+  fixes P :: assn, Q :: assn
+  prop P = Q ⟶ entails P Q
+
+theorem entails_equiv_backward
+  fixes P :: assn, Q :: assn
+  prop P = Q ⟶ entails Q P
+
+theorem entails_pure_emp
+  fixes b :: bool, Q :: assn
+  prop ¬ entails (pure_assn b) Q ⟷ (¬ entails emp Q ∧ b)
+
+theorem entails_pure
+  fixes P :: assn, b :: bool, Q :: assn
+  prop ¬ entails (times_assn P (pure_assn b)) Q ⟷ (¬ entails P Q ∧ b)
+
+theorem entails_ex
+  fixes P :: 'a ⇒ assn, Q :: assn
+  prop ¬ entails (ex_assn P) Q ⟷ (∃x. ¬ entails (P x) Q)
+
+theorem entails_ex_post
+  fixes P :: assn, Q :: 'a ⇒ assn
+  prop ¬ entails P (ex_assn Q) ⟶ (∀x. ¬ entails P (Q x))
+
+theorem entails_pure_post
+  fixes P :: assn, Q :: assn, b :: bool
+  prop ¬ entails P (times_assn Q (pure_assn b)) ⟶ entails P Q ⟶ ¬b
+
+header "Quotient-free assertion embedding"
+
+def Abs_assn :: assn_raw ⇒ assn = Abs_assn P = P [hint_rewrite]
+
+def Rep_assn :: assn ⇒ assn_raw = Rep_assn P = P [hint_rewrite]
+
+def one_assn :: assn = one_assn = emp [hint_rewrite]
+
+theorem Abs_assn_inverse
+  fixes y :: assn_raw
+  prop proper y ⟶ Rep_assn (Abs_assn y) = y
+
+theorem proper_Rep_assn
+  fixes P :: assn
+  prop proper P ⟶ proper (Rep_assn P)

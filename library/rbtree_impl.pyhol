@@ -79,3 +79,151 @@ theorem rbt_empty_rule_map
 theorem rbt_insert_rule_map
   fixes M :: ('a::linorder,'b) map, b :: ('a::linorder,'b) rbnode ref option, k :: 'a, v :: 'b
   prop hoare_triple (rbt_map_assn M b) (rbt_insert_imp k v b) (λp. times_assn (rbt_map_assn (update_map M k v) p) top_assn)
+
+header "Encoding and tree materialization"
+
+def color_encode :: color ⇒ nat = color_encode c = (if c = B then 0 else 1) [hint_rewrite]
+
+def rbt_node_encode :: ('a::heap, 'b::heap) rbnode ⇒ nat = rbt_node_encode n = pair_encode (to_val (rb_lsub n)) (pair_encode (color_encode (rb_cl n)) (pair_encode (to_val (rb_key n)) (pair_encode (to_val (rb_val n)) (to_val (rb_rsub n))))) [hint_rewrite]
+
+fun read_rbtree_fuel :: nat ⇒ ('a,'b) rbnode ref option ⇒ ('a,'b) rbt Heap
+  | read_rbtree_fuel 0 p = return Leaf
+  | read_rbtree_fuel (Suc n) p = (if p = None then return Leaf else bind (ref_get_m (the p)) (λt. bind (read_rbtree_fuel n (from_addr_opt (rb_lsub t))) (λlt. bind (read_rbtree_fuel n (from_addr_opt (rb_rsub t))) (λrt. return (Node lt (rb_cl t) (rb_key t) (rb_val t) rt)))))
+
+def read_rbtree :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbt Heap = read_rbtree p = HeapM (λh. execute (read_rbtree_fuel (lim h) p) h) [hint_rewrite]
+
+fun write_rbtree_fuel :: nat ⇒ ('a,'b) rbt ⇒ ('a,'b) rbnode ref option Heap
+  | write_rbtree_fuel 0 t = return None
+  | write_rbtree_fuel (Suc n) Leaf = return None
+  | write_rbtree_fuel (Suc n) (Node l c k v r) = bind (write_rbtree_fuel n l) (λlp. bind (write_rbtree_fuel n r) (λrp. bind (ref_new (RBNode (to_addr_opt lp) c k v (to_addr_opt rp))) (λp. return (SomeC p))))
+
+def write_rbtree :: ('a,'b) rbt ⇒ ('a,'b) rbnode ref option Heap = write_rbtree t = HeapM (λh. execute (write_rbtree_fuel (lim h) t) h) [hint_rewrite]
+
+def rotate_l_tree :: ('a,'b) rbt ⇒ ('a,'b) rbt = rotate_l_tree t = Node (Node (rbt_lsub t) (rbt_cl t) (rbt_key t) (rbt_val t) (rbt_lsub (rbt_rsub t))) (rbt_cl (rbt_rsub t)) (rbt_key (rbt_rsub t)) (rbt_val (rbt_rsub t)) (rbt_rsub (rbt_rsub t)) [hint_rewrite]
+
+def rotate_r_tree :: ('a,'b) rbt ⇒ ('a,'b) rbt = rotate_r_tree t = Node (rbt_lsub (rbt_lsub t)) (rbt_cl (rbt_lsub t)) (rbt_key (rbt_lsub t)) (rbt_val (rbt_lsub t)) (Node (rbt_rsub (rbt_lsub t)) (rbt_cl t) (rbt_key t) (rbt_val t) (rbt_rsub t)) [hint_rewrite]
+
+def balanceR_tree :: ('a,'b) rbt ⇒ ('a,'b) rbt = balanceR_tree t = (if t = Leaf then Leaf else balanceR (rbt_lsub t) (rbt_key t) (rbt_val t) (rbt_rsub t)) [hint_rewrite]
+
+def balance_tree :: ('a,'b) rbt ⇒ ('a,'b) rbt = balance_tree t = (if t = Leaf then Leaf else balance (rbt_lsub t) (rbt_key t) (rbt_val t) (rbt_rsub t)) [hint_rewrite]
+
+def balL_tree :: ('a,'b) rbt ⇒ ('a,'b) rbt = balL_tree t = (if t = Leaf then Leaf else balL (rbt_lsub t) (rbt_key t) (rbt_val t) (rbt_rsub t)) [hint_rewrite]
+
+def balR_tree :: ('a,'b) rbt ⇒ ('a,'b) rbt = balR_tree t = (if t = Leaf then Leaf else balR (rbt_lsub t) (rbt_key t) (rbt_val t) (rbt_rsub t)) [hint_rewrite]
+
+header "Rotations and balancing"
+
+def btree_rotate_l :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option Heap = btree_rotate_l p = bind (read_rbtree p) (λt. write_rbtree (rotate_l_tree t)) [hint_rewrite]
+
+def btree_rotate_r :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option Heap = btree_rotate_r p = bind (read_rbtree p) (λt. write_rbtree (rotate_r_tree t)) [hint_rewrite]
+
+def btree_balanceR :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option Heap = btree_balanceR p = bind (read_rbtree p) (λt. write_rbtree (balanceR_tree t)) [hint_rewrite]
+
+def btree_balance :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option Heap = btree_balance p = bind (read_rbtree p) (λt. write_rbtree (balance_tree t)) [hint_rewrite]
+
+def btree_balL :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option Heap = btree_balL p = bind (read_rbtree p) (λt. write_rbtree (balL_tree t)) [hint_rewrite]
+
+def btree_balR :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option Heap = btree_balR p = bind (read_rbtree p) (λt. write_rbtree (balR_tree t)) [hint_rewrite]
+
+def btree_combine :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option Heap = btree_combine lp rp = bind (read_rbtree lp) (λlt. bind (read_rbtree rp) (λrt. write_rbtree (combine lt rt))) [hint_rewrite]
+
+header "Deletion"
+
+def rbt_del_imp :: 'a::linorder ⇒ ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option Heap = rbt_del_imp x p = bind (read_rbtree p) (λt. write_rbtree (rbt_del x t)) [hint_rewrite]
+
+def rbt_delete :: 'a::linorder ⇒ ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option Heap = rbt_delete x p = bind (read_rbtree p) (λt. write_rbtree (paint B (rbt_del x t))) [hint_rewrite]
+
+header "Correctness statements"
+
+theorem btree_rotate_l_rule
+  fixes a :: ('a,'b) rbt, b :: ('a,'b) rbt, c1 :: color, c2 :: color, x :: 'a, y :: 'a, v :: 'b, w :: 'b, c :: ('a,'b) rbt, p :: ('a,'b) rbnode ref option
+  prop hoare_triple (rbtree (Node a c1 x v (Node b c2 y w c)) p) (btree_rotate_l p) (rbtree (Node (Node a c1 x v b) c2 y w c))
+
+theorem btree_rotate_r_rule
+  fixes a :: ('a,'b) rbt, b :: ('a,'b) rbt, c1 :: color, c2 :: color, x :: 'a, y :: 'a, v :: 'b, w :: 'b, c :: ('a,'b) rbt, p :: ('a,'b) rbnode ref option
+  prop hoare_triple (rbtree (Node (Node a c1 x v b) c2 y w c) p) (btree_rotate_r p) (rbtree (Node a c1 x v (Node b c2 y w c)))
+
+theorem balanceR_to_fun
+  fixes l :: ('a,'b) rbt, k :: 'a, v :: 'b, r :: ('a,'b) rbt, p :: ('a,'b) rbnode ref option
+  prop hoare_triple (rbtree (Node l B k v r) p) (btree_balanceR p) (rbtree (balanceR l k v r))
+
+theorem balance_to_fun
+  fixes l :: ('a,'b) rbt, k :: 'a, v :: 'b, r :: ('a,'b) rbt, p :: ('a,'b) rbnode ref option
+  prop hoare_triple (rbtree (Node l B k v r) p) (btree_balance p) (rbtree (balance l k v r))
+
+theorem balL_to_fun
+  fixes l :: ('a,'b) rbt, k :: 'a, v :: 'b, r :: ('a,'b) rbt, p :: ('a,'b) rbnode ref option
+  prop hoare_triple (rbtree (Node l R k v r) p) (btree_balL p) (rbtree (balL l k v r))
+
+theorem balR_to_fun
+  fixes l :: ('a,'b) rbt, k :: 'a, v :: 'b, r :: ('a,'b) rbt, p :: ('a,'b) rbnode ref option
+  prop hoare_triple (rbtree (Node l R k v r) p) (btree_balR p) (rbtree (balR l k v r))
+
+theorem combine_to_fun
+  fixes lt :: ('a,'b) rbt, rt :: ('a,'b) rbt, lp :: ('a,'b) rbnode ref option, rp :: ('a,'b) rbnode ref option
+  prop hoare_triple (times_assn (rbtree lt lp) (rbtree rt rp)) (btree_combine lp rp) (rbtree (combine lt rt))
+
+theorem rbt_del_to_fun
+  fixes x :: 'a::linorder, t :: ('a::linorder,'b) rbt, p :: ('a::linorder,'b) rbnode ref option
+  prop hoare_triple (rbtree t p) (rbt_del_imp x p) (rbtree (rbt_del x t))
+
+theorem rbt_delete_to_fun
+  fixes x :: 'a::linorder, t :: ('a::linorder,'b) rbt, p :: ('a::linorder,'b) rbnode ref option
+  prop hoare_triple (rbtree t p) (rbt_delete x p) (rbtree (paint B (rbt_del x t)))
+
+theorem rbt_delete_rule_map
+  fixes M :: ('a::linorder,'b) map, b :: ('a::linorder,'b) rbnode ref option, k :: 'a
+  prop hoare_triple (rbt_map_assn M b) (rbt_delete k b) (λp. rbt_map_assn (delete_map k M) p)
+
+theorem rbtree_Leaf
+  fixes p :: ('a,'b) rbnode ref option
+  prop entails (rbtree (Leaf::('a,'b) rbt) p) (pure_assn (p = None))
+
+theorem rbtree_Node
+  fixes lt :: ('a,'b) rbt, c :: color, k :: 'a, v :: 'b, rt :: ('a,'b) rbt, p :: ('a,'b) rbnode ref option
+  prop entails (rbtree (Node lt c k v rt) p) (ex_assn (λlp. ex_assn (λrp. times_assn (times_assn (sngr_assn (the p) (RBNode (to_addr_opt lp) c k v (to_addr_opt rp))) (times_assn (rbtree lt lp) (rbtree rt rp))) (pure_assn (¬(p = None))))))
+
+theorem rbtree_none
+  fixes lt :: ('a,'b) rbt
+  prop entails emp (rbtree (Leaf::('a,'b) rbt) None)
+
+theorem rbtree_constr_ent
+  fixes lt :: ('a,'b) rbt, c :: color, k :: 'a, v :: 'b, rt :: ('a,'b) rbt, lp :: ('a,'b) rbnode ref option, rp :: ('a,'b) rbnode ref option, p :: ('a,'b) rbnode ref
+  prop entails (times_assn (sngr_assn p (RBNode (to_addr_opt lp) c k v (to_addr_opt rp))) (times_assn (rbtree lt lp) (rbtree rt rp))) (rbtree (Node lt c k v rt) (SomeC p))
+
+theorem set_color_opt_rule
+  fixes a :: ('a,'b) rbt, b :: ('a,'b) rbt, x :: 'a, v :: 'b, p :: ('a,'b) rbnode ref option, c :: color, c2 :: color
+  prop hoare_triple (rbtree (Node a c x v b) p) (if p = None then return Unity else set_color (the p) c2) (λu. rbtree (Node a c2 x v b) p)
+
+theorem get_color_rule
+  fixes t :: ('a,'b) rbt, p :: ('a,'b) rbnode ref option
+  prop hoare_triple (rbtree t p) (if p = None then return B else bind (ref_get_m (the p)) (λn. return (rb_cl n))) (λr. times_assn (rbtree t p) (pure_assn (r = rbt_cl t)))
+
+theorem paint_rule
+  fixes t :: ('a,'b) rbt, p :: ('a,'b) rbnode ref option, c :: color
+  prop hoare_triple (rbtree t p) (if p = None then return Unity else set_color (the p) c) (λu. rbtree (paint c t) p)
+
+theorem rbt_btree_search_correct
+  fixes t :: ('a::linorder,'b) rbt, b :: ('a::linorder,'b) rbnode ref option, x :: 'a
+  prop hoare_triple (times_assn (rbtree t b) (pure_assn (rbt_sorted t))) (rbt_search_imp x b) (λr. times_assn (rbtree t b) (pure_assn (r = rbt_search t x)))
+
+theorem rbt_delete_rule
+  fixes M :: ('a::linorder,'b) map, b :: ('a::linorder,'b) rbnode ref option, k :: 'a
+  prop hoare_triple (rbt_map_assn M b) (rbt_delete k b) (λp. rbt_map_assn (delete_map k M) p)
+
+def rbt_ins_imp :: 'a::ord ⇒ 'b ⇒ ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option Heap = rbt_ins_imp k v p = bind (read_rbtree p) (λt. write_rbtree (rbt_ins k v t)) [hint_rewrite]
+
+theorem rbt_ins_to_fun
+  fixes t :: ('a::ord,'b) rbt, k :: 'a, v :: 'b, p :: ('a::ord,'b) rbnode ref option
+  prop hoare_triple (rbtree t p) (rbt_ins_imp k v p) (rbtree (rbt_ins k v t))
+
+theorem set_color_rule
+  fixes a :: ('a,'b) rbt, b :: ('a,'b) rbt, x :: 'a, v :: 'b, p :: ('a,'b) rbnode ref, c :: color, c2 :: color
+  prop hoare_triple (rbtree (Node a c x v b) (SomeC p)) (set_color p c2) (λu. rbtree (Node a c2 x v b) (SomeC p))
+
+theorem rbt_empty_rule
+  prop hoare_triple emp rb_empty (λp. rbtree (Leaf::('a,'b) rbt) p)
+
+theorem rbt_insert_rule
+  fixes M :: ('a::linorder,'b) map, b :: ('a::linorder,'b) rbnode ref option, k :: 'a, v :: 'b
+  prop hoare_triple (rbt_map_assn M b) (rbt_insert_imp k v b) (λp. rbt_map_assn (update_map M k v) p)

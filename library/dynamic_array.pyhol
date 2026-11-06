@@ -108,3 +108,17 @@ theorem pop_array_rule2
 theorem array_swap_rule
   fixes xs :: 'a list, p :: 'a dynamic_array, i :: nat, j :: nat
   prop i < length xs ⟶ j < length xs ⟶ hoare_triple (dyn_array xs p) (array_swap_d p i j) (λu. dyn_array (list_swap xs i j) p)
+
+theorem double_length_abs
+  fixes xs :: 'a list, n :: nat
+  prop length xs = n ⟶ abs_array (double_length_fun (xs, n)) = abs_array (xs, n)
+
+theorem push_array_basic_abs
+  fixes x :: 'a, xs :: 'a list, n :: nat
+  prop n < length xs ⟶ abs_array (push_array_basic_fun x (xs, n)) = append (abs_array (xs, n)) [x]
+
+theorem push_array_fun_abs
+  fixes x :: 'a, xs :: 'a list, n :: nat
+  prop n ≤ length xs ⟶ abs_array (push_array_fun x (xs, n)) = append (abs_array (xs, n)) [x]
+
+def array_swap :: 'a dynamic_array ⇒ nat ⇒ nat ⇒ unit Heap = array_swap d i j = array_swap_d d i j [hint_rewrite]

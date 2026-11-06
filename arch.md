@@ -344,8 +344,8 @@ python validate_library.py
   `some_AX` 三条地基公理（对应 HOL Light 的三条数学公理）。
 - `set` 只剩 `set_equal_iff` 一条刻意保留的公理；`card`/`countable` 已定义，
   `card_empty`/`card_insert` 是待证 theorem。
-- `library/mem.pyhol` 只是堆模型雏形；auto2 Imperative 阶段需要的带类型堆、
-  separation logic、`partial_function` 尚未落地。
+- `library/heap.pyhol`/`sep_logic.pyhol` 已提供带类型堆、分离逻辑与堆单子；
+  A6 的声明层已铺开，`partial_function` 仍未实现，递归堆程序以显式 fuel 总化。
 
 详细债务、覆盖率和优先级见 `debt.md`。
 

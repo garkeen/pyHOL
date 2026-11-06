@@ -87,3 +87,5 @@ theorem dijkstra_loop_correct
 theorem dijkstra_correct
   fixes G :: graph
   prop hoare_triple emp (dijkstra G) (λst2. times_assn (dstate_assn (dijkstra_start_state G) st2) top_assn)
+
+def dstate :: dstate ⇒ dijkstra_state ⇒ assn = dstate S p = dstate_assn S p [hint_rewrite]

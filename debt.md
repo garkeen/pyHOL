@@ -47,7 +47,7 @@ F 和 D 不是第三、第四条债务轴：F 是"能不能写"的机制前提�
 | 轨道 | 机制 | 内容覆盖 | 验证 |
 |---|---|---|---|
 | **L** | 基础逻辑/集合/序/列表/良基可用；`int`/`rat`/`real` 均已构造；类型定义原语已用于 `int`/`rat`/`real` | 104 个 `.pyhol`；4697 条 theorem/axiom 条目；7 条显式 axiom；891 个 z3 步分布在 23 个文件；D1/D2/D3/D4 已补 69 个定义；D5 新增 12 个理论族并补全 `rat`/`topology`/`string` | 新理论均已加载；D5/A5/A6 尚未逐文件 `validate_one` |
-| **A** | A1–A4 地基完成；A5 的 14 个 Functional 文件均有 pyHOL 模块；A6 的 16 个 Imperative 文件均有模块，堆模型与分离逻辑已落地 | 本轮新增 42 个 `.pyhol`、约 574 个定义/类型声明、813 条 theorem 语句；A5 主体声明已覆盖；A6 的 SepAuto 规则集与部分递归/删除实现仍是缺口 | 新文件均可加载；尚无自动重放快照 |
+| **A** | A1–A4 地基完成；A5 的 14 个 Functional 文件均有 pyHOL 模块；A6 的 16 个 Imperative 文件均有模块，堆模型、分离逻辑与各实例声明已落地 | 本轮新增 42 个 `.pyhol`、约 574 个定义/类型声明、813 条 theorem 语句；A5 主体声明已覆盖；A6 在声明层补齐 SepAuto 规则、链表高阶操作、RBTree 旋转/平衡/删除、区间树删除、索引优先队列上浮/下沉/删除；新增 A6 声明 200 条（57 def、18 fun、125 theorem） | 新文件均可加载；尚无自动重放快照；新增 theorem 语句均未证 |
 | **F** | F1–F6 完成；F7 部分；F8/F9 未实现 | 4 个互递归样本、单函数样本与测试已落地 | 样本按文档为 VALID，需按 `debt.md` §8 重放复核 |
 | **D** | 审计已登记，未修复 | 6 条严重项 + 特判/静默失败/死代码清单 | 修复后每项需回归测试 |
 
@@ -179,7 +179,7 @@ auto2 的 `HOL/Program_Verification/` 共 **30 个 `.thy`、941 个声明**：
 | **A3** | 序：`linorder` 谓词化 + `int`/`real` 实例 | 完成 |
 | **A4** | 良基与递归：`wf`/`acc`/`wfrec` + 关系归纳 + `function` 前端 | 完成 |
 | **A5** | Functional 领域库：`Mapping_Str`、`Union_Find`、`Interval`、`Arrays_Ex`、`Indexed_PQueue`、Quicksort… | **声明层覆盖**：14 个文件均有 pyHOL 模块；`Mapping_Str`、`Union_Find`、`Interval`、`Arrays_Ex`、`Indexed_PQueue`、`BST`、`RBTree`、`Quicksort`、`Interval_Tree`、`Rect_Intersect`、`Connectivity`、`Dijkstra` 已写入定义与定理语句；个别辅助引理按 pyHOL 名称重排 |
-| **A6** | Imperative：堆模型 + 分离逻辑基座 + 12 个实例 | **声明层覆盖**：16 个文件均有模块；`heap`/`sep_logic`/`SepAuto` 基座、数组、动态数组、链表、BST、RBTree、区间树、优先队列、并查集、快排、连通性、Dijkstra、矩形相交、GCD 已写入；`SepAuto` 的 89 条自动化规则和部分删除/递归实现仍缺 |
+| **A6** | Imperative：堆模型 + 分离逻辑基座 + 12 个实例 | **声明层完成**：16 个文件均有模块；`SepAuto` 的规则集已按目标补齐，`LinkedList` 补 `removeAll`/有序插入/插入排序/归并/复制/映射/过滤/折叠，`RBTree_Impl` 补旋转、平衡、组合与删除，`IntervalTree_Impl` 补删除，`Indexed_PQueue_Impl` 补上浮/下沉/删除/插入与映射断言；全部定理语句未证 |
 
 再次强调：A1–A4 是参考库的地基，不是 941 条目标声明。A5/A6 才是目标内容。
 
@@ -208,22 +208,43 @@ auto2 的 `HOL/Program_Verification/` 共 **30 个 `.thy`、941 个声明**：
 
 | 文件 | 声明数 | pyHOL 状态 |
 |---|---:|---|
-| `SepLogic_Base.thy` | 0 | 未开始 |
-| `SepAuto.thy` | 115 | 未开始 |
-| `Sep_Examples.thy` | 0 | 未开始 |
-| `Arrays_Impl.thy` | 7 | 未开始 |
-| `DynamicArray.thy` | 36 | 未开始 |
-| `LinkedList.thy` | 53 | 未开始 |
-| `BST_Impl.thy` | 28 | 未开始 |
-| `RBTree_Impl.thy` | 49 | 未开始 |
-| `IntervalTree_Impl.thy` | 34 | 未开始 |
-| `Indexed_PQueue_Impl.thy` | 37 | 未开始 |
-| `Union_Find_Impl.thy` | 13 | 未开始 |
-| `Quicksort_Impl.thy` | 8 | 未开始 |
-| `Connectivity_Impl.thy` | 4 | 未开始 |
-| `Dijkstra_Impl.thy` | 21 | 未开始 |
-| `Rect_Intersect_Impl.thy` | 10 | 未开始 |
-| `GCD_Impl.thy` | 4 | 未开始 |
+| `SepLogic_Base.thy` | 0 | **声明层完成**（`sep_logic`/`sep_auto`） |
+| `SepAuto.thy` | 115 | **声明层完成**（定义在 `sep_logic`，规则在 `sep_auto`） |
+| `Sep_Examples.thy` | 0 | **声明层完成**（`sep_examples`） |
+| `Arrays_Impl.thy` | 7 | **声明层完成**（`swap` 已对齐；`array_copy`/`rev` 用 `_imp`） |
+| `DynamicArray.thy` | 36 | **声明层完成**（`array_swap` 已对齐；`array_nth`/`array_upd` 用 `_d`） |
+| `LinkedList.thy` | 53 | **声明层完成** |
+| `BST_Impl.thy` | 28 | **声明层完成** |
+| `RBTree_Impl.thy` | 49 | **声明层完成**（`btree`/`paint`/`rbt_insert` 等按 pyHOL 命名） |
+| `IntervalTree_Impl.thy` | 34 | **声明层完成** |
+| `Indexed_PQueue_Impl.thy` | 37 | **声明层完成** |
+| `Union_Find_Impl.thy` | 13 | **声明层完成** |
+| `Quicksort_Impl.thy` | 8 | **声明层完成**（`partition` 用 `partition_imp`） |
+| `Connectivity_Impl.thy` | 4 | **声明层完成** |
+| `Dijkstra_Impl.thy` | 21 | **声明层完成** |
+| `Rect_Intersect_Impl.thy` | 10 | **声明层完成** |
+| `GCD_Impl.thy` | 4 | **声明层完成** |
+
+声明层还剩 16 个目标名属于 pyHOL 的刻意改名，不是缺失定义：
+
+| 目标文件 | 目标名 | pyHOL 名 | 原因 |
+|---|---|---|---|
+| `RBTree_Impl` | `btree` | `rbtree` | 与 `BST_Impl` 的 `btree` 冲突 |
+| `RBTree_Impl` | `tree_empty` / `tree_is_empty` / `btree_constr` | `rb_empty` / `rb_is_empty` / `rbt_constr` | 同名断言在 BST 实例上已占用 |
+| `RBTree_Impl` | `paint` | `paint_node` | 与函数式 `paint` 冲突 |
+| `RBTree_Impl` | `rbt_ins` | `rbt_ins_imp` | 与函数式 `rbt_ins` 冲突 |
+| `RBTree_Impl` | `rbt_insert` | `rbt_insert_imp` | 与函数式 `rbt_insert` 冲突 |
+| `RBTree_Impl` | `rbt_search` | `rbt_search_imp` | 与函数式 `rbt_search` 冲突 |
+| `RBTree_Impl` | `rbt_del` | `rbt_del_imp` | 与函数式 `rbt_del` 冲突 |
+| `DynamicArray` | `array_nth` / `array_upd` | `array_nth_d` / `array_upd_d` | 与堆原语 `array_nth`/`array_upd` 冲突 |
+| `Arrays_Impl` | `array_copy` | `array_copy_imp` | 与 `Arrays_Ex` 的函数式 `array_copy` 冲突 |
+| `Arrays_Impl` | `rev` | `rev_imp` | 与列表 `rev` 冲突 |
+| `Quicksort_Impl` | `part1` | `part1_imp` | 与函数式 `part1` 冲突 |
+| `Quicksort_Impl` | `partition` | `partition_imp` | 与函数式 `partition` 冲突 |
+| `Quicksort_Impl` | `quicksort` | `quicksort_imp` | 与函数式 `quicksort` 冲突 |
+
+另有少量断言引理因全局同名改为 `rbtree_*`（如 `btree_Leaf`/`btree_Node`/
+`btree_search_correct`），语义对应，不计入定义缺口。
 
 ### 3.4 移植顺序
 
@@ -248,24 +269,21 @@ Imperative 按依赖顺序：
    `Union_Find_Impl` → `Quicksort_Impl` → `Connectivity_Impl` →
    `Dijkstra_Impl` → `Rect_Intersect_Impl`。
 
-### 3.5 已知阻塞
+### 3.5 已知实现差异
 
-- **`partial_function`**：auto2 有 30 处 `partial_function (heap)`，都是堆单子
-  不动点。依赖 ccpo/不动点库（`option.fixp_fun`、`mono_body`、
-  `fixp_induct_uc`）与 `partial_function_mono` 规则集。归 F8。
-- **堆模型**：pyHOL 只有裸 `nat ⇒ nat` 堆（`library/mem.pyhol` 雏形）；
-  auto2 建立在 Isabelle 的 `Imperative_HOL` 上，需要带类型 ref/array、`lim`、
-  堆单子（`return`/`bind`/`effect`/`execute`）。
-- **分离逻辑**：`SepAuto.thy:75` 的 `typedef assn = "Collect proper"` 是全仓
-  唯一一处 typedef；pyHOL 没有类型定义原语，需用
-  `datatype assn = Assn (pheap ⇒ bool)` + 显式 `proper` 前提替代，或手工声明
-  类型 + 公理。
-- **正性检查**：`'a node ref option` 这类"自身嵌进别的类型构造子"会被
-  `core/defcheck.py` 拒；要么手工声明类型 + 公理，要么改无类型堆。
-- **类型类 `heap`**：auto2 有 92 处 `::heap`，那是序列化类，不是序；可选
-  无类型堆规避。
+- **`partial_function`**：F8 仍未实现；A6 的递归堆程序统一用显式 fuel 参数
+  总化（`lim h` 作为界），声明层与定理语句已写出，终止性证明留给后续。
+- **堆模型**：已用 `library/heap.pyhol` 的带类型 ref/array、`lim`、`return`/
+  `bind`/`execute` 替代 Isabelle 的 `Imperative_HOL`。
+- **分离逻辑**：`assn` 用 `datatype assn_raw = Assn (pheap ⇒ bool)` 表示，
+  以 `proper` 作为显式前提；`Abs_assn`/`Rep_assn` 是恒等嵌入，不是商类型。
+  因此目标中的 `proper_Rep_assn` 在 pyHOL 里带 `proper P` 前提。
+- **递归节点类型**：链表节点用 `nat option` 存下一个地址，避免
+  `'a node ref option` 的自嵌套正性检查；其它树节点同样存 `nat option`。
+- **类型类 `heap`**：pyHOL 用可重载的 `to_val`/`from_val` 与 `class heap`，
+  不照搬 Isabelle 的序列化类。
 - **自动化胶水不在范围内**：`sep_steps.ML`（824 行）、`assn_matcher.ML`
-  （324 行）不要求移植。
+  （324 行）不要求移植；`sep_auto` 只保留可独立重放的规则声明。
 
 ### 3.6 A 的总验收
 

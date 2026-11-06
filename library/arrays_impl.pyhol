@@ -29,3 +29,5 @@ theorem rev_to_fun
 theorem rev_is_rev
   fixes a :: 'a array, xs :: 'a list
   prop ¬(xs = []) ⟶ hoare_triple (snga_assn a xs) (rev_imp a 0 (length xs - 1)) (λu. snga_assn a (rev xs))
+
+def swap :: 'a array ⇒ nat ⇒ nat ⇒ unit Heap = swap a i j = swap_imp a i j [hint_rewrite]

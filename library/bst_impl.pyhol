@@ -104,3 +104,23 @@ theorem btree_delete_rule_map
 theorem btree_search_rule_map
   fixes M :: ('a::linorder,'b) map, b :: ('a::linorder,'b) bnode ref option, x :: 'a
   prop hoare_triple (btree_map M b) (btree_search x b) (λr. times_assn (btree_map M b) (pure_assn (r = meval M x)))
+
+header "Node encoding and assertion laws"
+
+def node_encode :: ('a::heap, 'b::heap) bnode ⇒ nat = node_encode n = pair_encode (to_val (b_lsub n)) (pair_encode (to_val (b_key n)) (pair_encode (to_val (b_val n)) (to_val (b_rsub n)))) [hint_rewrite]
+
+theorem btree_Tip
+  fixes p :: ('a,'b) bnode ref option
+  prop entails (btree (STip::('a,'b) stree) p) (pure_assn (p = None))
+
+theorem btree_Node
+  fixes lt :: ('a,'b) stree, k :: 'a, v :: 'b, rt :: ('a,'b) stree, p :: ('a,'b) bnode ref option
+  prop entails (btree (SNode lt k v rt) p) (ex_assn (λlp. ex_assn (λrp. times_assn (times_assn (sngr_assn (the p) (BNode (to_addr_opt lp) k v (to_addr_opt rp))) (times_assn (btree lt lp) (btree rt rp))) (pure_assn (¬(p = None))))))
+
+theorem btree_none
+  fixes lt :: ('a,'b) stree
+  prop entails emp (btree (STip::('a,'b) stree) None)
+
+theorem btree_constr_ent
+  fixes lt :: ('a,'b) stree, k :: 'a, v :: 'b, rt :: ('a,'b) stree, lp :: ('a,'b) bnode ref option, rp :: ('a,'b) bnode ref option, p :: ('a,'b) bnode ref
+  prop entails (times_assn (sngr_assn p (BNode (to_addr_opt lp) k v (to_addr_opt rp))) (times_assn (btree lt lp) (btree rt rp))) (btree (SNode lt k v rt) (SomeC p))
