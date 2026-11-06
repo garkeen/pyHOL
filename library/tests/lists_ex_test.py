@@ -20,9 +20,9 @@ from core.verify import validate_theory, COMPUTATION_ORACLES
 from syntax.settings import global_setting
 
 
-STRICT_SORTED_LEMMAS = ['strict_sorted_appendI', 'strict_sorted_appendE1',
+STRICT_SORTED_LEMMAS = ['strict_sorted_append_i', 'strict_sorted_append_e1',
                         'strict_sorted_append_head', 'strict_sorted_append_tail',
-                        'strict_sorted_appendE2', 'strict_sorted_cons_head',
+                        'strict_sorted_append_e2', 'strict_sorted_cons_head',
                         'strict_sorted_cons_tail', 'strict_sorted_distinct']
 
 ORDERED_INSERT_LEMMAS = ['ordered_insert_set', 'ordered_insert_sorted']
@@ -30,8 +30,8 @@ ORDERED_INSERT_LEMMAS = ['ordered_insert_set', 'ordered_insert_sorted']
 REMOVE_ELT_LEMMAS = ['remove_elt_list_mem', 'remove_elt_list_set',
                      'remove_elt_list_sorted', 'remove_elt_idem']
 
-SORTED_LEMMAS = ['sorted_cons_head', 'sorted_cons_tail', 'sorted_appendI',
-                 'sorted_appendE1']
+SORTED_LEMMAS = ['sorted_cons_head', 'sorted_cons_tail', 'sorted_append_i',
+                 'sorted_append_e1']
 
 ALL_LEMMAS = (STRICT_SORTED_LEMMAS + ORDERED_INSERT_LEMMAS +
               REMOVE_ELT_LEMMAS + SORTED_LEMMAS)
@@ -46,7 +46,7 @@ class ListsExTheoryTest(unittest.TestCase):
     def testTheoryValidates(self):
         for fn in basic.get_import_order(['lists_ex']):
             basic.load_theory_cache(fn)
-        statuses, errors = validate_theory('lists_ex', force=True,
+        statuses, errors = validate_theory('lists_ex', force=False,
                                            trust=COMPUTATION_ORACLES)
         self.assertEqual(set(statuses.values()), {'VALID'}, errors)
 
@@ -93,7 +93,7 @@ class ListsExTheoryTest(unittest.TestCase):
         repl.run_line('→ forward nat_linorder_lt goal=@')
         repl.run_line('→ forward nat_linorder_lt_le goal=@')
         # #1 the hypothesis, #2 the goal, #3/#4/#5 the instance facts.
-        repl.run_line('← rule strict_sorted_appendE1 goal=@ facts=[3,4,5,1]')
+        repl.run_line('← rule strict_sorted_append_e1 goal=@ facts=[3,4,5,1]')
         self.assertFalse(repl.failed)
         self.assertEqual(repl.sps.num_gaps, 0)
 
@@ -114,7 +114,7 @@ class ListsExTheoryTest(unittest.TestCase):
         repl.run_line('→ forward nat_linorder_lt goal=@')
         repl.run_line('→ forward nat_linorder_lt_le goal=@')
         # #1 the conjunction hypothesis, #2 the goal, #3/#4/#5 the instances.
-        repl.run_line('← rule strict_sorted_appendI goal=@ facts=[3,4,5,1]')
+        repl.run_line('← rule strict_sorted_append_i goal=@ facts=[3,4,5,1]')
         self.assertFalse(repl.failed)
         self.assertEqual(repl.sps.num_gaps, 0)
 
@@ -150,7 +150,7 @@ class ListsExTheoryTest(unittest.TestCase):
         repl.run_line('→ forward nat_linorder goal=@')
         repl.run_line('→ forward nat_linorder_lt goal=@')
         repl.run_line('→ forward nat_linorder_lt_le goal=@')
-        repl.run_line('← rule sorted_appendI goal=@ facts=[3,4,5,1]')
+        repl.run_line('← rule sorted_append_i goal=@ facts=[3,4,5,1]')
         self.assertFalse(repl.failed)
         self.assertEqual(repl.sps.num_gaps, 0)
 
@@ -177,7 +177,7 @@ class ListsExTheoryTest(unittest.TestCase):
         repl.run_line('← rewrite remove_elt_list_mem goal=0')
         repl.run_line('← intro goal=1')
         # #2 is the conjunction hypothesis (the rewritten goal's assumption).
-        repl.run_line('→ forward conjD1 goal=3 facts=[2]')
+        repl.run_line('→ forward conj_d1 goal=3 facts=[2]')
         self.assertFalse(repl.failed)
         self.assertEqual(repl.sps.num_gaps, 0)
 
@@ -188,10 +188,10 @@ class ListsExTheoryTest(unittest.TestCase):
         from repl.repl import Repl
         for prop, lemma in [
                 ('strict_sorted (xs @ ys) ⟶ strict_sorted xs & strict_sorted ys',
-                 'strict_sorted_appendE1'),
+                 'strict_sorted_append_e1'),
                 ('sorted xs & sorted ys & '
                  '(∀a. a ∈ set xs ⟶ (∀b. b ∈ set ys ⟶ a <= b)) ⟶ '
-                 'sorted (xs @ ys)', 'sorted_appendI')]:
+                 'sorted (xs @ ys)', 'sorted_append_i')]:
             repl = Repl()
             repl.cmd_theory('lists_ex')
             repl.cmd_var("xs 'a list")

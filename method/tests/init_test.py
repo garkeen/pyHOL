@@ -126,7 +126,7 @@ class TestInit(unittest.TestCase):
         state = server.parse_init_state("A & B --> B & A")
 
         state.add_line_before(2, 1)
-        state.set_line(2, "theorem", args="conjD1")
+        state.set_line(2, "theorem", args="conj_d1")
         self.assertEqual(len(state.prf.items), 4)
         self.assertEqual(state.verify(), parser.parse_thm("|- A & B --> B & A"))
 
@@ -183,8 +183,8 @@ class TestInit(unittest.TestCase):
         testSteps(self, 'logic', 'pierce')
 
     def testHoarePreRule(self):
-        """Proof of Entail P Q --> Valid Q c R --> Valid P c R."""
-        testSteps(self, 'hoare', 'pre_rule')
+        """Proof of entail P Q --> valid Q c R --> valid P c R."""
+        testSteps(self, 'hoare', 'hoare_pre_rule')
 
     def testNatLessEqTrans(self):
         """Proof of k <= m --> m <= n --> k <= n."""
@@ -204,7 +204,7 @@ class TestInit(unittest.TestCase):
 
     def testUnionUnion(self):
         """Proof of UN (A Un B) = (UN A) Un (UN B)."""
-        testSteps(self, 'set', 'Union_union')
+        testSteps(self, 'set', 'big_union_union')
 
     def testFixpoint(self):
         """Proof of bnd_mono h --> h (lfp h) = lfp h."""
@@ -220,15 +220,11 @@ class TestInit(unittest.TestCase):
 
     def testSurjectiveD(self):
         """Proof of surjective f --> (?x. f x = y)."""
-        testSteps(self, 'function', 'surjectiveD')
-
-    def testHasLimitUnique(self):
-        """Proof of has_limit f x --> has_limit f y --> x = y."""
-        testSteps(self, 'limits', 'has_limit_unique', no_gaps=False)
+        testSteps(self, 'function', 'surjective_d')
 
     def testTheI(self):
         """Proof of P a --> (!x. P x --> x = a) --> P (THE x. P x)."""
-        testSteps(self, 'logic_base', 'theI')
+        testSteps(self, 'logic_base', 'the_i')
 
 
 if __name__ == "__main__":

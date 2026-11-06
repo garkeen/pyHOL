@@ -211,9 +211,9 @@ def solve_cnf(F):
     # Show contradiction from ~F and definitions of new variables
     pt1, pt2 = encode_pt, contra_pt
     while is_conj(pt1.prop):
-        pt_left = apply_theorem('conjD1', pt1)
+        pt_left = apply_theorem('conj_d1', pt1)
         pt2 = pt2.implies_intr(pt_left.prop).implies_elim(pt_left)  # remove one clause from assumption
-        pt1 = apply_theorem('conjD2', pt1)
+        pt1 = apply_theorem('conj_d2', pt1)
     pt2 = pt2.implies_intr(pt1.prop).implies_elim(pt1)  # remove last clause from assumption
 
     # Clear definition of new variables from antecedent
@@ -224,7 +224,7 @@ def solve_cnf(F):
         pt2 = pt2.implies_intr(eq).forall_intr(eq.lhs).forall_elim(eq.rhs) \
                  .implies_elim(ProofTerm.reflexive(eq.rhs))
 
-    return apply_theorem('negI', pt2.implies_intr(pt2.hyps[0])).on_prop(rewr_conv('double_neg'))
+    return apply_theorem('neg_i', pt2.implies_intr(pt2.hyps[0])).on_prop(rewr_conv('double_neg'))
 
 def translate(term, bounds=deque(), subterms=[]):
     """Transalte z3 term into pyHOL term.
@@ -379,7 +379,7 @@ def and_elim(arg1, concl):
     pt = arg1
     while is_conj(pt.prop):
         left, right = pt.prop.arg1, pt.prop.arg
-        pt_l, pt_r = apply_theorem('conjD1', pt), apply_theorem('conjD2', pt)
+        pt_l, pt_r = apply_theorem('conj_d1', pt), apply_theorem('conj_d2', pt)
         conj_expr[arg1.prop].update({left: pt_l, right: pt_r})
         pt = pt_r
     # assert pt.prop == concl # I will implement proofrec exception later
@@ -1009,7 +1009,7 @@ def _refute_atom(atom):
                                             integer.int_neq_false_conv(mk_int_const_ineq_pt))
                     pt_c = refl(Not(atom).fun).combination(pt1)
                     pt_t = pt_c.on_prop(top_conv(rewr_conv('not_false')))
-                    return pt_t.symmetric().equal_elim(apply_theorem('trueI'))
+                    return pt_t.symmetric().equal_elim(apply_theorem('true_i'))
                 except Exception:
                     return None
             # omega mishandles some constant-cancelling inequalities
@@ -1173,7 +1173,7 @@ def rewrite_decision_net(tm):
         )
         if pt_norm.rhs == true:
             # Normalization alone collapsed the goal to true.
-            return pt_norm.symmetric().equal_elim(apply_theorem('trueI'))
+            return pt_norm.symmetric().equal_elim(apply_theorem('true_i'))
         if pt_norm.rhs.is_equals() and pt_norm.rhs != tm:
             pt2 = _sat_net(pt_norm.rhs.lhs, pt_norm.rhs.rhs)
             if pt2 is not None and pt2.rule != 'sorry':
@@ -1235,7 +1235,7 @@ def schematic_rules_rewr_cond(thms, lhs, rhs):
                 if pt_h is None or pt_h.rule == 'sorry' or len(pt_h.gaps) != 0:
                     discharged = None
                     break
-                discharged.append(pt_h.symmetric().equal_elim(apply_theorem('trueI')))
+                discharged.append(pt_h.symmetric().equal_elim(apply_theorem('true_i')))
             if discharged is None:
                 continue
             for pt_h in discharged:
@@ -1549,7 +1549,7 @@ def intro_def(concl):
         ite = Const("IF", TFun(BoolType, T, T, T))(cond, th, e1)
         redundant.append(Eq(n, ite)) # we need to delete the equalities after reconstruction.
         # First prove ⊢ (¬cond ∨ n = th)
-        pt = apply_theorem('if_P', inst=Inst(P=cond, x=th, y=e1))
+        pt = apply_theorem('if_p', inst=Inst(P=cond, x=th, y=e1))
         pt_cond_assm = ProofTerm.assume(cond)
         pt1 = pt.implies_elim(pt_cond_assm) # cond ⊢ ite = th
         pt_eq = ProofTerm.assume(Eq(n, ite)) # n = ite ⊢ n = ite
@@ -1559,7 +1559,7 @@ def intro_def(concl):
         pt4 = cv.get_proof_term(pt3.prop) # ⊢ cond -> n = th <--> ¬cond ∨ n = th
         pt5 = ProofTerm.equal_elim(pt4, pt3) # n = ite ⊢ ¬cond ∨ n = th
         # then prove ⊢ (cond ∨ n = e1)
-        pt6 = apply_theorem('if_not_P', inst=Inst(P=cond, x=th, y=e1)) # ⊢ ¬cond --> (if cond then th else e1) = e1
+        pt6 = apply_theorem('if_not_p', inst=Inst(P=cond, x=th, y=e1)) # ⊢ ¬cond --> (if cond then th else e1) = e1
         pt_not_con_assm = ProofTerm.assume(Not(cond)) # ¬cond ⊢ ¬cond
         pt7 = pt6.implies_elim(pt_not_con_assm) # ¬cond ⊢ (if cond then th else e1) = e1
         pt8 = pt_eq.transitive(pt7) # n = ite, ¬cond ⊢ n = e1
@@ -1567,7 +1567,7 @@ def intro_def(concl):
         pt10 = cv.get_proof_term(pt9.prop) # ⊢ ¬cond --> n = e1 <--> ¬¬cond ∨ n = e1
         pt11 = ProofTerm.equal_elim(pt10, pt9)
         pt12 = double_neg(pt11) # n = ite ⊢ cond ∨ n = e1
-        pt13 = apply_theorem('conjI', pt5, pt12)
+        pt13 = apply_theorem('conj_i', pt5, pt12)
         return pt13
 
 
@@ -1627,12 +1627,12 @@ def unit_resolution(pt1, pts, concl, z3terms):
             if len(disj1) > 1:
                 pt_resolved = apply_theorem('resolution_left', new_pt1, new_pt2)
             else: # len(disj1) == 1 and len(disj2) == 1
-                pt_resolved = apply_theorem('negE', new_pt2, new_pt1)
+                pt_resolved = apply_theorem('neg_e', new_pt2, new_pt1)
         else: # side == 'right'
             if len(disj1) > 1:
                 pt_resolved = apply_theorem('resolution_right', new_pt2, new_pt1)
             else:
-                pt_resolved = apply_theorem('negE', new_pt1, new_pt2)
+                pt_resolved = apply_theorem('neg_e', new_pt1, new_pt2)
 
     return pt_resolved
 
@@ -1732,7 +1732,7 @@ def real_th_lemma(args):
     """handle real th-lemma."""
     def traverse_A(pt):
         if is_conj(pt.prop):
-            return traverse_A(apply_theorem('conjD1', pt)) + traverse_A(apply_theorem('conjD2', pt))
+            return traverse_A(apply_theorem('conj_d1', pt)) + traverse_A(apply_theorem('conj_d2', pt))
         else:
             return [pt]
     if len(args) == 1: 
@@ -1779,7 +1779,7 @@ def real_th_lemma(args):
             proplogic.norm_full()
         ) # |- Not(Or(Not(x_4 <= 0), Not(x_4 >= 60))) <--> And(x_4 <= 0, x_4 >= 60)
         pt6 = pt4.on_prop(top_conv(replace_conv(pt5.symmetric()))) # |- Not(Or(Not(x_4 <= 0), Not(x_4 >= 60))) --> false
-        pt7 = apply_theorem('negI', pt6).on_prop(rewr_conv('double_neg'))
+        pt7 = apply_theorem('neg_i', pt6).on_prop(rewr_conv('double_neg'))
         return pt7
 
     else:
@@ -1821,7 +1821,7 @@ def real_th_lemma(args):
 def int_th_lemma_1_omega(tm):
     def traverse_A(pt):
             if is_conj(pt.prop):
-                return traverse_A(apply_theorem('conjD1', pt)) + traverse_A(apply_theorem('conjD2', pt))
+                return traverse_A(apply_theorem('conj_d1', pt)) + traverse_A(apply_theorem('conj_d2', pt))
             else:
                 return [pt]
     pt_refl = refl(Not(tm))
@@ -1851,7 +1851,7 @@ def int_th_lemma_1_omega(tm):
     # final step, we already have ⊢ ¬P ⟷ e_1 ∧ ... ∧ e_n and ⊢ e_1 ∧ ... ∧ e_n → false
     # so we could derive ⊢ P
     pt_neg_prop_implies_false = pt_conj_false.implies_intr(pt_norm.rhs).on_prop(top_conv(replace_conv(pt_norm.symmetric())))
-    return apply_theorem('negI', pt_neg_prop_implies_false).on_prop(rewr_conv('double_neg'))
+    return apply_theorem('neg_i', pt_neg_prop_implies_false).on_prop(rewr_conv('double_neg'))
 
 def int_th_lemma_n_omega(tms):
     pts = tms[:-1]
@@ -1871,7 +1871,7 @@ def int_th_lemma_n_omega(tms):
 def int_th_lemma_1_simplex(tm):
     def traverse_A(pt):
             if is_conj(pt.prop):
-                return traverse_A(apply_theorem('conjD1', pt)) + traverse_A(apply_theorem('conjD2', pt))
+                return traverse_A(apply_theorem('conj_d1', pt)) + traverse_A(apply_theorem('conj_d2', pt))
             else:
                 return [pt]
     pt_refl = refl(Not(tm))
@@ -1902,7 +1902,7 @@ def int_th_lemma_1_simplex(tm):
     # final step, we already have ⊢ ¬P ⟷ e_1 ∧ ... ∧ e_n and ⊢ e_1 ∧ ... ∧ e_n → false
     # so we could derive ⊢ P
     pt_neg_prop_implies_false = pt_conj_false.implies_intr(pt_norm.rhs).on_prop(top_conv(replace_conv(pt_norm.symmetric())))
-    return apply_theorem('negI', pt_neg_prop_implies_false).on_prop(rewr_conv('double_neg'))
+    return apply_theorem('neg_i', pt_neg_prop_implies_false).on_prop(rewr_conv('double_neg'))
 
 def int_th_lemma_n_simplex(tms):
     """Two cases, 
@@ -1941,7 +1941,7 @@ def int_th_lemma_equation(args):
     # if len(args) != 3 or not args[-1].prop.is_equals():
     #     return None
     
-    pt1 = apply_theorem('conjI', args[0], args[1])
+    pt1 = apply_theorem('conj_i', args[0], args[1])
     pt2 = pt1.on_prop(
         top_conv(rewr_conv('int_not_less_eq')),
         top_conv(rewr_conv('int_not_greater_eq')),
@@ -2050,7 +2050,7 @@ def asserted(prop):
     There is a special case: asserted true
     """
     if prop == true:
-        return apply_theorem('trueI')
+        return apply_theorem('true_i')
     else:
         return ProofTerm.assume(prop)
 
@@ -2253,19 +2253,19 @@ def handle_assertion(ast):
         while is_conj(pt.prop):
             lhs, rhs = pt.prop.arg1, pt.prop.arg
             if not is_conj(lhs):
-                d[lhs] = apply_theorem('conjD1', pt)
+                d[lhs] = apply_theorem('conj_d1', pt)
             if not is_conj(rhs):
-                d[rhs] = apply_theorem('conjD2', pt)
+                d[rhs] = apply_theorem('conj_d2', pt)
                 break
             else:
-                pt = apply_theorem('conjD2', pt)
+                pt = apply_theorem('conj_d2', pt)
     
     if len(ast) == 1:
         hol_ast = translate(ast[0])
         pt_ast = ProofTerm.assume(hol_ast).on_prop(proplogic.norm_full())
     else:
         hol_asts = [translate(a) for a in ast]
-        pt_ast = functools.reduce(lambda x, y: apply_theorem('conjI', x, ProofTerm.assume(y)),\
+        pt_ast = functools.reduce(lambda x, y: apply_theorem('conj_i', x, ProofTerm.assume(y)),\
                                 hol_asts[1:], ProofTerm.assume(hol_asts[0])).on_prop(proplogic.norm_full())
     flag = True
     # Termination guard: the fixpoint loop can diverge when an atom

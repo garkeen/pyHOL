@@ -31,7 +31,7 @@ proof
   cut "(1::nat) = 1" goal=4
     #[5] (1::nat) = 1
   ← rule eq_refl goal=5
-  ← rewrite if_P goal=4 facts=[5]
+  ← rewrite if_p goal=4 facts=[5]
     #[6] (7::nat) + 5 = 12
   nat_norm goal=6
 qed
@@ -50,20 +50,20 @@ proof
   cut "~(0::nat) = 1" goal=4
     #[5] ¬((0::nat) = 1)
   nat_const_ineq goal=5
-  ← rewrite if_not_P goal=4 facts=[5]
+  ← rewrite if_not_p goal=4 facts=[5]
     #[6] (0::nat) + 5 = 5
   ← rewrite nat_plus_def_1 goal=6
 qed
 
-inductive avalI :: (nat ⇒ nat) ⇒ aexp ⇒ nat ⇒ bool
-  | avalI_const: avalI s (N n) n
-  | avalI_var: avalI s (V x) (s x)
-  | avalI_plus: avalI s a1 n1 ⟶ avalI s a2 n2 ⟶ avalI s (Plus a1 a2) (n1 + n2)
-  | avalI_times: avalI s a1 n1 ⟶ avalI s a2 n2 ⟶ avalI s (Times a1 a2) (n1 * n2)
+inductive aval_i :: (nat ⇒ nat) ⇒ aexp ⇒ nat ⇒ bool
+  | aval_i_const: aval_i s (N n) n
+  | aval_i_var: aval_i s (V x) (s x)
+  | aval_i_plus: aval_i s a1 n1 ⟶ aval_i s a2 n2 ⟶ aval_i s (Plus a1 a2) (n1 + n2)
+  | aval_i_times: aval_i s a1 n1 ⟶ aval_i s a2 n2 ⟶ aval_i s (Times a1 a2) (n1 * n2)
 
-theorem avalI_test1
-  prop avalI ((%x. 0)(1 := 7)) (Plus (V 1) (N 5)) 12
+theorem aval_i_test1
+  prop aval_i ((%x. 0)(1 := 7)) (Plus (V 1) (N 5)) 12
 
-theorem avalI_test2
-  prop avalI ((%x. 0)(1 := 7)) (Plus (V 0) (N 5)) 5
+theorem aval_i_test2
+  prop aval_i ((%x. 0)(1 := 7)) (Plus (V 0) (N 5)) 5
 

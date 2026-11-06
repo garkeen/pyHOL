@@ -11,7 +11,7 @@ theorem coprime_gcd
 proof
   ← rewrite coprime_def sym=false goal=0
     #[1] (∀d. divides d a ∧ divides d b ⟷ d = 1) ⟷ gcd a b = 1
-  ← rule iffI goal=1
+  ← rule iff_i goal=1
     #[2] (∀d. divides d a ∧ divides d b ⟷ d = 1) ⟶ gcd a b = 1
     #[3] gcd a b = 1 ⟶ (∀d. divides d a ∧ divides d b ⟷ d = 1)
   ← intro goal=2
@@ -30,7 +30,7 @@ proof
     #[12] divides d a
     #[13] divides d b
     #[14] divides d 1
-  → forward conjI goal=14 facts=[12,13]
+  → forward conj_i goal=14 facts=[12,13]
     #[15] divides d a ∧ divides d b
   → rewrite target=fact source=prev goal=14 facts=[4,15]
     #[16] d = 1
@@ -43,15 +43,15 @@ proof
     #[20] ∀d. divides d a ∧ divides d b ⟷ d = 1
   ← intro d goal=20
     #[21] divides d a ∧ divides d b ⟷ d = 1
-  ← rule iffI goal=21
+  ← rule iff_i goal=21
     #[22] divides d a ∧ divides d b ⟶ d = 1
     #[23] d = 1 ⟶ divides d a ∧ divides d b
   ← intro goal=22
     #[24] divides d a ∧ divides d b
     #[25] d = 1
-  → forward conjD1 goal=25 facts=[24]
+  → forward conj_d1 goal=25 facts=[24]
     #[26] divides d a
-  → forward conjD2 goal=25 facts=[24]
+  → forward conj_d2 goal=25 facts=[24]
     #[27] divides d b
   → forward gcd_is_max goal=25 facts=[26,27]
     #[28] divides d (gcd a b)
@@ -63,7 +63,7 @@ proof
     #[31] divides d a ∧ divides d b
   ← rewrite source=prev goal=31 facts=[30]
     #[32] divides 1 a ∧ divides 1 b
-  ← rule conjI goal=32
+  ← rule conj_i goal=32
     #[33] divides 1 a
     #[34] divides 1 b
   ← rule divides_1 goal=33
@@ -77,7 +77,7 @@ theorem coprime_sym
 proof
   ← rewrite coprime_gcd sym=false goal=0
     #[1] gcd a b = 1 ⟷ gcd b a = 1
-  ← rule iffI goal=1
+  ← rule iff_i goal=1
     #[2] gcd a b = 1 ⟶ gcd b a = 1
     #[3] gcd b a = 1 ⟶ gcd a b = 1
   ← intro goal=2
@@ -164,18 +164,18 @@ proof
   ← intro d goal=3
     #[4] _VAR d
     #[5] divides d a ∧ divides d (b * c) ⟷ divides d a ∧ divides d c
-  ← rule iffI goal=5
+  ← rule iff_i goal=5
     #[6] divides d a ∧ divides d (b * c) ⟶ divides d a ∧ divides d c
     #[7] divides d a ∧ divides d c ⟶ divides d a ∧ divides d (b * c)
   ← intro goal=6
     #[8] divides d a ∧ divides d (b * c)
     #[9] divides d a ∧ divides d c
-  ← rule conjI goal=9
+  ← rule conj_i goal=9
     #[10] divides d a
     #[11] divides d c
-  ← rule conjD1 goal=10 facts=[8]
+  ← rule conj_d1 goal=10 facts=[8]
     #[12] divides d a
-  → forward conjD2 goal=11 facts=[8]
+  → forward conj_d2 goal=11 facts=[8]
     #[13] divides d (b * c)
   ← rule coprime_divprod goal=11 facts=[13]
     #[14] coprime d b
@@ -202,14 +202,14 @@ proof
   ← intro goal=7
     #[25] divides d a ∧ divides d c
     #[26] divides d a ∧ divides d (b * c)
-  ← rule conjI goal=26
+  ← rule conj_i goal=26
     #[27] divides d a
     #[28] divides d (b * c)
-  ← rule conjD1 goal=27 facts=[25]
+  ← rule conj_d1 goal=27 facts=[25]
     #[29] divides d a
   ← rule divides_lmul goal=28
     #[30] divides d c
-  ← rule conjD2 goal=30 facts=[25]
+  ← rule conj_d2 goal=30 facts=[25]
     #[31] divides d c
 qed
 
@@ -270,13 +270,13 @@ proof
     #[15] gcd a b * 1 = gcd a b * gcd c d
   → rewrite target=fact eq_mult_lcancel sym=false goal=5 facts=[15]
     #[16] gcd a b = 0 ∨ 1 = gcd c d
-  ← rule disjE goal=5 facts=[16]
+  ← rule disj_e goal=5 facts=[16]
     #[17] gcd a b = 0 ⟶ gcd c d = 1
     #[18] 1 = gcd c d ⟶ gcd c d = 1
   ← intro goal=17
     #[19] gcd a b = 0
     #[20] gcd c d = 1
-  ← rule negE_gen goal=20 facts=[1,19]
+  ← rule neg_e_gen goal=20 facts=[1,19]
     #[21] gcd c d = 1
   ← intro goal=18
     #[22] 1 = gcd c d
@@ -297,24 +297,24 @@ proof
     #[4] ∃c. ∃d. a = c * gcd a b ∧ b = d * gcd a b ∧ coprime c d
   → rewrite target=fact gcd_zero sym=false goal=4 facts=[3]
     #[5] a = 0 ∧ b = 0
-  → forward conjD1 goal=4 facts=[5]
+  → forward conj_d1 goal=4 facts=[5]
     #[6] a = 0
-  → forward conjD2 goal=4 facts=[5]
+  → forward conj_d2 goal=4 facts=[5]
     #[7] b = 0
   ← inst "(0::nat)" goal=4
     #[8] ∃d. a = 0 * gcd a b ∧ b = d * gcd a b ∧ coprime 0 d
-  ← rule exI param_a="(1::nat)" goal=8
+  ← rule ex_i param_a="(1::nat)" goal=8
     #[9] a = 0 * gcd a b ∧ b = 1 * gcd a b ∧ coprime 0 1
   ← rewrite source=prev goal=9 facts=[6]
     #[10] 0 = 0 * gcd 0 b ∧ b = 1 * gcd 0 b ∧ coprime 0 1
   ← rewrite source=prev goal=10 facts=[7]
     #[11] 0 = 0 * gcd 0 0 ∧ 0 = 1 * gcd 0 0 ∧ coprime 0 1
-  ← rule conjI goal=11
+  ← rule conj_i goal=11
     #[12] 0 = 0 * gcd 0 0
     #[13] 0 = 1 * gcd 0 0 ∧ coprime 0 1
   ← rewrite nat_times_def_1 sym=false goal=12
     #[14] 0 = 0 * gcd 0 0
-  ← rule conjI goal=13
+  ← rule conj_i goal=13
     #[15] 0 = 1 * gcd 0 0
     #[16] coprime 0 1
   ← rewrite gcd_refl sym=false goal=15
@@ -346,11 +346,11 @@ proof
     #[32] ∃d. a = k1 * gcd a b ∧ b = d * gcd a b ∧ coprime k1 d
   ← inst k2 goal=32
     #[33] a = k1 * gcd a b ∧ b = k2 * gcd a b ∧ coprime k1 k2
-  ← rule conjI goal=33
+  ← rule conj_i goal=33
     #[34] a = k1 * gcd a b
     #[35] b = k2 * gcd a b ∧ coprime k1 k2
   ← rewrite mult_comm sym=false goal=34
-  ← rule conjI goal=35
+  ← rule conj_i goal=35
     #[36] b = k2 * gcd a b
     #[37] coprime k1 k2
   ← rewrite mult_comm sym=false goal=36
@@ -437,13 +437,13 @@ theorem coprime_rmul
   prop coprime d (a * b) <--> coprime d a & coprime d b
   [hint_rewrite]
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] coprime d (a * b) ⟶ coprime d a ∧ coprime d b
     #[2] coprime d a ∧ coprime d b ⟶ coprime d (a * b)
   ← intro goal=1
     #[3] coprime d (a * b)
     #[4] coprime d a ∧ coprime d b
-  ← rule conjI goal=4
+  ← rule conj_i goal=4
     #[5] coprime d a
     #[6] coprime d b
   ← rule coprime_rmul2 goal=5 facts=[3]
@@ -451,9 +451,9 @@ proof
   ← intro goal=2
     #[7] coprime d a ∧ coprime d b
     #[8] coprime d (a * b)
-  → forward conjD1 goal=8 facts=[7]
+  → forward conj_d1 goal=8 facts=[7]
     #[9] coprime d a
-  → forward conjD2 goal=8 facts=[7]
+  → forward conj_d2 goal=8 facts=[7]
     #[10] coprime d b
   ← rule coprime_mul goal=8
 qed
@@ -519,13 +519,13 @@ proof
     #[2] ∀n1. coprime m (n ^ n1) ⟷ coprime m n ∨ n1 = 0 ⟶ coprime m (n ^ Suc n1) ⟷ coprime m n ∨ Suc n1 = 0
   ← rewrite nat_nat_power_def_1 sym=false goal=1
     #[3] coprime m 1 ⟷ coprime m n ∨ (0::nat) = 0
-  ← rule iffI goal=3
+  ← rule iff_i goal=3
     #[4] coprime m 1 ⟶ coprime m n ∨ (0::nat) = 0
     #[5] coprime m n ∨ (0::nat) = 0 ⟶ coprime m 1
   ← intro goal=4
     #[6] coprime m 1
     #[7] coprime m n ∨ (0::nat) = 0
-  ← rule disjI2 goal=7
+  ← rule disj_i2 goal=7
     #[8] (0::nat) = 0
   ← rule eq_refl goal=8
     #[9] (0::nat) = 0
@@ -544,28 +544,28 @@ proof
     #[17] coprime m n ∧ coprime m (n ^ n) ⟷ coprime m n ∨ Suc n = 0
   ← rewrite source=prev goal=17 facts=[14]
     #[18] coprime m n ∧ (coprime m n ∨ n = 0) ⟷ coprime m n ∨ Suc n = 0
-  ← rule iffI goal=18
+  ← rule iff_i goal=18
     #[19] coprime m n ∧ (coprime m n ∨ n = 0) ⟶ coprime m n ∨ Suc n = 0
     #[20] coprime m n ∨ Suc n = 0 ⟶ coprime m n ∧ (coprime m n ∨ n = 0)
   ← intro goal=19
     #[21] coprime m n ∧ (coprime m n ∨ n = 0)
     #[22] coprime m n ∨ Suc n = 0
-  ← rule disjI1 goal=22
+  ← rule disj_i1 goal=22
     #[23] coprime m n
-  ← rule conjD1 goal=23 facts=[21]
+  ← rule conj_d1 goal=23 facts=[21]
     #[24] coprime m n
   ← intro goal=20
     #[25] coprime m n ∨ Suc n = 0
     #[26] coprime m n ∧ (coprime m n ∨ n = 0)
-  ← rule disjE goal=26 facts=[25]
+  ← rule disj_e goal=26 facts=[25]
     #[27] coprime m n ⟶ coprime m n ∧ (coprime m n ∨ n = 0)
     #[28] Suc n = 0 ⟶ coprime m n ∧ (coprime m n ∨ n = 0)
   ← intro goal=27
     #[29] coprime m n
     #[30] coprime m n ∧ (coprime m n ∨ n = 0)
-  ← rule conjI goal=30
+  ← rule conj_i goal=30
     #[31] coprime m n ∨ n = 0
-  ← rule disjI1 goal=31
+  ← rule disj_i1 goal=31
   ← intro goal=28
     #[32] Suc n = 0
     #[33] coprime m n ∧ (coprime m n ∨ n = 0)
@@ -599,23 +599,23 @@ proof
     #[1] coprime m (n ^ k) ∨ k = 0 ⟷ coprime m n ∨ k = 0
   ← rewrite coprime_rexp sym=false goal=1
     #[2] (coprime m n ∨ k = 0) ∨ k = 0 ⟷ coprime m n ∨ k = 0
-  ← rule iffI goal=2
+  ← rule iff_i goal=2
     #[3] (coprime m n ∨ k = 0) ∨ k = 0 ⟶ coprime m n ∨ k = 0
     #[4] coprime m n ∨ k = 0 ⟶ (coprime m n ∨ k = 0) ∨ k = 0
   ← intro goal=3
     #[5] (coprime m n ∨ k = 0) ∨ k = 0
     #[6] coprime m n ∨ k = 0
-  ← rule disjE goal=6 facts=[5]
+  ← rule disj_e goal=6 facts=[5]
     #[7] coprime m n ∨ k = 0 ⟶ coprime m n ∨ k = 0
     #[8] k = 0 ⟶ coprime m n ∨ k = 0
   ← intro goal=8
     #[9] k = 0
     #[10] coprime m n ∨ k = 0
-  ← rule disjI2 goal=10
+  ← rule disj_i2 goal=10
   ← intro goal=4
     #[11] coprime m n ∨ k = 0
     #[12] (coprime m n ∨ k = 0) ∨ k = 0
-  ← rule disjI1 goal=12
+  ← rule disj_i1 goal=12
 qed
 
 theorem coprime_exp2_suc
@@ -625,13 +625,13 @@ theorem coprime_exp2_suc
 proof
   ← rewrite coprime_exp2 sym=false goal=0
     #[1] coprime m n ∨ Suc k = 0 ⟷ coprime m n
-  ← rule iffI goal=1
+  ← rule iff_i goal=1
     #[2] coprime m n ∨ Suc k = 0 ⟶ coprime m n
     #[3] coprime m n ⟶ coprime m n ∨ Suc k = 0
   ← intro goal=2
     #[4] coprime m n ∨ Suc k = 0
     #[5] coprime m n
-  ← rule disjE goal=5 facts=[4]
+  ← rule disj_e goal=5 facts=[4]
     #[6] coprime m n ⟶ coprime m n
     #[7] Suc k = 0 ⟶ coprime m n
   ← intro goal=7
@@ -649,7 +649,7 @@ proof
   ← intro goal=3
     #[15] coprime m n
     #[16] coprime m n ∨ Suc k = 0
-  ← rule disjI1 goal=16
+  ← rule disj_i1 goal=16
 qed
 
 theorem coprime_refl
@@ -708,13 +708,13 @@ proof
     #[3] _VAR d
     #[4] m = c * gcd m n ∧ n = d * gcd m n ∧ coprime c d
     #[5] gcd (m ^ k) (n ^ k) = gcd m n ^ k
-  → forward conjD1 goal=5 facts=[4]
+  → forward conj_d1 goal=5 facts=[4]
     #[6] m = c * gcd m n
-  → forward conjD2 goal=5 facts=[4]
+  → forward conj_d2 goal=5 facts=[4]
     #[7] n = d * gcd m n ∧ coprime c d
-  → forward conjD1 goal=5 facts=[7]
+  → forward conj_d1 goal=5 facts=[7]
     #[8] n = d * gcd m n
-  → forward conjD2 goal=5 facts=[7]
+  → forward conj_d2 goal=5 facts=[7]
     #[9] coprime c d
   ← rewrite source=prev goal=5 facts=[6]
     #[10] gcd ((c * gcd m n) ^ k) (n ^ k) = gcd (c * gcd m n) n ^ k
@@ -742,13 +742,13 @@ proof
     #[21] gcd m n ^ k * gcd (c ^ k) (d ^ k) = gcd m n ^ k * 1
   ← rewrite eq_mult_lcancel sym=false goal=21
     #[22] gcd m n ^ k = 0 ∨ gcd (c ^ k) (d ^ k) = 1
-  ← rule disjI2 goal=22
+  ← rule disj_i2 goal=22
     #[23] gcd (c ^ k) (d ^ k) = 1
   ← rewrite coprime_gcd sym=true goal=23
     #[24] coprime (c ^ k) (d ^ k)
   ← rewrite coprime_exp2 sym=false goal=24
     #[25] coprime c d ∨ k = 0
-  ← rule disjI1 goal=25
+  ← rule disj_i1 goal=25
   → rewrite target=fact eq_sym_eq sym=false goal=10 facts=[8]
     #[26] d * gcd m n = n
   → rewrite target=fact source=prev goal=10 facts=[26,11]
@@ -772,20 +772,20 @@ proof
     #[7] ∃c1. a = gcd a b * c1 ∧ divides (gcd a b) b ∧ divides c1 c
   ← inst "(1::nat)" goal=7
     #[8] a = gcd a b * 1 ∧ divides (gcd a b) b ∧ divides 1 c
-  ← rule conjI goal=8
+  ← rule conj_i goal=8
     #[9] a = gcd a b * 1
     #[10] divides (gcd a b) b ∧ divides 1 c
   ← rewrite source=prev goal=9 facts=[6]
     #[11] a = 0 * 1
   → rewrite target=fact gcd_zero sym=false goal=11 facts=[6]
     #[12] a = 0 ∧ b = 0
-  → forward conjD1 goal=11 facts=[12]
+  → forward conj_d1 goal=11 facts=[12]
     #[13] a = 0
   ← rewrite source=prev goal=11 facts=[13]
     #[14] (0::nat) = 0 * 1
   ← rewrite mult_1_right sym=false goal=14
     #[15] (0::nat) = 0 * 1
-  ← rule conjI goal=10
+  ← rule conj_i goal=10
     #[16] divides (gcd a b) b
     #[17] divides 1 c
   ← rule gcd_divides2 goal=16
@@ -804,22 +804,22 @@ proof
     #[26] ∃c1. a = gcd a b * c1 ∧ divides (gcd a b) b ∧ divides c1 c
   ← inst e goal=26
     #[27] a = gcd a b * e ∧ divides (gcd a b) b ∧ divides e c
-  → forward conjD1 goal=27 facts=[25]
+  → forward conj_d1 goal=27 facts=[25]
     #[28] a = e * gcd a b
-  ← rule conjI goal=27
+  ← rule conj_i goal=27
     #[29] a = gcd a b * e
     #[30] divides (gcd a b) b ∧ divides e c
   → rewrite target=fact mult_comm sym=false goal=29 facts=[28]
     #[31] a = gcd a b * e
-  ← rule conjI goal=30
+  ← rule conj_i goal=30
     #[32] divides (gcd a b) b
     #[33] divides e c
   ← rule gcd_divides2 goal=32
-  → forward conjD2 goal=33 facts=[25]
+  → forward conj_d2 goal=33 facts=[25]
     #[34] b = f * gcd a b ∧ coprime e f
-  → forward conjD1 goal=33 facts=[34]
+  → forward conj_d1 goal=33 facts=[34]
     #[35] b = f * gcd a b
-  → forward conjD2 goal=33 facts=[34]
+  → forward conj_d2 goal=33 facts=[34]
     #[36] coprime e f
   ← rule coprime_divprod param_a=f goal=33
     #[37] divides e (f * c)
@@ -855,9 +855,9 @@ proof
     #[7] divides a b
   → rewrite target=fact gcd_zero sym=false goal=7 facts=[6]
     #[8] a = 0 ∧ b = 0
-  → forward conjD1 goal=7 facts=[8]
+  → forward conj_d1 goal=7 facts=[8]
     #[9] a = 0
-  → forward conjD2 goal=7 facts=[8]
+  → forward conj_d2 goal=7 facts=[8]
     #[10] b = 0
   ← rewrite source=prev goal=7 facts=[10]
     #[11] divides a 0
@@ -873,13 +873,13 @@ proof
     #[17] _VAR d
     #[18] a = c * gcd a b ∧ b = d * gcd a b ∧ coprime c d
     #[19] divides a b
-  → forward conjD1 goal=19 facts=[18]
+  → forward conj_d1 goal=19 facts=[18]
     #[20] a = c * gcd a b
-  → forward conjD2 goal=19 facts=[18]
+  → forward conj_d2 goal=19 facts=[18]
     #[21] b = d * gcd a b ∧ coprime c d
-  → forward conjD2 goal=19 facts=[21]
+  → forward conj_d2 goal=19 facts=[21]
     #[22] coprime c d
-  → forward conjD1 goal=19 facts=[21]
+  → forward conj_d1 goal=19 facts=[21]
     #[23] b = d * gcd a b
   → rewrite target=fact source=prev goal=19 facts=[20,1]
     #[24] divides ((c * gcd a b) ^ n) (b ^ n)
@@ -900,7 +900,7 @@ proof
     #[31] ¬(gcd a b = 0 ∧ ¬(n = 0))
   ← rewrite de_morgan_thm1 sym=false goal=31
     #[32] ¬(gcd a b = 0) ∨ ¬¬(n = 0)
-  ← rule disjI1 goal=32
+  ← rule disj_i1 goal=32
   → forward goal=19 facts=[29,30]
     #[33] divides (c ^ n) (d ^ n)
   ← rewrite source=prev goal=19 facts=[20]
@@ -919,7 +919,7 @@ proof
     #[40] 1 ^ n = c ^ n
   → rewrite target=fact exp_mono_eq sym=false goal=36 facts=[40]
     #[41] 1 = c ∨ n = 0
-  ← rule disjE goal=36 facts=[41]
+  ← rule disj_e goal=36 facts=[41]
     #[42] 1 = c ⟶ divides c d
     #[43] n = 0 ⟶ divides c d
   ← intro goal=42
@@ -934,7 +934,7 @@ proof
   ← intro goal=43
     #[49] n = 0
     #[50] divides c d
-  ← rule negE_gen goal=50 facts=[2,49]
+  ← rule neg_e_gen goal=50 facts=[2,49]
     #[51] divides c d
   → rewrite target=fact source=prev goal=34 facts=[26,35]
 qed
@@ -947,7 +947,7 @@ proof
   ← intro goal=0
     #[1] ¬(n = 0)
     #[2] divides (a ^ n) (b ^ n) ⟷ divides a b
-  ← rule iffI goal=2
+  ← rule iff_i goal=2
     #[3] divides (a ^ n) (b ^ n) ⟶ divides a b
     #[4] divides a b ⟶ divides (a ^ n) (b ^ n)
   ← intro goal=3
@@ -1044,11 +1044,11 @@ proof
   ← intro goal=22
     #[24] gcd a c = 0
     #[25] gcd a c = 0 ∨ gcd (k1 * b) k2 = gcd b c
-  ← rule disjI1 goal=25
+  ← rule disj_i1 goal=25
   ← intro goal=23
     #[26] ¬(gcd a c = 0)
     #[27] gcd a c = 0 ∨ gcd (k1 * b) k2 = gcd b c
-  ← rule disjI2 goal=27
+  ← rule disj_i2 goal=27
     #[28] gcd (k1 * b) k2 = gcd b c
   ← rule divides_antisym goal=28
     #[29] divides (gcd (k1 * b) k2) (gcd b c)
@@ -1172,7 +1172,7 @@ proof
   ← intro P goal=5
     #[6] _VAR P
     #[7] (∃d. ∃x. ∃y. d = 1 ∧ P x y d) ⟷ (∃x. ∃y. P x y 1)
-  ← rule iffI goal=7
+  ← rule iff_i goal=7
     #[8] (∃d. ∃x. ∃y. d = 1 ∧ P x y d) ⟶ (∃x. ∃y. P x y 1)
     #[9] (∃x. ∃y. P x y 1) ⟶ (∃d. ∃x. ∃y. d = 1 ∧ P x y d)
   ← intro goal=8
@@ -1184,9 +1184,9 @@ proof
     #[14] _VAR y
     #[15] d = 1 ∧ P x y d
     #[16] ∃x. ∃y. P x y 1
-  → forward conjD1 goal=16 facts=[15]
+  → forward conj_d1 goal=16 facts=[15]
     #[17] d = 1
-  → forward conjD2 goal=16 facts=[15]
+  → forward conj_d2 goal=16 facts=[15]
     #[18] P x y d
   → rewrite target=fact source=prev goal=16 facts=[17,18]
     #[19] P x y 1
@@ -1205,7 +1205,7 @@ proof
     #[26] ∃y. (1::nat) = 1 ∧ P x y 1
   ← inst y goal=26
     #[27] (1::nat) = 1 ∧ P x y 1
-  ← rule conjI goal=27
+  ← rule conj_i goal=27
     #[28] (1::nat) = 1
   ← rule eq_refl goal=28
     #[29] (1::nat) = 1
@@ -1245,7 +1245,7 @@ proof
     #[49] ∃q2. v * a * x1 + u * b * x2 = u + (v * x1 + u * y2) * a ∧ v * a * x1 + u * b * x2 = v + q2 * b
   ← inst "v * y1 + u * x2" goal=49
     #[50] v * a * x1 + u * b * x2 = u + (v * x1 + u * y2) * a ∧ v * a * x1 + u * b * x2 = v + (v * y1 + u * x2) * b
-  ← rule conjI goal=50
+  ← rule conj_i goal=50
     #[51] v * a * x1 + u * b * x2 = u + (v * x1 + u * y2) * a
     #[52] v * a * x1 + u * b * x2 = v + (v * y1 + u * x2) * b
   ← rewrite mult_assoc sym=false goal=51
@@ -1271,13 +1271,13 @@ theorem one_or_prime
 proof
   ← rewrite prime_def sym=false goal=0
     #[1] p = 1 ∨ ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p) ⟷ (∀n. divides n p ⟶ n = 1 ∨ n = p)
-  ← rule iffI goal=1
+  ← rule iff_i goal=1
     #[2] p = 1 ∨ ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p) ⟶ (∀n. divides n p ⟶ n = 1 ∨ n = p)
     #[3] (∀n. divides n p ⟶ n = 1 ∨ n = p) ⟶ p = 1 ∨ ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p)
   ← intro goal=2
     #[4] p = 1 ∨ ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p)
     #[5] ∀n. divides n p ⟶ n = 1 ∨ n = p
-  ← rule disjE goal=5 facts=[4]
+  ← rule disj_e goal=5 facts=[4]
     #[6] p = 1 ⟶ (∀n. divides n p ⟶ n = 1 ∨ n = p)
     #[7] ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p) ⟶ (∀n. divides n p ⟶ n = 1 ∨ n = p)
   ← intro goal=6
@@ -1292,11 +1292,11 @@ proof
   → rewrite target=fact source=prev goal=12 facts=[8,11]
   → rewrite target=fact divides_one sym=false goal=12 facts=[13]
     #[14] n = 1
-  ← rule disjI1 goal=12
+  ← rule disj_i1 goal=12
   ← intro goal=7
     #[15] ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p)
     #[16] ∀n. divides n p ⟶ n = 1 ∨ n = p
-  ← rule conjD2 goal=16 facts=[15]
+  ← rule conj_d2 goal=16 facts=[15]
     #[17] ∀x. divides x p ⟶ x = 1 ∨ x = p
   ← intro goal=3
     #[18] ∀n. divides n p ⟶ n = 1 ∨ n = p
@@ -1306,13 +1306,13 @@ proof
     #[21] ¬(p = 1) ⟶ p = 1 ∨ ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p)
   ← intro goal=20
     #[22] p = 1 ∨ ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p)
-  ← rule disjI1 goal=22
+  ← rule disj_i1 goal=22
   ← intro goal=21
     #[23] ¬(p = 1)
     #[24] p = 1 ∨ ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p)
-  ← rule disjI2 goal=24
+  ← rule disj_i2 goal=24
     #[25] ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p)
-  ← rule conjI goal=25
+  ← rule conj_i goal=25
 qed
 
 theorem one_or_prime_divides_or_coprime
@@ -1320,13 +1320,13 @@ theorem one_or_prime_divides_or_coprime
   prop p = 1 | prime p <--> (!n. divides p n | coprime p n)
   [hint_rewrite]
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] p = 1 ∨ prime p ⟶ (∀n. divides p n ∨ coprime p n)
     #[2] (∀n. divides p n ∨ coprime p n) ⟶ p = 1 ∨ prime p
   ← intro goal=1
     #[3] p = 1 ∨ prime p
     #[4] ∀n. divides p n ∨ coprime p n
-  ← rule disjE goal=4 facts=[3]
+  ← rule disj_e goal=4 facts=[3]
     #[5] p = 1 ⟶ (∀n. divides p n ∨ coprime p n)
     #[6] prime p ⟶ (∀n. divides p n ∨ coprime p n)
   ← intro goal=5
@@ -1337,7 +1337,7 @@ proof
   ← intro n goal=9
     #[10] _VAR n
     #[11] divides 1 n ∨ coprime 1 n
-  ← rule disjI1 goal=11
+  ← rule disj_i1 goal=11
     #[12] divides 1 n
   ← rule divides_1 goal=12
     #[13] divides 1 n
@@ -1346,7 +1346,7 @@ proof
     #[15] ∀n. divides p n ∨ coprime p n
   → rewrite target=fact prime_def sym=false goal=15 facts=[14]
     #[16] ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p)
-  → forward conjD2 goal=15 facts=[16]
+  → forward conj_d2 goal=15 facts=[16]
     #[17] ∀x. divides x p ⟶ x = 1 ∨ x = p
   ← intro n goal=15
     #[18] divides p n ∨ coprime p n
@@ -1358,43 +1358,43 @@ proof
   ← intro goal=20
     #[22] divides p n
     #[23] divides p n ∨ (∀d. divides d p ∧ divides d n ⟷ d = 1)
-  ← rule disjI1 goal=23
+  ← rule disj_i1 goal=23
   ← intro goal=21
     #[24] ¬(divides p n)
     #[25] divides p n ∨ (∀d. divides d p ∧ divides d n ⟷ d = 1)
-  ← rule disjI2 goal=25
+  ← rule disj_i2 goal=25
     #[26] ∀d. divides d p ∧ divides d n ⟷ d = 1
   ← intro d goal=26
     #[27] _VAR d
     #[28] divides d p ∧ divides d n ⟷ d = 1
-  ← rule iffI goal=28
+  ← rule iff_i goal=28
     #[29] divides d p ∧ divides d n ⟶ d = 1
     #[30] d = 1 ⟶ divides d p ∧ divides d n
   ← intro goal=29
     #[31] divides d p ∧ divides d n
     #[32] d = 1
-  → forward conjD1 goal=32 facts=[31]
+  → forward conj_d1 goal=32 facts=[31]
     #[33] divides d p
   → forward goal=32 facts=[17,33]
     #[34] d = 1 ∨ d = p
-  ← rule disjE goal=32 facts=[34]
+  ← rule disj_e goal=32 facts=[34]
     #[35] d = 1 ⟶ d = 1
     #[36] d = p ⟶ d = 1
   ← intro goal=36
     #[37] d = p
     #[38] d = 1
-  → forward conjD2 goal=38 facts=[31]
+  → forward conj_d2 goal=38 facts=[31]
     #[39] divides d n
   → rewrite target=fact source=prev goal=38 facts=[37,39]
     #[40] divides p n
-  ← rule negE_gen goal=38 facts=[24,40]
+  ← rule neg_e_gen goal=38 facts=[24,40]
     #[41] d = 1
   ← intro goal=30
     #[42] d = 1
     #[43] divides d p ∧ divides d n
   ← rewrite source=prev goal=43 facts=[42]
     #[44] divides 1 p ∧ divides 1 n
-  ← rule conjI goal=44
+  ← rule conj_i goal=44
     #[45] divides 1 p
     #[46] divides 1 n
   ← rule divides_1 goal=45
@@ -1410,12 +1410,12 @@ proof
     #[52] n = 1 ∨ n = p
   → inst target=fact n goal=52 facts=[48]
     #[53] divides p n ∨ coprime p n
-  ← rule disjE goal=52 facts=[53]
+  ← rule disj_e goal=52 facts=[53]
     #[54] divides p n ⟶ n = 1 ∨ n = p
     #[55] coprime p n ⟶ n = 1 ∨ n = p
   ← intro goal=54
     #[56] n = 1 ∨ n = p
-  ← rule disjI2 goal=56
+  ← rule disj_i2 goal=56
     #[57] n = p
   ← rule divides_antisym goal=57
   ← intro goal=55
@@ -1425,13 +1425,13 @@ proof
     #[60] ∀d. divides d p ∧ divides d n ⟷ d = 1
   → inst target=fact n goal=59 facts=[60]
     #[61] divides n p ∧ divides n n ⟷ n = 1
-  ← rule disjI1 goal=59
+  ← rule disj_i1 goal=59
     #[62] n = 1
   → rewrite target=fact eq_sym_eq sym=false goal=62 facts=[61]
     #[63] n = 1 ⟷ divides n p ∧ divides n n
   ← rewrite source=prev goal=62 facts=[63]
     #[64] divides n p ∧ divides n n
-  ← rule conjI goal=64
+  ← rule conj_i goal=64
     #[65] divides n n
   ← rule divides_self goal=65
     #[66] divides n n
@@ -1450,7 +1450,7 @@ proof
     #[4] prime p ⟷ (∀n. coprime p n ⟷ ¬(divides p n))
   ← rewrite source=prev goal=4 facts=[3]
     #[5] prime 1 ⟷ (∀n. coprime 1 n ⟷ ¬(divides 1 n))
-  ← rule iffI goal=5
+  ← rule iff_i goal=5
     #[6] prime 1 ⟶ (∀n. coprime 1 n ⟷ ¬(divides 1 n))
     #[7] (∀n. coprime 1 n ⟷ ¬(divides 1 n)) ⟶ prime 1
   ← intro goal=6
@@ -1458,9 +1458,9 @@ proof
     #[9] ∀n. coprime 1 n ⟷ ¬(divides 1 n)
   → rewrite target=fact prime_def sym=false goal=9 facts=[8]
     #[10] ¬((1::nat) = 1) ∧ (∀x. divides x 1 ⟶ x = 1 ∨ x = 1)
-  → forward conjD1 goal=9 facts=[10]
+  → forward conj_d1 goal=9 facts=[10]
     #[11] ¬((1::nat) = 1)
-  ← rule negE_gen goal=9 facts=[11]
+  ← rule neg_e_gen goal=9 facts=[11]
     #[12] (1::nat) = 1
   ← rule eq_refl goal=12
     #[13] (1::nat) = 1
@@ -1488,12 +1488,12 @@ proof
   ← intro goal=24
     #[26] p = 1 ∨ prime p
     #[27] prime p ⟷ (∀n. coprime p n ⟷ ¬(divides p n))
-  ← rule disjE goal=27 facts=[26]
+  ← rule disj_e goal=27 facts=[26]
     #[28] prime p ⟶ prime p ⟷ (∀n. coprime p n ⟷ ¬(divides p n))
   ← intro goal=28
     #[29] prime p
     #[30] prime p ⟷ (∀n. coprime p n ⟷ ¬(divides p n))
-  ← rule iffI goal=30
+  ← rule iff_i goal=30
     #[31] prime p ⟶ (∀n. coprime p n ⟷ ¬(divides p n))
     #[32] (∀n. coprime p n ⟷ ¬(divides p n)) ⟶ prime p
   ← intro goal=31
@@ -1505,13 +1505,13 @@ proof
     #[36] coprime p n ⟷ ¬(divides p n)
   → inst target=fact n goal=36 facts=[34]
     #[37] divides p n ∨ coprime p n
-  ← rule disjE goal=36 facts=[37]
+  ← rule disj_e goal=36 facts=[37]
     #[38] divides p n ⟶ coprime p n ⟷ ¬(divides p n)
     #[39] coprime p n ⟶ coprime p n ⟷ ¬(divides p n)
   ← intro goal=38
     #[40] divides p n
     #[41] coprime p n ⟷ ¬(divides p n)
-  ← rule iffI goal=41
+  ← rule iff_i goal=41
     #[42] coprime p n ⟶ ¬(divides p n)
     #[43] ¬(divides p n) ⟶ coprime p n
   ← intro goal=42
@@ -1531,18 +1531,18 @@ proof
     #[51] p = 1 ⟷ divides p p ∧ divides p n
   ← rewrite source=prev goal=50 facts=[51]
     #[52] divides p p ∧ divides p n
-  ← rule conjI goal=52
+  ← rule conj_i goal=52
     #[53] divides p p
   ← rule divides_self goal=53
     #[54] divides p p
   ← intro goal=43
     #[55] ¬(divides p n)
     #[56] coprime p n
-  ← rule negE_gen goal=56 facts=[55,40]
+  ← rule neg_e_gen goal=56 facts=[55,40]
     #[57] coprime p n
   ← intro goal=39
     #[58] coprime p n ⟷ ¬(divides p n)
-  ← rule iffI goal=58
+  ← rule iff_i goal=58
     #[59] coprime p n ⟶ ¬(divides p n)
     #[60] ¬(divides p n) ⟶ coprime p n
   ← intro goal=59
@@ -1556,7 +1556,7 @@ proof
   ← intro goal=63
   → rewrite target=fact eq_sym_eq sym=false goal=50 facts=[47]
   ← rewrite source=prev goal=50 facts=[51]
-  ← rule conjI goal=52
+  ← rule conj_i goal=52
   ← rule divides_self goal=53
   ← intro goal=60
   ← intro goal=32
@@ -1568,18 +1568,18 @@ proof
     #[67] ¬(∀n. divides p n ∨ coprime p n)
   → rewrite target=fact de_morgan_thm2 sym=false goal=66 facts=[65]
     #[68] ¬(p = 1) ∧ ¬(prime p)
-  → forward conjD2 goal=66 facts=[68]
+  → forward conj_d2 goal=66 facts=[68]
     #[69] ¬(prime p)
-  ← rule iffI goal=66
+  ← rule iff_i goal=66
     #[70] prime p ⟶ (∀n. coprime p n ⟷ ¬(divides p n))
     #[71] (∀n. coprime p n ⟷ ¬(divides p n)) ⟶ prime p
   ← intro goal=70
     #[72] ∀n. coprime p n ⟷ ¬(divides p n)
-  ← rule negE_gen goal=72 facts=[69,29]
+  ← rule neg_e_gen goal=72 facts=[69,29]
     #[73] ∀n. coprime p n ⟷ ¬(divides p n)
   ← intro goal=71
     #[74] prime p
-  ← rule negE_gen goal=74 facts=[67]
+  ← rule neg_e_gen goal=74 facts=[67]
     #[75] ∀n. divides p n ∨ coprime p n
   ← intro n goal=75
     #[76] divides p n ∨ coprime p n
@@ -1599,7 +1599,7 @@ proof
   ← intro goal=0
     #[1] p = 0 ∨ p = 1 ∨ prime p
     #[2] divides p (a * b) ⟷ divides p a ∨ divides p b
-  ← rule disjE goal=2 facts=[1]
+  ← rule disj_e goal=2 facts=[1]
     #[3] p = 0 ⟶ divides p (a * b) ⟷ divides p a ∨ divides p b
     #[4] p = 1 ∨ prime p ⟶ divides p (a * b) ⟷ divides p a ∨ divides p b
   ← intro goal=3
@@ -1614,7 +1614,7 @@ proof
   ← intro goal=4
     #[10] p = 1 ∨ prime p
     #[11] divides p (a * b) ⟷ divides p a ∨ divides p b
-  ← rule disjE goal=11 facts=[10]
+  ← rule disj_e goal=11 facts=[10]
     #[12] p = 1 ⟶ divides p (a * b) ⟷ divides p a ∨ divides p b
     #[13] prime p ⟶ divides p (a * b) ⟷ divides p a ∨ divides p b
   ← intro goal=12
@@ -1622,13 +1622,13 @@ proof
     #[15] divides p (a * b) ⟷ divides p a ∨ divides p b
   ← rewrite source=prev goal=15 facts=[14]
     #[16] divides 1 (a * b) ⟷ divides 1 a ∨ divides 1 b
-  ← rule iffI goal=16
+  ← rule iff_i goal=16
     #[17] divides 1 (a * b) ⟶ divides 1 a ∨ divides 1 b
     #[18] divides 1 a ∨ divides 1 b ⟶ divides 1 (a * b)
   ← intro goal=17
     #[19] divides 1 (a * b)
     #[20] divides 1 a ∨ divides 1 b
-  ← rule disjI1 goal=20
+  ← rule disj_i1 goal=20
     #[21] divides 1 a
   ← rule divides_1 goal=21
     #[22] divides 1 a
@@ -1640,7 +1640,7 @@ proof
   ← intro goal=13
     #[26] prime p
     #[27] divides p (a * b) ⟷ divides p a ∨ divides p b
-  ← rule iffI goal=27
+  ← rule iff_i goal=27
     #[28] divides p (a * b) ⟶ divides p a ∨ divides p b
     #[29] divides p a ∨ divides p b ⟶ divides p (a * b)
   ← intro goal=28
@@ -1652,11 +1652,11 @@ proof
   ← intro goal=32
     #[34] divides p a
     #[35] divides p a ∨ divides p b
-  ← rule disjI1 goal=35
+  ← rule disj_i1 goal=35
   ← intro goal=33
     #[36] ¬(divides p a)
     #[37] divides p a ∨ divides p b
-  ← rule disjI2 goal=37
+  ← rule disj_i2 goal=37
     #[38] divides p b
   ← rule coprime_divprod goal=38 facts=[30]
     #[39] coprime p a
@@ -1666,7 +1666,7 @@ proof
   ← intro goal=29
     #[41] divides p a ∨ divides p b
     #[42] divides p (a * b)
-  ← rule disjE goal=42 facts=[41]
+  ← rule disj_e goal=42 facts=[41]
     #[43] divides p a ⟶ divides p (a * b)
     #[44] divides p b ⟶ divides p (a * b)
   ← intro goal=43
@@ -1683,7 +1683,7 @@ theorem zero_one_or_prime
   prop p = 0 | p = 1 | prime p <--> (!a. !b. divides p (a * b) --> divides p a | divides p b)
   [hint_rewrite]
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] p = 0 ∨ p = 1 ∨ prime p ⟶ (∀a. ∀b. divides p (a * b) ⟶ divides p a ∨ divides p b)
     #[2] (∀a. ∀b. divides p (a * b) ⟶ divides p a ∨ divides p b) ⟶ p = 0 ∨ p = 1 ∨ prime p
   ← intro goal=1
@@ -1706,7 +1706,7 @@ proof
   ← intro goal=12
     #[14] p = 0
     #[15] p = 0 ∨ p = 1 ∨ prime p
-  ← rule disjI1 goal=15
+  ← rule disj_i1 goal=15
   ← intro goal=13
     #[16] ¬(p = 0)
     #[17] p = 0 ∨ p = 1 ∨ prime p
@@ -1716,19 +1716,19 @@ proof
   ← intro goal=18
     #[20] p = 1
     #[21] p = 0 ∨ p = 1 ∨ prime p
-  ← rule disjI2 goal=21
+  ← rule disj_i2 goal=21
     #[22] p = 1 ∨ prime p
-  ← rule disjI1 goal=22
+  ← rule disj_i1 goal=22
   ← intro goal=19
     #[23] ¬(p = 1)
     #[24] p = 0 ∨ p = 1 ∨ prime p
-  ← rule disjI2 goal=24
+  ← rule disj_i2 goal=24
     #[25] p = 1 ∨ prime p
-  ← rule disjI2 goal=25
+  ← rule disj_i2 goal=25
     #[26] prime p
   ← rewrite prime_def sym=false goal=26
     #[27] ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p)
-  ← rule conjI goal=27
+  ← rule conj_i goal=27
     #[28] ∀x. divides x p ⟶ x = 1 ∨ x = p
   ← intro x goal=28
     #[29] _VAR x
@@ -1752,7 +1752,7 @@ proof
     #[40] divides (x * k) (x * k)
   → forward goal=35 facts=[38,40]
     #[41] divides (x * k) x ∨ divides (x * k) k
-  ← rule disjE goal=35 facts=[41]
+  ← rule disj_e goal=35 facts=[41]
     #[42] divides (x * k) x ⟶ x = 1 ∨ x = p
     #[43] divides (x * k) k ⟶ x = 1 ∨ x = p
   ← intro goal=42
@@ -1762,7 +1762,7 @@ proof
     #[46] x * k = p
   → rewrite target=fact source=prev goal=45 facts=[46,44]
     #[47] divides p x
-  ← rule disjI2 goal=45
+  ← rule disj_i2 goal=45
     #[48] x = p
   ← rule divides_antisym goal=48
   ← intro goal=43
@@ -1788,24 +1788,24 @@ proof
     #[59] x * k = 1 * k
   → rewrite target=fact eq_mult_rcancel sym=false goal=50 facts=[59]
     #[60] k = 0 ∨ x = 1
-  ← rule disjE goal=50 facts=[60]
+  ← rule disj_e goal=50 facts=[60]
     #[61] k = 0 ⟶ x = 1 ∨ x = p
     #[62] x = 1 ⟶ x = 1 ∨ x = p
   ← intro goal=61
     #[63] k = 0
     #[64] x = 1 ∨ x = p
-  ← rule disjI2 goal=64
+  ← rule disj_i2 goal=64
     #[65] x = p
   → rewrite target=fact source=prev goal=65 facts=[63,34]
     #[66] p = x * 0
   → rewrite target=fact mult_0_right sym=false goal=65 facts=[66]
     #[67] p = 0
-  ← rule negE_gen goal=65 facts=[16,67]
+  ← rule neg_e_gen goal=65 facts=[16,67]
     #[68] x = p
   ← intro goal=62
     #[69] x = 1
     #[70] x = 1 ∨ x = p
-  ← rule disjI1 goal=70
+  ← rule disj_i1 goal=70
 qed
 
 theorem prime_0
@@ -1816,7 +1816,7 @@ proof
     #[1] ¬(¬((0::nat) = 1) ∧ (∀x. divides x 0 ⟶ x = 1 ∨ x = 0))
   ← rewrite de_morgan_thm1 sym=false goal=1
     #[2] ¬¬((0::nat) = 1) ∨ ¬(∀x. divides x 0 ⟶ x = 1 ∨ x = 0)
-  ← rule disjI2 goal=2
+  ← rule disj_i2 goal=2
     #[3] ¬(∀x. divides x 0 ⟶ x = 1 ∨ x = 0)
   ← rewrite not_all sym=false goal=3
     #[4] ∃x. ¬(divides x 0 ⟶ x = 1 ∨ x = 0)
@@ -1824,13 +1824,13 @@ proof
     #[5] ¬(divides 2 0 ⟶ (2::nat) = 1 ∨ (2::nat) = 0)
   ← rewrite not_imp sym=false goal=5
     #[6] divides 2 0 ∧ ¬((2::nat) = 1 ∨ (2::nat) = 0)
-  ← rule conjI goal=6
+  ← rule conj_i goal=6
     #[7] divides 2 0
     #[8] ¬((2::nat) = 1 ∨ (2::nat) = 0)
   ← rule divides_zero goal=7
   ← rewrite de_morgan_thm2 sym=false goal=8
     #[9] ¬((2::nat) = 1) ∧ ¬((2::nat) = 0)
-  ← rule conjI goal=9
+  ← rule conj_i goal=9
     #[10] ¬((2::nat) = 1)
     #[11] ¬((2::nat) = 0)
   nat_const_ineq goal=10
@@ -1845,7 +1845,7 @@ proof
     #[1] ¬(¬((1::nat) = 1) ∧ (∀x. divides x 1 ⟶ x = 1 ∨ x = 1))
   ← rewrite de_morgan_thm1 sym=false goal=1
     #[2] ¬¬((1::nat) = 1) ∨ ¬(∀x. divides x 1 ⟶ x = 1 ∨ x = 1)
-  ← rule disjI1 goal=2
+  ← rule disj_i1 goal=2
     #[3] ¬¬((1::nat) = 1)
   ← rewrite double_neg sym=false goal=3
 qed
@@ -1856,7 +1856,7 @@ theorem prime_2
 proof
   ← rewrite prime_def sym=false goal=0
     #[1] ¬((2::nat) = 1) ∧ (∀x. divides x 2 ⟶ x = 1 ∨ x = 2)
-  ← rule conjI goal=1
+  ← rule conj_i goal=1
     #[2] ¬((2::nat) = 1)
     #[3] ∀x. divides x 2 ⟶ x = 1 ∨ x = 2
   nat_const_ineq goal=2
@@ -1866,7 +1866,7 @@ proof
     #[6] x = 1 ∨ x = 2
   → forward divides_le goal=6 facts=[5]
     #[7] x ≤ 2 ∨ (2::nat) = 0
-  ← rule disjE goal=6 facts=[7]
+  ← rule disj_e goal=6 facts=[7]
     #[8] x ≤ 2 ⟶ x = 1 ∨ x = 2
     #[9] (2::nat) = 0 ⟶ x = 1 ∨ x = 2
   ← intro goal=8
@@ -1910,7 +1910,7 @@ proof
   ← intro goal=1
     #[3] p = 0
     #[4] prime p ⟷ ¬(p = 0) ∧ ¬(p = 1) ∧ (∀n. 1 < n ⟶ n < p ⟶ ¬(divides n p))
-  ← rule iffI goal=4
+  ← rule iff_i goal=4
     #[5] prime p ⟶ ¬(p = 0) ∧ ¬(p = 1) ∧ (∀n. 1 < n ⟶ n < p ⟶ ¬(divides n p))
     #[6] ¬(p = 0) ∧ ¬(p = 1) ∧ (∀n. 1 < n ⟶ n < p ⟶ ¬(divides n p)) ⟶ prime p
   ← intro goal=5
@@ -1920,38 +1920,38 @@ proof
     #[9] prime 0
   → forward prime_0 goal=8
     #[10] ¬(prime 0)
-  ← rule negE_gen goal=8 facts=[10,9]
+  ← rule neg_e_gen goal=8 facts=[10,9]
   ← intro goal=6
     #[11] ¬(p = 0) ∧ ¬(p = 1) ∧ (∀n. 1 < n ⟶ n < p ⟶ ¬(divides n p))
     #[12] prime p
-  → forward conjD1 goal=12 facts=[11]
+  → forward conj_d1 goal=12 facts=[11]
     #[13] ¬(p = 0)
-  ← rule negE_gen goal=12 facts=[13,3]
+  ← rule neg_e_gen goal=12 facts=[13,3]
   ← intro goal=2
     #[14] ¬(p = 0)
     #[15] prime p ⟷ ¬(p = 0) ∧ ¬(p = 1) ∧ (∀n. 1 < n ⟶ n < p ⟶ ¬(divides n p))
   ← rewrite prime_def sym=false goal=15
     #[16] ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p) ⟷ ¬(p = 0) ∧ ¬(p = 1) ∧ (∀n. 1 < n ⟶ n < p ⟶ ¬(divides n p))
-  ← rule iffI goal=16
+  ← rule iff_i goal=16
     #[17] ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p) ⟶ ¬(p = 0) ∧ ¬(p = 1) ∧ (∀n. 1 < n ⟶ n < p ⟶ ¬(divides n p))
     #[18] ¬(p = 0) ∧ ¬(p = 1) ∧ (∀n. 1 < n ⟶ n < p ⟶ ¬(divides n p)) ⟶ ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p)
   ← intro goal=17
     #[19] ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p)
     #[20] ¬(p = 0) ∧ ¬(p = 1) ∧ (∀n. 1 < n ⟶ n < p ⟶ ¬(divides n p))
-  → forward conjD1 goal=20 facts=[19]
+  → forward conj_d1 goal=20 facts=[19]
     #[21] ¬(p = 1)
-  → forward conjD2 goal=20 facts=[19]
+  → forward conj_d2 goal=20 facts=[19]
     #[22] ∀x. divides x p ⟶ x = 1 ∨ x = p
-  ← rule conjI goal=20
+  ← rule conj_i goal=20
     #[23] ¬(p = 1) ∧ (∀n. 1 < n ⟶ n < p ⟶ ¬(divides n p))
-  ← rule conjI goal=23
+  ← rule conj_i goal=23
     #[24] ∀n. 1 < n ⟶ n < p ⟶ ¬(divides n p)
   ← intro n goal=24
     #[25] _VAR n
     #[26] 1 < n
     #[27] n < p
     #[28] ¬(divides n p)
-  ← rule negI goal=28
+  ← rule neg_i goal=28
     #[29] divides n p ⟶ false
   ← intro goal=29
     #[30] divides n p
@@ -1962,20 +1962,20 @@ proof
     #[33] false
   ← intro goal=18
     #[34] ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p)
-  → forward conjD1 goal=34 facts=[11]
-  → forward conjD2 goal=34 facts=[11]
+  → forward conj_d1 goal=34 facts=[11]
+  → forward conj_d2 goal=34 facts=[11]
     #[35] ¬(p = 1) ∧ (∀n. 1 < n ⟶ n < p ⟶ ¬(divides n p))
-  → forward conjD2 goal=34 facts=[35]
+  → forward conj_d2 goal=34 facts=[35]
     #[36] ∀n. 1 < n ⟶ n < p ⟶ ¬(divides n p)
-  → forward conjD1 goal=34 facts=[35]
+  → forward conj_d1 goal=34 facts=[35]
     #[37] ¬(p = 1)
-  ← rule conjI goal=34
+  ← rule conj_i goal=34
     #[38] ∀x. divides x p ⟶ x = 1 ∨ x = p
   ← intro n goal=38
     #[39] n = 1 ∨ n = p
   → forward divides_le_strong goal=39 facts=[30]
     #[40] 1 ≤ n ∧ n ≤ p ∨ p = 0
-  ← rule disjE goal=39 facts=[40]
+  ← rule disj_e goal=39 facts=[40]
     #[41] 1 ≤ n ∧ n ≤ p ⟶ n = 1 ∨ n = p
     #[42] p = 0 ⟶ n = 1 ∨ n = p
   ← intro goal=41
@@ -1995,7 +1995,7 @@ proof
     #[51] n < p
   ← intro goal=42
     #[52] n = 1 ∨ n = p
-  ← rule negE_gen goal=52 facts=[13,3]
+  ← rule neg_e_gen goal=52 facts=[13,3]
     #[53] n = 1 ∨ n = p
 qed
 
@@ -2018,7 +2018,7 @@ proof
     #[7] p = 0 ∨ p = 1
   ← z3 goal=7 facts=[5]
     #[8] p = 0 ∨ p = 1
-  ← rule disjE goal=6 facts=[8]
+  ← rule disj_e goal=6 facts=[8]
     #[9] p = 0 ⟶ ¬(prime p)
     #[10] p = 1 ⟶ ¬(prime p)
   ← intro goal=9
@@ -2047,7 +2047,7 @@ proof
     #[2] ∃p. prime p ∧ divides p n
   cut "!n. ¬(n = 1) ⟶ (∃p. prime p ∧ divides p n)" goal=2
     #[3] ∀n. ¬(n = 1) ⟶ (∃p. prime p ∧ divides p n)
-  ← rule nat_WF goal=3
+  ← rule nat_wf goal=3
     #[4] ∀n. (∀m. m < n ⟶ ¬(m = 1) ⟶ (∃p. prime p ∧ divides p m)) ⟶ ¬(n = 1) ⟶ (∃p. prime p ∧ divides p n)
   ← intro n1 goal=4
     #[5] _VAR n1
@@ -2062,7 +2062,7 @@ proof
     #[12] ∃p. prime p ∧ divides p n1
   ← inst n1 goal=12
     #[13] prime n1 ∧ divides n1 n1
-  ← rule conjI goal=13
+  ← rule conj_i goal=13
     #[14] divides n1 n1
   ← rule divides_self goal=14
     #[15] divides n1 n1
@@ -2075,13 +2075,13 @@ proof
     #[19] ¬¬(n1 = 1) ∨ ¬(∀x. divides x n1 ⟶ x = 1 ∨ x = n1)
   → rewrite target=fact double_neg sym=false goal=17 facts=[19]
     #[20] n1 = 1 ∨ ¬(∀x. divides x n1 ⟶ x = 1 ∨ x = n1)
-  ← rule disjE goal=17 facts=[20]
+  ← rule disj_e goal=17 facts=[20]
     #[21] n1 = 1 ⟶ (∃p. prime p ∧ divides p n1)
     #[22] ¬(∀x. divides x n1 ⟶ x = 1 ∨ x = n1) ⟶ (∃p. prime p ∧ divides p n1)
   ← intro goal=21
     #[23] n1 = 1
     #[24] ∃p. prime p ∧ divides p n1
-  ← rule negE_gen goal=24 facts=[7,23]
+  ← rule neg_e_gen goal=24 facts=[7,23]
     #[25] ∃p. prime p ∧ divides p n1
   ← intro goal=22
     #[26] ¬(∀x. divides x n1 ⟶ x = 1 ∨ x = n1)
@@ -2096,17 +2096,17 @@ proof
     #[32] divides m n1 ∧ ¬(m = 1 ∨ m = n1)
   → rewrite target=fact de_morgan_thm2 sym=false goal=31 facts=[32]
     #[33] divides m n1 ∧ ¬(m = 1) ∧ ¬(m = n1)
-  → forward conjD1 goal=31 facts=[33]
+  → forward conj_d1 goal=31 facts=[33]
     #[34] divides m n1
-  → forward conjD2 goal=31 facts=[33]
+  → forward conj_d2 goal=31 facts=[33]
     #[35] ¬(m = 1) ∧ ¬(m = n1)
-  → forward conjD1 goal=31 facts=[35]
+  → forward conj_d1 goal=31 facts=[35]
     #[36] ¬(m = 1)
-  → forward conjD2 goal=31 facts=[35]
+  → forward conj_d2 goal=31 facts=[35]
     #[37] ¬(m = n1)
   → forward divides_le goal=31 facts=[34]
     #[38] m ≤ n1 ∨ n1 = 0
-  ← rule disjE goal=31 facts=[38]
+  ← rule disj_e goal=31 facts=[38]
     #[39] m ≤ n1 ⟶ (∃p. prime p ∧ divides p n1)
     #[40] n1 = 0 ⟶ (∃p. prime p ∧ divides p n1)
   ← intro goal=39
@@ -2126,11 +2126,11 @@ proof
     #[49] ∃p. prime p ∧ divides p n1
   ← inst p goal=49
     #[50] prime p ∧ divides p n1
-  → forward conjD1 goal=50 facts=[48]
+  → forward conj_d1 goal=50 facts=[48]
     #[51] prime p
-  → forward conjD2 goal=50 facts=[48]
+  → forward conj_d2 goal=50 facts=[48]
     #[52] divides p m
-  ← rule conjI goal=50
+  ← rule conj_i goal=50
     #[53] divides p n1
   ← rule divides_trans goal=53 facts=[52,34]
     #[54] divides p n1
@@ -2139,7 +2139,7 @@ proof
     #[56] ∃p. prime p ∧ divides p n1
   ← inst "(2::nat)" goal=56
     #[57] prime 2 ∧ divides 2 n1
-  ← rule conjI goal=57
+  ← rule conj_i goal=57
     #[58] prime 2
     #[59] divides 2 n1
   ← rule prime_2 goal=58
@@ -2191,14 +2191,14 @@ proof
     #[19] ¬((1 + q) * m = 0)
   ← rewrite add_1_left sym=false goal=19
     #[20] ¬(Suc q * m = 0)
-  ← rule negI goal=20
+  ← rule neg_i goal=20
     #[21] Suc q * m = 0 ⟶ false
   ← intro goal=21
     #[22] Suc q * m = 0
     #[23] false
   → forward mult_nonzero goal=23 facts=[22]
     #[24] Suc q = 0 ∨ m = 0
-  ← rule disjE goal=23 facts=[24]
+  ← rule disj_e goal=23 facts=[24]
     #[25] Suc q = 0 ⟶ false
     #[26] m = 0 ⟶ false
   ← intro goal=25
@@ -2238,7 +2238,7 @@ proof
     #[2] P 1
     #[3] ∀p. ∀n. prime p ⟶ ¬(n = 0) ⟶ P n ⟶ P (p * n)
     #[4] ∀n. P n
-  ← rule nat_WF goal=4
+  ← rule nat_wf goal=4
     #[5] ∀n. (∀m. m < n ⟶ P m) ⟶ P n
   ← intro n goal=5
     #[6] _VAR n
@@ -2272,11 +2272,11 @@ proof
     #[24] P n
   → inst target=fact p goal=24 facts=[3]
     #[25] ∀n. prime p ⟶ ¬(n = 0) ⟶ P n ⟶ P (p * n)
-  → forward conjD1 goal=24 facts=[23]
+  → forward conj_d1 goal=24 facts=[23]
     #[26] prime p
   → forward goal=24 facts=[25,26]
     #[27] ∀n. ¬(n = 0) ⟶ P n ⟶ P (p * n)
-  → forward conjD2 goal=24 facts=[23]
+  → forward conj_d2 goal=24 facts=[23]
     #[28] divides p n
   → rewrite target=fact divides_def sym=false goal=24 facts=[28]
     #[29] ∃k. n = p * k
@@ -2358,13 +2358,13 @@ proof
     #[8] ∃p. prime p ∧ n < p ∧ p ≤ Suc (fact n)
   ← inst p goal=8
     #[9] prime p ∧ n < p ∧ p ≤ Suc (fact n)
-  → forward conjD1 goal=9 facts=[7]
+  → forward conj_d1 goal=9 facts=[7]
     #[10] prime p
-  → forward conjD2 goal=9 facts=[7]
+  → forward conj_d2 goal=9 facts=[7]
     #[11] divides p (fact n + 1)
-  ← rule conjI goal=9
+  ← rule conj_i goal=9
     #[12] n < p ∧ p ≤ Suc (fact n)
-  ← rule conjI goal=12
+  ← rule conj_i goal=12
     #[13] n < p
     #[14] p ≤ Suc (fact n)
   → forward divides_sum2 goal=13 facts=[11]
@@ -2380,7 +2380,7 @@ proof
     #[20] ¬(divides p (fact n) ⟶ p = 1)
   ← rewrite not_imp sym=false goal=20
     #[21] divides p (fact n) ∧ ¬(p = 1)
-  ← rule conjI goal=21
+  ← rule conj_i goal=21
     #[22] divides p (fact n)
     #[23] ¬(p = 1)
   ← rule divides_fact goal=22
@@ -2394,7 +2394,7 @@ proof
     #[28] p < 1
   → rewrite target=fact nat_one_def sym=false goal=27 facts=[28]
     #[29] p < Suc 0
-  → rewrite target=fact less_Suc_lesseq sym=false goal=27 facts=[29]
+  → rewrite target=fact less_suc_lesseq sym=false goal=27 facts=[29]
     #[30] p ≤ 0
   → rewrite target=fact nat_less_eq_def_1 sym=false goal=27 facts=[30]
     #[31] p = 0
@@ -2415,7 +2415,7 @@ proof
     #[39] ¬(prime 1)
   → forward divides_le goal=14 facts=[11]
     #[40] p ≤ fact n + 1 ∨ fact n + 1 = 0
-  ← rule disjE goal=14 facts=[40]
+  ← rule disj_e goal=14 facts=[40]
     #[41] p ≤ fact n + 1 ⟶ p ≤ Suc (fact n)
     #[42] fact n + 1 = 0 ⟶ p ≤ Suc (fact n)
   ← intro goal=41
@@ -2427,7 +2427,7 @@ proof
     #[46] p ≤ Suc (fact n)
   → forward add_is_zero goal=46 facts=[45]
     #[47] fact n = 0 ∧ (1::nat) = 0
-  → forward conjD2 goal=46 facts=[47]
+  → forward conj_d2 goal=46 facts=[47]
     #[48] (1::nat) = 0
   ← rule contrapositive goal=46 facts=[48]
     #[49] ¬(p ≤ Suc (fact n)) ⟶ ¬((1::nat) = 0)
@@ -2454,13 +2454,13 @@ proof
     #[6] ∃p. prime p ∧ p > n
   ← inst p goal=5
     #[7] prime p ∧ n < p
-  ← rule conjI goal=7
+  ← rule conj_i goal=7
     #[8] prime p
     #[9] n < p
-  ← rule conjD1 goal=8 facts=[4]
-  → forward conjD2 goal=9 facts=[4]
+  ← rule conj_d1 goal=8 facts=[4]
+  → forward conj_d2 goal=9 facts=[4]
     #[10] n < p ∧ p ≤ Suc (fact n)
-  ← rule conjD1 goal=9 facts=[10]
+  ← rule conj_d1 goal=9 facts=[10]
 qed
 
 theorem prime_infinite
@@ -2483,7 +2483,7 @@ proof
   ← intro goal=4
     #[6] prime p
     #[7] ¬(prime p) ∨ ¬(divides p a ∧ divides p b)
-  ← rule disjI2 goal=7
+  ← rule disj_i2 goal=7
     #[8] ¬(divides p a ∧ divides p b)
   ← rewrite de_morgan_thm1 sym=false goal=8
     #[9] ¬(divides p a) ∨ ¬(divides p b)
@@ -2493,7 +2493,7 @@ proof
   ← intro goal=10
     #[12] divides p a
     #[13] ¬(divides p a) ∨ ¬(divides p b)
-  ← rule disjI2 goal=13
+  ← rule disj_i2 goal=13
     #[14] ¬(divides p b)
   → rewrite target=fact coprime_def sym=false goal=14 facts=[1]
     #[15] ∀d. divides d a ∧ divides d b ⟷ d = 1
@@ -2504,7 +2504,7 @@ proof
   ← intro goal=17
     #[18] divides p b
     #[19] ¬(prime p)
-  → forward conjI goal=19 facts=[12,18]
+  → forward conj_i goal=19 facts=[12,18]
     #[20] divides p a ∧ divides p b
   → rewrite target=fact source=prev goal=19 facts=[15,20]
     #[21] p = 1
@@ -2515,11 +2515,11 @@ proof
   ← intro goal=11
     #[24] ¬(divides p a)
     #[25] ¬(divides p a) ∨ ¬(divides p b)
-  ← rule disjI1 goal=25
+  ← rule disj_i1 goal=25
   ← intro goal=5
     #[26] ¬(prime p)
     #[27] ¬(prime p) ∨ ¬(divides p a ∧ divides p b)
-  ← rule disjI1 goal=27
+  ← rule disj_i1 goal=27
 qed
 
 theorem coprime_prime_eq
@@ -2527,7 +2527,7 @@ theorem coprime_prime_eq
   prop coprime a b <--> (!p. ~(prime p & divides p a & divides p b))
   [hint_rewrite]
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] coprime a b ⟶ (∀p. ¬(prime p ∧ divides p a ∧ divides p b))
     #[2] (∀p. ¬(prime p ∧ divides p a ∧ divides p b)) ⟶ coprime a b
   ← intro goal=1
@@ -2567,19 +2567,19 @@ proof
   ← intro goal=22
     #[24] x = 1
     #[25] ∃p. prime p ∧ divides p a ∧ divides p b
-  ← rule negE_gen goal=25 facts=[17]
+  ← rule neg_e_gen goal=25 facts=[17]
     #[26] divides x a ∧ divides x b ⟷ x = 1
   ← rewrite eq_sym_eq sym=false goal=26
     #[27] x = 1 ⟷ divides x a ∧ divides x b
   ← rewrite source=prev goal=27 facts=[24]
     #[28] (1::nat) = 1 ⟷ divides 1 a ∧ divides 1 b
-  ← rule iffI goal=28
+  ← rule iff_i goal=28
     #[29] (1::nat) = 1 ⟶ divides 1 a ∧ divides 1 b
     #[30] divides 1 a ∧ divides 1 b ⟶ (1::nat) = 1
   ← intro goal=29
     #[31] (1::nat) = 1
     #[32] divides 1 a ∧ divides 1 b
-  ← rule conjI goal=32
+  ← rule conj_i goal=32
     #[33] divides 1 a
     #[34] divides 1 b
   ← rule divides_1 goal=33
@@ -2601,13 +2601,13 @@ proof
     #[44] ∃p. prime p ∧ divides p a ∧ divides p b
   ← inst p goal=44
     #[45] prime p ∧ divides p a ∧ divides p b
-  → forward conjD1 goal=45 facts=[43]
+  → forward conj_d1 goal=45 facts=[43]
     #[46] prime p
-  → forward conjD2 goal=45 facts=[43]
+  → forward conj_d2 goal=45 facts=[43]
     #[47] divides p x
-  ← rule conjI goal=45
+  ← rule conj_i goal=45
     #[48] divides p a ∧ divides p b
-  ← rule conjI goal=48
+  ← rule conj_i goal=48
     #[49] divides p a
     #[50] divides p b
   cut "!p. !q. ~(p<-->q) <--> (p <--> ~q)" goal=49
@@ -2620,9 +2620,9 @@ proof
     #[54] ¬(x = 1) ⟷ divides x a ∧ divides x b
   → rewrite target=fact source=prev goal=49 facts=[54,40]
     #[55] divides x a ∧ divides x b
-  → forward conjD1 goal=49 facts=[55]
+  → forward conj_d1 goal=49 facts=[55]
     #[56] divides x a
-  → forward conjD2 goal=49 facts=[55]
+  → forward conj_d2 goal=49 facts=[55]
     #[57] divides x b
   ← rule divides_trans goal=49 facts=[47,56]
     #[58] divides p a
@@ -2646,11 +2646,11 @@ proof
   ← intro goal=4
     #[6] divides p n
     #[7] divides p n ∨ coprime p n
-  ← rule disjI1 goal=7
+  ← rule disj_i1 goal=7
   ← intro goal=5
     #[8] ¬(divides p n)
     #[9] divides p n ∨ coprime p n
-  ← rule disjI2 goal=9
+  ← rule disj_i2 goal=9
     #[10] coprime p n
   ← rewrite source=prev goal=10 facts=[3]
 qed
@@ -2663,7 +2663,7 @@ proof
   ← intro goal=0
     #[1] prime p
     #[2] n = 1 ∨ divides p n ∨ coprime p n
-  ← rule disjI2 goal=2
+  ← rule disj_i2 goal=2
     #[3] divides p n ∨ coprime p n
   ← rule prime_coprime_strong goal=3
 qed
@@ -2682,14 +2682,14 @@ proof
   ← intro goal=3
     #[5] divides p n
     #[6] gcd p n = (if divides p n then p else 1)
-  ← rewrite if_P sym=false goal=6 facts=[5]
+  ← rewrite if_p sym=false goal=6 facts=[5]
     #[7] gcd p n = p
   ← rule gcd_equal_left goal=7 facts=[5]
     #[8] gcd p n = p
   ← intro goal=4
     #[9] ¬(divides p n)
     #[10] gcd p n = (if divides p n then p else 1)
-  ← rewrite if_not_P sym=false goal=10 facts=[9]
+  ← rewrite if_not_p sym=false goal=10 facts=[9]
     #[11] gcd p n = 1
   → rewrite target=fact prime_coprime_eq_nondivisiable sym=false goal=11 facts=[1]
     #[12] ∀n. coprime p n ⟷ ¬(divides p n)
@@ -2725,13 +2725,13 @@ proof
     #[4] coprime m p ∨ k = 0 ⟷ ¬(divides p m)
   → rewrite target=fact prime_coprime_eq_nondivisiable sym=false goal=4 facts=[1]
     #[5] ∀n. coprime p n ⟷ ¬(divides p n)
-  ← rule iffI goal=4
+  ← rule iff_i goal=4
     #[6] coprime m p ∨ k = 0 ⟶ ¬(divides p m)
     #[7] ¬(divides p m) ⟶ coprime m p ∨ k = 0
   ← intro goal=6
     #[8] coprime m p ∨ k = 0
     #[9] ¬(divides p m)
-  ← rule disjE goal=9 facts=[8]
+  ← rule disj_e goal=9 facts=[8]
     #[10] coprime m p ⟶ ¬(divides p m)
     #[11] k = 0 ⟶ ¬(divides p m)
   ← intro goal=10
@@ -2744,12 +2744,12 @@ proof
   ← intro goal=11
     #[16] k = 0
     #[17] ¬(divides p m)
-  ← rule negE_gen goal=17 facts=[2,16]
+  ← rule neg_e_gen goal=17 facts=[2,16]
     #[18] ¬(divides p m)
   ← intro goal=7
     #[19] ¬(divides p m)
     #[20] coprime m p ∨ k = 0
-  ← rule disjI1 goal=20
+  ← rule disj_i1 goal=20
     #[21] coprime m p
   ← rewrite coprime_sym sym=false goal=21
     #[22] coprime p m
@@ -2820,13 +2820,13 @@ proof
     #[5] ¬(p = 1)
   → forward prime_coprime_strong param_n=a goal=4 facts=[1]
     #[6] divides p a ∨ coprime p a
-  ← rule disjE goal=4 facts=[6]
+  ← rule disj_e goal=4 facts=[6]
     #[7] divides p a ⟶ coprime a p
     #[8] coprime p a ⟶ coprime a p
   ← intro goal=7
     #[9] divides p a
     #[10] coprime a p
-  ← rule negE_gen goal=10 facts=[2,9]
+  ← rule neg_e_gen goal=10 facts=[2,9]
     #[11] coprime a p
   ← intro goal=8
     #[12] coprime p a
@@ -2856,17 +2856,17 @@ proof
     #[3] divides p a ∨ divides p b
   → forward prime_coprime_strong param_n=b goal=3 facts=[1]
     #[4] divides p b ∨ coprime p b
-  ← rule disjE goal=3 facts=[4]
+  ← rule disj_e goal=3 facts=[4]
     #[5] divides p b ⟶ divides p a ∨ divides p b
     #[6] coprime p b ⟶ divides p a ∨ divides p b
   ← intro goal=5
     #[7] divides p b
     #[8] divides p a ∨ divides p b
-  ← rule disjI2 goal=8
+  ← rule disj_i2 goal=8
   ← intro goal=6
     #[9] coprime p b
     #[10] divides p a ∨ divides p b
-  ← rule disjI1 goal=10
+  ← rule disj_i1 goal=10
     #[11] divides p a
   ← rule coprime_divprod param_a=b goal=11
     #[12] divides p (b * a)
@@ -2883,9 +2883,9 @@ proof
     #[2] divides p (a * b) ⟷ divides p a ∨ divides p b
   ← rule zero_one_or_prime_divprod goal=2
     #[3] p = 0 ∨ p = 1 ∨ prime p
-  ← rule disjI2 goal=3
+  ← rule disj_i2 goal=3
     #[4] p = 1 ∨ prime p
-  ← rule disjI2 goal=4
+  ← rule disj_i2 goal=4
 qed
 
 theorem prime_divexp
@@ -2927,7 +2927,7 @@ proof
     #[8] divides p 1 ⟷ divides p a ∧ ¬((0::nat) = 0)
   ← rewrite divides_one sym=false goal=8
     #[9] p = 1 ⟷ divides p a ∧ ¬((0::nat) = 0)
-  ← rule iffI goal=9
+  ← rule iff_i goal=9
     #[10] p = 1 ⟶ divides p a ∧ ¬((0::nat) = 0)
     #[11] divides p a ∧ ¬((0::nat) = 0) ⟶ p = 1
   ← intro goal=10
@@ -2945,29 +2945,29 @@ proof
   ← intro goal=11
     #[19] divides p a ∧ ¬((0::nat) = 0)
     #[20] p = 1
-  → forward conjD2 goal=20 facts=[19]
+  → forward conj_d2 goal=20 facts=[19]
     #[21] ¬((0::nat) = 0)
-  ← rule negE_gen goal=20 facts=[21]
+  ← rule neg_e_gen goal=20 facts=[21]
     #[22] (0::nat) = 0
   ← rule eq_refl goal=22
     #[23] (0::nat) = 0
   ← intro goal=4
     #[24] ¬(n = 0)
     #[25] divides p (a ^ n) ⟷ divides p a ∧ ¬(n = 0)
-  ← rule iffI goal=25
+  ← rule iff_i goal=25
     #[26] divides p (a ^ n) ⟶ divides p a ∧ ¬(n = 0)
     #[27] divides p a ∧ ¬(n = 0) ⟶ divides p (a ^ n)
   ← intro goal=26
     #[28] divides p (a ^ n)
     #[29] divides p a ∧ ¬(n = 0)
-  ← rule conjI goal=29
+  ← rule conj_i goal=29
     #[30] divides p a
   ← rule prime_divexp goal=30 facts=[1,28]
     #[31] divides p a
   ← intro goal=27
     #[32] divides p a ∧ ¬(n = 0)
     #[33] divides p (a ^ n)
-  → forward conjD1 goal=33 facts=[32]
+  → forward conj_d1 goal=33 facts=[32]
     #[34] divides p a
   ← rule divides_rexp goal=33
 qed
@@ -2979,7 +2979,7 @@ theorem parity_exp
 proof
   ← rewrite divides_2 sym=true goal=0
     #[1] divides 2 (a ^ Suc n) ⟷ divides 2 a
-  ← rule iffI goal=1
+  ← rule iff_i goal=1
     #[2] divides 2 (a ^ Suc n) ⟶ divides 2 a
     #[3] divides 2 a ⟶ divides 2 (a ^ Suc n)
   ← intro goal=2
@@ -3009,7 +3009,7 @@ proof
     #[3] coprime (x * y) (x * x + y * y)
   ← rewrite coprime_lmul sym=false goal=3
     #[4] coprime x (x * x + y * y) ∧ coprime y (x * x + y * y)
-  ← rule conjI goal=4
+  ← rule conj_i goal=4
     #[5] coprime x (x * x + y * y)
     #[6] coprime y (x * x + y * y)
   ← rewrite coprime_gcd sym=false goal=5
@@ -3076,37 +3076,37 @@ proof
   ← intro d goal=7
     #[8] _VAR d
     #[9] divides d p ∧ divides d q ⟷ d = 1
-  ← rule iffI goal=9
+  ← rule iff_i goal=9
     #[10] divides d p ∧ divides d q ⟶ d = 1
     #[11] d = 1 ⟶ divides d p ∧ divides d q
   ← intro goal=10
     #[12] divides d p ∧ divides d q
     #[13] d = 1
-  → forward conjD1 goal=13 facts=[12]
+  → forward conj_d1 goal=13 facts=[12]
     #[14] divides d p
-  → forward conjD2 goal=13 facts=[12]
+  → forward conj_d2 goal=13 facts=[12]
     #[15] divides d q
-  → forward conjD2 goal=13 facts=[5]
+  → forward conj_d2 goal=13 facts=[5]
     #[16] ∀x. divides x p ⟶ x = 1 ∨ x = p
   → forward goal=13 facts=[16,14]
     #[17] d = 1 ∨ d = p
-  ← rule disjE goal=13 facts=[17]
+  ← rule disj_e goal=13 facts=[17]
     #[18] d = 1 ⟶ d = 1
     #[19] d = p ⟶ d = 1
   ← intro goal=19
     #[20] d = p
     #[21] d = 1
-  → forward conjD2 goal=21 facts=[6]
+  → forward conj_d2 goal=21 facts=[6]
     #[22] ∀x. divides x q ⟶ x = 1 ∨ x = q
   → forward goal=21 facts=[22,15]
     #[23] d = 1 ∨ d = q
-  ← rule disjE goal=21 facts=[23]
+  ← rule disj_e goal=21 facts=[23]
   ← intro goal=11
     #[24] d = 1
     #[25] divides d p ∧ divides d q
   ← rewrite source=prev goal=25 facts=[24]
     #[26] divides 1 p ∧ divides 1 q
-  ← rule conjI goal=26
+  ← rule conj_i goal=26
     #[27] divides 1 p
     #[28] divides 1 q
   ← rule divides_1 goal=27
@@ -3132,29 +3132,29 @@ proof
   ← intro d goal=6
     #[7] _VAR d
     #[8] divides d x ∧ divides d p ⟷ d = 1
-  ← rule iffI goal=8
+  ← rule iff_i goal=8
     #[9] divides d x ∧ divides d p ⟶ d = 1
     #[10] d = 1 ⟶ divides d x ∧ divides d p
   ← intro goal=9
     #[11] divides d x ∧ divides d p
     #[12] d = 1
-  → forward conjD2 goal=12 facts=[11]
+  → forward conj_d2 goal=12 facts=[11]
     #[13] divides d p
-  → forward conjD2 goal=12 facts=[5]
+  → forward conj_d2 goal=12 facts=[5]
     #[14] ∀x. divides x p ⟶ x = 1 ∨ x = p
   → forward goal=12 facts=[14,13]
     #[15] d = 1 ∨ d = p
-  ← rule disjE goal=12 facts=[15]
+  ← rule disj_e goal=12 facts=[15]
     #[16] d = 1 ⟶ d = 1
     #[17] d = p ⟶ d = 1
   ← intro goal=17
     #[18] d = p
     #[19] d = 1
-  → forward conjD1 goal=19 facts=[11]
+  → forward conj_d1 goal=19 facts=[11]
     #[20] divides d x
   → forward divides_le goal=19 facts=[20]
     #[21] d ≤ x ∨ x = 0
-  ← rule disjE goal=19 facts=[21]
+  ← rule disj_e goal=19 facts=[21]
     #[22] d ≤ x ⟶ d = 1
     #[23] x = 0 ⟶ d = 1
   ← intro goal=22
@@ -3182,7 +3182,7 @@ proof
     #[36] divides d x ∧ divides d p
   ← rewrite source=prev goal=36 facts=[35]
     #[37] divides 1 x ∧ divides 1 p
-  ← rule conjI goal=37
+  ← rule conj_i goal=37
     #[38] divides 1 x
     #[39] divides 1 p
   ← rule divides_1 goal=38
@@ -3204,7 +3204,7 @@ proof
     #[4] ∀n. coprime p n ⟷ ¬(divides p n)
   → rewrite target=fact eq_sym_eq sym=false goal=3 facts=[4]
     #[5] ∀n. ¬(divides p n) ⟷ coprime p n
-  ← rule iffI goal=3
+  ← rule iff_i goal=3
     #[6] divides p q ⟶ p = q
     #[7] p = q ⟶ divides p q
   ← intro goal=6
@@ -3266,13 +3266,13 @@ proof
     #[5] ∀n1. divides (p ^ n1) (q ^ n) ⟷ n1 = 0 ∨ p = q ∧ n1 ≤ n ⟶ divides (p ^ Suc n1) (q ^ n) ⟷ Suc n1 = 0 ∨ p = q ∧ Suc n1 ≤ n
   ← rewrite nat_nat_power_def_1 sym=false goal=4
     #[6] divides 1 (q ^ n) ⟷ (0::nat) = 0 ∨ p = q ∧ 0 ≤ n
-  ← rule iffI goal=6
+  ← rule iff_i goal=6
     #[7] divides 1 (q ^ n) ⟶ (0::nat) = 0 ∨ p = q ∧ 0 ≤ n
     #[8] (0::nat) = 0 ∨ p = q ∧ 0 ≤ n ⟶ divides 1 (q ^ n)
   ← intro goal=7
     #[9] divides 1 (q ^ n)
     #[10] (0::nat) = 0 ∨ p = q ∧ 0 ≤ n
-  ← rule disjI1 goal=10
+  ← rule disj_i1 goal=10
     #[11] (0::nat) = 0
   ← rule eq_refl goal=11
     #[12] (0::nat) = 0
@@ -3285,19 +3285,19 @@ proof
     #[16] _VAR m
     #[17] divides (p ^ m) (q ^ n) ⟷ m = 0 ∨ p = q ∧ m ≤ n
     #[18] divides (p ^ Suc m) (q ^ n) ⟷ Suc m = 0 ∨ p = q ∧ Suc m ≤ n
-  ← rule iffI goal=18
+  ← rule iff_i goal=18
     #[19] divides (p ^ Suc m) (q ^ n) ⟶ Suc m = 0 ∨ p = q ∧ Suc m ≤ n
     #[20] Suc m = 0 ∨ p = q ∧ Suc m ≤ n ⟶ divides (p ^ Suc m) (q ^ n)
   ← intro goal=19
     #[21] divides (p ^ Suc m) (q ^ n)
     #[22] Suc m = 0 ∨ p = q ∧ Suc m ≤ n
-  ← rule disjI2 goal=22
+  ← rule disj_i2 goal=22
     #[23] p = q ∧ Suc m ≤ n
   → rewrite target=fact nat_nat_power_def_2 sym=false goal=23 facts=[21]
     #[24] divides (p * p ^ m) (q ^ n)
   → forward divides_rmul2 goal=23 facts=[24]
     #[25] divides p (q ^ n)
-  ← rule conjI goal=23
+  ← rule conj_i goal=23
     #[26] p = q
     #[27] Suc m ≤ n
   → forward divides_prime_prime goal=26 facts=[1,2]
@@ -3318,7 +3318,7 @@ proof
   ← intro goal=20
     #[35] Suc m = 0 ∨ p = q ∧ Suc m ≤ n
     #[36] divides (p ^ Suc m) (q ^ n)
-  ← rule disjE goal=36 facts=[35]
+  ← rule disj_e goal=36 facts=[35]
     #[37] Suc m = 0 ⟶ divides (p ^ Suc m) (q ^ n)
     #[38] p = q ∧ Suc m ≤ n ⟶ divides (p ^ Suc m) (q ^ n)
   ← intro goal=37
@@ -3336,9 +3336,9 @@ proof
   ← intro goal=38
     #[46] p = q ∧ Suc m ≤ n
     #[47] divides (p ^ Suc m) (q ^ n)
-  → forward conjD1 goal=47 facts=[46]
+  → forward conj_d1 goal=47 facts=[46]
     #[48] p = q
-  → forward conjD2 goal=47 facts=[46]
+  → forward conj_d2 goal=47 facts=[46]
     #[49] Suc m ≤ n
   ← rewrite source=prev goal=47 facts=[48]
     #[50] divides (q ^ Suc m) (q ^ n)
@@ -3355,7 +3355,7 @@ proof
     #[1] prime p
     #[2] prime q
     #[3] p ^ m = q ^ n ⟷ m = 0 ∧ n = 0 ∨ p = q ∧ m = n
-  ← rule iffI goal=3
+  ← rule iff_i goal=3
     #[4] p ^ m = q ^ n ⟶ m = 0 ∧ n = 0 ∨ p = q ∧ m = n
     #[5] m = 0 ∧ n = 0 ∨ p = q ∧ m = n ⟶ p ^ m = q ^ n
   ← intro goal=4
@@ -3383,7 +3383,7 @@ proof
     #[17] divides (p ^ m) (p ^ m)
   → rewrite target=fact source=prev goal=7 facts=[15,17]
     #[18] n = 0 ∨ q = p ∧ n ≤ m
-  ← rule disjE goal=7 facts=[12]
+  ← rule disj_e goal=7 facts=[12]
     #[19] m = 0 ⟶ m = 0 ∧ n = 0 ∨ p = q ∧ m = n
     #[20] p = q ∧ m ≤ n ⟶ m = 0 ∧ n = 0 ∨ p = q ∧ m = n
   ← intro goal=19
@@ -3395,38 +3395,38 @@ proof
   ← intro goal=23
     #[25] n = 0
     #[26] m = 0 ∧ n = 0 ∨ p = q ∧ m = n
-  ← rule disjI1 goal=26
+  ← rule disj_i1 goal=26
     #[27] m = 0 ∧ n = 0
-  ← rule conjI goal=27
+  ← rule conj_i goal=27
   ← intro goal=24
     #[28] ¬(n = 0)
     #[29] m = 0 ∧ n = 0 ∨ p = q ∧ m = n
-  ← rule disjE goal=29 facts=[18]
+  ← rule disj_e goal=29 facts=[18]
     #[30] q = p ∧ n ≤ m ⟶ m = 0 ∧ n = 0 ∨ p = q ∧ m = n
   ← intro goal=30
     #[31] q = p ∧ n ≤ m
     #[32] m = 0 ∧ n = 0 ∨ p = q ∧ m = n
-  → forward conjD2 goal=32 facts=[31]
+  → forward conj_d2 goal=32 facts=[31]
     #[33] n ≤ m
   → rewrite target=fact source=prev goal=32 facts=[21,33]
     #[34] n ≤ 0
   → rewrite target=fact nat_less_eq_def_1 sym=false goal=32 facts=[34]
     #[35] n = 0
-  ← rule negE_gen goal=32 facts=[28,35]
+  ← rule neg_e_gen goal=32 facts=[28,35]
     #[36] m = 0 ∧ n = 0 ∨ p = q ∧ m = n
   ← intro goal=20
     #[37] p = q ∧ m ≤ n
     #[38] m = 0 ∧ n = 0 ∨ p = q ∧ m = n
-  ← rule disjE goal=38 facts=[18]
+  ← rule disj_e goal=38 facts=[18]
     #[39] n = 0 ⟶ m = 0 ∧ n = 0 ∨ p = q ∧ m = n
     #[40] q = p ∧ n ≤ m ⟶ m = 0 ∧ n = 0 ∨ p = q ∧ m = n
   ← intro goal=39
     #[41] m = 0 ∧ n = 0 ∨ p = q ∧ m = n
-  ← rule disjI1 goal=41
+  ← rule disj_i1 goal=41
     #[42] m = 0 ∧ n = 0
-  ← rule conjI goal=42
+  ← rule conj_i goal=42
     #[43] m = 0
-  → forward conjD2 goal=43 facts=[37]
+  → forward conj_d2 goal=43 facts=[37]
     #[44] m ≤ n
   → rewrite target=fact source=prev goal=43 facts=[25,44]
     #[45] m ≤ 0
@@ -3434,31 +3434,31 @@ proof
     #[46] m = 0
   ← intro goal=40
     #[47] m = 0 ∧ n = 0 ∨ p = q ∧ m = n
-  ← rule disjI2 goal=47
+  ← rule disj_i2 goal=47
     #[48] p = q ∧ m = n
-  ← rule conjI goal=48
+  ← rule conj_i goal=48
     #[49] p = q
     #[50] m = n
-  ← rule conjD1 goal=49 facts=[37]
+  ← rule conj_d1 goal=49 facts=[37]
     #[51] p = q
-  → forward conjD2 goal=50 facts=[37]
-  → forward conjD2 goal=50 facts=[31]
-  → forward conjI goal=50 facts=[44,33]
+  → forward conj_d2 goal=50 facts=[37]
+  → forward conj_d2 goal=50 facts=[31]
+  → forward conj_i goal=50 facts=[44,33]
     #[52] m ≤ n ∧ n ≤ m
   → rewrite target=fact le_antisym sym=false goal=50 facts=[52]
     #[53] m = n
   ← intro goal=5
     #[54] m = 0 ∧ n = 0 ∨ p = q ∧ m = n
     #[55] p ^ m = q ^ n
-  ← rule disjE goal=55 facts=[54]
+  ← rule disj_e goal=55 facts=[54]
     #[56] m = 0 ∧ n = 0 ⟶ p ^ m = q ^ n
     #[57] p = q ∧ m = n ⟶ p ^ m = q ^ n
   ← intro goal=56
     #[58] m = 0 ∧ n = 0
     #[59] p ^ m = q ^ n
-  → forward conjD1 goal=59 facts=[58]
+  → forward conj_d1 goal=59 facts=[58]
     #[60] m = 0
-  → forward conjD2 goal=59 facts=[58]
+  → forward conj_d2 goal=59 facts=[58]
     #[61] n = 0
   ← rewrite source=prev goal=59 facts=[60]
     #[62] p ^ (0::nat) = q ^ n
@@ -3469,9 +3469,9 @@ proof
   ← intro goal=57
     #[65] p = q ∧ m = n
     #[66] p ^ m = q ^ n
-  → forward conjD1 goal=66 facts=[65]
+  → forward conj_d1 goal=66 facts=[65]
     #[67] p = q
-  → forward conjD2 goal=66 facts=[65]
+  → forward conj_d2 goal=66 facts=[65]
     #[68] m = n
   ← rewrite source=prev goal=66 facts=[67]
     #[69] q ^ m = q ^ n
@@ -3489,7 +3489,7 @@ proof
     #[2] p = 2 ∨ odd p
   → rewrite target=fact prime_def sym=false goal=2 facts=[1]
     #[3] ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p)
-  → forward conjD2 goal=2 facts=[3]
+  → forward conj_d2 goal=2 facts=[3]
     #[4] ∀x. divides x p ⟶ x = 1 ∨ x = p
   ← rewrite not_even sym=true goal=2
     #[5] p = 2 ∨ ¬(even p)
@@ -3505,9 +3505,9 @@ proof
     #[11] divides 2 p
   → forward goal=10 facts=[6,11]
     #[12] (2::nat) = 1 ∨ 2 = p
-  ← rule disjI1 goal=10
+  ← rule disj_i1 goal=10
     #[13] p = 2
-  ← rule disjE goal=13 facts=[12]
+  ← rule disj_e goal=13 facts=[12]
     #[14] (2::nat) = 1 ⟶ p = 2
     #[15] 2 = p ⟶ p = 2
   ← intro goal=14
@@ -3522,7 +3522,7 @@ proof
   ← intro goal=8
     #[21] ¬(even p)
     #[22] p = 2 ∨ ¬(even p)
-  ← rule disjI2 goal=22
+  ← rule disj_i2 goal=22
 qed
 
 theorem odd_prime
@@ -3555,7 +3555,7 @@ proof
     #[14] 1 ≤ p
   → rewrite target=fact le_lt sym=false goal=13 facts=[14]
     #[15] 1 < p ∨ 1 = p
-  ← rule disjE goal=13 facts=[15]
+  ← rule disj_e goal=13 facts=[15]
     #[16] 1 < p ⟶ odd p ⟷ 3 ≤ p
     #[17] 1 = p ⟶ odd p ⟷ 3 ≤ p
   ← intro goal=16
@@ -3569,7 +3569,7 @@ proof
     #[23] odd p ⟷ 3 ≤ p
   ← rewrite source=prev goal=23 facts=[22]
     #[24] odd 2 ⟷ (3::nat) ≤ 2
-  ← rule iffI goal=24
+  ← rule iff_i goal=24
     #[25] odd 2 ⟶ (3::nat) ≤ 2
     #[26] (3::nat) ≤ 2 ⟶ odd 2
   ← intro goal=25
@@ -3577,7 +3577,7 @@ proof
     #[28] (3::nat) ≤ 2
   → rewrite target=fact not_even sym=true goal=28 facts=[27]
     #[29] ¬(even 2)
-  ← rule negE_gen goal=28 facts=[29]
+  ← rule neg_e_gen goal=28 facts=[29]
     #[30] even 2
   ← rewrite even_exists sym=false goal=30
     #[31] ∃m::nat. 2 = 2 * m
@@ -3595,12 +3595,12 @@ proof
     #[38] odd p ⟷ 3 ≤ p
   → forward prime_odd goal=38 facts=[1]
     #[39] p = 2 ∨ odd p
-  ← rule disjE goal=38 facts=[39]
+  ← rule disj_e goal=38 facts=[39]
     #[40] odd p ⟶ odd p ⟷ 3 ≤ p
   ← intro goal=40
     #[41] odd p
     #[42] odd p ⟷ 3 ≤ p
-  ← rule iffI goal=42
+  ← rule iff_i goal=42
     #[43] odd p ⟶ 3 ≤ p
     #[44] 3 ≤ p ⟶ odd p
   ← intro goal=43
@@ -3642,7 +3642,7 @@ proof
     #[7] divides p (fact 0) ⟷ p = 0
   ← rewrite fact_def_1 sym=false goal=7
     #[8] divides p 1 ⟷ p = 0
-  ← rule iffI goal=8
+  ← rule iff_i goal=8
     #[9] divides p 1 ⟶ p = 0
     #[10] p = 0 ⟶ divides p 1
   ← intro goal=9
@@ -3676,7 +3676,7 @@ proof
     #[27] divides p (fact (Suc n)) ⟷ p ≤ Suc n
   ← rewrite fact_def_2 sym=false goal=27
     #[28] divides p (Suc n * fact n) ⟷ p ≤ Suc n
-  ← rule iffI goal=28
+  ← rule iff_i goal=28
     #[29] divides p (Suc n * fact n) ⟶ p ≤ Suc n
     #[30] p ≤ Suc n ⟶ divides p (Suc n * fact n)
   ← intro goal=29
@@ -3686,7 +3686,7 @@ proof
     #[33] divides p (Suc n * fact n) ⟷ divides p (Suc n) ∨ divides p (fact n)
   → rewrite target=fact source=prev goal=32 facts=[33,31]
     #[34] divides p (Suc n) ∨ divides p (fact n)
-  ← rule disjE goal=32 facts=[34]
+  ← rule disj_e goal=32 facts=[34]
     #[35] divides p (Suc n) ⟶ p ≤ Suc n
     #[36] divides p (fact n) ⟶ p ≤ Suc n
   ← intro goal=35
@@ -3694,7 +3694,7 @@ proof
     #[38] p ≤ Suc n
   → forward divides_le goal=38 facts=[37]
     #[39] p ≤ Suc n ∨ Suc n = 0
-  ← rule disjE goal=38 facts=[39]
+  ← rule disj_e goal=38 facts=[39]
     #[40] p ≤ Suc n ⟶ p ≤ Suc n
     #[41] Suc n = 0 ⟶ p ≤ Suc n
   ← intro goal=41
@@ -3716,13 +3716,13 @@ proof
     #[51] p ≤ n
   ← rewrite nat_less_eq_def_2 sym=false goal=50
     #[52] p = Suc n ∨ p ≤ n
-  ← rule disjI2 goal=52
+  ← rule disj_i2 goal=52
   ← intro goal=30
     #[53] p ≤ Suc n
     #[54] divides p (Suc n * fact n)
   → rewrite target=fact nat_less_eq_def_2 sym=false goal=54 facts=[53]
     #[55] p = Suc n ∨ p ≤ n
-  ← rule disjE goal=54 facts=[55]
+  ← rule disj_e goal=54 facts=[55]
     #[56] p = Suc n ⟶ divides p (Suc n * fact n)
     #[57] p ≤ n ⟶ divides p (Suc n * fact n)
   ← intro goal=56
@@ -3774,19 +3774,19 @@ proof
   ← intro goal=6
     #[14] ¬(p = 0)
     #[15] (if p = 0 then m = 0 ⟶ n = 0 else p = 1 ∨ m ≤ n) ∧ (if p = 0 then n = 0 ⟶ m = 0 else p = 1 ∨ n ≤ m) ⟷ m ≤ n ∧ n ≤ m
-  ← rewrite if_not_P sym=false goal=15 facts=[14]
+  ← rewrite if_not_p sym=false goal=15 facts=[14]
     #[16] (p = 1 ∨ m ≤ n) ∧ (p = 1 ∨ n ≤ m) ⟷ m ≤ n ∧ n ≤ m
-  ← rule iffI goal=16
+  ← rule iff_i goal=16
     #[17] (p = 1 ∨ m ≤ n) ∧ (p = 1 ∨ n ≤ m) ⟶ m ≤ n ∧ n ≤ m
     #[18] m ≤ n ∧ n ≤ m ⟶ (p = 1 ∨ m ≤ n) ∧ (p = 1 ∨ n ≤ m)
   ← intro goal=17
     #[19] (p = 1 ∨ m ≤ n) ∧ (p = 1 ∨ n ≤ m)
     #[20] m ≤ n ∧ n ≤ m
-  → forward conjD1 goal=20 facts=[19]
+  → forward conj_d1 goal=20 facts=[19]
     #[21] p = 1 ∨ m ≤ n
-  → forward conjD2 goal=20 facts=[19]
+  → forward conj_d2 goal=20 facts=[19]
     #[22] p = 1 ∨ n ≤ m
-  ← rule disjE goal=20 facts=[21]
+  ← rule disj_e goal=20 facts=[21]
     #[23] p = 1 ⟶ m ≤ n ∧ n ≤ m
     #[24] m ≤ n ⟶ m ≤ n ∧ n ≤ m
   ← intro goal=23
@@ -3804,24 +3804,24 @@ proof
   ← intro goal=24
     #[32] m ≤ n
     #[33] m ≤ n ∧ n ≤ m
-  ← rule disjE goal=33 facts=[22]
+  ← rule disj_e goal=33 facts=[22]
     #[34] n ≤ m ⟶ m ≤ n ∧ n ≤ m
   ← intro goal=34
     #[35] n ≤ m
     #[36] m ≤ n ∧ n ≤ m
-  ← rule conjI goal=36
+  ← rule conj_i goal=36
   ← intro goal=18
     #[37] m ≤ n ∧ n ≤ m
     #[38] (p = 1 ∨ m ≤ n) ∧ (p = 1 ∨ n ≤ m)
-  → forward conjD1 goal=38 facts=[37]
+  → forward conj_d1 goal=38 facts=[37]
     #[39] m ≤ n
-  → forward conjD2 goal=38 facts=[37]
+  → forward conj_d2 goal=38 facts=[37]
     #[40] n ≤ m
-  ← rule conjI goal=38
+  ← rule conj_i goal=38
     #[41] p = 1 ∨ m ≤ n
     #[42] p = 1 ∨ n ≤ m
-  ← rule disjI2 goal=41
-  ← rule disjI2 goal=42
+  ← rule disj_i2 goal=41
+  ← rule disj_i2 goal=42
 qed
 
 theorem coprime_2
@@ -4003,7 +4003,7 @@ proof
   ← intro goal=7
     #[9] k = 0
     #[10] divides (0 - 1) ((if k = 0 then 1 else 0) - 1)
-  ← rewrite if_P sym=false goal=10 facts=[9]
+  ← rewrite if_p sym=false goal=10 facts=[9]
     #[11] divides (0 - 1) (1 - 1)
   ← rewrite nat_minus_l0 sym=false goal=11
     #[12] divides 0 (1 - 1)
@@ -4016,7 +4016,7 @@ proof
   ← intro goal=8
     #[16] ¬(k = 0)
     #[17] divides (0 - 1) ((if k = 0 then 1 else 0) - 1)
-  ← rewrite if_not_P sym=false goal=17 facts=[16]
+  ← rewrite if_not_p sym=false goal=17 facts=[16]
     #[18] divides (0 - 1) (0 - 1)
   ← rule divides_self goal=18
     #[19] divides (0 - 1) (0 - 1)
@@ -4067,7 +4067,7 @@ proof
     #[44] ¬(n = 0 ∧ ¬(k = 0))
   ← rewrite de_morgan_thm1 sym=false goal=44
     #[45] ¬(n = 0) ∨ ¬¬(k = 0)
-  ← rule disjI1 goal=45
+  ← rule disj_i1 goal=45
   ← rewrite source=prev goal=30 facts=[31]
     #[46] divides (n - 1) (n * n ^ k - n + n - 1)
   cut "n * n ^ k - n = n * (n ^ k - 1)" goal=46
@@ -4110,53 +4110,53 @@ proof
   ← z3 goal=2
   ← rewrite source=prev goal=1 facts=[2]
     #[3] prime p ⟷ (¬(p = 0) ∧ ¬(p = 1)) ∧ (p = 0 ∨ p = 1 ∨ prime p)
-  ← rule iffI goal=3
+  ← rule iff_i goal=3
     #[4] prime p ⟶ (¬(p = 0) ∧ ¬(p = 1)) ∧ (p = 0 ∨ p = 1 ∨ prime p)
     #[5] (¬(p = 0) ∧ ¬(p = 1)) ∧ (p = 0 ∨ p = 1 ∨ prime p) ⟶ prime p
   ← intro goal=4
     #[6] prime p
     #[7] (¬(p = 0) ∧ ¬(p = 1)) ∧ (p = 0 ∨ p = 1 ∨ prime p)
-  ← rule conjI goal=7
+  ← rule conj_i goal=7
     #[8] ¬(p = 0) ∧ ¬(p = 1)
     #[9] p = 0 ∨ p = 1 ∨ prime p
-  ← rule conjI goal=8
+  ← rule conj_i goal=8
     #[10] ¬(p = 0)
     #[11] ¬(p = 1)
   ← rule prime_imp_nz goal=10 facts=[6]
   → rewrite target=fact prime_def sym=false goal=11 facts=[6]
     #[12] ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p)
-  ← rule conjD1 goal=11 facts=[12]
-  ← rule disjI2 goal=9
+  ← rule conj_d1 goal=11 facts=[12]
+  ← rule disj_i2 goal=9
     #[13] p = 1 ∨ prime p
-  ← rule disjI2 goal=13
+  ← rule disj_i2 goal=13
   ← intro goal=5
     #[14] (¬(p = 0) ∧ ¬(p = 1)) ∧ (p = 0 ∨ p = 1 ∨ prime p)
     #[15] prime p
-  → forward conjD1 goal=15 facts=[14]
+  → forward conj_d1 goal=15 facts=[14]
     #[16] ¬(p = 0) ∧ ¬(p = 1)
-  → forward conjD1 goal=15 facts=[16]
+  → forward conj_d1 goal=15 facts=[16]
     #[17] ¬(p = 0)
-  → forward conjD2 goal=15 facts=[16]
+  → forward conj_d2 goal=15 facts=[16]
     #[18] ¬(p = 1)
-  → forward conjD2 goal=15 facts=[14]
+  → forward conj_d2 goal=15 facts=[14]
     #[19] p = 0 ∨ p = 1 ∨ prime p
-  ← rule disjE goal=15 facts=[19]
+  ← rule disj_e goal=15 facts=[19]
     #[20] p = 0 ⟶ prime p
     #[21] p = 1 ∨ prime p ⟶ prime p
   ← intro goal=20
     #[22] p = 0
     #[23] prime p
-  ← rule negE_gen goal=23 facts=[17,22]
+  ← rule neg_e_gen goal=23 facts=[17,22]
   ← intro goal=21
     #[24] p = 1 ∨ prime p
     #[25] prime p
-  ← rule disjE goal=25 facts=[24]
+  ← rule disj_e goal=25 facts=[24]
     #[26] p = 1 ⟶ prime p
     #[27] prime p ⟶ prime p
   ← intro goal=26
     #[28] p = 1
     #[29] prime p
-  ← rule negE_gen goal=29 facts=[18,28]
+  ← rule neg_e_gen goal=29 facts=[18,28]
     #[30] prime p
 qed
 
@@ -4173,7 +4173,7 @@ proof
     #[4] coprime (d ^ n) a
   ← rewrite coprime_lexp sym=false goal=4
     #[5] coprime d a ∨ n = 0
-  ← rule disjI1 goal=5
+  ← rule disj_i1 goal=5
 qed
 
 theorem prime_coprime_cases
@@ -4193,13 +4193,13 @@ proof
     #[6] ¬(divides p a) ∨ ¬(divides p b)
   → rewrite target=fact de_morgan_thm1 sym=false goal=6 facts=[4]
     #[7] ¬(prime p) ∨ ¬(divides p a ∧ divides p b)
-  ← rule disjE goal=6 facts=[7]
+  ← rule disj_e goal=6 facts=[7]
     #[8] ¬(prime p) ⟶ ¬(divides p a) ∨ ¬(divides p b)
     #[9] ¬(divides p a ∧ divides p b) ⟶ ¬(divides p a) ∨ ¬(divides p b)
   ← intro goal=8
     #[10] ¬(prime p)
     #[11] ¬(divides p a) ∨ ¬(divides p b)
-  ← rule negE_gen goal=11 facts=[10,1]
+  ← rule neg_e_gen goal=11 facts=[10,1]
     #[12] ¬(divides p a) ∨ ¬(divides p b)
   ← intro goal=9
     #[13] ¬(divides p a ∧ divides p b)
@@ -4228,23 +4228,23 @@ proof
     #[8] ¬(divides p a) ∨ ¬(divides p b)
   → rewrite target=fact source=prev goal=4 facts=[7,8]
     #[9] coprime p a ∨ coprime p b
-  ← rule disjE goal=4 facts=[9]
+  ← rule disj_e goal=4 facts=[9]
     #[10] coprime p a ⟶ divides (p ^ n) a ∨ divides (p ^ n) b
     #[11] coprime p b ⟶ divides (p ^ n) a ∨ divides (p ^ n) b
   ← intro goal=10
     #[12] coprime p a
     #[13] divides (p ^ n) a ∨ divides (p ^ n) b
-  ← rule disjI2 goal=13
+  ← rule disj_i2 goal=13
     #[14] divides (p ^ n) b
   ← rule coprime_divprod param_a=a goal=14
     #[15] coprime (p ^ n) a
   ← rewrite coprime_lexp sym=false goal=15
     #[16] coprime p a ∨ n = 0
-  ← rule disjI1 goal=16
+  ← rule disj_i1 goal=16
   ← intro goal=11
     #[17] coprime p b
     #[18] divides (p ^ n) a ∨ divides (p ^ n) b
-  ← rule disjI1 goal=18
+  ← rule disj_i1 goal=18
     #[19] divides (p ^ n) a
   ← rule coprime_divprod param_a=b goal=19
     #[20] divides (p ^ n) (b * a)
@@ -4252,7 +4252,7 @@ proof
   ← rewrite mult_comm sym=false goal=20
   ← rewrite coprime_lexp sym=false goal=21
     #[22] coprime p b ∨ n = 0
-  ← rule disjI1 goal=22
+  ← rule disj_i1 goal=22
 qed
 
 theorem prime_divprod_pow_gen_eq
@@ -4264,7 +4264,7 @@ proof
     #[1] prime p
     #[2] ¬(divides p (gcd a b))
     #[3] divides (p ^ n) (a * b) ⟷ divides (p ^ n) a ∨ divides (p ^ n) b
-  ← rule iffI goal=3
+  ← rule iff_i goal=3
     #[4] divides (p ^ n) (a * b) ⟶ divides (p ^ n) a ∨ divides (p ^ n) b
     #[5] divides (p ^ n) a ∨ divides (p ^ n) b ⟶ divides (p ^ n) (a * b)
   ← intro goal=4
@@ -4274,7 +4274,7 @@ proof
   ← intro goal=5
     #[8] divides (p ^ n) a ∨ divides (p ^ n) b
     #[9] divides (p ^ n) (a * b)
-  ← rule disjE goal=9 facts=[8]
+  ← rule disj_e goal=9 facts=[8]
     #[10] divides (p ^ n) a ⟶ divides (p ^ n) (a * b)
     #[11] divides (p ^ n) b ⟶ divides (p ^ n) (a * b)
   ← intro goal=10
@@ -4299,20 +4299,20 @@ proof
     #[4] divides (p ^ n) a ∨ divides (p ^ n) b
   → forward prime_coprime_cases goal=4 facts=[1,2]
     #[5] coprime p a ∨ coprime p b
-  ← rule disjE goal=4 facts=[5]
+  ← rule disj_e goal=4 facts=[5]
     #[6] coprime p a ⟶ divides (p ^ n) a ∨ divides (p ^ n) b
     #[7] coprime p b ⟶ divides (p ^ n) a ∨ divides (p ^ n) b
   ← intro goal=6
     #[8] coprime p a
     #[9] divides (p ^ n) a ∨ divides (p ^ n) b
-  ← rule disjI2 goal=9
+  ← rule disj_i2 goal=9
     #[10] divides (p ^ n) b
   ← rule coprime_exp_divprod goal=10 facts=[3,8]
     #[11] divides (p ^ n) b
   ← intro goal=7
     #[12] coprime p b
     #[13] divides (p ^ n) a ∨ divides (p ^ n) b
-  ← rule disjI1 goal=13
+  ← rule disj_i1 goal=13
     #[14] divides (p ^ n) a
   → rewrite target=fact mult_comm sym=false goal=14 facts=[3]
     #[15] divides (p ^ n) (b * a)
@@ -4329,7 +4329,7 @@ proof
     #[1] prime p
     #[2] coprime a b
     #[3] divides (p ^ n) (a * b) ⟷ divides (p ^ n) a ∨ divides (p ^ n) b
-  ← rule iffI goal=3
+  ← rule iff_i goal=3
     #[4] divides (p ^ n) (a * b) ⟶ divides (p ^ n) a ∨ divides (p ^ n) b
     #[5] divides (p ^ n) a ∨ divides (p ^ n) b ⟶ divides (p ^ n) (a * b)
   ← intro goal=4
@@ -4339,7 +4339,7 @@ proof
   ← intro goal=5
     #[8] divides (p ^ n) a ∨ divides (p ^ n) b
     #[9] divides (p ^ n) (a * b)
-  ← rule disjE goal=9 facts=[8]
+  ← rule disj_e goal=9 facts=[8]
     #[10] divides (p ^ n) a ⟶ divides (p ^ n) (a * b)
     #[11] divides (p ^ n) b ⟶ divides (p ^ n) (a * b)
   ← intro goal=10
@@ -4369,7 +4369,7 @@ proof
   ← intro goal=4
     #[7] ¬((0::nat) = 0)
     #[8] ∃n1. ∃n2. n1 * n2 = 0 ∧ (∀p. prime p ⟶ divides p n1 ⟶ Q p) ∧ (∀p. prime p ⟶ divides p n2 ⟶ ¬(Q p))
-  ← rule negE_gen goal=8 facts=[7]
+  ← rule neg_e_gen goal=8 facts=[7]
     #[9] (0::nat) = 0
   ← rule eq_refl goal=9
     #[10] (0::nat) = 0
@@ -4380,12 +4380,12 @@ proof
     #[13] ∃n2. 1 * n2 = 1 ∧ (∀p. prime p ⟶ divides p 1 ⟶ Q p) ∧ (∀p. prime p ⟶ divides p n2 ⟶ ¬(Q p))
   ← inst "(1::nat)" goal=13
     #[14] (1::nat) * 1 = 1 ∧ (∀p. prime p ⟶ divides p 1 ⟶ Q p) ∧ (∀p. prime p ⟶ divides p 1 ⟶ ¬(Q p))
-  ← rule conjI goal=14
+  ← rule conj_i goal=14
     #[15] (1::nat) * 1 = 1
     #[16] (∀p. prime p ⟶ divides p 1 ⟶ Q p) ∧ (∀p. prime p ⟶ divides p 1 ⟶ ¬(Q p))
   ← rewrite mult_1_left sym=false goal=15
     #[17] (1::nat) * 1 = 1
-  ← rule conjI goal=16
+  ← rule conj_i goal=16
     #[18] ∀p. prime p ⟶ divides p 1 ⟶ Q p
     #[19] ∀p. prime p ⟶ divides p 1 ⟶ ¬(Q p)
   ← intro p goal=18
@@ -4427,13 +4427,13 @@ proof
     #[41] _VAR n2
     #[42] n1 * n2 = m ∧ (∀p. prime p ⟶ divides p n1 ⟶ Q p) ∧ (∀p. prime p ⟶ divides p n2 ⟶ ¬(Q p))
     #[43] ∃n1. ∃n2. n1 * n2 = p * m ∧ (∀p1. prime p1 ⟶ divides p1 n1 ⟶ Q p1) ∧ (∀p1. prime p1 ⟶ divides p1 n2 ⟶ ¬(Q p1))
-  → forward conjD1 goal=43 facts=[42]
+  → forward conj_d1 goal=43 facts=[42]
     #[44] n1 * n2 = m
-  → forward conjD2 goal=43 facts=[42]
+  → forward conj_d2 goal=43 facts=[42]
     #[45] (∀p. prime p ⟶ divides p n1 ⟶ Q p) ∧ (∀p. prime p ⟶ divides p n2 ⟶ ¬(Q p))
-  → forward conjD1 goal=43 facts=[45]
+  → forward conj_d1 goal=43 facts=[45]
     #[46] ∀p. prime p ⟶ divides p n1 ⟶ Q p
-  → forward conjD2 goal=43 facts=[45]
+  → forward conj_d2 goal=43 facts=[45]
     #[47] ∀p. prime p ⟶ divides p n2 ⟶ ¬(Q p)
   ← cases "Q p" goal=43
     #[48] Q p ⟶ (∃n1. ∃n2. n1 * n2 = p * m ∧ (∀p1. prime p1 ⟶ divides p1 n1 ⟶ Q p1) ∧ (∀p1. prime p1 ⟶ divides p1 n2 ⟶ ¬(Q p1)))
@@ -4445,14 +4445,14 @@ proof
     #[52] ∃n2. p * n1 * n2 = p * m ∧ (∀p1. prime p1 ⟶ divides p1 (p * n1) ⟶ Q p1) ∧ (∀p1. prime p1 ⟶ divides p1 n2 ⟶ ¬(Q p1))
   ← inst n2 goal=52
     #[53] p * n1 * n2 = p * m ∧ (∀p1. prime p1 ⟶ divides p1 (p * n1) ⟶ Q p1) ∧ (∀p1. prime p1 ⟶ divides p1 n2 ⟶ ¬(Q p1))
-  ← rule conjI goal=53
+  ← rule conj_i goal=53
     #[54] p * n1 * n2 = p * m
     #[55] (∀p1. prime p1 ⟶ divides p1 (p * n1) ⟶ Q p1) ∧ (∀p1. prime p1 ⟶ divides p1 n2 ⟶ ¬(Q p1))
   ← rewrite mult_assoc sym=false goal=54
     #[56] p * (n1 * n2) = p * m
   ← rewrite source=prev goal=56 facts=[44]
     #[57] p * (n1 * n2) = p * m
-  ← rule conjI goal=55
+  ← rule conj_i goal=55
     #[58] ∀p1. prime p1 ⟶ divides p1 (p * n1) ⟶ Q p1
   ← intro p1 goal=58
     #[59] _VAR p1
@@ -4463,7 +4463,7 @@ proof
     #[63] divides p1 (p * n1) ⟷ divides p1 p ∨ divides p1 n1
   → rewrite target=fact source=prev goal=62 facts=[63,61]
     #[64] divides p1 p ∨ divides p1 n1
-  ← rule disjE goal=62 facts=[64]
+  ← rule disj_e goal=62 facts=[64]
     #[65] divides p1 p ⟶ Q p1
     #[66] divides p1 n1 ⟶ Q p1
   ← intro goal=65
@@ -4484,7 +4484,7 @@ proof
     #[74] ∃n2. n1 * n2 = p * m ∧ (∀p1. prime p1 ⟶ divides p1 n1 ⟶ Q p1) ∧ (∀p1. prime p1 ⟶ divides p1 n2 ⟶ ¬(Q p1))
   ← inst p*n2 goal=74
     #[75] n1 * (p * n2) = p * m ∧ (∀p1. prime p1 ⟶ divides p1 n1 ⟶ Q p1) ∧ (∀p1. prime p1 ⟶ divides p1 (p * n2) ⟶ ¬(Q p1))
-  ← rule conjI goal=75
+  ← rule conj_i goal=75
     #[76] n1 * (p * n2) = p * m
     #[77] (∀p1. prime p1 ⟶ divides p1 n1 ⟶ Q p1) ∧ (∀p1. prime p1 ⟶ divides p1 (p * n2) ⟶ ¬(Q p1))
   → rewrite target=fact eq_sym_eq sym=false goal=76 facts=[44]
@@ -4493,7 +4493,7 @@ proof
     #[79] n1 * (p * n2) = p * (n1 * n2)
   nat_norm goal=79
     #[80] n1 * (p * n2) = p * (n1 * n2)
-  ← rule conjI goal=77
+  ← rule conj_i goal=77
     #[81] ∀p1. prime p1 ⟶ divides p1 (p * n2) ⟶ ¬(Q p1)
   ← intro p1 goal=81
     #[82] divides p1 (p * n2)
@@ -4502,7 +4502,7 @@ proof
     #[84] divides p1 (p * n2) ⟷ divides p1 p ∨ divides p1 n2
   → rewrite target=fact source=prev goal=83 facts=[84,82]
     #[85] divides p1 p ∨ divides p1 n2
-  ← rule disjE goal=83 facts=[85]
+  ← rule disj_e goal=83 facts=[85]
     #[86] divides p1 p ⟶ ¬(Q p1)
     #[87] divides p1 n2 ⟶ ¬(Q p1)
   ← intro goal=86
@@ -4539,19 +4539,19 @@ proof
     #[10] ∃m2. coprime m1 n1 ∧ coprime m2 n2 ∧ coprime m1 m2 ∧ m1 * m2 = m
   ← inst m2 goal=10
     #[11] coprime m1 n1 ∧ coprime m2 n2 ∧ coprime m1 m2 ∧ m1 * m2 = m
-  → forward conjD1 goal=11 facts=[8]
+  → forward conj_d1 goal=11 facts=[8]
     #[12] m1 * m2 = m
-  → forward conjD2 goal=11 facts=[8]
+  → forward conj_d2 goal=11 facts=[8]
     #[13] (∀p. prime p ⟶ divides p m1 ⟶ divides p n2) ∧ (∀p. prime p ⟶ divides p m2 ⟶ ¬(divides p n2))
-  → forward conjD1 goal=11 facts=[13]
+  → forward conj_d1 goal=11 facts=[13]
     #[14] ∀p. prime p ⟶ divides p m1 ⟶ divides p n2
-  → forward conjD2 goal=11 facts=[13]
+  → forward conj_d2 goal=11 facts=[13]
     #[15] ∀p. prime p ⟶ divides p m2 ⟶ ¬(divides p n2)
   → rewrite target=fact coprime_prime_eq sym=false goal=11 facts=[1]
     #[16] ∀p. ¬(prime p ∧ divides p n1 ∧ divides p n2)
   ← rewrite coprime_prime_eq sym=false goal=11
     #[17] (∀p. ¬(prime p ∧ divides p m1 ∧ divides p n1)) ∧ (∀p. ¬(prime p ∧ divides p m2 ∧ divides p n2)) ∧ (∀p. ¬(prime p ∧ divides p m1 ∧ divides p m2)) ∧ m1 * m2 = m
-  ← rule conjI goal=17
+  ← rule conj_i goal=17
     #[18] ∀p. ¬(prime p ∧ divides p m1 ∧ divides p n1)
     #[19] (∀p. ¬(prime p ∧ divides p m2 ∧ divides p n2)) ∧ (∀p. ¬(prime p ∧ divides p m1 ∧ divides p m2)) ∧ m1 * m2 = m
   ← intro p goal=18
@@ -4566,20 +4566,20 @@ proof
   ← intro goal=24
     #[25] prime p ∧ divides p m1 ∧ divides p n1
     #[26] prime p ∧ divides p n1 ∧ divides p n2
-  → forward conjD1 goal=26 facts=[25]
+  → forward conj_d1 goal=26 facts=[25]
     #[27] prime p
-  → forward conjD2 goal=26 facts=[25]
+  → forward conj_d2 goal=26 facts=[25]
     #[28] divides p m1 ∧ divides p n1
-  → forward conjD1 goal=26 facts=[28]
+  → forward conj_d1 goal=26 facts=[28]
     #[29] divides p m1
-  → forward conjD2 goal=26 facts=[28]
+  → forward conj_d2 goal=26 facts=[28]
     #[30] divides p n1
-  ← rule conjI goal=26
+  ← rule conj_i goal=26
     #[31] divides p n1 ∧ divides p n2
-  ← rule conjI goal=31
+  ← rule conj_i goal=31
     #[32] divides p n2
   ← apply_prev goal=32 facts=[14]
-  ← rule conjI goal=19
+  ← rule conj_i goal=19
     #[33] ∀p. ¬(prime p ∧ divides p m2 ∧ divides p n2)
     #[34] (∀p. ¬(prime p ∧ divides p m1 ∧ divides p m2)) ∧ m1 * m2 = m
   ← intro p goal=33
@@ -4592,19 +4592,19 @@ proof
   ← intro goal=37
     #[38] prime p ∧ divides p m2 ∧ divides p n2
     #[39] prime p ∧ divides p m1 ∧ divides p n1
-  → forward conjD1 goal=39 facts=[38]
+  → forward conj_d1 goal=39 facts=[38]
     #[40] prime p
-  → forward conjD2 goal=39 facts=[38]
+  → forward conj_d2 goal=39 facts=[38]
     #[41] divides p m2 ∧ divides p n2
-  → forward conjD1 goal=39 facts=[41]
+  → forward conj_d1 goal=39 facts=[41]
     #[42] divides p m2
-  → forward conjD2 goal=39 facts=[41]
+  → forward conj_d2 goal=39 facts=[41]
     #[43] divides p n2
   → forward goal=39 facts=[15,40,42]
     #[44] ¬(divides p n2)
-  ← rule negE_gen goal=39 facts=[44,43]
+  ← rule neg_e_gen goal=39 facts=[44,43]
     #[45] prime p ∧ divides p m1 ∧ divides p n1
-  ← rule conjI goal=34
+  ← rule conj_i goal=34
     #[46] ∀p. ¬(prime p ∧ divides p m1 ∧ divides p m2)
   ← intro p goal=46
     #[47] ¬(prime p ∧ divides p m1 ∧ divides p m2)
@@ -4616,19 +4616,19 @@ proof
   ← intro goal=49
     #[50] prime p ∧ divides p m1 ∧ divides p m2
     #[51] prime p ∧ divides p n1 ∧ divides p n2
-  → forward conjD1 goal=51 facts=[50]
+  → forward conj_d1 goal=51 facts=[50]
     #[52] prime p
-  → forward conjD2 goal=51 facts=[50]
+  → forward conj_d2 goal=51 facts=[50]
     #[53] divides p m1 ∧ divides p m2
-  → forward conjD1 goal=51 facts=[53]
+  → forward conj_d1 goal=51 facts=[53]
     #[54] divides p m1
-  → forward conjD2 goal=51 facts=[53]
+  → forward conj_d2 goal=51 facts=[53]
     #[55] divides p m2
   → forward goal=51 facts=[14,52,54]
     #[56] divides p n2
   → forward goal=51 facts=[15,52,55]
     #[57] ¬(divides p n2)
-  ← rule negE_gen goal=51 facts=[57,56]
+  ← rule neg_e_gen goal=51 facts=[57,56]
     #[58] prime p ∧ divides p n1 ∧ divides p n2
 qed
 
@@ -4687,7 +4687,7 @@ proof
     #[27] m ^ k * n = m ^ k * d ^ k
   → rewrite target=fact eq_mult_lcancel sym=false goal=25 facts=[27]
     #[28] m ^ k = 0 ∨ n = d ^ k
-  ← rule disjE goal=25 facts=[28]
+  ← rule disj_e goal=25 facts=[28]
     #[29] m ^ k = 0 ⟶ (∃q. n = q ^ k)
     #[30] n = d ^ k ⟶ (∃q. n = q ^ k)
   ← intro goal=29
@@ -4695,14 +4695,14 @@ proof
     #[32] ∃q. n = q ^ k
   → rewrite target=fact exp_eq_0 sym=false goal=32 facts=[31]
     #[33] m = 0 ∧ ¬(k = 0)
-  → forward conjD1 goal=32 facts=[33]
+  → forward conj_d1 goal=32 facts=[33]
     #[34] m = 0
-  ← rule negE_gen goal=32 facts=[1,34]
+  ← rule neg_e_gen goal=32 facts=[1,34]
     #[35] ∃q. n = q ^ k
   ← intro goal=30
     #[36] n = d ^ k
     #[37] ∃q. n = q ^ k
-  ← rule exI goal=37 facts=[36]
+  ← rule ex_i goal=37 facts=[36]
     #[38] ∃q. n = q ^ k
 qed
 
@@ -4721,7 +4721,7 @@ proof
     #[2] ∀n. prime (p ^ n) ⟷ prime p ∧ n = 1 ⟶ prime (p ^ Suc n) ⟷ prime p ∧ Suc n = 1
   ← rewrite nat_nat_power_def_1 sym=false goal=1
     #[3] prime 1 ⟷ prime p ∧ (0::nat) = 1
-  ← rule iffI goal=3
+  ← rule iff_i goal=3
     #[4] prime 1 ⟶ prime p ∧ (0::nat) = 1
     #[5] prime p ∧ (0::nat) = 1 ⟶ prime 1
   ← intro goal=4
@@ -4737,7 +4737,7 @@ proof
   ← intro goal=5
     #[12] prime p ∧ (0::nat) = 1
     #[13] prime 1
-  → forward conjD2 goal=13 facts=[12]
+  → forward conj_d2 goal=13 facts=[12]
     #[14] (0::nat) = 1
   ← rule contrapositive goal=13 facts=[14]
     #[15] ¬(prime 1) ⟶ ¬((0::nat) = 1)
@@ -4766,9 +4766,9 @@ proof
     #[29] ¬(0 = Suc n)
   ← rule nat_zero_Suc_neq goal=29
     #[30] ¬(0 = Suc n)
-  ← rewrite if_not_P sym=false goal=27 facts=[28]
+  ← rewrite if_not_p sym=false goal=27 facts=[28]
     #[31] prime 0 ⟷ prime 0 ∧ Suc n = 1
-  ← rule iffI goal=31
+  ← rule iff_i goal=31
     #[32] prime 0 ⟶ prime 0 ∧ Suc n = 1
     #[33] prime 0 ∧ Suc n = 1 ⟶ prime 0
   ← intro goal=32
@@ -4784,7 +4784,7 @@ proof
   ← intro goal=33
     #[40] prime 0 ∧ Suc n = 1
     #[41] prime 0
-  ← rule conjD1 goal=41 facts=[40]
+  ← rule conj_d1 goal=41 facts=[40]
     #[42] prime 0
   ← intro goal=23
     #[43] ¬(p = 0)
@@ -4798,20 +4798,20 @@ proof
     #[48] prime (p ^ (1::nat)) ⟷ prime p ∧ (1::nat) = 1
   ← rewrite exp_1 sym=false goal=48
     #[49] prime p ⟷ prime p ∧ (1::nat) = 1
-  ← rule iffI goal=49
+  ← rule iff_i goal=49
     #[50] prime p ⟶ prime p ∧ (1::nat) = 1
     #[51] prime p ∧ (1::nat) = 1 ⟶ prime p
   ← intro goal=50
     #[52] prime p
     #[53] prime p ∧ (1::nat) = 1
-  ← rule conjI goal=53
+  ← rule conj_i goal=53
     #[54] (1::nat) = 1
   ← rule eq_refl goal=54
     #[55] (1::nat) = 1
   ← intro goal=51
     #[56] prime p ∧ (1::nat) = 1
     #[57] prime p
-  ← rule conjD1 goal=57 facts=[56]
+  ← rule conj_d1 goal=57 facts=[56]
     #[58] prime p
   ← intro m goal=46
     #[59] _VAR m
@@ -4827,7 +4827,7 @@ proof
     #[66] prime (1 ^ Suc (Suc m)) ⟷ prime 1 ∧ Suc (Suc m) = 1
   ← rewrite exp_one sym=false goal=66
     #[67] prime 1 ⟷ prime 1 ∧ Suc (Suc m) = 1
-  ← rule iffI goal=67
+  ← rule iff_i goal=67
     #[68] prime 1 ⟶ prime 1 ∧ Suc (Suc m) = 1
     #[69] prime 1 ∧ Suc (Suc m) = 1 ⟶ prime 1
   ← intro goal=68
@@ -4841,14 +4841,14 @@ proof
   ← intro goal=69
     #[74] prime 1 ∧ Suc (Suc m) = 1
     #[75] prime 1
-  ← rule conjD1 goal=75 facts=[74]
+  ← rule conj_d1 goal=75 facts=[74]
     #[76] prime 1
   ← intro goal=63
     #[77] ¬(p = 1)
     #[78] prime (p ^ Suc (Suc m)) ⟷ prime p ∧ Suc (Suc m) = 1
   ← rewrite nat_nat_power_def_2 sym=false goal=78
     #[79] prime (p * p ^ Suc m) ⟷ prime p ∧ Suc (Suc m) = 1
-  ← rule iffI goal=79
+  ← rule iff_i goal=79
     #[80] prime (p * p ^ Suc m) ⟶ prime p ∧ Suc (Suc m) = 1
     #[81] prime p ∧ Suc (Suc m) = 1 ⟶ prime (p * p ^ Suc m)
   ← intro goal=80
@@ -4863,7 +4863,7 @@ proof
     #[87] ¬(¬(p * p ^ Suc m = 1) ∧ (∀x. divides x (p * p ^ Suc m) ⟶ x = 1 ∨ x = p * p ^ Suc m))
   ← rewrite de_morgan_thm1 sym=false goal=87
     #[88] ¬¬(p * p ^ Suc m = 1) ∨ ¬(∀x. divides x (p * p ^ Suc m) ⟶ x = 1 ∨ x = p * p ^ Suc m)
-  ← rule disjI2 goal=88
+  ← rule disj_i2 goal=88
     #[89] ¬(∀x. divides x (p * p ^ Suc m) ⟶ x = 1 ∨ x = p * p ^ Suc m)
   ← rewrite not_all sym=false goal=89
     #[90] ∃x. ¬(divides x (p * p ^ Suc m) ⟶ x = 1 ∨ x = p * p ^ Suc m)
@@ -4873,16 +4873,16 @@ proof
     #[92] ∃x. divides x (p * p ^ Suc m) ∧ ¬(x = 1) ∧ ¬(x = p * p ^ Suc m)
   ← inst p goal=92
     #[93] divides p (p * p ^ Suc m) ∧ ¬(p = 1) ∧ ¬(p = p * p ^ Suc m)
-  ← rule conjI goal=93
+  ← rule conj_i goal=93
     #[94] divides p (p * p ^ Suc m)
     #[95] ¬(p = 1) ∧ ¬(p = p * p ^ Suc m)
   ← rule divides_rmul goal=94
     #[96] divides p p
   ← rule divides_self goal=96
     #[97] divides p p
-  ← rule conjI goal=95
+  ← rule conj_i goal=95
     #[98] ¬(p = p * p ^ Suc m)
-  ← rule negI goal=98
+  ← rule neg_i goal=98
     #[99] p = p * p ^ Suc m ⟶ false
   ← intro goal=99
     #[100] p = p * p ^ Suc m
@@ -4901,7 +4901,7 @@ proof
     #[107] p = 0 ∨ 1 = (p * 1) ^ Suc m
   → rewrite target=fact mult_1_right sym=false goal=101 facts=[107]
     #[108] p = 0 ∨ 1 = p ^ Suc m
-  ← rule disjE goal=101 facts=[108]
+  ← rule disj_e goal=101 facts=[108]
     #[109] p = 0 ⟶ false
     #[110] 1 = p ^ Suc m ⟶ false
   ← intro goal=109
@@ -4917,12 +4917,12 @@ proof
     #[116] p ^ Suc m = 1
   → rewrite target=fact exp_eq_1 sym=false goal=115 facts=[116]
     #[117] p = 1 ∨ Suc m = 0
-  ← rule disjE goal=115 facts=[117]
+  ← rule disj_e goal=115 facts=[117]
     #[118] p = 1 ⟶ false
     #[119] Suc m = 0 ⟶ false
   ← intro goal=118
     #[120] false
-  ← rule negE_gen goal=120 facts=[77,64]
+  ← rule neg_e_gen goal=120 facts=[77,64]
     #[121] false
   ← intro goal=119
     #[122] Suc m = 0
@@ -4938,7 +4938,7 @@ proof
   ← intro goal=81
     #[128] prime p ∧ Suc (Suc m) = 1
     #[129] prime (p * p ^ Suc m)
-  → forward conjD2 goal=129 facts=[128]
+  → forward conj_d2 goal=129 facts=[128]
     #[130] Suc (Suc m) = 1
   → rewrite target=fact nat_one_def sym=false goal=129 facts=[130]
     #[131] Suc (Suc m) = Suc 0
@@ -5006,7 +5006,7 @@ proof
   cut "~(p=0)" goal=19
     #[27] ¬(p = 0)
   ← rule prime_imp_nz goal=27
-  ← rule disjE goal=19 facts=[26]
+  ← rule disj_e goal=19 facts=[26]
     #[28] (∃k. x1 = p * k) ⟶ (∃i::nat. ∃j::nat. x1 = p ^ i ∧ y1 = p ^ j)
     #[29] (∃k. y1 = p * k) ⟶ (∃i::nat. ∃j::nat. x1 = p ^ i ∧ y1 = p ^ j)
   ← intro goal=28
@@ -5022,13 +5022,13 @@ proof
     #[36] p * (d * y1) = p * p ^ k1
   → rewrite target=fact eq_mult_lcancel sym=false goal=34 facts=[36]
     #[37] p = 0 ∨ d * y1 = p ^ k1
-  ← rule disjE goal=34 facts=[37]
+  ← rule disj_e goal=34 facts=[37]
     #[38] p = 0 ⟶ (∃i::nat. ∃j::nat. x1 = p ^ i ∧ y1 = p ^ j)
     #[39] d * y1 = p ^ k1 ⟶ (∃i::nat. ∃j::nat. x1 = p ^ i ∧ y1 = p ^ j)
   ← intro goal=38
     #[40] p = 0
     #[41] ∃i::nat. ∃j::nat. x1 = p ^ i ∧ y1 = p ^ j
-  ← rule negE_gen goal=41 facts=[27,40]
+  ← rule neg_e_gen goal=41 facts=[27,40]
     #[42] ∃i::nat. ∃j::nat. x1 = p ^ i ∧ y1 = p ^ j
   ← intro goal=39
     #[43] d * y1 = p ^ k1
@@ -5044,9 +5044,9 @@ proof
     #[49] _VAR j
     #[50] d = p ^ i ∧ y1 = p ^ j
     #[51] ∃i::nat. ∃j::nat. x1 = p ^ i ∧ y1 = p ^ j
-  → forward conjD1 goal=51 facts=[50]
+  → forward conj_d1 goal=51 facts=[50]
     #[52] d = p ^ i
-  → forward conjD2 goal=51 facts=[50]
+  → forward conj_d2 goal=51 facts=[50]
     #[53] y1 = p ^ j
   ← rewrite source=prev goal=51 facts=[33]
     #[54] ∃i::nat. ∃j::nat. p * d = p ^ i ∧ y1 = p ^ j
@@ -5054,7 +5054,7 @@ proof
     #[55] ∃j::nat. p * d = p ^ Suc i ∧ y1 = p ^ j
   ← inst j goal=55
     #[56] p * d = p ^ Suc i ∧ y1 = p ^ j
-  ← rule conjI goal=56
+  ← rule conj_i goal=56
     #[57] p * d = p ^ Suc i
   ← rewrite source=prev goal=57 facts=[52]
     #[58] p * p ^ i = p ^ Suc i
@@ -5076,12 +5076,12 @@ proof
     #[67] p * (x1 * d) = p * p ^ k1
   → rewrite target=fact eq_mult_lcancel sym=false goal=63 facts=[67]
     #[68] p = 0 ∨ x1 * d = p ^ k1
-  ← rule disjE goal=63 facts=[68]
+  ← rule disj_e goal=63 facts=[68]
     #[69] p = 0 ⟶ (∃i::nat. ∃j::nat. x1 = p ^ i ∧ y1 = p ^ j)
     #[70] x1 * d = p ^ k1 ⟶ (∃i::nat. ∃j::nat. x1 = p ^ i ∧ y1 = p ^ j)
   ← intro goal=69
     #[71] ∃i::nat. ∃j::nat. x1 = p ^ i ∧ y1 = p ^ j
-  ← rule negE_gen goal=71 facts=[27,40]
+  ← rule neg_e_gen goal=71 facts=[27,40]
   ← intro goal=70
     #[72] x1 * d = p ^ k1
     #[73] ∃i::nat. ∃j::nat. x1 = p ^ i ∧ y1 = p ^ j
@@ -5090,15 +5090,15 @@ proof
   elim i,j goal=73 facts=[74]
     #[75] x1 = p ^ i ∧ d = p ^ j
     #[76] ∃i::nat. ∃j::nat. x1 = p ^ i ∧ y1 = p ^ j
-  → forward conjD1 goal=76 facts=[75]
+  → forward conj_d1 goal=76 facts=[75]
     #[77] x1 = p ^ i
-  → forward conjD2 goal=76 facts=[75]
+  → forward conj_d2 goal=76 facts=[75]
     #[78] d = p ^ j
   ← inst i goal=76
     #[79] ∃j::nat. x1 = p ^ i ∧ y1 = p ^ j
   ← inst "Suc j" goal=79
     #[80] x1 = p ^ i ∧ y1 = p ^ Suc j
-  ← rule conjI goal=80
+  ← rule conj_i goal=80
     #[81] y1 = p ^ Suc j
   ← rewrite source=prev goal=81 facts=[62]
     #[82] p * d = p ^ Suc j
@@ -5125,7 +5125,7 @@ proof
   ← intro d goal=2
     #[3] _VAR d
     #[4] divides d (p ^ k) ⟷ (∃i. i ≤ k ∧ d = p ^ i)
-  ← rule iffI goal=4
+  ← rule iff_i goal=4
     #[5] divides d (p ^ k) ⟶ (∃i. i ≤ k ∧ d = p ^ i)
     #[6] (∃i. i ≤ k ∧ d = p ^ i) ⟶ divides d (p ^ k)
   ← intro goal=5
@@ -5148,11 +5148,11 @@ proof
     #[18] ∃i. i ≤ k ∧ d = p ^ i
   ← inst i goal=18
     #[19] i ≤ k ∧ d = p ^ i
-  → forward conjD1 goal=19 facts=[17]
+  → forward conj_d1 goal=19 facts=[17]
     #[20] d = p ^ i
-  → forward conjD2 goal=19 facts=[17]
+  → forward conj_d2 goal=19 facts=[17]
     #[21] e = p ^ j
-  ← rule conjI goal=19
+  ← rule conj_i goal=19
     #[22] i ≤ k
   ← cases "p=0" goal=22
     #[23] p = 0 ⟶ i ≤ k
@@ -5204,7 +5204,7 @@ proof
     #[50] ¬(p = 0 ∧ ¬(j = 0))
   ← rewrite de_morgan_thm1 sym=false goal=50
     #[51] ¬(p = 0) ∨ ¬¬(j = 0)
-  ← rule disjI1 goal=51
+  ← rule disj_i1 goal=51
   → rewrite target=fact mult_1_right sym=false goal=43 facts=[44]
     #[52] d ≤ d * e
   → rewrite target=fact source=prev goal=43 facts=[13,52]
@@ -5213,9 +5213,9 @@ proof
     #[54] p ^ i ≤ p ^ k
   → rewrite target=fact le_exp sym=false goal=43 facts=[54]
     #[55] if p = 0 then i = 0 ⟶ k = 0 else p = 1 ∨ i ≤ k
-  → rewrite target=fact if_not_P sym=false goal=43 facts=[55,32]
+  → rewrite target=fact if_not_p sym=false goal=43 facts=[55,32]
     #[56] p = 1 ∨ i ≤ k
-  ← rule disjE goal=43 facts=[56]
+  ← rule disj_e goal=43 facts=[56]
     #[57] i ≤ k ⟶ i ≤ k
   ← intro goal=6
     #[58] ∃i. i ≤ k ∧ d = p ^ i
@@ -5223,9 +5223,9 @@ proof
   elim i goal=59 facts=[58]
     #[60] i ≤ k ∧ d = p ^ i
     #[61] divides d (p ^ k)
-  → forward conjD1 goal=61 facts=[60]
+  → forward conj_d1 goal=61 facts=[60]
     #[62] i ≤ k
-  → forward conjD2 goal=61 facts=[60]
+  → forward conj_d2 goal=61 facts=[60]
     #[63] d = p ^ i
   → rewrite target=fact less_eq_exist sym=false goal=61 facts=[62]
     #[64] ∃p. k = i + p
@@ -5262,7 +5262,7 @@ proof
     #[8] ∃i. ∃j. divides (p ^ i) m ∧ divides (p ^ j) n ∧ k = i + j
   → forward divides_primepow param_k=k goal=8 facts=[1]
     #[9] ∀d. divides d (p ^ k) ⟷ (∃i. i ≤ k ∧ d = p ^ i)
-  → forward conjD1 goal=8 facts=[7]
+  → forward conj_d1 goal=8 facts=[7]
     #[10] p ^ k = b * c
   → inst target=fact b goal=8 facts=[9]
     #[11] divides b (p ^ k) ⟷ (∃i. i ≤ k ∧ b = p ^ i)
@@ -5300,29 +5300,29 @@ proof
     #[29] ∃j. divides (p ^ i) m ∧ divides (p ^ j) n ∧ k = i + j
   ← inst j goal=29
     #[30] divides (p ^ i) m ∧ divides (p ^ j) n ∧ k = i + j
-  ← rule conjI goal=30
+  ← rule conj_i goal=30
     #[31] divides (p ^ i) m
     #[32] divides (p ^ j) n ∧ k = i + j
-  → forward conjD2 goal=31 facts=[24]
+  → forward conj_d2 goal=31 facts=[24]
     #[33] b = p ^ i
   → rewrite target=fact eq_sym_eq sym=false goal=31 facts=[33]
     #[34] p ^ i = b
   ← rewrite source=prev goal=31 facts=[34]
     #[35] divides b m
-  → forward conjD2 goal=35 facts=[7]
+  → forward conj_d2 goal=35 facts=[7]
     #[36] divides b m ∧ divides c n
-  ← rule conjD1 goal=35 facts=[36]
+  ← rule conj_d1 goal=35 facts=[36]
     #[37] divides b m
-  ← rule conjI goal=32
+  ← rule conj_i goal=32
     #[38] divides (p ^ j) n
     #[39] k = i + j
-  → forward conjD2 goal=38 facts=[27]
+  → forward conj_d2 goal=38 facts=[27]
     #[40] c = p ^ j
   → rewrite target=fact eq_sym_eq sym=false goal=38 facts=[40]
     #[41] p ^ j = c
   ← rewrite source=prev goal=38 facts=[41]
     #[42] divides c n
-  ← rule conjD2 goal=42 facts=[36]
+  ← rule conj_d2 goal=42 facts=[36]
     #[43] divides c n
   → rewrite target=fact source=prev goal=39 facts=[33,10]
     #[44] p ^ k = p ^ i * c
@@ -5366,9 +5366,9 @@ proof
     #[12] ¬(n = 0)
   → forward goal=9 facts=[10,12]
     #[13] 2 ≤ p ⟶ (∃k::nat. divides (p ^ k) n ∧ (∀l. k < l ⟶ ¬(divides (p ^ l) n)))
-  → forward conjD1 goal=9 facts=[7]
+  → forward conj_d1 goal=9 facts=[7]
     #[14] prime p
-  → forward conjD2 goal=9 facts=[7]
+  → forward conj_d2 goal=9 facts=[7]
     #[15] divides p n
   → forward prime_ge_2 goal=9 facts=[14]
     #[16] 2 ≤ p
@@ -5381,9 +5381,9 @@ proof
     #[21] ∃p. ∃k::nat. ∃m. prime p ∧ 1 ≤ k ∧ coprime p m ∧ n = p ^ k * m
   ← inst k goal=20
     #[22] ∃m. prime p ∧ 1 ≤ k ∧ coprime p m ∧ n = p ^ k * m
-  → forward conjD1 goal=22 facts=[19]
+  → forward conj_d1 goal=22 facts=[19]
     #[23] divides (p ^ k) n
-  → forward conjD2 goal=22 facts=[19]
+  → forward conj_d2 goal=22 facts=[19]
     #[24] ∀l. k < l ⟶ ¬(divides (p ^ l) n)
   → rewrite target=fact divides_def sym=false goal=22 facts=[23]
     #[25] ∃k1. n = p ^ k * k1
@@ -5395,9 +5395,9 @@ proof
     #[30] ∃p. ∃k::nat. ∃m. prime p ∧ 1 ≤ k ∧ coprime p m ∧ n = p ^ k * m
   ← inst m goal=28
     #[31] prime p ∧ 1 ≤ k ∧ coprime p m ∧ n = p ^ k * m
-  ← rule conjI goal=31
+  ← rule conj_i goal=31
     #[32] 1 ≤ k ∧ coprime p m ∧ n = p ^ k * m
-  ← rule conjI goal=32
+  ← rule conj_i goal=32
     #[33] 1 ≤ k
     #[34] coprime p m ∧ n = p ^ k * m
   → inst target=fact k+1 goal=33 facts=[24]
@@ -5426,11 +5426,11 @@ proof
   ← rewrite nat_nat_power_def_1 sym=false goal=46
     #[47] divides (1 * p) n
   ← rewrite mult_1_left sym=false goal=47
-  ← rule conjI goal=34
+  ← rule conj_i goal=34
     #[48] coprime p m
   → forward prime_coprime_strong param_n=m goal=48 facts=[14]
     #[49] divides p m ∨ coprime p m
-  ← rule disjE goal=48 facts=[49]
+  ← rule disj_e goal=48 facts=[49]
     #[50] divides p m ⟶ coprime p m
     #[51] coprime p m ⟶ coprime p m
   ← intro goal=50
@@ -5438,7 +5438,7 @@ proof
     #[53] coprime p m
   → rewrite target=fact source=prev goal=53 facts=[27,40]
     #[54] ¬(divides (p ^ k * p) (p ^ k * m))
-  ← rule negE_gen goal=53 facts=[54]
+  ← rule neg_e_gen goal=53 facts=[54]
     #[55] divides (p ^ k * p) (p ^ k * m)
   ← rule divides_mult_left goal=55
 qed
@@ -5453,7 +5453,7 @@ theorem primepow_divisors_eq
   prop m = n <--> (!p. !k::nat. prime p --> divides (p ^ k) m <--> divides (p ^ k) n)
   [hint_rewrite]
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] m = n ⟶ (∀p. ∀k::nat. prime p ⟶ divides (p ^ k) m ⟷ divides (p ^ k) n)
     #[2] (∀p. ∀k::nat. prime p ⟶ divides (p ^ k) m ⟷ divides (p ^ k) n) ⟶ m = n
   ← intro goal=1
@@ -5512,10 +5512,10 @@ proof
     #[1] (if p ≤ 1 ∨ (0::nat) = 0 then 0 else card ({j::nat. 1 ≤ j ∧ divides (p ^ j) 0})) = 0
   cut "p ≤ 1 ∨ (0::nat) = 0" goal=1
     #[2] p ≤ 1 ∨ (0::nat) = 0
-  ← rule disjI2 goal=2
+  ← rule disj_i2 goal=2
     #[3] (0::nat) = 0
   ← rule eq_refl goal=3
-  ← rewrite if_P sym=false goal=1 facts=[2]
+  ← rewrite if_p sym=false goal=1 facts=[2]
 qed
 
 theorem primepow_divides_index
@@ -5531,13 +5531,13 @@ proof
     #[4] divides (p ^ k) n ⟷ n = 0 ∨ p = 1 ∨ k ≤ index p n
   ← rewrite source=prev goal=4 facts=[3]
     #[5] divides (p ^ k) 0 ⟷ (0::nat) = 0 ∨ p = 1 ∨ k ≤ index p 0
-  ← rule iffI goal=5
+  ← rule iff_i goal=5
     #[6] divides (p ^ k) 0 ⟶ (0::nat) = 0 ∨ p = 1 ∨ k ≤ index p 0
     #[7] (0::nat) = 0 ∨ p = 1 ∨ k ≤ index p 0 ⟶ divides (p ^ k) 0
   ← intro goal=6
     #[8] divides (p ^ k) 0
     #[9] (0::nat) = 0 ∨ p = 1 ∨ k ≤ index p 0
-  ← rule disjI1 goal=9
+  ← rule disj_i1 goal=9
     #[10] (0::nat) = 0
   ← rule eq_refl goal=10
     #[11] (0::nat) = 0
@@ -5565,19 +5565,19 @@ proof
   ← intro goal=23
     #[25] k = 0
     #[26] divides (if k = 0 then 1 else 0) n ⟷ n = 0 ∨ (0::nat) = 1 ∨ k ≤ index 0 n
-  ← rewrite if_P sym=false goal=26 facts=[25]
+  ← rewrite if_p sym=false goal=26 facts=[25]
     #[27] divides 1 n ⟷ n = 0 ∨ (0::nat) = 1 ∨ k ≤ index 0 n
   ← rewrite source=prev goal=27 facts=[25]
     #[28] divides 1 n ⟷ n = 0 ∨ (0::nat) = 1 ∨ 0 ≤ index 0 n
-  ← rule iffI goal=28
+  ← rule iff_i goal=28
     #[29] divides 1 n ⟶ n = 0 ∨ (0::nat) = 1 ∨ 0 ≤ index 0 n
     #[30] n = 0 ∨ (0::nat) = 1 ∨ 0 ≤ index 0 n ⟶ divides 1 n
   ← intro goal=29
     #[31] divides 1 n
     #[32] n = 0 ∨ (0::nat) = 1 ∨ 0 ≤ index 0 n
-  ← rule disjI2 goal=32
+  ← rule disj_i2 goal=32
     #[33] (0::nat) = 1 ∨ 0 ≤ index 0 n
-  ← rule disjI2 goal=33
+  ← rule disj_i2 goal=33
     #[34] 0 ≤ index 0 n
   ← rule le_0 goal=34
     #[35] 0 ≤ index 0 n
@@ -5589,9 +5589,9 @@ proof
   ← intro goal=24
     #[39] ¬(k = 0)
     #[40] divides (if k = 0 then 1 else 0) n ⟷ n = 0 ∨ (0::nat) = 1 ∨ k ≤ index 0 n
-  ← rewrite if_not_P sym=false goal=40 facts=[39]
+  ← rewrite if_not_p sym=false goal=40 facts=[39]
     #[41] divides 0 n ⟷ n = 0 ∨ (0::nat) = 1 ∨ k ≤ index 0 n
-  ← rule iffI goal=41
+  ← rule iff_i goal=41
     #[42] divides 0 n ⟶ n = 0 ∨ (0::nat) = 1 ∨ k ≤ index 0 n
     #[43] n = 0 ∨ (0::nat) = 1 ∨ k ≤ index 0 n ⟶ divides 0 n
   ← intro goal=42
@@ -5599,7 +5599,7 @@ proof
     #[45] n = 0 ∨ (0::nat) = 1 ∨ k ≤ index 0 n
   → rewrite target=fact divides_0 sym=false goal=45 facts=[44]
     #[46] n = 0
-  ← rule negE_gen goal=45 facts=[15,46]
+  ← rule neg_e_gen goal=45 facts=[15,46]
     #[47] n = 0 ∨ (0::nat) = 1 ∨ k ≤ index 0 n
   ← intro goal=43
     #[48] n = 0 ∨ (0::nat) = 1 ∨ k ≤ index 0 n
@@ -5610,9 +5610,9 @@ proof
     #[51] ¬(n = 0) ∧ ¬((0::nat) = 1 ∨ k ≤ index 0 n)
   ← rewrite de_morgan_thm2 sym=false goal=51
     #[52] ¬(n = 0) ∧ ¬((0::nat) = 1) ∧ ¬(k ≤ index 0 n)
-  ← rule conjI goal=52
+  ← rule conj_i goal=52
     #[53] ¬((0::nat) = 1) ∧ ¬(k ≤ index 0 n)
-  ← rule conjI goal=53
+  ← rule conj_i goal=53
     #[54] ¬((0::nat) = 1)
     #[55] ¬(k ≤ index 0 n)
   nat_const_ineq goal=54
@@ -5621,16 +5621,16 @@ proof
     #[57] ¬(k ≤ (if (0::nat) ≤ 1 ∨ n = 0 then 0 else card ({j::nat. 1 ≤ j ∧ divides (0 ^ j) n})))
   cut "(0::nat) ≤ 1 ∨ n = 0" goal=57
     #[58] (0::nat) ≤ 1 ∨ n = 0
-  ← rule disjI1 goal=58
+  ← rule disj_i1 goal=58
     #[59] (0::nat) ≤ 1
   ← rule le_0 goal=59
     #[60] (0::nat) ≤ 1
-  ← rewrite if_P sym=false goal=57 facts=[58]
+  ← rewrite if_p sym=false goal=57 facts=[58]
     #[61] ¬(k ≤ 0)
   ← rewrite not_le sym=false goal=61
     #[62] 0 < k
   ← rule le_1_1 goal=62
-  ← rule negE_gen goal=49 facts=[50,48]
+  ← rule neg_e_gen goal=49 facts=[50,48]
   ← intro goal=18
     #[63] ¬(p = 0)
     #[64] divides (p ^ k) n ⟷ n = 0 ∨ p = 1 ∨ k ≤ index p n
@@ -5640,15 +5640,15 @@ proof
   ← intro goal=65
     #[67] p = 1
     #[68] divides (p ^ k) n ⟷ n = 0 ∨ p = 1 ∨ k ≤ index p n
-  ← rule iffI goal=68
+  ← rule iff_i goal=68
     #[69] divides (p ^ k) n ⟶ n = 0 ∨ p = 1 ∨ k ≤ index p n
     #[70] n = 0 ∨ p = 1 ∨ k ≤ index p n ⟶ divides (p ^ k) n
   ← intro goal=69
     #[71] divides (p ^ k) n
     #[72] n = 0 ∨ p = 1 ∨ k ≤ index p n
-  ← rule disjI2 goal=72
+  ← rule disj_i2 goal=72
     #[73] p = 1 ∨ k ≤ index p n
-  ← rule disjI1 goal=73
+  ← rule disj_i1 goal=73
   ← intro goal=70
     #[74] n = 0 ∨ p = 1 ∨ k ≤ index p n
     #[75] divides (p ^ k) n
@@ -5679,13 +5679,13 @@ proof
   ← intro k1 goal=88
     #[89] _VAR k1
     #[90] divides (p ^ k1) n ⟷ k1 ≤ a
-  ← rule iffI goal=90
+  ← rule iff_i goal=90
     #[91] divides (p ^ k1) n ⟶ k1 ≤ a
     #[92] k1 ≤ a ⟶ divides (p ^ k1) n
   ← intro goal=91
     #[93] divides (p ^ k1) n
     #[94] k1 ≤ a
-  → forward conjD2 goal=94 facts=[86]
+  → forward conj_d2 goal=94 facts=[86]
     #[95] ∀l. a < l ⟶ ¬(divides (p ^ l) n)
   ← rewrite not_lt sym=true goal=94
     #[96] ¬(a < k1)
@@ -5700,7 +5700,7 @@ proof
   ← intro goal=92
     #[101] k1 ≤ a
     #[102] divides (p ^ k1) n
-  → forward conjD1 goal=102 facts=[86]
+  → forward conj_d1 goal=102 facts=[86]
     #[103] divides (p ^ a) n
   ← rule divides_trans param_m="(p ^ a)" goal=102
     #[104] divides (p ^ k1) (p ^ a)
@@ -5713,11 +5713,11 @@ proof
     #[107] ¬(p ≤ 1 ∨ n = 0)
   ← rewrite de_morgan_thm2 sym=false goal=107
     #[108] ¬(p ≤ 1) ∧ ¬(n = 0)
-  ← rule conjI goal=108
+  ← rule conj_i goal=108
     #[109] ¬(p ≤ 1)
   ← z3 goal=109 facts=[78,63]
     #[110] ¬(p ≤ 1)
-  ← rewrite if_not_P sym=false goal=106 facts=[107]
+  ← rewrite if_not_p sym=false goal=106 facts=[107]
     #[111] k ≤ a ⟷ n = 0 ∨ p = 1 ∨ k ≤ card ({j::nat. 1 ≤ j ∧ divides (p ^ j) n})
   ← rewrite source=prev goal=111 facts=[88]
     #[112] k ≤ a ⟷ n = 0 ∨ p = 1 ∨ k ≤ card ({j. 1 ≤ j ∧ j ≤ a})
@@ -5725,34 +5725,34 @@ proof
     #[113] k ≤ a ⟷ n = 0 ∨ p = 1 ∨ k ≤ card ({1..a})
   ← rewrite card_natseg_1 sym=false goal=113
     #[114] k ≤ a ⟷ n = 0 ∨ p = 1 ∨ k ≤ a
-  ← rule iffI goal=114
+  ← rule iff_i goal=114
     #[115] k ≤ a ⟶ n = 0 ∨ p = 1 ∨ k ≤ a
     #[116] n = 0 ∨ p = 1 ∨ k ≤ a ⟶ k ≤ a
   ← intro goal=115
     #[117] k ≤ a
     #[118] n = 0 ∨ p = 1 ∨ k ≤ a
-  ← rule disjI2 goal=118
+  ← rule disj_i2 goal=118
     #[119] p = 1 ∨ k ≤ a
-  ← rule disjI2 goal=119
+  ← rule disj_i2 goal=119
   ← intro goal=116
     #[120] n = 0 ∨ p = 1 ∨ k ≤ a
     #[121] k ≤ a
-  ← rule disjE goal=121 facts=[120]
+  ← rule disj_e goal=121 facts=[120]
     #[122] n = 0 ⟶ k ≤ a
     #[123] p = 1 ∨ k ≤ a ⟶ k ≤ a
   ← intro goal=122
     #[124] k ≤ a
-  ← rule negE_gen goal=124 facts=[15,3]
+  ← rule neg_e_gen goal=124 facts=[15,3]
     #[125] k ≤ a
   ← intro goal=123
     #[126] p = 1 ∨ k ≤ a
     #[127] k ≤ a
-  ← rule disjE goal=127 facts=[126]
+  ← rule disj_e goal=127 facts=[126]
     #[128] p = 1 ⟶ k ≤ a
     #[129] k ≤ a ⟶ k ≤ a
   ← intro goal=128
     #[130] k ≤ a
-  ← rule negE_gen goal=130 facts=[78,67]
+  ← rule neg_e_gen goal=130 facts=[78,67]
     #[131] k ≤ a
 qed
 
@@ -5773,13 +5773,13 @@ proof
     #[6] k ≤ index p 0 ⟷ ((0::nat) = 0 ∨ p = 1 ⟶ k = 0) ∧ ((0::nat) = 0 ∨ p = 1 ∨ k ≤ index p 0)
   ← rewrite index_0 sym=false goal=6
     #[7] k ≤ 0 ⟷ ((0::nat) = 0 ∨ p = 1 ⟶ k = 0) ∧ ((0::nat) = 0 ∨ p = 1 ∨ k ≤ 0)
-  ← rule iffI goal=7
+  ← rule iff_i goal=7
     #[8] k ≤ 0 ⟶ ((0::nat) = 0 ∨ p = 1 ⟶ k = 0) ∧ ((0::nat) = 0 ∨ p = 1 ∨ k ≤ 0)
     #[9] ((0::nat) = 0 ∨ p = 1 ⟶ k = 0) ∧ ((0::nat) = 0 ∨ p = 1 ∨ k ≤ 0) ⟶ k ≤ 0
   ← intro goal=8
     #[10] k ≤ 0
     #[11] ((0::nat) = 0 ∨ p = 1 ⟶ k = 0) ∧ ((0::nat) = 0 ∨ p = 1 ∨ k ≤ 0)
-  ← rule conjI goal=11
+  ← rule conj_i goal=11
     #[12] (0::nat) = 0 ∨ p = 1 ⟶ k = 0
     #[13] (0::nat) = 0 ∨ p = 1 ∨ k ≤ 0
   ← intro goal=12
@@ -5787,19 +5787,19 @@ proof
     #[15] k = 0
   → forward nat_le_zero goal=15 facts=[10]
     #[16] k = 0
-  ← rule disjI2 goal=13
+  ← rule disj_i2 goal=13
     #[17] p = 1 ∨ k ≤ 0
-  ← rule disjI2 goal=17
+  ← rule disj_i2 goal=17
   ← intro goal=9
     #[18] ((0::nat) = 0 ∨ p = 1 ⟶ k = 0) ∧ ((0::nat) = 0 ∨ p = 1 ∨ k ≤ 0)
     #[19] k ≤ 0
-  → forward conjD1 goal=19 facts=[18]
+  → forward conj_d1 goal=19 facts=[18]
     #[20] (0::nat) = 0 ∨ p = 1 ⟶ k = 0
-  → forward conjD2 goal=19 facts=[18]
+  → forward conj_d2 goal=19 facts=[18]
     #[21] (0::nat) = 0 ∨ p = 1 ∨ k ≤ 0
   → forward disj_assoc goal=19 facts=[21]
     #[22] ((0::nat) = 0 ∨ p = 1) ∨ k ≤ 0
-  ← rule disjE goal=19 facts=[22]
+  ← rule disj_e goal=19 facts=[22]
     #[23] (0::nat) = 0 ∨ p = 1 ⟶ k ≤ 0
     #[24] k ≤ 0 ⟶ k ≤ 0
   ← intro goal=23
@@ -5820,50 +5820,50 @@ proof
     #[33] k ≤ (if p ≤ 1 ∨ n = 0 then 0 else card ({j::nat. 1 ≤ j ∧ divides (p ^ j) n})) ⟷ (n = 0 ∨ p = 1 ⟶ k = 0) ∧ (n = 0 ∨ p = 1 ∨ k ≤ (if p ≤ 1 ∨ n = 0 then 0 else card ({j::nat. 1 ≤ j ∧ divides (p ^ j) n})))
   cut "p ≤ 1 ∨ n = 0" goal=33
     #[34] p ≤ 1 ∨ n = 0
-  ← rule disjI1 goal=34
+  ← rule disj_i1 goal=34
     #[35] p ≤ 1
   ← rewrite le_lt sym=false goal=35
     #[36] p < 1 ∨ p = 1
-  ← rule disjI2 goal=36
-  ← rewrite if_P sym=false goal=33 facts=[34]
+  ← rule disj_i2 goal=36
+  ← rewrite if_p sym=false goal=33 facts=[34]
     #[37] k ≤ 0 ⟷ (n = 0 ∨ p = 1 ⟶ k = 0) ∧ (n = 0 ∨ p = 1 ∨ k ≤ 0)
   ← rewrite nat_less_eq_def_1 sym=false goal=37
     #[38] k = 0 ⟷ (n = 0 ∨ p = 1 ⟶ k = 0) ∧ (n = 0 ∨ p = 1 ∨ k = 0)
-  ← rule iffI goal=38
+  ← rule iff_i goal=38
     #[39] k = 0 ⟶ (n = 0 ∨ p = 1 ⟶ k = 0) ∧ (n = 0 ∨ p = 1 ∨ k = 0)
     #[40] (n = 0 ∨ p = 1 ⟶ k = 0) ∧ (n = 0 ∨ p = 1 ∨ k = 0) ⟶ k = 0
   ← intro goal=39
     #[41] k = 0
     #[42] (n = 0 ∨ p = 1 ⟶ k = 0) ∧ (n = 0 ∨ p = 1 ∨ k = 0)
-  ← rule conjI goal=42
+  ← rule conj_i goal=42
     #[43] n = 0 ∨ p = 1 ⟶ k = 0
     #[44] n = 0 ∨ p = 1 ∨ k = 0
   ← intro goal=43
     #[45] n = 0 ∨ p = 1
-  ← rule disjI2 goal=44
+  ← rule disj_i2 goal=44
     #[46] p = 1 ∨ k = 0
-  ← rule disjI2 goal=46
+  ← rule disj_i2 goal=46
   ← intro goal=40
     #[47] (n = 0 ∨ p = 1 ⟶ k = 0) ∧ (n = 0 ∨ p = 1 ∨ k = 0)
     #[48] k = 0
-  → forward conjD1 goal=48 facts=[47]
+  → forward conj_d1 goal=48 facts=[47]
     #[49] n = 0 ∨ p = 1 ⟶ k = 0
-  → forward conjD2 goal=48 facts=[47]
+  → forward conj_d2 goal=48 facts=[47]
     #[50] n = 0 ∨ p = 1 ∨ k = 0
   → forward disj_assoc goal=48 facts=[50]
     #[51] (n = 0 ∨ p = 1) ∨ k = 0
-  ← rule disjE goal=48 facts=[51]
+  ← rule disj_e goal=48 facts=[51]
     #[52] k = 0 ⟶ k = 0
   ← intro goal=30
     #[53] ¬(p = 1)
     #[54] k ≤ index p n ⟷ (n = 0 ∨ p = 1 ⟶ k = 0) ∧ (n = 0 ∨ p = 1 ∨ k ≤ index p n)
-  ← rule iffI goal=54
+  ← rule iff_i goal=54
     #[55] k ≤ index p n ⟶ (n = 0 ∨ p = 1 ⟶ k = 0) ∧ (n = 0 ∨ p = 1 ∨ k ≤ index p n)
     #[56] (n = 0 ∨ p = 1 ⟶ k = 0) ∧ (n = 0 ∨ p = 1 ∨ k ≤ index p n) ⟶ k ≤ index p n
   ← intro goal=55
     #[57] k ≤ index p n
     #[58] (n = 0 ∨ p = 1 ⟶ k = 0) ∧ (n = 0 ∨ p = 1 ∨ k ≤ index p n)
-  ← rule conjI goal=58
+  ← rule conj_i goal=58
     #[59] n = 0 ∨ p = 1 ⟶ k = 0
     #[60] n = 0 ∨ p = 1 ∨ k ≤ index p n
   ← intro goal=59
@@ -5875,20 +5875,20 @@ proof
     #[64] ¬(n = 0 ∨ p = 1)
   ← rewrite de_morgan_thm2 sym=false goal=64
     #[65] ¬(n = 0) ∧ ¬(p = 1)
-  ← rule conjI goal=65
-  ← rule disjI2 goal=60
+  ← rule conj_i goal=65
+  ← rule disj_i2 goal=60
     #[66] p = 1 ∨ k ≤ index p n
-  ← rule disjI2 goal=66
+  ← rule disj_i2 goal=66
   ← intro goal=56
     #[67] (n = 0 ∨ p = 1 ⟶ k = 0) ∧ (n = 0 ∨ p = 1 ∨ k ≤ index p n)
     #[68] k ≤ index p n
-  → forward conjD1 goal=68 facts=[67]
+  → forward conj_d1 goal=68 facts=[67]
     #[69] n = 0 ∨ p = 1 ⟶ k = 0
-  → forward conjD2 goal=68 facts=[67]
+  → forward conj_d2 goal=68 facts=[67]
     #[70] n = 0 ∨ p = 1 ∨ k ≤ index p n
   → forward disj_assoc goal=68 facts=[70]
     #[71] (n = 0 ∨ p = 1) ∨ k ≤ index p n
-  ← rule disjE goal=68 facts=[71]
+  ← rule disj_e goal=68 facts=[71]
     #[72] n = 0 ∨ p = 1 ⟶ k ≤ index p n
     #[73] k ≤ index p n ⟶ k ≤ index p n
   ← intro goal=72
@@ -5913,7 +5913,7 @@ proof
   ← rule less_eq_refl goal=2
   → rewrite target=fact source=prev goal=0 facts=[1,2]
     #[3] (n = 0 ∨ p = 1 ⟶ index p n = 0) ∧ divides (p ^ index p n) n
-  ← rule conjD2 goal=0 facts=[3]
+  ← rule conj_d2 goal=0 facts=[3]
 qed
 
 theorem index_1
@@ -5935,9 +5935,9 @@ proof
     #[5] index p (m * n) ≤ index p m + index p n ∧ index p m + index p n ≤ index p (m * n)
   → rewrite target=fact prime_def sym=false goal=5 facts=[1]
     #[6] ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p)
-  → forward conjD1 goal=5 facts=[6]
+  → forward conj_d1 goal=5 facts=[6]
     #[7] ¬(p = 1)
-  ← rule conjI goal=5
+  ← rule conj_i goal=5
     #[8] index p (m * n) ≤ index p m + index p n
     #[9] index p m + index p n ≤ index p (m * n)
   cut "!m. !n. (∀k::nat. k ≤ m ⟶ k ≤ n) ⟶ m ≤ n" goal=8
@@ -5954,7 +5954,7 @@ proof
     #[16] divides (p ^ k) (m * n) ⟶ (∃i. ∃j. divides (p ^ i) m ∧ divides (p ^ j) n ∧ k = i + j)
   → rewrite target=fact le_index sym=false goal=15 facts=[14]
     #[17] (m * n = 0 ∨ p = 1 ⟶ k = 0) ∧ divides (p ^ k) (m * n)
-  → forward conjD2 goal=15 facts=[17]
+  → forward conj_d2 goal=15 facts=[17]
     #[18] divides (p ^ k) (m * n)
   → forward goal=15 facts=[16,18]
     #[19] ∃i. ∃j. divides (p ^ i) m ∧ divides (p ^ j) n ∧ k = i + j
@@ -5963,13 +5963,13 @@ proof
     #[21] _VAR j
     #[22] divides (p ^ i) m ∧ divides (p ^ j) n ∧ k = i + j
     #[23] k ≤ index p m + index p n
-  → forward conjD1 goal=23 facts=[22]
+  → forward conj_d1 goal=23 facts=[22]
     #[24] divides (p ^ i) m
-  → forward conjD2 goal=23 facts=[22]
+  → forward conj_d2 goal=23 facts=[22]
     #[25] divides (p ^ j) n ∧ k = i + j
-  → forward conjD1 goal=23 facts=[25]
+  → forward conj_d1 goal=23 facts=[25]
     #[26] divides (p ^ j) n
-  → forward conjD2 goal=23 facts=[25]
+  → forward conj_d2 goal=23 facts=[25]
     #[27] k = i + j
   ← rewrite source=prev goal=23 facts=[27]
     #[28] i + j ≤ index p m + index p n
@@ -5978,7 +5978,7 @@ proof
     #[30] j ≤ index p n
   ← rewrite le_index sym=false goal=29
     #[31] (m = 0 ∨ p = 1 ⟶ i = 0) ∧ divides (p ^ i) m
-  ← rule conjI goal=31
+  ← rule conj_i goal=31
     #[32] m = 0 ∨ p = 1 ⟶ i = 0
   ← intro goal=32
     #[33] m = 0 ∨ p = 1
@@ -5990,10 +5990,10 @@ proof
     #[37] ¬(m = 0 ∨ p = 1)
   ← rewrite de_morgan_thm2 sym=false goal=37
     #[38] ¬(m = 0) ∧ ¬(p = 1)
-  ← rule conjI goal=38
+  ← rule conj_i goal=38
   ← rewrite le_index sym=false goal=30
     #[39] (n = 0 ∨ p = 1 ⟶ j = 0) ∧ divides (p ^ j) n
-  ← rule conjI goal=39
+  ← rule conj_i goal=39
     #[40] n = 0 ∨ p = 1 ⟶ j = 0
   ← intro goal=40
     #[41] n = 0 ∨ p = 1
@@ -6005,10 +6005,10 @@ proof
     #[45] ¬(n = 0 ∨ p = 1)
   ← rewrite de_morgan_thm2 sym=false goal=45
     #[46] ¬(n = 0) ∧ ¬(p = 1)
-  ← rule conjI goal=46
+  ← rule conj_i goal=46
   ← rewrite le_index sym=false goal=9
     #[47] (m * n = 0 ∨ p = 1 ⟶ index p m + index p n = 0) ∧ divides (p ^ (index p m + index p n)) (m * n)
-  ← rule conjI goal=47
+  ← rule conj_i goal=47
     #[48] m * n = 0 ∨ p = 1 ⟶ index p m + index p n = 0
     #[49] divides (p ^ (index p m + index p n)) (m * n)
   ← intro goal=48
@@ -6025,9 +6025,9 @@ proof
     #[56] ¬(m = 0 ∨ n = 0) ∧ ¬(p = 1)
   ← rewrite de_morgan_thm2 sym=false goal=56
     #[57] (¬(m = 0) ∧ ¬(n = 0)) ∧ ¬(p = 1)
-  ← rule conjI goal=57
+  ← rule conj_i goal=57
     #[58] ¬(m = 0) ∧ ¬(n = 0)
-  ← rule conjI goal=58
+  ← rule conj_i goal=58
   ← rewrite nat_power_add sym=false goal=49
     #[59] divides (p ^ index p m * p ^ index p n) (m * n)
   ← rule divides_mul2 goal=59
@@ -6063,7 +6063,7 @@ proof
   ← intro goal=9
     #[11] k = 0
     #[12] index p (if k = 0 then 1 else 0) = k * index p 0
-  ← rewrite if_P sym=false goal=12 facts=[11]
+  ← rewrite if_p sym=false goal=12 facts=[11]
     #[13] index p 1 = k * index p 0
   ← rewrite index_1 sym=false goal=13
     #[14] 0 = k * index p 0
@@ -6074,7 +6074,7 @@ proof
   ← intro goal=10
     #[17] ¬(k = 0)
     #[18] index p (if k = 0 then 1 else 0) = k * index p 0
-  ← rewrite if_not_P sym=false goal=18 facts=[17]
+  ← rewrite if_not_p sym=false goal=18 facts=[17]
     #[19] index p 0 = k * index p 0
   ← rewrite index_0 sym=false goal=19
     #[20] 0 = k * 0
@@ -6115,7 +6115,7 @@ proof
     #[39] ¬(n = 0 ∧ ¬(k = 0))
   ← rewrite de_morgan_thm1 sym=false goal=39
     #[40] ¬(n = 0) ∨ ¬¬(k = 0)
-  ← rule disjI1 goal=40
+  ← rule disj_i1 goal=40
 qed
 
 theorem index_fact
@@ -6145,7 +6145,7 @@ proof
     #[12] index p (fact (Suc n)) = nsum ({1..Suc n}) (λm. index p m)
   ← rewrite fact_def_2 sym=false goal=12
     #[13] index p (Suc n * fact n) = nsum ({1..Suc n}) (λm. index p m)
-  ← rewrite nsum_Suc_natseg sym=false goal=13
+  ← rewrite nsum_suc_natseg sym=false goal=13
     #[14] index p (Suc n * fact n) = (if 1 ≤ Suc n then nsum ({1..n}) (λm. index p m) + index p (Suc n) else nsum ({1..n}) (λm. index p m))
   cut "1 ≤ Suc n" goal=14
     #[15] 1 ≤ Suc n
@@ -6155,7 +6155,7 @@ proof
     #[17] ¬(0 = Suc n)
   ← rule nat_zero_Suc_neq goal=17
     #[18] ¬(0 = Suc n)
-  ← rewrite if_P sym=false goal=14 facts=[15]
+  ← rewrite if_p sym=false goal=14 facts=[15]
     #[19] index p (Suc n * fact n) = nsum ({1..n}) (λm. index p m) + index p (Suc n)
   → rewrite target=fact eq_sym_eq sym=false goal=19 facts=[11]
     #[20] nsum ({1..n}) (λm. index p m) = index p (fact n)
@@ -6193,13 +6193,13 @@ proof
     #[4] index p (fact n) = nsum ({j::nat. 1 ≤ j ∧ p ^ j ≤ n}) (λj. n DIV p ^ j)
   ← rewrite source=prev goal=3 facts=[4]
     #[5] fact n = 0 ∨ p = 1 ∨ k ≤ nsum ({j::nat. 1 ≤ j ∧ p ^ j ≤ n}) (λj. n DIV p ^ j) ⟷ k ≤ nsum ({j::nat. 1 ≤ j ∧ p ^ j ≤ n}) (λj. n DIV p ^ j)
-  ← rule iffI goal=5
+  ← rule iff_i goal=5
     #[6] fact n = 0 ∨ p = 1 ∨ k ≤ nsum ({j::nat. 1 ≤ j ∧ p ^ j ≤ n}) (λj. n DIV p ^ j) ⟶ k ≤ nsum ({j::nat. 1 ≤ j ∧ p ^ j ≤ n}) (λj. n DIV p ^ j)
     #[7] k ≤ nsum ({j::nat. 1 ≤ j ∧ p ^ j ≤ n}) (λj. n DIV p ^ j) ⟶ fact n = 0 ∨ p = 1 ∨ k ≤ nsum ({j::nat. 1 ≤ j ∧ p ^ j ≤ n}) (λj. n DIV p ^ j)
   ← intro goal=6
     #[8] fact n = 0 ∨ p = 1 ∨ k ≤ nsum ({j::nat. 1 ≤ j ∧ p ^ j ≤ n}) (λj. n DIV p ^ j)
     #[9] k ≤ nsum ({j::nat. 1 ≤ j ∧ p ^ j ≤ n}) (λj. n DIV p ^ j)
-  ← rule disjE goal=9 facts=[8]
+  ← rule disj_e goal=9 facts=[8]
     #[10] fact n = 0 ⟶ k ≤ nsum ({j::nat. 1 ≤ j ∧ p ^ j ≤ n}) (λj. n DIV p ^ j)
     #[11] p = 1 ∨ k ≤ nsum ({j::nat. 1 ≤ j ∧ p ^ j ≤ n}) (λj. n DIV p ^ j) ⟶ k ≤ nsum ({j::nat. 1 ≤ j ∧ p ^ j ≤ n}) (λj. n DIV p ^ j)
   ← intro goal=10
@@ -6207,12 +6207,12 @@ proof
     #[13] k ≤ nsum ({j::nat. 1 ≤ j ∧ p ^ j ≤ n}) (λj. n DIV p ^ j)
   → forward fact_nz param_n=n goal=13
     #[14] ¬(fact n = 0)
-  ← rule negE_gen goal=13 facts=[14,12]
+  ← rule neg_e_gen goal=13 facts=[14,12]
     #[15] k ≤ nsum ({j::nat. 1 ≤ j ∧ p ^ j ≤ n}) (λj. n DIV p ^ j)
   ← intro goal=11
     #[16] p = 1 ∨ k ≤ nsum ({j::nat. 1 ≤ j ∧ p ^ j ≤ n}) (λj. n DIV p ^ j)
     #[17] k ≤ nsum ({j::nat. 1 ≤ j ∧ p ^ j ≤ n}) (λj. n DIV p ^ j)
-  ← rule disjE goal=17 facts=[16]
+  ← rule disj_e goal=17 facts=[16]
     #[18] p = 1 ⟶ k ≤ nsum ({j::nat. 1 ≤ j ∧ p ^ j ≤ n}) (λj. n DIV p ^ j)
     #[19] k ≤ nsum ({j::nat. 1 ≤ j ∧ p ^ j ≤ n}) (λj. n DIV p ^ j) ⟶ k ≤ nsum ({j::nat. 1 ≤ j ∧ p ^ j ≤ n}) (λj. n DIV p ^ j)
   ← intro goal=18
@@ -6220,16 +6220,16 @@ proof
     #[21] k ≤ nsum ({j::nat. 1 ≤ j ∧ p ^ j ≤ n}) (λj. n DIV p ^ j)
   → rewrite target=fact prime_def sym=false goal=21 facts=[1]
     #[22] ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p)
-  → forward conjD1 goal=21 facts=[22]
+  → forward conj_d1 goal=21 facts=[22]
     #[23] ¬(p = 1)
-  ← rule negE_gen goal=21 facts=[23,20]
+  ← rule neg_e_gen goal=21 facts=[23,20]
     #[24] k ≤ nsum ({j::nat. 1 ≤ j ∧ p ^ j ≤ n}) (λj. n DIV p ^ j)
   ← intro goal=7
     #[25] k ≤ nsum ({j::nat. 1 ≤ j ∧ p ^ j ≤ n}) (λj. n DIV p ^ j)
     #[26] fact n = 0 ∨ p = 1 ∨ k ≤ nsum ({j::nat. 1 ≤ j ∧ p ^ j ≤ n}) (λj. n DIV p ^ j)
-  ← rule disjI2 goal=26
+  ← rule disj_i2 goal=26
     #[27] p = 1 ∨ k ≤ nsum ({j::nat. 1 ≤ j ∧ p ^ j ≤ n}) (λj. n DIV p ^ j)
-  ← rule disjI2 goal=27
+  ← rule disj_i2 goal=27
 qed
 
 theorem index_refl
@@ -6245,15 +6245,15 @@ proof
   ← intro goal=2
     #[4] n ≤ 1 ∨ n = 0
     #[5] (if n ≤ 1 ∨ n = 0 then 0 else card ({j::nat. 1 ≤ j ∧ divides (n ^ j) n})) = (if n ≤ 1 then 0 else 1)
-  ← rewrite if_P sym=false goal=5 facts=[4]
+  ← rewrite if_p sym=false goal=5 facts=[4]
     #[6] (0::nat) = (if n ≤ 1 then 0 else 1)
-  ← rule disjE goal=6 facts=[4]
+  ← rule disj_e goal=6 facts=[4]
     #[7] n ≤ 1 ⟶ (0::nat) = (if n ≤ 1 then 0 else 1)
     #[8] n = 0 ⟶ (0::nat) = (if n ≤ 1 then 0 else 1)
   ← intro goal=7
     #[9] n ≤ 1
     #[10] (0::nat) = (if n ≤ 1 then 0 else 1)
-  ← rewrite if_P sym=false goal=10 facts=[9]
+  ← rewrite if_p sym=false goal=10 facts=[9]
     #[11] (0::nat) = (if n ≤ 1 then 0 else 1)
   ← intro goal=8
     #[12] n = 0
@@ -6262,18 +6262,18 @@ proof
     #[14] n ≤ 1
   ← z3 goal=14 facts=[12]
     #[15] n ≤ 1
-  ← rewrite if_P sym=false goal=13 facts=[15]
+  ← rewrite if_p sym=false goal=13 facts=[15]
     #[16] (0::nat) = (if n ≤ 1 then 0 else 1)
   ← intro goal=3
     #[17] ¬(n ≤ 1 ∨ n = 0)
     #[18] (if n ≤ 1 ∨ n = 0 then 0 else card ({j::nat. 1 ≤ j ∧ divides (n ^ j) n})) = (if n ≤ 1 then 0 else 1)
-  ← rewrite if_not_P sym=false goal=18 facts=[17]
+  ← rewrite if_not_p sym=false goal=18 facts=[17]
     #[19] card ({j::nat. 1 ≤ j ∧ divides (n ^ j) n}) = (if n ≤ 1 then 0 else 1)
   → rewrite target=fact de_morgan_thm2 sym=false goal=19 facts=[17]
     #[20] ¬(n ≤ 1) ∧ ¬(n = 0)
-  → forward conjD1 goal=19 facts=[20]
+  → forward conj_d1 goal=19 facts=[20]
     #[21] ¬(n ≤ 1)
-  ← rewrite if_not_P sym=false goal=19 facts=[21]
+  ← rewrite if_not_p sym=false goal=19 facts=[21]
     #[22] card ({j::nat. 1 ≤ j ∧ divides (n ^ j) n}) = 1
   cut "2 <= n" goal=22
     #[23] 2 ≤ n
@@ -6298,7 +6298,7 @@ proof
   cut "∀n::nat. n = 0 ⟷ ¬(1 ≤ n)" goal=0
     #[1] ∀n::nat. n = 0 ⟷ ¬(1 ≤ n)
   ← z3 goal=1
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[2] index p n = 0 ⟶ n = 0 ∨ p = 1 ∨ ¬(divides p n)
     #[3] n = 0 ∨ p = 1 ∨ ¬(divides p n) ⟶ index p n = 0
   ← intro goal=2
@@ -6312,7 +6312,7 @@ proof
     #[8] ¬((n = 0 ∨ p = 1 ⟶ (1::nat) = 0) ∧ divides p n)
   → rewrite target=fact de_morgan_thm1 sym=false goal=5 facts=[8]
     #[9] ¬(n = 0 ∨ p = 1 ⟶ (1::nat) = 0) ∨ ¬(divides p n)
-  ← rule disjE goal=5 facts=[9]
+  ← rule disj_e goal=5 facts=[9]
     #[10] ¬(n = 0 ∨ p = 1 ⟶ (1::nat) = 0) ⟶ n = 0 ∨ p = 1 ∨ ¬(divides p n)
     #[11] ¬(divides p n) ⟶ n = 0 ∨ p = 1 ∨ ¬(divides p n)
   ← intro goal=10
@@ -6320,28 +6320,28 @@ proof
     #[13] n = 0 ∨ p = 1 ∨ ¬(divides p n)
   → rewrite target=fact not_imp sym=false goal=13 facts=[12]
     #[14] (n = 0 ∨ p = 1) ∧ ¬((1::nat) = 0)
-  → forward conjD1 goal=13 facts=[14]
+  → forward conj_d1 goal=13 facts=[14]
     #[15] n = 0 ∨ p = 1
-  ← rule disjE goal=13 facts=[15]
+  ← rule disj_e goal=13 facts=[15]
     #[16] n = 0 ⟶ n = 0 ∨ p = 1 ∨ ¬(divides p n)
     #[17] p = 1 ⟶ n = 0 ∨ p = 1 ∨ ¬(divides p n)
   ← intro goal=16
     #[18] n = 0
     #[19] n = 0 ∨ p = 1 ∨ ¬(divides p n)
-  ← rule disjI1 goal=19 facts=[18]
+  ← rule disj_i1 goal=19 facts=[18]
     #[20] n = 0 ∨ p = 1 ∨ ¬(divides p n)
   ← intro goal=17
     #[21] p = 1
     #[22] n = 0 ∨ p = 1 ∨ ¬(divides p n)
-  ← rule disjI2 goal=22
+  ← rule disj_i2 goal=22
     #[23] p = 1 ∨ ¬(divides p n)
-  ← rule disjI1 goal=23
+  ← rule disj_i1 goal=23
   ← intro goal=11
     #[24] ¬(divides p n)
     #[25] n = 0 ∨ p = 1 ∨ ¬(divides p n)
-  ← rule disjI2 goal=25
+  ← rule disj_i2 goal=25
     #[26] p = 1 ∨ ¬(divides p n)
-  ← rule disjI2 goal=26
+  ← rule disj_i2 goal=26
   ← intro goal=3
     #[27] n = 0 ∨ p = 1 ∨ ¬(divides p n)
     #[28] index p n = 0
@@ -6353,23 +6353,23 @@ proof
     #[31] ¬(n = 0 ∨ p = 1 ⟶ (1::nat) = 0) ∨ ¬(divides (p ^ (1::nat)) n)
   → forward disj_assoc goal=31 facts=[27]
     #[32] (n = 0 ∨ p = 1) ∨ ¬(divides p n)
-  ← rule disjE goal=31 facts=[32]
+  ← rule disj_e goal=31 facts=[32]
     #[33] n = 0 ∨ p = 1 ⟶ ¬(n = 0 ∨ p = 1 ⟶ (1::nat) = 0) ∨ ¬(divides (p ^ (1::nat)) n)
     #[34] ¬(divides p n) ⟶ ¬(n = 0 ∨ p = 1 ⟶ (1::nat) = 0) ∨ ¬(divides (p ^ (1::nat)) n)
   ← intro goal=33
     #[35] n = 0 ∨ p = 1
     #[36] ¬(n = 0 ∨ p = 1 ⟶ (1::nat) = 0) ∨ ¬(divides (p ^ (1::nat)) n)
-  ← rule disjI1 goal=36
+  ← rule disj_i1 goal=36
     #[37] ¬(n = 0 ∨ p = 1 ⟶ (1::nat) = 0)
   ← rewrite not_imp sym=false goal=37
     #[38] (n = 0 ∨ p = 1) ∧ ¬((1::nat) = 0)
-  ← rule conjI goal=38
+  ← rule conj_i goal=38
     #[39] ¬((1::nat) = 0)
   nat_const_ineq goal=39
     #[40] ¬((1::nat) = 0)
   ← intro goal=34
     #[41] ¬(n = 0 ∨ p = 1 ⟶ (1::nat) = 0) ∨ ¬(divides (p ^ (1::nat)) n)
-  ← rule disjI2 goal=41
+  ← rule disj_i2 goal=41
     #[42] ¬(divides (p ^ (1::nat)) n)
   ← rewrite exp_1 sym=false goal=42
 qed
@@ -6384,9 +6384,9 @@ proof
     #[2] index p n = 0
   ← rewrite index_eq_0 sym=false goal=2
     #[3] n = 0 ∨ p = 1 ∨ ¬(divides p n)
-  ← rule disjI2 goal=3
+  ← rule disj_i2 goal=3
     #[4] p = 1 ∨ ¬(divides p n)
-  ← rule disjI2 goal=4
+  ← rule disj_i2 goal=4
 qed
 
 theorem index_pow
@@ -6408,9 +6408,9 @@ proof
     #[7] index 1 n = 0
   ← rewrite index_eq_0 sym=false goal=7
     #[8] n = 0 ∨ (1::nat) = 1 ∨ ¬(divides 1 n)
-  ← rule disjI2 goal=8
+  ← rule disj_i2 goal=8
     #[9] (1::nat) = 1 ∨ ¬(divides 1 n)
-  ← rule disjI1 goal=9
+  ← rule disj_i1 goal=9
     #[10] (1::nat) = 1
   ← rule eq_refl goal=10
     #[11] (1::nat) = 1
@@ -6432,17 +6432,17 @@ proof
     #[20] d ≤ index (p ^ k) n ⟷ k * d ≤ index p n
   ← rewrite le_index sym=false goal=20
     #[21] (n = 0 ∨ p ^ k = 1 ⟶ d = 0) ∧ divides (p ^ k ^ d) n ⟷ (n = 0 ∨ p = 1 ⟶ k * d = 0) ∧ divides (p ^ (k * d)) n
-  ← rule iffI goal=21
+  ← rule iff_i goal=21
     #[22] (n = 0 ∨ p ^ k = 1 ⟶ d = 0) ∧ divides (p ^ k ^ d) n ⟶ (n = 0 ∨ p = 1 ⟶ k * d = 0) ∧ divides (p ^ (k * d)) n
     #[23] (n = 0 ∨ p = 1 ⟶ k * d = 0) ∧ divides (p ^ (k * d)) n ⟶ (n = 0 ∨ p ^ k = 1 ⟶ d = 0) ∧ divides (p ^ k ^ d) n
   ← intro goal=22
     #[24] (n = 0 ∨ p ^ k = 1 ⟶ d = 0) ∧ divides (p ^ k ^ d) n
     #[25] (n = 0 ∨ p = 1 ⟶ k * d = 0) ∧ divides (p ^ (k * d)) n
-  → forward conjD1 goal=25 facts=[24]
+  → forward conj_d1 goal=25 facts=[24]
     #[26] n = 0 ∨ p ^ k = 1 ⟶ d = 0
-  → forward conjD2 goal=25 facts=[24]
+  → forward conj_d2 goal=25 facts=[24]
     #[27] divides (p ^ k ^ d) n
-  ← rule conjI goal=25
+  ← rule conj_i goal=25
     #[28] n = 0 ∨ p = 1 ⟶ k * d = 0
     #[29] divides (p ^ (k * d)) n
   ← intro goal=28
@@ -6450,36 +6450,36 @@ proof
     #[31] k * d = 0
   ← rewrite mult_eq_0 sym=false goal=31
     #[32] k = 0 ∨ d = 0
-  ← rule disjI2 goal=32
+  ← rule disj_i2 goal=32
     #[33] d = 0
   ← apply_prev goal=33 facts=[26]
     #[34] n = 0 ∨ p ^ k = 1
-  ← rule disjE goal=34 facts=[30]
+  ← rule disj_e goal=34 facts=[30]
     #[35] n = 0 ⟶ n = 0 ∨ p ^ k = 1
     #[36] p = 1 ⟶ n = 0 ∨ p ^ k = 1
   ← intro goal=35
     #[37] n = 0
     #[38] n = 0 ∨ p ^ k = 1
-  ← rule disjI1 goal=38
+  ← rule disj_i1 goal=38
   ← intro goal=36
     #[39] p = 1
     #[40] n = 0 ∨ p ^ k = 1
-  ← rule disjI2 goal=40
+  ← rule disj_i2 goal=40
     #[41] p ^ k = 1
   ← rewrite exp_eq_1 sym=false goal=41
     #[42] p = 1 ∨ k = 0
-  ← rule disjI1 goal=42
+  ← rule disj_i1 goal=42
   ← rewrite exp_mult sym=false goal=29
   ← intro goal=23
     #[43] (n = 0 ∨ p = 1 ⟶ k * d = 0) ∧ divides (p ^ (k * d)) n
     #[44] (n = 0 ∨ p ^ k = 1 ⟶ d = 0) ∧ divides (p ^ k ^ d) n
-  → forward conjD1 goal=44 facts=[43]
+  → forward conj_d1 goal=44 facts=[43]
     #[45] n = 0 ∨ p = 1 ⟶ k * d = 0
-  → forward conjD2 goal=44 facts=[43]
+  → forward conj_d2 goal=44 facts=[43]
     #[46] divides (p ^ (k * d)) n
   → rewrite target=fact exp_mult sym=false goal=44 facts=[46]
     #[47] divides (p ^ k ^ d) n
-  ← rule conjI goal=44
+  ← rule conj_i goal=44
     #[48] n = 0 ∨ p ^ k = 1 ⟶ d = 0
   ← intro goal=48
     #[49] n = 0 ∨ p ^ k = 1
@@ -6488,34 +6488,34 @@ proof
     #[51] n = 0 ∨ p = 1 ⟶ k = 0 ∨ d = 0
   cut "n = 0 ∨ p = 1" goal=50
     #[52] n = 0 ∨ p = 1
-  ← rule disjE goal=52 facts=[49]
+  ← rule disj_e goal=52 facts=[49]
     #[53] n = 0 ⟶ n = 0 ∨ p = 1
     #[54] p ^ k = 1 ⟶ n = 0 ∨ p = 1
   ← intro goal=53
     #[55] n = 0 ∨ p = 1
-  ← rule disjI1 goal=55
+  ← rule disj_i1 goal=55
   ← intro goal=54
     #[56] p ^ k = 1
     #[57] n = 0 ∨ p = 1
-  ← rule disjI2 goal=57
+  ← rule disj_i2 goal=57
     #[58] p = 1
   → rewrite target=fact exp_eq_1 sym=false goal=58 facts=[56]
     #[59] p = 1 ∨ k = 0
-  ← rule disjE goal=58 facts=[59]
+  ← rule disj_e goal=58 facts=[59]
     #[60] p = 1 ⟶ p = 1
     #[61] k = 0 ⟶ p = 1
   ← intro goal=61
     #[62] p = 1
-  ← rule negE_gen goal=62 facts=[12,3]
+  ← rule neg_e_gen goal=62 facts=[12,3]
     #[63] p = 1
   → forward goal=50 facts=[51,52]
     #[64] k = 0 ∨ d = 0
-  ← rule disjE goal=50 facts=[64]
+  ← rule disj_e goal=50 facts=[64]
     #[65] k = 0 ⟶ d = 0
     #[66] d = 0 ⟶ d = 0
   ← intro goal=65
     #[67] d = 0
-  ← rule negE_gen goal=67 facts=[12,3]
+  ← rule neg_e_gen goal=67 facts=[12,3]
     #[68] d = 0
 qed
 
@@ -6533,7 +6533,7 @@ proof
   ← intro goal=3
     #[5] p = a
     #[6] index a p = (if p = a then 1 else 0)
-  ← rewrite if_P sym=false goal=6 facts=[5]
+  ← rewrite if_p sym=false goal=6 facts=[5]
     #[7] index a p = 1
   ← rewrite source=prev goal=7 facts=[5]
     #[8] index a a = 1
@@ -6546,19 +6546,19 @@ proof
   → rewrite target=fact source=prev goal=10 facts=[5,11]
     #[12] 2 ≤ a
   ← z3 goal=10 facts=[12]
-  ← rewrite if_not_P sym=false goal=9 facts=[10]
+  ← rewrite if_not_p sym=false goal=9 facts=[10]
   ← intro goal=4
     #[13] ¬(p = a)
     #[14] index a p = (if p = a then 1 else 0)
-  ← rewrite if_not_P sym=false goal=14 facts=[13]
+  ← rewrite if_not_p sym=false goal=14 facts=[13]
     #[15] index a p = 0
   ← rewrite index_eq_0 sym=false goal=15
     #[16] p = 0 ∨ a = 1 ∨ ¬(divides a p)
-  ← rule disjI2 goal=16
+  ← rule disj_i2 goal=16
     #[17] a = 1 ∨ ¬(divides a p)
   → rewrite target=fact prime_def sym=false goal=17 facts=[1]
     #[18] ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p)
-  → forward conjD2 goal=17 facts=[18]
+  → forward conj_d2 goal=17 facts=[18]
     #[19] ∀x. divides x p ⟶ x = 1 ∨ x = p
   ← cases "a=1" goal=17
     #[20] a = 1 ⟶ a = 1 ∨ ¬(divides a p)
@@ -6566,11 +6566,11 @@ proof
   ← intro goal=20
     #[22] a = 1
     #[23] a = 1 ∨ ¬(divides a p)
-  ← rule disjI1 goal=23
+  ← rule disj_i1 goal=23
   ← intro goal=21
     #[24] ¬(a = 1)
     #[25] a = 1 ∨ ¬(divides a p)
-  ← rule disjI2 goal=25
+  ← rule disj_i2 goal=25
     #[26] ¬(divides a p)
   ← rule contrapositive goal=26 facts=[24]
     #[27] ¬¬(divides a p) ⟶ ¬¬(a = 1)
@@ -6581,7 +6581,7 @@ proof
     #[30] a = 1
   → forward goal=30 facts=[19,29]
     #[31] a = 1 ∨ a = p
-  ← rule disjE goal=30 facts=[31]
+  ← rule disj_e goal=30 facts=[31]
     #[32] a = 1 ⟶ a = 1
     #[33] a = p ⟶ a = 1
   ← intro goal=33
@@ -6589,7 +6589,7 @@ proof
     #[35] a = 1
   → rewrite target=fact eq_sym_eq sym=false goal=35 facts=[34]
     #[36] p = a
-  ← rule negE_gen goal=35 facts=[13,36]
+  ← rule neg_e_gen goal=35 facts=[13,36]
     #[37] a = 1
 qed
 
@@ -6610,22 +6610,22 @@ proof
   ← intro goal=4
     #[6] p ≤ 1 ∨ n = 0
     #[7] (if p ≤ 1 ∨ n = 0 then 0 else card ({j::nat. 1 ≤ j ∧ divides (p ^ j) n})) ≤ n
-  ← rewrite if_P sym=false goal=7 facts=[6]
+  ← rewrite if_p sym=false goal=7 facts=[6]
     #[8] 0 ≤ n
   ← rule le_0 goal=8
     #[9] 0 ≤ n
   ← intro goal=5
     #[10] ¬(p ≤ 1 ∨ n = 0)
     #[11] (if p ≤ 1 ∨ n = 0 then 0 else card ({j::nat. 1 ≤ j ∧ divides (p ^ j) n})) ≤ n
-  ← rewrite if_not_P sym=false goal=11 facts=[10]
+  ← rewrite if_not_p sym=false goal=11 facts=[10]
     #[12] card ({j::nat. 1 ≤ j ∧ divides (p ^ j) n}) ≤ n
-  → rewrite target=fact if_not_P sym=false goal=12 facts=[3,10]
+  → rewrite target=fact if_not_p sym=false goal=12 facts=[3,10]
     #[13] divides (p ^ n) n ⟷ n = 0 ∨ p = 1 ∨ n ≤ card ({j::nat. 1 ≤ j ∧ divides (p ^ j) n})
   → rewrite target=fact de_morgan_thm2 sym=false goal=12 facts=[10]
     #[14] ¬(p ≤ 1) ∧ ¬(n = 0)
-  → forward conjD1 goal=12 facts=[14]
+  → forward conj_d1 goal=12 facts=[14]
     #[15] ¬(p ≤ 1)
-  → forward conjD2 goal=12 facts=[14]
+  → forward conj_d2 goal=12 facts=[14]
     #[16] ¬(n = 0)
   → rewrite target=fact not_le sym=false goal=12 facts=[15]
     #[17] 1 < p
@@ -6633,7 +6633,7 @@ proof
     #[18] ¬(p < 1 ∨ p = 1)
   → rewrite target=fact de_morgan_thm2 sym=false goal=12 facts=[18]
     #[19] ¬(p < 1) ∧ ¬(p = 1)
-  → forward conjD2 goal=12 facts=[19]
+  → forward conj_d2 goal=12 facts=[19]
     #[20] ¬(p = 1)
   ← rule lt_imp_le goal=12
     #[21] card ({j::nat. 1 ≤ j ∧ divides (p ^ j) n}) < n
@@ -6650,7 +6650,7 @@ proof
     #[27] n = 0
   → forward divides_le goal=27 facts=[26]
     #[28] p ^ n ≤ n ∨ n = 0
-  ← rule disjE goal=27 facts=[28]
+  ← rule disj_e goal=27 facts=[28]
     #[29] p ^ n ≤ n ⟶ n = 0
     #[30] n = 0 ⟶ n = 0
   ← intro goal=29
@@ -6670,7 +6670,7 @@ proof
     #[39] n < 2 ^ n
   ← rewrite exp_mono_le sym=false goal=38
     #[40] 2 ≤ p ∨ n = 0
-  ← rule disjI1 goal=40
+  ← rule disj_i1 goal=40
     #[41] 2 ≤ p
   ← z3 goal=41 facts=[17]
     #[42] 2 ≤ p
@@ -6683,9 +6683,9 @@ proof
   ← intro goal=45
     #[46] n ≤ card ({j::nat. 1 ≤ j ∧ divides (p ^ j) n})
     #[47] n = 0 ∨ p = 1 ∨ n ≤ card ({j::nat. 1 ≤ j ∧ divides (p ^ j) n})
-  ← rule disjI2 goal=47
+  ← rule disj_i2 goal=47
     #[48] p = 1 ∨ n ≤ card ({j::nat. 1 ≤ j ∧ divides (p ^ j) n})
-  ← rule disjI2 goal=48
+  ← rule disj_i2 goal=48
 qed
 
 theorem index_decomposition
@@ -6700,9 +6700,9 @@ proof
   ← rule less_eq_refl goal=2
   → rewrite target=fact source=prev goal=0 facts=[1,2]
     #[3] (n = 0 ∨ p = 1 ⟶ index p n = 0) ∧ divides (p ^ index p n) n
-  → forward conjD1 goal=0 facts=[3]
+  → forward conj_d1 goal=0 facts=[3]
     #[4] n = 0 ∨ p = 1 ⟶ index p n = 0
-  → forward conjD2 goal=0 facts=[3]
+  → forward conj_d2 goal=0 facts=[3]
     #[5] divides (p ^ index p n) n
   → rewrite target=fact divides_def sym=false goal=0 facts=[5]
     #[6] ∃k. n = p ^ index p n * k
@@ -6712,7 +6712,7 @@ proof
     #[9] ∃m. p ^ index p n * m = n ∧ (n = 0 ∨ p = 1 ∨ ¬(divides p m))
   ← inst m goal=9
     #[10] p ^ index p n * m = n ∧ (n = 0 ∨ p = 1 ∨ ¬(divides p m))
-  ← rule conjI goal=10
+  ← rule conj_i goal=10
     #[11] p ^ index p n * m = n
     #[12] n = 0 ∨ p = 1 ∨ ¬(divides p m)
   → rewrite target=fact eq_sym_eq sym=false goal=11 facts=[8]
@@ -6734,7 +6734,7 @@ proof
   ← intro goal=19
     #[21] n = 0
     #[22] n = 0 ∨ p = 1 ∨ ¬(divides p m)
-  ← rule disjI1 goal=22
+  ← rule disj_i1 goal=22
   ← intro goal=20
     #[23] ¬(n = 0)
     #[24] n = 0 ∨ p = 1 ∨ ¬(divides p m)
@@ -6744,15 +6744,15 @@ proof
   ← intro goal=25
     #[27] p = 1
     #[28] n = 0 ∨ p = 1 ∨ ¬(divides p m)
-  ← rule disjI2 goal=28
+  ← rule disj_i2 goal=28
     #[29] p = 1 ∨ ¬(divides p m)
-  ← rule disjI1 goal=29
+  ← rule disj_i1 goal=29
   ← intro goal=26
     #[30] ¬(p = 1)
     #[31] n = 0 ∨ p = 1 ∨ ¬(divides p m)
-  ← rule disjI2 goal=31
+  ← rule disj_i2 goal=31
     #[32] p = 1 ∨ ¬(divides p m)
-  ← rule disjI2 goal=32
+  ← rule disj_i2 goal=32
     #[33] ¬(divides p m)
   ← rule contrapositive goal=33 facts=[18]
     #[34] ¬¬(divides p m) ⟶ ¬¬((n = 0 ∨ p = 1 ⟶ index p n + 1 = 0) ∧ divides (p ^ (index p n + 1)) n)
@@ -6761,7 +6761,7 @@ proof
   ← intro goal=35
     #[36] divides p m
     #[37] (n = 0 ∨ p = 1 ⟶ index p n + 1 = 0) ∧ divides (p ^ (index p n + 1)) n
-  ← rule conjI goal=37
+  ← rule conj_i goal=37
     #[38] n = 0 ∨ p = 1 ⟶ index p n + 1 = 0
     #[39] divides (p ^ (index p n + 1)) n
   ← intro goal=38
@@ -6796,23 +6796,23 @@ proof
     #[6] ∃m. p ^ index p n * m = n ∧ (n = 0 ∨ coprime p m)
   ← inst m goal=6
     #[7] p ^ index p n * m = n ∧ (n = 0 ∨ coprime p m)
-  → forward conjD1 goal=7 facts=[5]
+  → forward conj_d1 goal=7 facts=[5]
     #[8] p ^ index p n * m = n
-  → forward conjD2 goal=7 facts=[5]
+  → forward conj_d2 goal=7 facts=[5]
     #[9] n = 0 ∨ p = 1 ∨ ¬(divides p m)
-  ← rule conjI goal=7
+  ← rule conj_i goal=7
     #[10] n = 0 ∨ coprime p m
-  ← rule disjE goal=10 facts=[9]
+  ← rule disj_e goal=10 facts=[9]
     #[11] n = 0 ⟶ n = 0 ∨ coprime p m
     #[12] p = 1 ∨ ¬(divides p m) ⟶ n = 0 ∨ coprime p m
   ← intro goal=11
     #[13] n = 0
     #[14] n = 0 ∨ coprime p m
-  ← rule disjI1 goal=14
+  ← rule disj_i1 goal=14
   ← intro goal=12
     #[15] p = 1 ∨ ¬(divides p m)
     #[16] n = 0 ∨ coprime p m
-  ← rule disjE goal=16 facts=[15]
+  ← rule disj_e goal=16 facts=[15]
     #[17] p = 1 ⟶ n = 0 ∨ coprime p m
     #[18] ¬(divides p m) ⟶ n = 0 ∨ coprime p m
   ← intro goal=17
@@ -6820,24 +6820,24 @@ proof
     #[20] n = 0 ∨ coprime p m
   → rewrite target=fact prime_def sym=false goal=20 facts=[1]
     #[21] ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p)
-  → forward conjD1 goal=20 facts=[21]
+  → forward conj_d1 goal=20 facts=[21]
     #[22] ¬(p = 1)
-  ← rule negE_gen goal=20 facts=[22,19]
+  ← rule neg_e_gen goal=20 facts=[22,19]
     #[23] n = 0 ∨ coprime p m
   ← intro goal=18
     #[24] ¬(divides p m)
     #[25] n = 0 ∨ coprime p m
-  ← rule disjI2 goal=25
+  ← rule disj_i2 goal=25
     #[26] coprime p m
   → forward prime_coprime_strong param_n=m goal=26 facts=[1]
     #[27] divides p m ∨ coprime p m
-  ← rule disjE goal=26 facts=[27]
+  ← rule disj_e goal=26 facts=[27]
     #[28] divides p m ⟶ coprime p m
     #[29] coprime p m ⟶ coprime p m
   ← intro goal=28
     #[30] divides p m
     #[31] coprime p m
-  ← rule negE_gen goal=31 facts=[24,30]
+  ← rule neg_e_gen goal=31 facts=[24,30]
     #[32] coprime p m
 qed
 
@@ -6874,7 +6874,7 @@ proof
     #[16] p ^ e2 * (p ^ Suc d * m1) = p ^ e2 * m2
   → rewrite target=fact eq_mult_lcancel sym=false goal=13 facts=[16]
     #[17] p ^ e2 = 0 ∨ p ^ Suc d * m1 = m2
-  ← rule disjE goal=13 facts=[17]
+  ← rule disj_e goal=13 facts=[17]
     #[18] p ^ e2 = 0 ⟶ divides p m2
     #[19] p ^ Suc d * m1 = m2 ⟶ divides p m2
   ← intro goal=18
@@ -6882,9 +6882,9 @@ proof
     #[21] divides p m2
   → rewrite target=fact exp_eq_0 sym=false goal=21 facts=[20]
     #[22] p = 0 ∧ ¬(e2 = 0)
-  → forward conjD1 goal=21 facts=[22]
+  → forward conj_d1 goal=21 facts=[22]
     #[23] p = 0
-  ← rule negE_gen goal=21 facts=[2,23]
+  ← rule neg_e_gen goal=21 facts=[2,23]
     #[24] divides p m2
   ← intro goal=19
     #[25] p ^ Suc d * m1 = m2
@@ -6916,7 +6916,7 @@ proof
     #[5] e1 = e2
   ← rewrite le_antisym sym=true goal=5
     #[6] e1 ≤ e2 ∧ e2 ≤ e1
-  ← rule conjI goal=6
+  ← rule conj_i goal=6
     #[7] e1 ≤ e2
     #[8] e2 ≤ e1
   ← rule index_decomposition_le goal=7 facts=[1,2,4]
@@ -6943,7 +6943,7 @@ proof
     #[6] ∀i. i = e ⟷ e ≤ i ∧ ¬(e + 1 ≤ i)
   ← rewrite source=prev goal=4 facts=[6]
     #[7] e ≤ index p n ∧ ¬(e + 1 ≤ index p n)
-  ← rule conjI goal=7
+  ← rule conj_i goal=7
     #[8] e ≤ index p n
     #[9] ¬(e + 1 ≤ index p n)
   ← rewrite le_index sym=false goal=8
@@ -6952,13 +6952,13 @@ proof
     #[11] n = p ^ e * m
   ← rewrite source=prev goal=10 facts=[11]
     #[12] (p ^ e * m = 0 ∨ p = 1 ⟶ e = 0) ∧ divides (p ^ e) (p ^ e * m)
-  ← rule conjI goal=12
+  ← rule conj_i goal=12
     #[13] p ^ e * m = 0 ∨ p = 1 ⟶ e = 0
     #[14] divides (p ^ e) (p ^ e * m)
   ← intro goal=13
     #[15] p ^ e * m = 0 ∨ p = 1
     #[16] e = 0
-  ← rule disjE goal=16 facts=[15]
+  ← rule disj_e goal=16 facts=[15]
     #[17] p ^ e * m = 0 ⟶ e = 0
     #[18] p = 1 ⟶ e = 0
   ← intro goal=17
@@ -6966,7 +6966,7 @@ proof
     #[20] e = 0
   → rewrite target=fact mult_eq_0 sym=false goal=20 facts=[19]
     #[21] p ^ e = 0 ∨ m = 0
-  ← rule disjE goal=20 facts=[21]
+  ← rule disj_e goal=20 facts=[21]
     #[22] p ^ e = 0 ⟶ e = 0
     #[23] m = 0 ⟶ e = 0
   ← intro goal=22
@@ -6976,14 +6976,14 @@ proof
     #[26] p = 0 ∧ ¬(e = 0)
   ← apply_prev goal=25 facts=[2]
     #[27] p = 0
-  ← rule conjD1 goal=27 facts=[26]
+  ← rule conj_d1 goal=27 facts=[26]
     #[28] p = 0
   ← intro goal=23
     #[29] m = 0
     #[30] e = 0
   → rewrite target=fact source=prev goal=30 facts=[29,3]
     #[31] ¬(divides p 0)
-  ← rule negE_gen goal=30 facts=[31]
+  ← rule neg_e_gen goal=30 facts=[31]
     #[32] divides p 0
   ← rule divides_zero goal=32
     #[33] divides p 0
@@ -6992,7 +6992,7 @@ proof
     #[35] e = 0
   → rewrite target=fact source=prev goal=35 facts=[34,3]
     #[36] ¬(divides 1 m)
-  ← rule negE_gen goal=35 facts=[36]
+  ← rule neg_e_gen goal=35 facts=[36]
     #[37] divides 1 m
   ← rule divides_1 goal=37
     #[38] divides 1 m
@@ -7004,7 +7004,7 @@ proof
     #[41] ¬((n = 0 ∨ p = 1 ⟶ e + 1 = 0) ∧ divides (p ^ (e + 1)) n)
   ← rewrite de_morgan_thm1 sym=false goal=41
     #[42] ¬(n = 0 ∨ p = 1 ⟶ e + 1 = 0) ∨ ¬(divides (p ^ (e + 1)) n)
-  ← rule disjI2 goal=42
+  ← rule disj_i2 goal=42
     #[43] ¬(divides (p ^ (e + 1)) n)
   ← rewrite nat_power_add sym=false goal=43
     #[44] ¬(divides (p ^ e * p ^ (1::nat)) n)
@@ -7031,7 +7031,7 @@ proof
   ← intro goal=54
     #[56] p = 0
     #[57] ¬(p = 0) ∨ ¬¬(e = 0)
-  ← rule disjI2 goal=57
+  ← rule disj_i2 goal=57
     #[58] ¬¬(e = 0)
   ← rewrite double_neg sym=false goal=58
     #[59] e = 0
@@ -7039,7 +7039,7 @@ proof
   ← intro goal=55
     #[60] ¬(p = 0)
     #[61] ¬(p = 0) ∨ ¬¬(e = 0)
-  ← rule disjI1 goal=61
+  ← rule disj_i1 goal=61
 qed
 
 theorem index_unique_eq
@@ -7053,27 +7053,27 @@ proof
   ← intro goal=1
     #[3] p = 1 ∨ n = 0
     #[4] index p n = k ⟷ (if p = 1 ∨ n = 0 then k = 0 else ∀j. divides (p ^ j) n ⟷ j ≤ k)
-  ← rewrite if_P sym=false goal=4 facts=[3]
+  ← rewrite if_p sym=false goal=4 facts=[3]
     #[5] index p n = k ⟷ k = 0
   ← rewrite index_def sym=false goal=5
     #[6] (if p ≤ 1 ∨ n = 0 then 0 else card ({j::nat. 1 ≤ j ∧ divides (p ^ j) n})) = k ⟷ k = 0
   cut "p ≤ 1 ∨ n = 0" goal=6
     #[7] p ≤ 1 ∨ n = 0
   ← z3 goal=7 facts=[3]
-  ← rewrite if_P sym=false goal=6 facts=[7]
+  ← rewrite if_p sym=false goal=6 facts=[7]
     #[8] 0 = k ⟷ k = 0
   ← z3 goal=8
     #[9] 0 = k ⟷ k = 0
   ← intro goal=2
     #[10] ¬(p = 1 ∨ n = 0)
     #[11] index p n = k ⟷ (if p = 1 ∨ n = 0 then k = 0 else ∀j. divides (p ^ j) n ⟷ j ≤ k)
-  ← rewrite if_not_P sym=false goal=11 facts=[10]
+  ← rewrite if_not_p sym=false goal=11 facts=[10]
     #[12] index p n = k ⟷ (∀j. divides (p ^ j) n ⟷ j ≤ k)
   ← rewrite primepow_divides_index sym=false goal=12
     #[13] index p n = k ⟷ (∀j. n = 0 ∨ p = 1 ∨ j ≤ index p n ⟷ j ≤ k)
   → rewrite target=fact disj_comm sym=false goal=13 facts=[10]
     #[14] ¬(n = 0 ∨ p = 1)
-  ← rule iffI goal=13
+  ← rule iff_i goal=13
     #[15] index p n = k ⟶ (∀j. n = 0 ∨ p = 1 ∨ j ≤ index p n ⟷ j ≤ k)
     #[16] (∀j. n = 0 ∨ p = 1 ∨ j ≤ index p n ⟷ j ≤ k) ⟶ index p n = k
   ← intro goal=15
@@ -7084,7 +7084,7 @@ proof
   ← intro j goal=19
     #[20] _VAR j
     #[21] n = 0 ∨ p = 1 ∨ j ≤ k ⟷ j ≤ k
-  ← rule iffI goal=21
+  ← rule iff_i goal=21
     #[22] n = 0 ∨ p = 1 ∨ j ≤ k ⟶ j ≤ k
     #[23] j ≤ k ⟶ n = 0 ∨ p = 1 ∨ j ≤ k
   ← intro goal=22
@@ -7092,20 +7092,20 @@ proof
     #[25] j ≤ k
   → forward disj_assoc goal=25 facts=[24]
     #[26] (n = 0 ∨ p = 1) ∨ j ≤ k
-  ← rule disjE goal=25 facts=[26]
+  ← rule disj_e goal=25 facts=[26]
     #[27] n = 0 ∨ p = 1 ⟶ j ≤ k
     #[28] j ≤ k ⟶ j ≤ k
   ← intro goal=27
     #[29] n = 0 ∨ p = 1
     #[30] j ≤ k
-  ← rule negE_gen goal=30 facts=[14,29]
+  ← rule neg_e_gen goal=30 facts=[14,29]
     #[31] j ≤ k
   ← intro goal=23
     #[32] j ≤ k
     #[33] n = 0 ∨ p = 1 ∨ j ≤ k
-  ← rule disjI2 goal=33
+  ← rule disj_i2 goal=33
     #[34] p = 1 ∨ j ≤ k
-  ← rule disjI2 goal=34
+  ← rule disj_i2 goal=34
   ← intro goal=16
     #[35] ∀j. n = 0 ∨ p = 1 ∨ j ≤ index p n ⟷ j ≤ k
     #[36] index p n = k
@@ -7113,14 +7113,14 @@ proof
     #[37] index p n ≤ k ∧ k ≤ index p n
   → rewrite target=fact eq_sym_eq sym=false goal=37 facts=[35]
     #[38] ∀j. j ≤ k ⟷ n = 0 ∨ p = 1 ∨ j ≤ index p n
-  ← rule conjI goal=37
+  ← rule conj_i goal=37
     #[39] index p n ≤ k
     #[40] k ≤ index p n
   ← rewrite source=prev goal=39 facts=[38]
     #[41] n = 0 ∨ p = 1 ∨ index p n ≤ index p n
-  ← rule disjI2 goal=41
+  ← rule disj_i2 goal=41
     #[42] p = 1 ∨ index p n ≤ index p n
-  ← rule disjI2 goal=42
+  ← rule disj_i2 goal=42
     #[43] index p n ≤ index p n
   ← rule less_eq_refl goal=43
     #[44] index p n ≤ index p n
@@ -7132,12 +7132,12 @@ proof
     #[47] n = 0 ∨ p = 1 ∨ k ≤ index p n
   → forward disj_assoc goal=40 facts=[47]
     #[48] (n = 0 ∨ p = 1) ∨ k ≤ index p n
-  ← rule disjE goal=40 facts=[48]
+  ← rule disj_e goal=40 facts=[48]
     #[49] n = 0 ∨ p = 1 ⟶ k ≤ index p n
     #[50] k ≤ index p n ⟶ k ≤ index p n
   ← intro goal=49
     #[51] k ≤ index p n
-  ← rule negE_gen goal=51 facts=[14,29]
+  ← rule neg_e_gen goal=51 facts=[14,29]
     #[52] k ≤ index p n
 qed
 
@@ -7154,19 +7154,19 @@ proof
   ← intro goal=2
     #[4] p = 1 ∨ n = 0
     #[5] (if p = 1 ∨ n = 0 then k = 0 else ∀j. divides (p ^ j) n ⟷ j ≤ k) ⟷ (if p = 1 ∨ n = 0 then k = 0 else divides (p ^ k) n ∧ ¬(divides (p ^ (k + 1)) n))
-  ← rewrite if_P sym=false goal=5 facts=[4]
+  ← rewrite if_p sym=false goal=5 facts=[4]
   ← intro goal=3
     #[6] ¬(p = 1 ∨ n = 0)
     #[7] (if p = 1 ∨ n = 0 then k = 0 else ∀j. divides (p ^ j) n ⟷ j ≤ k) ⟷ (if p = 1 ∨ n = 0 then k = 0 else divides (p ^ k) n ∧ ¬(divides (p ^ (k + 1)) n))
-  ← rewrite if_not_P sym=false goal=7 facts=[6]
+  ← rewrite if_not_p sym=false goal=7 facts=[6]
     #[8] (∀j. divides (p ^ j) n ⟷ j ≤ k) ⟷ divides (p ^ k) n ∧ ¬(divides (p ^ (k + 1)) n)
-  ← rule iffI goal=8
+  ← rule iff_i goal=8
     #[9] (∀j. divides (p ^ j) n ⟷ j ≤ k) ⟶ divides (p ^ k) n ∧ ¬(divides (p ^ (k + 1)) n)
     #[10] divides (p ^ k) n ∧ ¬(divides (p ^ (k + 1)) n) ⟶ (∀j. divides (p ^ j) n ⟷ j ≤ k)
   ← intro goal=9
     #[11] ∀j. divides (p ^ j) n ⟷ j ≤ k
     #[12] divides (p ^ k) n ∧ ¬(divides (p ^ (k + 1)) n)
-  ← rule conjI goal=12
+  ← rule conj_i goal=12
     #[13] divides (p ^ k) n
     #[14] ¬(divides (p ^ (k + 1)) n)
   ← rewrite source=prev goal=13 facts=[11]
@@ -7180,14 +7180,14 @@ proof
   ← intro goal=10
     #[19] divides (p ^ k) n ∧ ¬(divides (p ^ (k + 1)) n)
     #[20] ∀j. divides (p ^ j) n ⟷ j ≤ k
-  → forward conjD1 goal=20 facts=[19]
+  → forward conj_d1 goal=20 facts=[19]
     #[21] divides (p ^ k) n
-  → forward conjD2 goal=20 facts=[19]
+  → forward conj_d2 goal=20 facts=[19]
     #[22] ¬(divides (p ^ (k + 1)) n)
   ← intro j goal=20
     #[23] _VAR j
     #[24] divides (p ^ j) n ⟷ j ≤ k
-  ← rule iffI goal=24
+  ← rule iff_i goal=24
     #[25] divides (p ^ j) n ⟶ j ≤ k
     #[26] j ≤ k ⟶ divides (p ^ j) n
   ← intro goal=25
@@ -7234,22 +7234,22 @@ proof
   ← intro a goal=6
     #[7] _VAR a
     #[8] p ≤ 1 ∨ a = 0
-  ← rule disjI1 goal=8
+  ← rule disj_i1 goal=8
     #[9] p ≤ 1
   ← rewrite le_lt sym=false goal=9
     #[10] p < 1 ∨ p = 1
-  ← rule disjI2 goal=10
+  ← rule disj_i2 goal=10
   → inst target=fact m goal=5 facts=[6]
     #[11] p ≤ 1 ∨ m = 0
   → inst target=fact n goal=5 facts=[6]
     #[12] p ≤ 1 ∨ n = 0
   → inst target=fact m+n goal=12 facts=[6]
     #[13] p ≤ 1 ∨ m + n = 0
-  ← rewrite if_P sym=false goal=5 facts=[11]
+  ← rewrite if_p sym=false goal=5 facts=[11]
     #[14] min 0 (if p ≤ 1 ∨ n = 0 then 0 else card ({j::nat. 1 ≤ j ∧ divides (p ^ j) n})) ≤ (if p ≤ 1 ∨ m + n = 0 then 0 else card ({j::nat. 1 ≤ j ∧ divides (p ^ j) (m + n)}))
-  ← rewrite if_P sym=false goal=14 facts=[13]
+  ← rewrite if_p sym=false goal=14 facts=[13]
     #[15] min 0 (if p ≤ 1 ∨ n = 0 then 0 else card ({j::nat. 1 ≤ j ∧ divides (p ^ j) n})) ≤ 0
-  ← rewrite if_P sym=false goal=15 facts=[12]
+  ← rewrite if_p sym=false goal=15 facts=[12]
     #[16] min (0::nat) 0 ≤ 0
   ← rewrite nat_less_eq_def_1 sym=false goal=16
     #[17] min (0::nat) 0 = 0
@@ -7262,7 +7262,7 @@ proof
     #[21] min (index p m) (index p n) ≤ index p (m + n)
   ← rewrite le_index sym=false goal=21
     #[22] (m + n = 0 ∨ p = 1 ⟶ min (index p m) (index p n) = 0) ∧ divides (p ^ min (index p m) (index p n)) (m + n)
-  ← rule conjI goal=22
+  ← rule conj_i goal=22
     #[23] m + n = 0 ∨ p = 1 ⟶ min (index p m) (index p n) = 0
     #[24] divides (p ^ min (index p m) (index p n)) (m + n)
   cut "!a::nat. !b. min a b = 0 <--> a = 0 | b = 0" goal=23
@@ -7276,7 +7276,7 @@ proof
   ← intro goal=28
     #[29] m + n = 0 ∨ p = 1
     #[30] (m = 0 ∨ p = 1 ∨ ¬(divides p m)) ∨ n = 0 ∨ p = 1 ∨ ¬(divides p n)
-  ← rule disjE goal=30 facts=[29]
+  ← rule disj_e goal=30 facts=[29]
     #[31] m + n = 0 ⟶ (m = 0 ∨ p = 1 ∨ ¬(divides p m)) ∨ n = 0 ∨ p = 1 ∨ ¬(divides p n)
     #[32] p = 1 ⟶ (m = 0 ∨ p = 1 ∨ ¬(divides p m)) ∨ n = 0 ∨ p = 1 ∨ ¬(divides p n)
   ← intro goal=31
@@ -7284,19 +7284,19 @@ proof
     #[34] (m = 0 ∨ p = 1 ∨ ¬(divides p m)) ∨ n = 0 ∨ p = 1 ∨ ¬(divides p n)
   → forward add_is_zero goal=34 facts=[33]
     #[35] m = 0 ∧ n = 0
-  ← rule disjI1 goal=34
+  ← rule disj_i1 goal=34
     #[36] m = 0 ∨ p = 1 ∨ ¬(divides p m)
-  ← rule disjI1 goal=36
+  ← rule disj_i1 goal=36
     #[37] m = 0
-  ← rule conjD1 goal=37 facts=[35]
+  ← rule conj_d1 goal=37 facts=[35]
     #[38] m = 0
   ← intro goal=32
     #[39] (m = 0 ∨ p = 1 ∨ ¬(divides p m)) ∨ n = 0 ∨ p = 1 ∨ ¬(divides p n)
-  ← rule disjI1 goal=39
+  ← rule disj_i1 goal=39
     #[40] m = 0 ∨ p = 1 ∨ ¬(divides p m)
-  ← rule disjI2 goal=40
+  ← rule disj_i2 goal=40
     #[41] p = 1 ∨ ¬(divides p m)
-  ← rule disjI1 goal=41
+  ← rule disj_i1 goal=41
   ← rule divides_sum goal=24
     #[42] divides (p ^ min (index p m) (index p n)) m
     #[43] divides (p ^ min (index p m) (index p n)) n
@@ -7313,14 +7313,14 @@ proof
   ← intro goal=48
     #[50] index p m ≤ index p n
     #[51] (if index p m ≤ index p n then index p m else index p n) ≤ index p m
-  ← rewrite if_P sym=false goal=51 facts=[50]
+  ← rewrite if_p sym=false goal=51 facts=[50]
     #[52] index p m ≤ index p m
   ← rule less_eq_refl goal=52
     #[53] index p m ≤ index p m
   ← intro goal=49
     #[54] ¬(index p m ≤ index p n)
     #[55] (if index p m ≤ index p n then index p m else index p n) ≤ index p m
-  ← rewrite if_not_P sym=false goal=55 facts=[54]
+  ← rewrite if_not_p sym=false goal=55 facts=[54]
     #[56] index p n ≤ index p m
   → rewrite target=fact not_le sym=false goal=56 facts=[54]
     #[57] index p n < index p m
@@ -7339,10 +7339,10 @@ proof
     #[64] ¬(index p m ≤ index p n) ⟶ (if index p m ≤ index p n then index p m else index p n) ≤ index p n
   ← intro goal=63
     #[65] (if index p m ≤ index p n then index p m else index p n) ≤ index p n
-  ← rewrite if_P sym=false goal=65 facts=[50]
+  ← rewrite if_p sym=false goal=65 facts=[50]
   ← intro goal=64
     #[66] (if index p m ≤ index p n then index p m else index p n) ≤ index p n
-  ← rewrite if_not_P sym=false goal=66 facts=[54]
+  ← rewrite if_not_p sym=false goal=66 facts=[54]
     #[67] index p n ≤ index p n
   ← rule less_eq_refl goal=67
     #[68] index p n ≤ index p n
@@ -7371,22 +7371,22 @@ proof
   ← intro a goal=8
     #[9] _VAR a
     #[10] p ≤ 1 ∨ a = 0
-  ← rule disjI1 goal=10
+  ← rule disj_i1 goal=10
     #[11] p ≤ 1
   ← rewrite le_lt sym=false goal=11
     #[12] p < 1 ∨ p = 1
-  ← rule disjI2 goal=12
+  ← rule disj_i2 goal=12
   → inst target=fact m goal=7 facts=[8]
     #[13] p ≤ 1 ∨ m = 0
   → inst target=fact n goal=7 facts=[8]
     #[14] p ≤ 1 ∨ n = 0
   → inst target=fact m-n goal=7 facts=[8]
     #[15] p ≤ 1 ∨ m - n = 0
-  ← rewrite if_P sym=false goal=7 facts=[13]
+  ← rewrite if_p sym=false goal=7 facts=[13]
     #[16] min 0 (if p ≤ 1 ∨ n = 0 then 0 else card ({j::nat. 1 ≤ j ∧ divides (p ^ j) n})) ≤ (if p ≤ 1 ∨ m - n = 0 then 0 else card ({j::nat. 1 ≤ j ∧ divides (p ^ j) (m - n)}))
-  ← rewrite if_P sym=false goal=16 facts=[14]
+  ← rewrite if_p sym=false goal=16 facts=[14]
     #[17] min 0 0 ≤ (if p ≤ 1 ∨ m - n = 0 then 0 else card ({j::nat. 1 ≤ j ∧ divides (p ^ j) (m - n)}))
-  ← rewrite if_P sym=false goal=17 facts=[15]
+  ← rewrite if_p sym=false goal=17 facts=[15]
     #[18] min (0::nat) 0 ≤ 0
   ← z3 goal=18
     #[19] min (0::nat) 0 ≤ 0
@@ -7397,13 +7397,13 @@ proof
     #[22] (m - n = 0 ∨ p = 1 ⟶ min (index p m) (index p n) = 0) ∧ divides (p ^ min (index p m) (index p n)) (m - n)
   ← rewrite sub_eq_0 sym=false goal=22
     #[23] (m ≤ n ∨ p = 1 ⟶ min (index p m) (index p n) = 0) ∧ divides (p ^ min (index p m) (index p n)) (m - n)
-  ← rule conjI goal=23
+  ← rule conj_i goal=23
     #[24] m ≤ n ∨ p = 1 ⟶ min (index p m) (index p n) = 0
     #[25] divides (p ^ min (index p m) (index p n)) (m - n)
   ← intro goal=24
     #[26] m ≤ n ∨ p = 1
     #[27] min (index p m) (index p n) = 0
-  ← rule disjE goal=27 facts=[26]
+  ← rule disj_e goal=27 facts=[26]
     #[28] m ≤ n ⟶ min (index p m) (index p n) = 0
     #[29] p = 1 ⟶ min (index p m) (index p n) = 0
   ← intro goal=28
@@ -7411,11 +7411,11 @@ proof
     #[31] min (index p m) (index p n) = 0
   → rewrite target=fact not_lt sym=true goal=31 facts=[30]
     #[32] ¬(n < m)
-  ← rule negE_gen goal=31 facts=[32,1]
+  ← rule neg_e_gen goal=31 facts=[32,1]
     #[33] min (index p m) (index p n) = 0
   ← intro goal=29
     #[34] min (index p m) (index p n) = 0
-  ← rule negE_gen goal=34 facts=[20,5]
+  ← rule neg_e_gen goal=34 facts=[20,5]
     #[35] min (index p m) (index p n) = 0
   ← rule divides_sub goal=25
     #[36] divides (p ^ min (index p m) (index p n)) m
@@ -7433,14 +7433,14 @@ proof
   ← intro goal=42
     #[44] index p m ≤ index p n
     #[45] (if index p m ≤ index p n then index p m else index p n) ≤ index p m
-  ← rewrite if_P sym=false goal=45 facts=[44]
+  ← rewrite if_p sym=false goal=45 facts=[44]
     #[46] index p m ≤ index p m
   ← rule less_eq_refl goal=46
     #[47] index p m ≤ index p m
   ← intro goal=43
     #[48] ¬(index p m ≤ index p n)
     #[49] (if index p m ≤ index p n then index p m else index p n) ≤ index p m
-  ← rewrite if_not_P sym=false goal=49 facts=[48]
+  ← rewrite if_not_p sym=false goal=49 facts=[48]
     #[50] index p n ≤ index p m
   → rewrite target=fact not_le sym=false goal=50 facts=[48]
     #[51] index p n < index p m
@@ -7459,10 +7459,10 @@ proof
     #[58] ¬(index p m ≤ index p n) ⟶ (if index p m ≤ index p n then index p m else index p n) ≤ index p n
   ← intro goal=57
     #[59] (if index p m ≤ index p n then index p m else index p n) ≤ index p n
-  ← rewrite if_P sym=false goal=59 facts=[44]
+  ← rewrite if_p sym=false goal=59 facts=[44]
   ← intro goal=58
     #[60] (if index p m ≤ index p n then index p m else index p n) ≤ index p n
-  ← rewrite if_not_P sym=false goal=60 facts=[48]
+  ← rewrite if_not_p sym=false goal=60 facts=[48]
     #[61] index p n ≤ index p n
   ← rule less_eq_refl goal=61
     #[62] index p n ≤ index p n
@@ -7501,11 +7501,11 @@ proof
   ← intro goal=15
     #[17] index p x ≤ index p y
     #[18] n ≤ (if index p x ≤ index p y then index p x else index p y)
-  ← rewrite if_P sym=false goal=18 facts=[17]
+  ← rewrite if_p sym=false goal=18 facts=[17]
   ← intro goal=16
     #[19] ¬(index p x ≤ index p y)
     #[20] n ≤ (if index p x ≤ index p y then index p x else index p y)
-  ← rewrite if_not_P sym=false goal=20 facts=[19]
+  ← rewrite if_not_p sym=false goal=20 facts=[19]
   ← rule index_add_min goal=13
     #[21] min (index p x) (index p y) ≤ index p (x + y)
 qed
@@ -7521,13 +7521,13 @@ proof
   ← intro goal=1
     #[3] n = 0
     #[4] divides m n ⟷ n = 0 ∨ ¬(m = 0) ∧ (∀p. prime p ⟶ index p m ≤ index p n)
-  ← rule iffI goal=4
+  ← rule iff_i goal=4
     #[5] divides m n ⟶ n = 0 ∨ ¬(m = 0) ∧ (∀p. prime p ⟶ index p m ≤ index p n)
     #[6] n = 0 ∨ ¬(m = 0) ∧ (∀p. prime p ⟶ index p m ≤ index p n) ⟶ divides m n
   ← intro goal=5
     #[7] divides m n
     #[8] n = 0 ∨ ¬(m = 0) ∧ (∀p. prime p ⟶ index p m ≤ index p n)
-  ← rule disjI1 goal=8
+  ← rule disj_i1 goal=8
   ← intro goal=6
     #[9] n = 0 ∨ ¬(m = 0) ∧ (∀p. prime p ⟶ index p m ≤ index p n)
     #[10] divides m n
@@ -7544,7 +7544,7 @@ proof
   ← intro goal=15
     #[17] m = 0
     #[18] divides m n ⟷ n = 0 ∨ ¬(m = 0) ∧ (∀p. prime p ⟶ index p m ≤ index p n)
-  ← rule iffI goal=18
+  ← rule iff_i goal=18
     #[19] divides m n ⟶ n = 0 ∨ ¬(m = 0) ∧ (∀p. prime p ⟶ index p m ≤ index p n)
     #[20] n = 0 ∨ ¬(m = 0) ∧ (∀p. prime p ⟶ index p m ≤ index p n) ⟶ divides m n
   ← intro goal=19
@@ -7553,22 +7553,22 @@ proof
     #[22] divides 0 n
   → rewrite target=fact divides_0 sym=false goal=21 facts=[22]
     #[23] n = 0
-  ← rule disjI1 goal=21
+  ← rule disj_i1 goal=21
   ← intro goal=20
     #[24] divides m n
-  ← rule disjE goal=24 facts=[9]
+  ← rule disj_e goal=24 facts=[9]
     #[25] n = 0 ⟶ divides m n
     #[26] ¬(m = 0) ∧ (∀p. prime p ⟶ index p m ≤ index p n) ⟶ divides m n
   ← intro goal=25
     #[27] divides m n
-  ← rule negE_gen goal=27 facts=[13,3]
+  ← rule neg_e_gen goal=27 facts=[13,3]
     #[28] divides m n
   ← intro goal=26
     #[29] ¬(m = 0) ∧ (∀p. prime p ⟶ index p m ≤ index p n)
     #[30] divides m n
-  → forward conjD1 goal=30 facts=[29]
+  → forward conj_d1 goal=30 facts=[29]
     #[31] ¬(m = 0)
-  ← rule negE_gen goal=30 facts=[31,17]
+  ← rule neg_e_gen goal=30 facts=[31,17]
     #[32] divides m n
   ← intro goal=16
     #[33] ¬(m = 0)
@@ -7589,41 +7589,41 @@ proof
     #[42] prime p
     #[43] m = 0 ∨ p = 1
     #[44] k = 0
-  ← rule disjE goal=44 facts=[43]
+  ← rule disj_e goal=44 facts=[43]
     #[45] m = 0 ⟶ k = 0
     #[46] p = 1 ⟶ k = 0
   ← intro goal=45
     #[47] k = 0
-  ← rule negE_gen goal=47 facts=[33,17]
+  ← rule neg_e_gen goal=47 facts=[33,17]
     #[48] k = 0
   ← intro goal=46
     #[49] p = 1
     #[50] k = 0
   → rewrite target=fact prime_def sym=false goal=50 facts=[42]
     #[51] ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p)
-  → forward conjD1 goal=50 facts=[51]
+  → forward conj_d1 goal=50 facts=[51]
     #[52] ¬(p = 1)
-  ← rule negE_gen goal=50 facts=[52,49]
+  ← rule neg_e_gen goal=50 facts=[52,49]
     #[53] k = 0
-  ← rule iffI goal=38
+  ← rule iff_i goal=38
     #[54] divides m n ⟶ n = 0 ∨ ¬(m = 0) ∧ (∀p. prime p ⟶ (∀k::nat. (m = 0 ∨ p = 1 ⟶ k = 0) ∧ divides (p ^ k) m ⟶ (n = 0 ∨ p = 1 ⟶ k = 0) ∧ divides (p ^ k) n))
     #[55] n = 0 ∨ ¬(m = 0) ∧ (∀p. prime p ⟶ (∀k::nat. (m = 0 ∨ p = 1 ⟶ k = 0) ∧ divides (p ^ k) m ⟶ (n = 0 ∨ p = 1 ⟶ k = 0) ∧ divides (p ^ k) n)) ⟶ divides m n
   ← intro goal=54
     #[56] n = 0 ∨ ¬(m = 0) ∧ (∀p. prime p ⟶ (∀k::nat. (m = 0 ∨ p = 1 ⟶ k = 0) ∧ divides (p ^ k) m ⟶ (n = 0 ∨ p = 1 ⟶ k = 0) ∧ divides (p ^ k) n))
-  ← rule disjI2 goal=56
+  ← rule disj_i2 goal=56
     #[57] ¬(m = 0) ∧ (∀p. prime p ⟶ (∀k::nat. (m = 0 ∨ p = 1 ⟶ k = 0) ∧ divides (p ^ k) m ⟶ (n = 0 ∨ p = 1 ⟶ k = 0) ∧ divides (p ^ k) n))
-  ← rule conjI goal=57
+  ← rule conj_i goal=57
     #[58] ∀p. prime p ⟶ (∀k::nat. (m = 0 ∨ p = 1 ⟶ k = 0) ∧ divides (p ^ k) m ⟶ (n = 0 ∨ p = 1 ⟶ k = 0) ∧ divides (p ^ k) n)
   ← intro p goal=58
     #[59] ∀k::nat. (m = 0 ∨ p = 1 ⟶ k = 0) ∧ divides (p ^ k) m ⟶ (n = 0 ∨ p = 1 ⟶ k = 0) ∧ divides (p ^ k) n
   ← intro k goal=59
     #[60] (m = 0 ∨ p = 1 ⟶ k = 0) ∧ divides (p ^ k) m
     #[61] (n = 0 ∨ p = 1 ⟶ k = 0) ∧ divides (p ^ k) n
-  → forward conjD1 goal=61 facts=[60]
+  → forward conj_d1 goal=61 facts=[60]
     #[62] m = 0 ∨ p = 1 ⟶ k = 0
-  → forward conjD2 goal=61 facts=[60]
+  → forward conj_d2 goal=61 facts=[60]
     #[63] divides (p ^ k) m
-  ← rule conjI goal=61
+  ← rule conj_i goal=61
     #[64] n = 0 ∨ p = 1 ⟶ k = 0
     #[65] divides (p ^ k) n
   ← intro goal=64
@@ -7631,30 +7631,30 @@ proof
     #[67] k = 0
   ← apply_prev goal=67 facts=[62]
     #[68] m = 0 ∨ p = 1
-  ← rule disjE goal=68 facts=[66]
+  ← rule disj_e goal=68 facts=[66]
     #[69] n = 0 ⟶ m = 0 ∨ p = 1
     #[70] p = 1 ⟶ m = 0 ∨ p = 1
   ← intro goal=69
     #[71] m = 0 ∨ p = 1
-  ← rule negE_gen goal=71 facts=[13,3]
+  ← rule neg_e_gen goal=71 facts=[13,3]
     #[72] m = 0 ∨ p = 1
   ← intro goal=70
     #[73] m = 0 ∨ p = 1
-  ← rule disjI2 goal=73
+  ← rule disj_i2 goal=73
   ← rule divides_trans param_m=m goal=65
   ← intro goal=55
     #[74] n = 0 ∨ ¬(m = 0) ∧ (∀p. prime p ⟶ (∀k::nat. (m = 0 ∨ p = 1 ⟶ k = 0) ∧ divides (p ^ k) m ⟶ (n = 0 ∨ p = 1 ⟶ k = 0) ∧ divides (p ^ k) n))
     #[75] divides m n
-  ← rule disjE goal=75 facts=[74]
+  ← rule disj_e goal=75 facts=[74]
     #[76] n = 0 ⟶ divides m n
     #[77] ¬(m = 0) ∧ (∀p. prime p ⟶ (∀k::nat. (m = 0 ∨ p = 1 ⟶ k = 0) ∧ divides (p ^ k) m ⟶ (n = 0 ∨ p = 1 ⟶ k = 0) ∧ divides (p ^ k) n)) ⟶ divides m n
   ← intro goal=76
     #[78] divides m n
-  ← rule negE_gen goal=78 facts=[13,3]
+  ← rule neg_e_gen goal=78 facts=[13,3]
   ← intro goal=77
     #[79] ¬(m = 0) ∧ (∀p. prime p ⟶ (∀k::nat. (m = 0 ∨ p = 1 ⟶ k = 0) ∧ divides (p ^ k) m ⟶ (n = 0 ∨ p = 1 ⟶ k = 0) ∧ divides (p ^ k) n))
     #[80] divides m n
-  → forward conjD2 goal=80 facts=[79]
+  → forward conj_d2 goal=80 facts=[79]
     #[81] ∀p. prime p ⟶ (∀k::nat. (m = 0 ∨ p = 1 ⟶ k = 0) ∧ divides (p ^ k) m ⟶ (n = 0 ∨ p = 1 ⟶ k = 0) ∧ divides (p ^ k) n)
   ← rewrite primepow_divisors_divides sym=false goal=80
     #[82] ∀p. ∀k::nat. prime p ⟶ divides (p ^ k) m ⟶ divides (p ^ k) n
@@ -7667,11 +7667,11 @@ proof
     #[86] ∀k::nat. m = 0 ∨ p = 1 ⟶ k = 0
   → inst target=fact k goal=84 facts=[86]
     #[87] m = 0 ∨ p = 1 ⟶ k = 0
-  → forward conjI goal=84 facts=[87,83]
+  → forward conj_i goal=84 facts=[87,83]
     #[88] (m = 0 ∨ p = 1 ⟶ k = 0) ∧ divides (p ^ k) m
   → forward goal=84 facts=[85,88]
     #[89] (n = 0 ∨ p = 1 ⟶ k = 0) ∧ divides (p ^ k) n
-  ← rule conjD2 goal=84 facts=[89]
+  ← rule conj_d2 goal=84 facts=[89]
     #[90] divides (p ^ k) n
 qed
 
@@ -7680,7 +7680,7 @@ theorem eq_index
   prop m = n <--> (m = 0 <--> n = 0) & (!p. prime p --> index p m = index p n)
   [hint_rewrite]
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] m = n ⟶ (m = 0 ⟷ n = 0) ∧ (∀p. prime p ⟶ index p m = index p n)
     #[2] (m = 0 ⟷ n = 0) ∧ (∀p. prime p ⟶ index p m = index p n) ⟶ m = n
   ← intro goal=1
@@ -7688,7 +7688,7 @@ proof
     #[4] (m = 0 ⟷ n = 0) ∧ (∀p. prime p ⟶ index p m = index p n)
   ← rewrite source=prev goal=4 facts=[3]
     #[5] (n = 0 ⟷ n = 0) ∧ (∀p. prime p ⟶ index p n = index p n)
-  ← rule conjI goal=5
+  ← rule conj_i goal=5
     #[6] n = 0 ⟷ n = 0
     #[7] ∀p. prime p ⟶ index p n = index p n
   ← rule eq_refl goal=6
@@ -7705,9 +7705,9 @@ proof
   ← rule divides_antisym goal=14
     #[15] divides m n
     #[16] divides n m
-  → forward conjD1 goal=15 facts=[13]
+  → forward conj_d1 goal=15 facts=[13]
     #[17] m = 0 ⟷ n = 0
-  → forward conjD2 goal=15 facts=[13]
+  → forward conj_d2 goal=15 facts=[13]
     #[18] ∀p. prime p ⟶ index p m = index p n
   ← rewrite divides_index sym=false goal=15
     #[19] n = 0 ∨ ¬(m = 0) ∧ (∀p. prime p ⟶ index p m ≤ index p n)
@@ -7717,15 +7717,15 @@ proof
   ← intro goal=20
     #[22] m = 0
     #[23] n = 0 ∨ ¬(m = 0) ∧ (∀p. prime p ⟶ index p m ≤ index p n)
-  ← rule disjI1 goal=23
+  ← rule disj_i1 goal=23
     #[24] n = 0
   → rewrite target=fact source=prev goal=24 facts=[17,22]
   ← intro goal=21
     #[25] ¬(m = 0)
     #[26] n = 0 ∨ ¬(m = 0) ∧ (∀p. prime p ⟶ index p m ≤ index p n)
-  ← rule disjI2 goal=26
+  ← rule disj_i2 goal=26
     #[27] ¬(m = 0) ∧ (∀p. prime p ⟶ index p m ≤ index p n)
-  ← rule conjI goal=27
+  ← rule conj_i goal=27
     #[28] ∀p. prime p ⟶ index p m ≤ index p n
   ← intro p goal=28
     #[29] index p m ≤ index p n
@@ -7743,15 +7743,15 @@ proof
   ← intro goal=34
     #[36] n = 0
     #[37] m = 0 ∨ ¬(n = 0) ∧ (∀p. prime p ⟶ index p n ≤ index p m)
-  ← rule disjI1 goal=37
+  ← rule disj_i1 goal=37
     #[38] m = 0
   ← rewrite source=prev goal=38 facts=[17]
   ← intro goal=35
     #[39] ¬(n = 0)
     #[40] m = 0 ∨ ¬(n = 0) ∧ (∀p. prime p ⟶ index p n ≤ index p m)
-  ← rule disjI2 goal=40
+  ← rule disj_i2 goal=40
     #[41] ¬(n = 0) ∧ (∀p. prime p ⟶ index p n ≤ index p m)
-  ← rule conjI goal=41
+  ← rule conj_i goal=41
     #[42] ∀p. prime p ⟶ index p n ≤ index p m
   ← intro p goal=42
     #[43] index p n ≤ index p m
@@ -7766,13 +7766,13 @@ theorem coprime_index
   prop coprime m n <--> (m = 0 --> n = 1) & (n = 0 --> m = 1) & (!p. prime p --> index p m = 0 | index p n = 0)
   [hint_rewrite]
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] coprime m n ⟶ (m = 0 ⟶ n = 1) ∧ (n = 0 ⟶ m = 1) ∧ (∀p. prime p ⟶ index p m = 0 ∨ index p n = 0)
     #[2] (m = 0 ⟶ n = 1) ∧ (n = 0 ⟶ m = 1) ∧ (∀p. prime p ⟶ index p m = 0 ∨ index p n = 0) ⟶ coprime m n
   ← intro goal=1
     #[3] coprime m n
     #[4] (m = 0 ⟶ n = 1) ∧ (n = 0 ⟶ m = 1) ∧ (∀p. prime p ⟶ index p m = 0 ∨ index p n = 0)
-  ← rule conjI goal=4
+  ← rule conj_i goal=4
     #[5] m = 0 ⟶ n = 1
     #[6] (n = 0 ⟶ m = 1) ∧ (∀p. prime p ⟶ index p m = 0 ∨ index p n = 0)
   ← intro goal=5
@@ -7783,7 +7783,7 @@ proof
   → rewrite target=fact coprime_sym sym=false goal=8 facts=[9]
     #[10] coprime n 0
   → rewrite target=fact coprime_0 sym=false goal=8 facts=[10]
-  ← rule conjI goal=6
+  ← rule conj_i goal=6
     #[11] n = 0 ⟶ m = 1
     #[12] ∀p. prime p ⟶ index p m = 0 ∨ index p n = 0
   ← intro goal=11
@@ -7808,35 +7808,35 @@ proof
     #[23] ¬(divides p m) ∨ ¬(divides p n)
   ← rewrite index_eq_0 sym=false goal=19
     #[24] (m = 0 ∨ p = 1 ∨ ¬(divides p m)) ∨ n = 0 ∨ p = 1 ∨ ¬(divides p n)
-  ← rule disjE goal=24 facts=[23]
+  ← rule disj_e goal=24 facts=[23]
     #[25] ¬(divides p m) ⟶ (m = 0 ∨ p = 1 ∨ ¬(divides p m)) ∨ n = 0 ∨ p = 1 ∨ ¬(divides p n)
     #[26] ¬(divides p n) ⟶ (m = 0 ∨ p = 1 ∨ ¬(divides p m)) ∨ n = 0 ∨ p = 1 ∨ ¬(divides p n)
   ← intro goal=25
     #[27] ¬(divides p m)
     #[28] (m = 0 ∨ p = 1 ∨ ¬(divides p m)) ∨ n = 0 ∨ p = 1 ∨ ¬(divides p n)
-  ← rule disjI1 goal=28
+  ← rule disj_i1 goal=28
     #[29] m = 0 ∨ p = 1 ∨ ¬(divides p m)
-  ← rule disjI2 goal=29
+  ← rule disj_i2 goal=29
     #[30] p = 1 ∨ ¬(divides p m)
-  ← rule disjI2 goal=30
+  ← rule disj_i2 goal=30
   ← intro goal=26
     #[31] ¬(divides p n)
     #[32] (m = 0 ∨ p = 1 ∨ ¬(divides p m)) ∨ n = 0 ∨ p = 1 ∨ ¬(divides p n)
-  ← rule disjI2 goal=32
+  ← rule disj_i2 goal=32
     #[33] n = 0 ∨ p = 1 ∨ ¬(divides p n)
-  ← rule disjI2 goal=33
+  ← rule disj_i2 goal=33
     #[34] p = 1 ∨ ¬(divides p n)
-  ← rule disjI2 goal=34
+  ← rule disj_i2 goal=34
   ← intro goal=2
     #[35] (m = 0 ⟶ n = 1) ∧ (n = 0 ⟶ m = 1) ∧ (∀p. prime p ⟶ index p m = 0 ∨ index p n = 0)
     #[36] coprime m n
-  → forward conjD1 goal=36 facts=[35]
+  → forward conj_d1 goal=36 facts=[35]
     #[37] m = 0 ⟶ n = 1
-  → forward conjD2 goal=36 facts=[35]
+  → forward conj_d2 goal=36 facts=[35]
     #[38] (n = 0 ⟶ m = 1) ∧ (∀p. prime p ⟶ index p m = 0 ∨ index p n = 0)
-  → forward conjD1 goal=36 facts=[38]
+  → forward conj_d1 goal=36 facts=[38]
     #[39] n = 0 ⟶ m = 1
-  → forward conjD2 goal=36 facts=[38]
+  → forward conj_d2 goal=36 facts=[38]
     #[40] ∀p. prime p ⟶ index p m = 0 ∨ index p n = 0
   ← cases "m=0" goal=36
     #[41] m = 0 ⟶ coprime m n
@@ -7886,55 +7886,55 @@ proof
     #[65] (m = 0 ∨ p = 1 ∨ ¬(divides p m)) ∨ n = 0 ∨ p = 1 ∨ ¬(divides p n)
   → rewrite target=fact prime_def sym=false goal=64 facts=[18]
     #[66] ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p)
-  → forward conjD1 goal=64 facts=[66]
+  → forward conj_d1 goal=64 facts=[66]
     #[67] ¬(p = 1)
-  ← rule disjE goal=64 facts=[65]
+  ← rule disj_e goal=64 facts=[65]
     #[68] m = 0 ∨ p = 1 ∨ ¬(divides p m) ⟶ ¬(divides p m) ∨ ¬(divides p n)
     #[69] n = 0 ∨ p = 1 ∨ ¬(divides p n) ⟶ ¬(divides p m) ∨ ¬(divides p n)
   ← intro goal=68
     #[70] m = 0 ∨ p = 1 ∨ ¬(divides p m)
     #[71] ¬(divides p m) ∨ ¬(divides p n)
-  ← rule disjI1 goal=71
+  ← rule disj_i1 goal=71
     #[72] ¬(divides p m)
-  ← rule disjE goal=72 facts=[70]
+  ← rule disj_e goal=72 facts=[70]
     #[73] m = 0 ⟶ ¬(divides p m)
     #[74] p = 1 ∨ ¬(divides p m) ⟶ ¬(divides p m)
   ← intro goal=73
     #[75] ¬(divides p m)
-  ← rule negE_gen goal=75 facts=[47,7]
+  ← rule neg_e_gen goal=75 facts=[47,7]
     #[76] ¬(divides p m)
   ← intro goal=74
     #[77] p = 1 ∨ ¬(divides p m)
     #[78] ¬(divides p m)
-  ← rule disjE goal=78 facts=[77]
+  ← rule disj_e goal=78 facts=[77]
     #[79] p = 1 ⟶ ¬(divides p m)
     #[80] ¬(divides p m) ⟶ ¬(divides p m)
   ← intro goal=79
     #[81] p = 1
     #[82] ¬(divides p m)
-  ← rule negE_gen goal=82 facts=[67,81]
+  ← rule neg_e_gen goal=82 facts=[67,81]
     #[83] ¬(divides p m)
   ← intro goal=69
     #[84] n = 0 ∨ p = 1 ∨ ¬(divides p n)
     #[85] ¬(divides p m) ∨ ¬(divides p n)
-  ← rule disjI2 goal=85
+  ← rule disj_i2 goal=85
     #[86] ¬(divides p n)
-  ← rule disjE goal=86 facts=[84]
+  ← rule disj_e goal=86 facts=[84]
     #[87] n = 0 ⟶ ¬(divides p n)
     #[88] p = 1 ∨ ¬(divides p n) ⟶ ¬(divides p n)
   ← intro goal=87
     #[89] ¬(divides p n)
-  ← rule negE_gen goal=89 facts=[56,13]
+  ← rule neg_e_gen goal=89 facts=[56,13]
     #[90] ¬(divides p n)
   ← intro goal=88
     #[91] p = 1 ∨ ¬(divides p n)
     #[92] ¬(divides p n)
-  ← rule disjE goal=92 facts=[91]
+  ← rule disj_e goal=92 facts=[91]
     #[93] p = 1 ⟶ ¬(divides p n)
     #[94] ¬(divides p n) ⟶ ¬(divides p n)
   ← intro goal=93
     #[95] ¬(divides p n)
-  ← rule negE_gen goal=95 facts=[67,81]
+  ← rule neg_e_gen goal=95 facts=[67,81]
     #[96] ¬(divides p n)
 qed
 
@@ -7952,7 +7952,7 @@ proof
   ← intro goal=3
     #[5] m = 0
     #[6] index p (gcd m n) = (if m = 0 then index p n else if n = 0 then index p m else min (index p m) (index p n))
-  ← rewrite if_P sym=false goal=6 facts=[5]
+  ← rewrite if_p sym=false goal=6 facts=[5]
     #[7] index p (gcd m n) = index p n
   ← rewrite source=prev goal=7 facts=[5]
     #[8] index p (gcd 0 n) = index p n
@@ -7961,7 +7961,7 @@ proof
   ← intro goal=4
     #[10] ¬(m = 0)
     #[11] index p (gcd m n) = (if m = 0 then index p n else if n = 0 then index p m else min (index p m) (index p n))
-  ← rewrite if_not_P sym=false goal=11 facts=[10]
+  ← rewrite if_not_p sym=false goal=11 facts=[10]
     #[12] index p (gcd m n) = (if n = 0 then index p m else min (index p m) (index p n))
   ← cases "n=0" goal=12
     #[13] n = 0 ⟶ index p (gcd m n) = (if n = 0 then index p m else min (index p m) (index p n))
@@ -7969,7 +7969,7 @@ proof
   ← intro goal=13
     #[15] n = 0
     #[16] index p (gcd m n) = (if n = 0 then index p m else min (index p m) (index p n))
-  ← rewrite if_P sym=false goal=16 facts=[15]
+  ← rewrite if_p sym=false goal=16 facts=[15]
     #[17] index p (gcd m n) = index p m
   ← rewrite source=prev goal=17 facts=[15]
     #[18] index p (gcd m 0) = index p m
@@ -7978,7 +7978,7 @@ proof
   ← intro goal=14
     #[20] ¬(n = 0)
     #[21] index p (gcd m n) = (if n = 0 then index p m else min (index p m) (index p n))
-  ← rewrite if_not_P sym=false goal=21 facts=[20]
+  ← rewrite if_not_p sym=false goal=21 facts=[20]
     #[22] index p (gcd m n) = min (index p m) (index p n)
   cut "∀m::nat. ∀n. (∀k. k ≤ m ⟷ k ≤ n) ⟶ m = n" goal=22
     #[23] ∀m::nat. ∀n. (∀k. k ≤ m ⟷ k ≤ n) ⟶ m = n
@@ -7995,9 +7995,9 @@ proof
     #[29] gcd m n = 0 ∨ p = 1 ∨ k ≤ index p (gcd m n) ⟷ (m = 0 ∨ p = 1 ∨ k ≤ index p m) ∧ (n = 0 ∨ p = 1 ∨ k ≤ index p n)
   → rewrite target=fact prime_def sym=false goal=27 facts=[1]
     #[30] ¬(p = 1) ∧ (∀x. divides x p ⟶ x = 1 ∨ x = p)
-  → forward conjD1 goal=27 facts=[30]
+  → forward conj_d1 goal=27 facts=[30]
     #[31] ¬(p = 1)
-  ← rule iffI goal=27
+  ← rule iff_i goal=27
     #[32] k ≤ index p (gcd m n) ⟶ k ≤ min (index p m) (index p n)
     #[33] k ≤ min (index p m) (index p n) ⟶ k ≤ index p (gcd m n)
   ← intro goal=32
@@ -8005,47 +8005,47 @@ proof
     #[35] k ≤ min (index p m) (index p n)
   cut "gcd m n = 0 ∨ p = 1 ∨ k ≤ index p (gcd m n)" goal=35
     #[36] gcd m n = 0 ∨ p = 1 ∨ k ≤ index p (gcd m n)
-  ← rule disjI2 goal=36
+  ← rule disj_i2 goal=36
     #[37] p = 1 ∨ k ≤ index p (gcd m n)
-  ← rule disjI2 goal=37
+  ← rule disj_i2 goal=37
   → rewrite target=fact source=prev goal=35 facts=[29,36]
     #[38] (m = 0 ∨ p = 1 ∨ k ≤ index p m) ∧ (n = 0 ∨ p = 1 ∨ k ≤ index p n)
-  → forward conjD1 goal=35 facts=[38]
+  → forward conj_d1 goal=35 facts=[38]
     #[39] m = 0 ∨ p = 1 ∨ k ≤ index p m
-  → forward conjD2 goal=35 facts=[38]
+  → forward conj_d2 goal=35 facts=[38]
     #[40] n = 0 ∨ p = 1 ∨ k ≤ index p n
-  ← rule disjE goal=35 facts=[39]
+  ← rule disj_e goal=35 facts=[39]
     #[41] m = 0 ⟶ k ≤ min (index p m) (index p n)
     #[42] p = 1 ∨ k ≤ index p m ⟶ k ≤ min (index p m) (index p n)
   ← intro goal=41
     #[43] k ≤ min (index p m) (index p n)
-  ← rule negE_gen goal=43 facts=[10,5]
+  ← rule neg_e_gen goal=43 facts=[10,5]
     #[44] k ≤ min (index p m) (index p n)
   ← intro goal=42
     #[45] p = 1 ∨ k ≤ index p m
     #[46] k ≤ min (index p m) (index p n)
-  ← rule disjE goal=46 facts=[45]
+  ← rule disj_e goal=46 facts=[45]
     #[47] p = 1 ⟶ k ≤ min (index p m) (index p n)
     #[48] k ≤ index p m ⟶ k ≤ min (index p m) (index p n)
   ← intro goal=47
     #[49] p = 1
     #[50] k ≤ min (index p m) (index p n)
-  ← rule negE_gen goal=50 facts=[31,49]
+  ← rule neg_e_gen goal=50 facts=[31,49]
     #[51] k ≤ min (index p m) (index p n)
   ← intro goal=48
     #[52] k ≤ index p m
     #[53] k ≤ min (index p m) (index p n)
-  ← rule disjE goal=53 facts=[40]
+  ← rule disj_e goal=53 facts=[40]
     #[54] n = 0 ⟶ k ≤ min (index p m) (index p n)
     #[55] p = 1 ∨ k ≤ index p n ⟶ k ≤ min (index p m) (index p n)
   ← intro goal=54
     #[56] k ≤ min (index p m) (index p n)
-  ← rule negE_gen goal=56 facts=[20,15]
+  ← rule neg_e_gen goal=56 facts=[20,15]
     #[57] k ≤ min (index p m) (index p n)
   ← intro goal=55
     #[58] p = 1 ∨ k ≤ index p n
     #[59] k ≤ min (index p m) (index p n)
-  ← rule disjE goal=59 facts=[58]
+  ← rule disj_e goal=59 facts=[58]
     #[60] k ≤ index p n ⟶ k ≤ min (index p m) (index p n)
   ← intro goal=60
     #[61] k ≤ index p n
@@ -8058,11 +8058,11 @@ proof
   ← intro goal=64
     #[66] index p m ≤ index p n
     #[67] k ≤ (if index p m ≤ index p n then index p m else index p n)
-  ← rewrite if_P sym=false goal=67 facts=[66]
+  ← rewrite if_p sym=false goal=67 facts=[66]
   ← intro goal=65
     #[68] ¬(index p m ≤ index p n)
     #[69] k ≤ (if index p m ≤ index p n then index p m else index p n)
-  ← rewrite if_not_P sym=false goal=69 facts=[68]
+  ← rewrite if_not_p sym=false goal=69 facts=[68]
   ← intro goal=33
     #[70] k ≤ min (index p m) (index p n)
     #[71] k ≤ index p (gcd m n)
@@ -8077,39 +8077,39 @@ proof
     #[76] ¬(index p m ≤ index p n) ⟶ (m = 0 ∨ p = 1 ∨ k ≤ index p m) ∧ (n = 0 ∨ p = 1 ∨ k ≤ index p n)
   ← intro goal=75
     #[77] (m = 0 ∨ p = 1 ∨ k ≤ index p m) ∧ (n = 0 ∨ p = 1 ∨ k ≤ index p n)
-  → rewrite target=fact if_P sym=false goal=77 facts=[74,66]
+  → rewrite target=fact if_p sym=false goal=77 facts=[74,66]
     #[78] k ≤ index p m
-  ← rule conjI goal=77
+  ← rule conj_i goal=77
     #[79] m = 0 ∨ p = 1 ∨ k ≤ index p m
     #[80] n = 0 ∨ p = 1 ∨ k ≤ index p n
-  ← rule disjI2 goal=79
+  ← rule disj_i2 goal=79
     #[81] p = 1 ∨ k ≤ index p m
-  ← rule disjI2 goal=81
-  ← rule disjI2 goal=80
+  ← rule disj_i2 goal=81
+  ← rule disj_i2 goal=80
     #[82] p = 1 ∨ k ≤ index p n
-  ← rule disjI2 goal=82
+  ← rule disj_i2 goal=82
     #[83] k ≤ index p n
   ← rule less_eq_trans param_m="index p m" goal=83
   ← intro goal=76
     #[84] (m = 0 ∨ p = 1 ∨ k ≤ index p m) ∧ (n = 0 ∨ p = 1 ∨ k ≤ index p n)
-  → rewrite target=fact if_not_P sym=false goal=84 facts=[74,68]
+  → rewrite target=fact if_not_p sym=false goal=84 facts=[74,68]
     #[85] k ≤ index p n
-  ← rule conjI goal=84
+  ← rule conj_i goal=84
     #[86] m = 0 ∨ p = 1 ∨ k ≤ index p m
     #[87] n = 0 ∨ p = 1 ∨ k ≤ index p n
-  ← rule disjI2 goal=86
+  ← rule disj_i2 goal=86
     #[88] p = 1 ∨ k ≤ index p m
-  ← rule disjI2 goal=88
+  ← rule disj_i2 goal=88
     #[89] k ≤ index p m
   ← rule less_eq_trans param_m="index p n" goal=89
     #[90] index p n ≤ index p m
   → rewrite target=fact not_le sym=false goal=90 facts=[68]
     #[91] index p n < index p m
   ← rule lt_imp_le goal=90
-  ← rule disjI2 goal=87
+  ← rule disj_i2 goal=87
     #[92] p = 1 ∨ k ≤ index p n
-  ← rule disjI2 goal=92
-  ← rule disjE goal=71 facts=[72]
+  ← rule disj_i2 goal=92
+  ← rule disj_e goal=71 facts=[72]
     #[93] gcd m n = 0 ⟶ k ≤ index p (gcd m n)
     #[94] p = 1 ∨ k ≤ index p (gcd m n) ⟶ k ≤ index p (gcd m n)
   ← intro goal=93
@@ -8117,19 +8117,19 @@ proof
     #[96] k ≤ index p (gcd m n)
   → rewrite target=fact gcd_zero sym=false goal=96 facts=[95]
     #[97] m = 0 ∧ n = 0
-  → forward conjD1 goal=96 facts=[97]
+  → forward conj_d1 goal=96 facts=[97]
     #[98] m = 0
-  ← rule negE_gen goal=96 facts=[10,98]
+  ← rule neg_e_gen goal=96 facts=[10,98]
     #[99] k ≤ index p (gcd m n)
   ← intro goal=94
     #[100] p = 1 ∨ k ≤ index p (gcd m n)
     #[101] k ≤ index p (gcd m n)
-  ← rule disjE goal=101 facts=[100]
+  ← rule disj_e goal=101 facts=[100]
     #[102] p = 1 ⟶ k ≤ index p (gcd m n)
     #[103] k ≤ index p (gcd m n) ⟶ k ≤ index p (gcd m n)
   ← intro goal=102
     #[104] k ≤ index p (gcd m n)
-  ← rule negE_gen goal=104 facts=[31,49]
+  ← rule neg_e_gen goal=104 facts=[31,49]
     #[105] k ≤ index p (gcd m n)
 qed
 
@@ -8151,7 +8151,7 @@ proof
   ← intro goal=0
     #[1] prime q
     #[2] (∃i::nat. n = q ^ i) ⟷ (∀p. prime p ⟶ divides p n ⟶ p = q)
-  ← rule iffI goal=2
+  ← rule iff_i goal=2
     #[3] (∃i::nat. n = q ^ i) ⟶ (∀p. prime p ⟶ divides p n ⟶ p = q)
     #[4] (∀p. prime p ⟶ divides p n ⟶ p = q) ⟶ (∃i::nat. n = q ^ i)
   ← intro goal=3
@@ -8180,7 +8180,7 @@ proof
     #[19] divides p n ⟷ (1::nat) = 0 ∨ p = q ∧ 1 ≤ i
   → rewrite target=fact source=prev goal=14 facts=[19,13]
     #[20] (1::nat) = 0 ∨ p = q ∧ 1 ≤ i
-  ← rule disjE goal=14 facts=[20]
+  ← rule disj_e goal=14 facts=[20]
     #[21] (1::nat) = 0 ⟶ p = q
     #[22] p = q ∧ 1 ≤ i ⟶ p = q
   ← intro goal=21
@@ -8191,7 +8191,7 @@ proof
   ← intro goal=22
     #[26] p = q ∧ 1 ≤ i
     #[27] p = q
-  ← rule conjD1 goal=27 facts=[26]
+  ← rule conj_d1 goal=27 facts=[26]
     #[28] p = q
   ← intro goal=4
     #[29] ∀p. prime p ⟶ divides p n ⟶ p = q
@@ -8213,13 +8213,13 @@ proof
   ← intro goal=37
     #[39] k = 0
     #[40] divides (p ^ k) n ⟷ k = 0 ∨ p = q ∧ k ≤ index q n
-  ← rule iffI goal=40
+  ← rule iff_i goal=40
     #[41] divides (p ^ k) n ⟶ k = 0 ∨ p = q ∧ k ≤ index q n
     #[42] k = 0 ∨ p = q ∧ k ≤ index q n ⟶ divides (p ^ k) n
   ← intro goal=41
     #[43] divides (p ^ k) n
     #[44] k = 0 ∨ p = q ∧ k ≤ index q n
-  ← rule disjI1 goal=44
+  ← rule disj_i1 goal=44
   ← intro goal=42
     #[45] k = 0 ∨ p = q ∧ k ≤ index q n
     #[46] divides (p ^ k) n
@@ -8237,16 +8237,16 @@ proof
     #[53] ¬(divides (p ^ k) n) ⟶ divides (p ^ k) n ⟷ k = 0 ∨ p = q ∧ k ≤ index q n
   ← intro goal=52
     #[54] divides (p ^ k) n ⟷ k = 0 ∨ p = q ∧ k ≤ index q n
-  ← rule iffI goal=54
+  ← rule iff_i goal=54
     #[55] divides (p ^ k) n ⟶ k = 0 ∨ p = q ∧ k ≤ index q n
     #[56] k = 0 ∨ p = q ∧ k ≤ index q n ⟶ divides (p ^ k) n
   ← intro goal=55
     #[57] k = 0 ∨ p = q ∧ k ≤ index q n
-  ← rule disjI2 goal=57
+  ← rule disj_i2 goal=57
     #[58] p = q ∧ k ≤ index q n
   → forward goal=58 facts=[29,12]
     #[59] divides p n ⟶ p = q
-  ← rule conjI goal=58
+  ← rule conj_i goal=58
     #[60] p = q
     #[61] k ≤ index q n
   ← apply_prev goal=60 facts=[59]
@@ -8256,7 +8256,7 @@ proof
     #[63] divides (q ^ k) n
   → rewrite target=fact primepow_divides_index sym=false goal=61 facts=[63]
     #[64] n = 0 ∨ q = 1 ∨ k ≤ index q n
-  ← rule disjE goal=61 facts=[64]
+  ← rule disj_e goal=61 facts=[64]
     #[65] n = 0 ⟶ k ≤ index q n
     #[66] q = 1 ∨ k ≤ index q n ⟶ k ≤ index q n
   ← intro goal=65
@@ -8264,7 +8264,7 @@ proof
     #[68] k ≤ index q n
   ← rewrite double_neg sym=true goal=68
     #[69] ¬¬(k ≤ index q n)
-  ← rule negI goal=69
+  ← rule neg_i goal=69
     #[70] ¬(k ≤ index q n) ⟶ false
   ← intro goal=70
     #[71] ¬(k ≤ index q n)
@@ -8291,12 +8291,12 @@ proof
     #[83] divides 3 n
   ← rewrite prime_alt sym=false goal=82
     #[84] ¬((3::nat) = 0) ∧ ¬((3::nat) = 1) ∧ (∀n. 1 < n ⟶ n < 3 ⟶ ¬(divides n 3))
-  ← rule conjI goal=84
+  ← rule conj_i goal=84
     #[85] ¬((3::nat) = 0)
     #[86] ¬((3::nat) = 1) ∧ (∀n. 1 < n ⟶ n < 3 ⟶ ¬(divides n 3))
   nat_const_ineq goal=85
     #[87] ¬((3::nat) = 0)
-  ← rule conjI goal=86
+  ← rule conj_i goal=86
     #[88] ¬((3::nat) = 1)
     #[89] ∀n. 1 < n ⟶ n < 3 ⟶ ¬(divides n 3)
   nat_const_ineq goal=88
@@ -8328,7 +8328,7 @@ proof
   ← intro goal=66
     #[104] q = 1 ∨ k ≤ index q n
     #[105] k ≤ index q n
-  ← rule disjE goal=105 facts=[104]
+  ← rule disj_e goal=105 facts=[104]
     #[106] q = 1 ⟶ k ≤ index q n
     #[107] k ≤ index q n ⟶ k ≤ index q n
   ← intro goal=106
@@ -8336,9 +8336,9 @@ proof
     #[109] k ≤ index q n
   → rewrite target=fact prime_def sym=false goal=109 facts=[1]
     #[110] ¬(q = 1) ∧ (∀x. divides x q ⟶ x = 1 ∨ x = q)
-  → forward conjD1 goal=109 facts=[110]
+  → forward conj_d1 goal=109 facts=[110]
     #[111] ¬(q = 1)
-  ← rule negE_gen goal=109 facts=[111,108]
+  ← rule neg_e_gen goal=109 facts=[111,108]
     #[112] k ≤ index q n
   ← intro goal=56
   ← intro goal=53
@@ -8346,35 +8346,35 @@ proof
     #[114] divides (p ^ k) n ⟷ k = 0 ∨ p = q ∧ k ≤ index q n
   ← rewrite le_index sym=false goal=114
     #[115] divides (p ^ k) n ⟷ k = 0 ∨ p = q ∧ (n = 0 ∨ q = 1 ⟶ k = 0) ∧ divides (q ^ k) n
-  ← rule iffI goal=115
+  ← rule iff_i goal=115
     #[116] divides (p ^ k) n ⟶ k = 0 ∨ p = q ∧ (n = 0 ∨ q = 1 ⟶ k = 0) ∧ divides (q ^ k) n
     #[117] k = 0 ∨ p = q ∧ (n = 0 ∨ q = 1 ⟶ k = 0) ∧ divides (q ^ k) n ⟶ divides (p ^ k) n
   ← intro goal=116
     #[118] k = 0 ∨ p = q ∧ (n = 0 ∨ q = 1 ⟶ k = 0) ∧ divides (q ^ k) n
-  ← rule negE_gen goal=118 facts=[113,43]
+  ← rule neg_e_gen goal=118 facts=[113,43]
     #[119] k = 0 ∨ p = q ∧ (n = 0 ∨ q = 1 ⟶ k = 0) ∧ divides (q ^ k) n
   ← intro goal=117
     #[120] k = 0 ∨ p = q ∧ (n = 0 ∨ q = 1 ⟶ k = 0) ∧ divides (q ^ k) n
     #[121] divides (p ^ k) n
-  ← rule disjE goal=121 facts=[120]
+  ← rule disj_e goal=121 facts=[120]
     #[122] k = 0 ⟶ divides (p ^ k) n
     #[123] p = q ∧ (n = 0 ∨ q = 1 ⟶ k = 0) ∧ divides (q ^ k) n ⟶ divides (p ^ k) n
   ← intro goal=122
     #[124] divides (p ^ k) n
-  ← rule negE_gen goal=124 facts=[50,39]
+  ← rule neg_e_gen goal=124 facts=[50,39]
     #[125] divides (p ^ k) n
   ← intro goal=123
     #[126] p = q ∧ (n = 0 ∨ q = 1 ⟶ k = 0) ∧ divides (q ^ k) n
     #[127] divides (p ^ k) n
-  → forward conjD1 goal=127 facts=[126]
+  → forward conj_d1 goal=127 facts=[126]
     #[128] p = q
-  → forward conjD2 goal=127 facts=[126]
+  → forward conj_d2 goal=127 facts=[126]
     #[129] (n = 0 ∨ q = 1 ⟶ k = 0) ∧ divides (q ^ k) n
-  → forward conjD2 goal=127 facts=[129]
+  → forward conj_d2 goal=127 facts=[129]
     #[130] divides (q ^ k) n
   → rewrite target=fact source=prev goal=127 facts=[128,113]
     #[131] ¬(divides (q ^ k) n)
-  ← rule negE_gen goal=127 facts=[131,130]
+  ← rule neg_e_gen goal=127 facts=[131,130]
     #[132] divides (p ^ k) n
 qed
 
@@ -8396,7 +8396,7 @@ proof
   ← intro goal=4
     #[8] ¬((0::nat) = 0)
     #[9] nproduct ({p. prime p}) (λp. p ^ index p 0) = 0
-  ← rule negE_gen goal=9 facts=[8]
+  ← rule neg_e_gen goal=9 facts=[8]
     #[10] (0::nat) = 0
   ← rule eq_refl goal=10
     #[11] (0::nat) = 0
@@ -8429,21 +8429,21 @@ proof
   ← intro goal=26
     #[28] p = x
     #[29] x ^ (if p = x then (1::nat) else 0) = (if x = p then p else 1)
-  ← rewrite if_P sym=false goal=29 facts=[28]
+  ← rewrite if_p sym=false goal=29 facts=[28]
     #[30] x ^ (1::nat) = (if x = p then p else 1)
   → rewrite target=fact eq_sym_eq sym=false goal=30 facts=[28]
     #[31] x = p
-  ← rewrite if_P sym=false goal=30 facts=[31]
+  ← rewrite if_p sym=false goal=30 facts=[31]
     #[32] x ^ (1::nat) = p
   ← rewrite exp_1 sym=false goal=32
   ← intro goal=27
     #[33] ¬(p = x)
     #[34] x ^ (if p = x then (1::nat) else 0) = (if x = p then p else 1)
-  ← rewrite if_not_P sym=false goal=34 facts=[33]
+  ← rewrite if_not_p sym=false goal=34 facts=[33]
     #[35] x ^ (0::nat) = (if x = p then p else 1)
   → rewrite target=fact eq_sym_eq sym=false goal=35 facts=[33]
     #[36] ¬(x = p)
-  ← rewrite if_not_P sym=false goal=35 facts=[36]
+  ← rewrite if_not_p sym=false goal=35 facts=[36]
     #[37] x ^ (0::nat) = 1
   ← rewrite nat_nat_power_def_1 sym=false goal=37
     #[38] x ^ (0::nat) = 1
@@ -8453,7 +8453,7 @@ proof
     #[40] (if p ∈ {p1. prime p1} then p else 1) = p
   ← rewrite member_collect sym=false goal=40
     #[41] (if prime p then p else 1) = p
-  ← rewrite if_P sym=false goal=41 facts=[18]
+  ← rewrite if_p sym=false goal=41 facts=[18]
     #[42] (if prime p then p else 1) = p
   ← intro a,b goal=7
     #[43] _VAR a
@@ -8466,9 +8466,9 @@ proof
     #[49] ¬(a = 0 ∨ b = 0)
   → rewrite target=fact de_morgan_thm2 sym=false goal=48 facts=[49]
     #[50] ¬(a = 0) ∧ ¬(b = 0)
-  → forward conjD1 goal=48 facts=[50]
+  → forward conj_d1 goal=48 facts=[50]
     #[51] ¬(a = 0)
-  → forward conjD2 goal=48 facts=[50]
+  → forward conj_d2 goal=48 facts=[50]
     #[52] ¬(b = 0)
   → forward goal=48 facts=[45,51]
     #[53] nproduct ({p. prime p}) (λp. p ^ index p a) = a
@@ -8559,7 +8559,7 @@ proof
     #[1] ∀a. ∀b. 1 < a ⟶ 1 < b ⟶ coprime a b ⟶ P a ⟶ P b ⟶ P (a * b)
     #[2] ∀p. ∀k::nat. prime p ⟶ P (p ^ k)
     #[3] ∀n. 1 < n ⟶ P n
-  ← rule nat_WF goal=3
+  ← rule nat_wf goal=3
     #[4] ∀n. (∀m. m < n ⟶ 1 < m ⟶ P m) ⟶ 1 < n ⟶ P n
   ← intro n goal=4
     #[5] _VAR n
@@ -8576,9 +8576,9 @@ proof
     #[12] _VAR p
     #[13] prime p ∧ divides p n
     #[14] P n
-  → forward conjD1 goal=14 facts=[13]
+  → forward conj_d1 goal=14 facts=[13]
     #[15] prime p
-  → forward conjD2 goal=14 facts=[13]
+  → forward conj_d2 goal=14 facts=[13]
     #[16] divides p n
   cut "~(n=0)" goal=14
     #[17] ¬(n = 0)
@@ -8592,9 +8592,9 @@ proof
     #[21] _VAR k
     #[22] divides (p ^ k) n ∧ (∀l. k < l ⟶ ¬(divides (p ^ l) n))
     #[23] P n
-  → forward conjD1 goal=23 facts=[22]
+  → forward conj_d1 goal=23 facts=[22]
     #[24] divides (p ^ k) n
-  → forward conjD2 goal=23 facts=[22]
+  → forward conj_d2 goal=23 facts=[22]
     #[25] ∀l. k < l ⟶ ¬(divides (p ^ l) n)
   → rewrite target=fact divides_def sym=false goal=23 facts=[24]
     #[26] ∃k1. n = p ^ k * k1
@@ -8628,7 +8628,7 @@ proof
     #[44] P m
   cut "~(k=0)" goal=40
     #[45] ¬(k = 0)
-  ← rule negI goal=45
+  ← rule neg_i goal=45
     #[46] k = 0 ⟶ false
   ← intro goal=46
     #[47] k = 0
@@ -8656,31 +8656,31 @@ proof
     #[59] ∀x::nat. 1 < x ⟷ ¬(x = 0) ∧ ¬(x = 1)
   → rewrite target=fact source=prev goal=40 facts=[59,57]
     #[60] ¬(p ^ k * m = 0) ∧ ¬(p ^ k * m = 1)
-  → forward conjD1 goal=40 facts=[60]
+  → forward conj_d1 goal=40 facts=[60]
     #[61] ¬(p ^ k * m = 0)
   → rewrite target=fact mult_eq_0 sym=false goal=40 facts=[61]
     #[62] ¬(p ^ k = 0 ∨ m = 0)
   → rewrite target=fact de_morgan_thm2 sym=false goal=40 facts=[62]
     #[63] ¬(p ^ k = 0) ∧ ¬(m = 0)
-  → forward conjD1 goal=40 facts=[63]
+  → forward conj_d1 goal=40 facts=[63]
     #[64] ¬(p ^ k = 0)
-  → forward conjD2 goal=40 facts=[63]
+  → forward conj_d2 goal=40 facts=[63]
     #[65] ¬(m = 0)
   ← rewrite source=prev goal=40 facts=[59]
     #[66] ¬(p ^ k = 0) ∧ ¬(p ^ k = 1)
-  ← rule conjI goal=66
+  ← rule conj_i goal=66
     #[67] ¬(p ^ k = 1)
   ← rewrite exp_eq_1 sym=false goal=67
     #[68] ¬(p = 1 ∨ k = 0)
   ← rewrite de_morgan_thm2 sym=false goal=68
     #[69] ¬(p = 1) ∧ ¬(k = 0)
-  ← rule conjI goal=69
+  ← rule conj_i goal=69
     #[70] ¬(p = 1)
   ← z3 goal=70 facts=[19]
     #[71] ¬(p = 1)
   ← rewrite source=prev goal=41 facts=[59]
     #[72] ¬(m = 0) ∧ ¬(m = 1)
-  ← rule conjI goal=72
+  ← rule conj_i goal=72
   ← rewrite coprime_sym sym=false goal=42
     #[73] coprime m (p ^ k)
   ← rule coprime_exp goal=73
@@ -8689,17 +8689,17 @@ proof
     #[75] m = 1 ∨ divides p m ∨ coprime p m
   ← rewrite coprime_sym sym=false goal=74
     #[76] coprime p m
-  ← rule disjE goal=76 facts=[75]
+  ← rule disj_e goal=76 facts=[75]
     #[77] m = 1 ⟶ coprime p m
     #[78] divides p m ∨ coprime p m ⟶ coprime p m
   ← intro goal=77
     #[79] coprime p m
-  ← rule negE_gen goal=79 facts=[37,32]
+  ← rule neg_e_gen goal=79 facts=[37,32]
     #[80] coprime p m
   ← intro goal=78
     #[81] divides p m ∨ coprime p m
     #[82] coprime p m
-  ← rule disjE goal=82 facts=[81]
+  ← rule disj_e goal=82 facts=[81]
     #[83] divides p m ⟶ coprime p m
     #[84] coprime p m ⟶ coprime p m
   ← intro goal=83
@@ -8717,7 +8717,7 @@ proof
     #[91] ¬(divides (p ^ k * p ^ (1::nat)) n)
   → rewrite target=fact exp_1 sym=false goal=86 facts=[91]
     #[92] ¬(divides (p ^ k * p) n)
-  ← rule negE_gen goal=86 facts=[92]
+  ← rule neg_e_gen goal=86 facts=[92]
     #[93] divides (p ^ k * p) n
   ← rewrite source=prev goal=93 facts=[28]
     #[94] divides (p ^ k * p) (p ^ k * m)
@@ -8737,7 +8737,7 @@ proof
     #[101] m ≤ m
   ← rewrite lt_mult_rcancel sym=false goal=99
     #[102] 1 < p ^ k ∧ ¬(m = 0)
-  ← rule conjI goal=102
+  ← rule conj_i goal=102
 qed
 
 theorem induct_coprime_strong
@@ -8822,7 +8822,7 @@ proof
     #[10] n = 0 ∨ n = 1
   ← z3 goal=10 facts=[8]
     #[11] n = 0 ∨ n = 1
-  ← rule disjE goal=9 facts=[11]
+  ← rule disj_e goal=9 facts=[11]
     #[12] n = 0 ⟶ P n
     #[13] n = 1 ⟶ P n
   ← intro goal=12

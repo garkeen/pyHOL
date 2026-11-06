@@ -35,7 +35,7 @@ term order.  Sorting is what makes the normal form canonical: `size a +
 size b` and `size b + size a` are the same term, so the comparison below
 sees one form rather than two.  Two sides are compared
 by reading those forms: the strict case needs one more `Suc` on the right
-(`less_Suc_lesseq` turns it into the weak one), a common `Suc` on both
+(`less_suc_lesseq` turns it into the weak one), a common `Suc` on both
 sides is stripped (`le_suc`), a surplus `Suc` on the right is absorbed
 (`le_suc_right`), and then the left side's atoms have to be a
 sub-multiset of the right side's, consumed from the left: an atom the
@@ -87,19 +87,19 @@ from kernel import term_ord
 # the sum is reassociated, a sum factor distributes before the product
 # is reassociated), not an arbitrary list.
 ARITH = ['nat_plus_def_1', 'add_0_right',
-         'add_1_left', 'add_1_right', 'add_Suc_left', 'add_Suc_right',
+         'add_1_left', 'add_1_right', 'add_suc_left', 'add_suc_right',
          'add_assoc', 'add_left_comm', 'add_comm', 'id_def',
          'zero_measure_def',
          'nat_of_nat_def', 'nat_one_def', 'bit0_def', 'bit1_def',
          'nat_times_def_1', 'mult_0_right', 'mult_1_left', 'mult_1_right',
-         'nat_times_def_2', 'mult_Suc_right', 'distrib_r', 'distrib_l',
+         'nat_times_def_2', 'mult_suc_right', 'distrib_r', 'distrib_l',
          'mult_assoc', 'mult_left_comm', 'mult_comm',
          'nat_minus_l0', 'nat_minus_def_1', 'nat_minus_def_2',
          'nat_minus_refl', 'nat_minus_presuc']
 
 # The lemmas a finished comparison is closed with.  They are the nat
 # comparisons the normalization leaves behind:
-#   less_Suc_lesseq  m < Suc n <--> m <= n
+#   less_suc_lesseq  m < Suc n <--> m <= n
 #   le_suc           Suc m <= Suc n <--> m <= n
 #   lesseq_refl      n <= n
 #   lesseq_zero      0 <= n
@@ -107,7 +107,7 @@ ARITH = ['nat_plus_def_1', 'add_0_right',
 #   le_suc_right     m <= n --> m <= Suc n
 #   le_add_front     m <= n --> p + m <= p + n
 #   le_add_left_mono m <= n --> m <= p + n
-CLOSING_LEMMAS = ['less_Suc_lesseq', 'le_suc', 'lesseq_refl', 'lesseq_zero',
+CLOSING_LEMMAS = ['less_suc_lesseq', 'le_suc', 'lesseq_refl', 'lesseq_zero',
                   'le_add', 'le_suc_right', 'le_add_front',
                   'le_add_left_mono']
 
@@ -401,7 +401,7 @@ POSITIONAL = {'add_comm', 'add_left_comm', 'mult_comm', 'mult_left_comm'}
 # `Suc (Suc 0)`, where the `Suc` rules take over.  Two things follow from
 # it, both of them the point of the rules: ground arithmetic folds (`2 +
 # 3` is one spine), and a literal coefficient distributes (`2 * n` is
-# `n + n`, through `mult_Suc_right`), so a multiplicative measure is
+# `n + n`, through `mult_suc_right`), so a multiplicative measure is
 # compared additively.
 NUMERAL = {'of_nat': 'nat_of_nat_def', 'one': 'nat_one_def',
            'bit0': 'bit0_def', 'bit1': 'bit1_def'}
@@ -443,9 +443,9 @@ def _plus_rewrite(rule, x, y):
         return _suc(y) if x == one else None
     if rule == 'add_1_right':
         return _suc(x) if y == one else None
-    if rule == 'add_Suc_left':
+    if rule == 'add_suc_left':
         return _suc(_plus(x.arg, y)) if _is_suc(x) else None
-    if rule == 'add_Suc_right':
+    if rule == 'add_suc_right':
         return _suc(_plus(x, y.arg)) if _is_suc(y) else None
     if rule == 'add_assoc':
         if _is_plus(x):
@@ -475,7 +475,7 @@ def _times_rewrite(rule, x, y):
         return x if y == one else None
     if rule == 'nat_times_def_2':
         return _plus(y, _times(x.arg, y)) if _is_suc(x) else None
-    if rule == 'mult_Suc_right':
+    if rule == 'mult_suc_right':
         return _plus(x, _times(x, y.arg)) if _is_suc(y) else None
     if rule == 'distrib_r':
         if _is_plus(x):
@@ -629,11 +629,11 @@ def _rewrite(t, rule, dmap, sizes, mdefs):
 
 
 _PLUS_RULES = frozenset(['nat_plus_def_1', 'add_0_right',
-                         'add_1_left', 'add_1_right', 'add_Suc_left',
-                         'add_Suc_right', 'add_assoc', 'add_left_comm',
+                         'add_1_left', 'add_1_right', 'add_suc_left',
+                         'add_suc_right', 'add_assoc', 'add_left_comm',
                          'add_comm'])
 _TIMES_RULES = frozenset(['nat_times_def_1', 'mult_0_right', 'mult_1_left',
-                          'mult_1_right', 'nat_times_def_2', 'mult_Suc_right',
+                          'mult_1_right', 'nat_times_def_2', 'mult_suc_right',
                           'distrib_r', 'distrib_l', 'mult_assoc',
                           'mult_left_comm', 'mult_comm'])
 _MINUS_RULES = frozenset(['nat_minus_l0', 'nat_minus_def_1',
@@ -883,11 +883,11 @@ def _comparison(kind, left, right, dmap, sizes, mdefs, props=True):
     k2, rsum = _spine(args[1])
     if kind == 'less':
         # One strict comparison: exactly one `Suc` more on the right
-        # makes it strict, and `less_Suc_lesseq` turns that into the weak
+        # makes it strict, and `less_suc_lesseq` turns that into the weak
         # comparison the rest of the walk is about.
         if k2 <= k1:
             return None
-        steps = steps + [Step('less_Suc_lesseq',
+        steps = steps + [Step('less_suc_lesseq',
                               _lesseq(left, _sucs(rsum, k2 - 1)))]
         k2 -= 1
     if k1 > k2:

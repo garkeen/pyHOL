@@ -292,7 +292,7 @@ proof
   ← intro goal=22
     #[24] m < k
     #[25] abs (sum (if m < k then {k..n} else {m..n}) f) < e
-  ← rewrite if_P sym=false goal=25 facts=[24]
+  ← rewrite if_p sym=false goal=25 facts=[24]
     #[26] abs (sum ({k..n}) f) < e
   → inst target=fact k goal=26 facts=[21]
     #[27] ∀n. abs (sum ({k..n}) f) ≤ abs (f k) ∧ 0 ≤ sum ({k..n}) f * f k
@@ -301,7 +301,7 @@ proof
   ← rule real_let_trans param_y="abs (f k)" goal=26
     #[29] abs (sum ({k..n}) f) ≤ abs (f k)
     #[30] abs (f k) < e
-  ← rule conjD1 goal=29 facts=[28]
+  ← rule conj_d1 goal=29 facts=[28]
     #[31] abs (sum ({k..n}) f) ≤ abs (f k)
   ← apply_prev goal=30 facts=[13]
     #[32] N ≤ k
@@ -310,7 +310,7 @@ proof
   ← intro goal=23
     #[34] ¬(m < k)
     #[35] abs (sum (if m < k then {k..n} else {m..n}) f) < e
-  ← rewrite if_not_P sym=false goal=35 facts=[34]
+  ← rewrite if_not_p sym=false goal=35 facts=[34]
     #[36] abs (sum ({m..n}) f) < e
   → inst target=fact m goal=36 facts=[21]
     #[37] ∀n. abs (sum ({m..n}) f) ≤ abs (f m) ∧ 0 ≤ sum ({m..n}) f * f m
@@ -319,7 +319,7 @@ proof
   ← rule real_let_trans param_y="abs (f m)" goal=36
     #[39] abs (sum ({m..n}) f) ≤ abs (f m)
     #[40] abs (f m) < e
-  ← rule conjD1 goal=39 facts=[38]
+  ← rule conj_d1 goal=39 facts=[38]
     #[41] abs (sum ({m..n}) f) ≤ abs (f m)
   ← apply_prev goal=40 facts=[13]
     #[42] N ≤ m
@@ -358,7 +358,7 @@ proof
     #[7] ∃l. real_sums f l (from k) ∧ abs l ≤ abs (f k) ∧ 0 ≤ l * f k
   ← inst l goal=7
     #[8] real_sums f l (from k) ∧ abs l ≤ abs (f k) ∧ 0 ≤ l * f k
-  ← rule conjI goal=8
+  ← rule conj_i goal=8
     #[9] abs l ≤ abs (f k) ∧ 0 ≤ l * f k
   → rewrite target=fact real_sums_def sym=false goal=9 facts=[6]
     #[10] tendsto_real (λn. sum (from k ∩ {0..n}) f) l sequentially
@@ -388,12 +388,12 @@ proof
     #[22] eventually (λx. -(abs (f k)) ≤ sum ({k..x}) f) sequentially ⟶ -(abs (f k)) ≤ l
   → forward sum_bound_lemma param_m=k param_n="" goal=9 facts=[1]
     #[23] ∀n. abs (sum ({k..n}) f) ≤ abs (f k) ∧ 0 ≤ sum ({k..n}) f * f k
-  ← rule conjI goal=9
+  ← rule conj_i goal=9
     #[24] abs l ≤ abs (f k)
     #[25] 0 ≤ l * f k
   ← rewrite real_abs_bounds sym=false goal=24
     #[26] -(abs (f k)) ≤ l ∧ l ≤ abs (f k)
-  ← rule conjI goal=26
+  ← rule conj_i goal=26
     #[27] -(abs (f k)) ≤ l
     #[28] l ≤ abs (f k)
   ← apply_prev goal=27 facts=[22]
@@ -408,11 +408,11 @@ proof
     #[34] -(abs (f k)) ≤ sum ({k..n}) f
   → inst target=fact n goal=34 facts=[23]
     #[35] abs (sum ({k..n}) f) ≤ abs (f k) ∧ 0 ≤ sum ({k..n}) f * f k
-  → forward conjD1 goal=34 facts=[35]
+  → forward conj_d1 goal=34 facts=[35]
     #[36] abs (sum ({k..n}) f) ≤ abs (f k)
   → rewrite target=fact real_abs_bounds sym=false goal=34 facts=[36]
     #[37] -(abs (f k)) ≤ sum ({k..n}) f ∧ sum ({k..n}) f ≤ abs (f k)
-  ← rule conjD1 goal=34 facts=[37]
+  ← rule conj_d1 goal=34 facts=[37]
     #[38] -(abs (f k)) ≤ sum ({k..n}) f
   ← apply_prev goal=28 facts=[18]
     #[39] eventually (λx. sum ({k..x}) f ≤ abs (f k)) sequentially
@@ -423,9 +423,9 @@ proof
   ← intro n goal=41
     #[42] sum ({k..n}) f ≤ abs (f k)
   → inst target=fact n goal=42 facts=[23]
-  → forward conjD1 goal=42 facts=[35]
+  → forward conj_d1 goal=42 facts=[35]
   → rewrite target=fact real_abs_bounds sym=false goal=42 facts=[36]
-  ← rule conjD2 goal=42 facts=[37]
+  ← rule conj_d2 goal=42 facts=[37]
     #[43] sum ({k..n}) f ≤ abs (f k)
   ← apply_prev goal=25 facts=[20]
     #[44] eventually (λx. 0 ≤ sum ({k..x}) f * f k) sequentially
@@ -436,7 +436,7 @@ proof
   ← intro n goal=46
     #[47] 0 ≤ sum ({k..n}) f * f k
   → inst target=fact n goal=47 facts=[23]
-  ← rule conjD2 goal=47 facts=[35]
+  ← rule conj_d2 goal=47 facts=[35]
     #[48] 0 ≤ sum ({k..n}) f * f k
 qed
 
@@ -455,15 +455,15 @@ proof
     #[5] _VAR l
     #[6] real_sums f l (from k) ∧ abs l ≤ abs (f k) ∧ 0 ≤ l * f k
     #[7] abs (real_infsum (from k) f) ≤ abs (f k)
-  → forward conjD1 goal=7 facts=[6]
+  → forward conj_d1 goal=7 facts=[6]
     #[8] real_sums f l (from k)
   → forward real_infsum_unique goal=7 facts=[8]
     #[9] real_infsum (from k) f = l
   ← rewrite source=prev goal=7 facts=[9]
     #[10] abs l ≤ abs (f k)
-  → forward conjD2 goal=10 facts=[6]
+  → forward conj_d2 goal=10 facts=[6]
     #[11] abs l ≤ abs (f k) ∧ 0 ≤ l * f k
-  ← rule conjD1 goal=10 facts=[11]
+  ← rule conj_d1 goal=10 facts=[11]
     #[12] abs l ≤ abs (f k)
 qed
 
@@ -555,7 +555,7 @@ proof
     #[12] ∃g1. (∀x. x ∈ real_closed_interval a b ⟶ abs (g x - g1 x) ≤ e) ∧ real_integrable_on g1 (real_closed_interval a b)
   ← inst "f N" goal=12
     #[13] (∀x. x ∈ real_closed_interval a b ⟶ abs (g x - f N x) ≤ e) ∧ real_integrable_on (f N) (real_closed_interval a b)
-  ← rule conjI goal=13
+  ← rule conj_i goal=13
     #[14] ∀x. x ∈ real_closed_interval a b ⟶ abs (g x - f N x) ≤ e
     #[15] real_integrable_on (f N) (real_closed_interval a b)
   ← intro x goal=14
@@ -590,7 +590,7 @@ proof
     #[32] ∃r. has_real_integral g r (real_closed_interval a b) ∧ tendsto_real s r sequentially
   ← inst r goal=32
     #[33] has_real_integral g r (real_closed_interval a b) ∧ tendsto_real s r sequentially
-  ← rule conjI goal=33
+  ← rule conj_i goal=33
     #[34] tendsto_real s r sequentially
   ← rewrite reallim_sequentially sym=false goal=34
     #[35] ∀e. 0 < e ⟶ (∃N. ∀n. N ≤ n ⟶ abs (s n - r) < e)
@@ -718,13 +718,13 @@ proof
     #[5] ¬(n + 1 = 0)
   ← z3 goal=5
     #[6] ¬(n + 1 = 0)
-  → rewrite target=fact if_not_P sym=false goal=2 facts=[4,6]
+  → rewrite target=fact if_not_p sym=false goal=2 facts=[4,6]
     #[7] (∀x. x ∈ real_closed_interval 0 a ⟶ has_real_derivative (λx1. x1 ^ (n + 1) / of_nat (n + 1)) (x ^ n) (within (atreal x) (real_closed_interval 0 a))) ⟶ has_real_integral (λx. x ^ n) (a ^ (n + 1) / of_nat (n + 1) - 0 / of_nat (n + 1)) (real_closed_interval 0 a)
   cut "0 / of_nat (n + 1) = 0" goal=2
     #[8] 0 / of_nat (n + 1) = 0
   ← rewrite real_div_eq_0 sym=false goal=8
     #[9] (0::real) = 0 ∨ of_nat (n + 1) = (0::real)
-  ← rule disjI1 goal=9
+  ← rule disj_i1 goal=9
     #[10] (0::real) = 0
   ← rule eq_refl goal=10
     #[11] (0::real) = 0
@@ -791,11 +791,11 @@ proof
     #[4] 0 ^ (n + 1) / of_nat (n + 1) = 0
   ← rewrite real_div_eq_0 sym=false goal=4
     #[5] (0::real) ^ (n + 1) = 0 ∨ of_nat (n + 1) = (0::real)
-  ← rule disjI1 goal=5
+  ← rule disj_i1 goal=5
     #[6] (0::real) ^ (n + 1) = 0
   ← rewrite real_pow_eq_0 sym=false goal=6
     #[7] (0::real) = 0 ∧ ¬(n + 1 = 0)
-  ← rule conjI goal=7
+  ← rule conj_i goal=7
     #[8] (0::real) = 0
     #[9] ¬(n + 1 = 0)
   ← rule eq_refl goal=8
@@ -950,7 +950,7 @@ proof
   ← intro goal=49
     #[51] x < 0
     #[52] has_real_integral (λx1. x1 ^ n) ((if x < 0 then -1 else 1) * x ^ (n + 1) / of_nat (n + 1)) (real_closed_interval (min x 0) (max x 0))
-  ← rewrite if_P sym=false goal=52 facts=[51]
+  ← rewrite if_p sym=false goal=52 facts=[51]
     #[53] has_real_integral (λx1. x1 ^ n) (-1 * x ^ (n + 1) / of_nat (n + 1)) (real_closed_interval (min x 0) (max x 0))
   cut "min x (0) = x" goal=53
     #[54] min x 0 = x
@@ -979,7 +979,7 @@ proof
   ← intro goal=50
     #[66] ¬(x < 0)
     #[67] has_real_integral (λx1. x1 ^ n) ((if x < 0 then -1 else 1) * x ^ (n + 1) / of_nat (n + 1)) (real_closed_interval (min x 0) (max x 0))
-  ← rewrite if_not_P sym=false goal=67 facts=[66]
+  ← rewrite if_not_p sym=false goal=67 facts=[66]
     #[68] has_real_integral (λx1. x1 ^ n) (1 * x ^ (n + 1) / of_nat (n + 1)) (real_closed_interval (min x 0) (max x 0))
   cut "(min x 0) = 0" goal=68
     #[69] min x 0 = 0
@@ -1005,16 +1005,16 @@ proof
     #[79] _VAR v
     #[80] has_real_integral f v (real_closed_interval (min x 0) (max x 0)) ∧ real_sums (λi. a i * (if x < 0 then -1 else 1) * x ^ (i + 1) / of_nat (i + 1)) v s
     #[81] real_sums (λi. a i * x ^ (i + 1) / of_nat (i + 1)) (if x < 0 then -(real_integral (real_closed_interval x 0) f) else real_integral (real_closed_interval 0 x) f) s
-  → forward conjD1 goal=81 facts=[80]
+  → forward conj_d1 goal=81 facts=[80]
     #[82] has_real_integral f v (real_closed_interval (min x 0) (max x 0))
-  → forward conjD2 goal=81 facts=[80]
+  → forward conj_d2 goal=81 facts=[80]
     #[83] real_sums (λi. a i * (if x < 0 then -1 else 1) * x ^ (i + 1) / of_nat (i + 1)) v s
   ← cases "x < 0" goal=81
     #[84] x < 0 ⟶ real_sums (λi. a i * x ^ (i + 1) / of_nat (i + 1)) (if x < 0 then -(real_integral (real_closed_interval x 0) f) else real_integral (real_closed_interval 0 x) f) s
     #[85] ¬(x < 0) ⟶ real_sums (λi. a i * x ^ (i + 1) / of_nat (i + 1)) (if x < 0 then -(real_integral (real_closed_interval x 0) f) else real_integral (real_closed_interval 0 x) f) s
   ← intro goal=84
     #[86] real_sums (λi. a i * x ^ (i + 1) / of_nat (i + 1)) (if x < 0 then -(real_integral (real_closed_interval x 0) f) else real_integral (real_closed_interval 0 x) f) s
-  ← rewrite if_P sym=false goal=86 facts=[51]
+  ← rewrite if_p sym=false goal=86 facts=[51]
     #[87] real_sums (λi. a i * x ^ (i + 1) / of_nat (i + 1)) (-(real_integral (real_closed_interval x 0) f)) s
   cut "min x 0 = x" goal=87
     #[88] min x 0 = x
@@ -1030,7 +1030,7 @@ proof
     #[92] real_integral (real_closed_interval x 0) f = v
   ← rewrite source=prev goal=87 facts=[92]
     #[93] real_sums (λi. a i * x ^ (i + 1) / of_nat (i + 1)) (-v) s
-  → rewrite target=fact if_P sym=false goal=93 facts=[83,51]
+  → rewrite target=fact if_p sym=false goal=93 facts=[83,51]
     #[94] real_sums (λi. a i * -1 * x ^ (i + 1) / of_nat (i + 1)) v s
   → forward real_series_neg goal=93 facts=[94]
     #[95] real_sums (λn. -(a n * -1 * x ^ (n + 1) / of_nat (n + 1))) (-v) s
@@ -1046,7 +1046,7 @@ proof
   → rewrite target=fact source=prev goal=93 facts=[96,95]
   ← intro goal=85
     #[101] real_sums (λi. a i * x ^ (i + 1) / of_nat (i + 1)) (if x < 0 then -(real_integral (real_closed_interval x 0) f) else real_integral (real_closed_interval 0 x) f) s
-  ← rewrite if_not_P sym=false goal=101 facts=[66]
+  ← rewrite if_not_p sym=false goal=101 facts=[66]
     #[102] real_sums (λi. a i * x ^ (i + 1) / of_nat (i + 1)) (real_integral (real_closed_interval 0 x) f) s
   cut "min x 0 = 0" goal=102
     #[103] min x 0 = 0
@@ -1062,7 +1062,7 @@ proof
     #[107] real_integral (real_closed_interval 0 x) f = v
   ← rewrite source=prev goal=102 facts=[107]
     #[108] real_sums (λi. a i * x ^ (i + 1) / of_nat (i + 1)) v s
-  → rewrite target=fact if_not_P sym=false goal=108 facts=[83,66]
+  → rewrite target=fact if_not_p sym=false goal=108 facts=[83,66]
     #[109] real_sums (λi. a i * 1 * x ^ (i + 1) / of_nat (i + 1)) v s
   → rewrite target=fact real_mul_rid sym=false goal=108 facts=[109]
     #[110] real_sums (λi. a i * x ^ (i + 1) / of_nat (i + 1)) v s
@@ -1093,7 +1093,7 @@ proof
   ← intro goal=10
     #[12] x < 0
     #[13] (if x < 0 then -(real_integral (real_closed_interval x 0) f1) else real_integral (real_closed_interval 0 x) f1) = f x - f 0
-  ← rewrite if_P sym=false goal=13 facts=[12]
+  ← rewrite if_p sym=false goal=13 facts=[12]
     #[14] -(real_integral (real_closed_interval x 0) f1) = f x - f 0
   cut "real_integral (real_closed_interval x 0) f1 = f 0 - f x" goal=14
     #[15] real_integral (real_closed_interval x 0) f1 = f 0 - f x
@@ -1125,7 +1125,7 @@ proof
   ← intro goal=11
     #[30] ¬(x < 0)
     #[31] (if x < 0 then -(real_integral (real_closed_interval x 0) f1) else real_integral (real_closed_interval 0 x) f1) = f x - f 0
-  ← rewrite if_not_P sym=false goal=31 facts=[30]
+  ← rewrite if_not_p sym=false goal=31 facts=[30]
     #[32] real_integral (real_closed_interval 0 x) f1 = f x - f 0
   ← rule real_integral_unique goal=32
     #[33] has_real_integral f1 (f x - f 0) (real_closed_interval 0 x)
@@ -1166,7 +1166,7 @@ proof
     #[6] ∀n. n ≤ h n ⟶ Suc n ≤ h (Suc n)
   ← rule le_0 goal=5
     #[7] 0 ≤ h 0
-  ← rewrite lesseq_Suc_less sym=false goal=6
+  ← rewrite lesseq_suc_less sym=false goal=6
     #[8] ∀n. n ≤ h n ⟶ n < h (Suc n)
   ← intro n goal=8
     #[9] n ≤ h n
@@ -1203,13 +1203,13 @@ proof
     #[8] n = m ∨ n < m ∨ m < n
   ← z3 goal=8
     #[9] n = m ∨ n < m ∨ m < n
-  ← rule disjE goal=7 facts=[9]
+  ← rule disj_e goal=7 facts=[9]
     #[10] n = m ⟶ n = m
     #[11] n < m ∨ m < n ⟶ n = m
   ← intro goal=11
     #[12] n < m ∨ m < n
     #[13] n = m
-  ← rule disjE goal=13 facts=[12]
+  ← rule disj_e goal=13 facts=[12]
     #[14] n < m ⟶ n = m
     #[15] m < n ⟶ n = m
   ← intro goal=14
@@ -1242,7 +1242,7 @@ proof
     #[4] _VAR n
     #[5] _VAR m
     #[6] h n ≤ h m ⟷ n ≤ m
-  ← rule iffI goal=6
+  ← rule iff_i goal=6
     #[7] h n ≤ h m ⟶ n ≤ m
     #[8] n ≤ m ⟶ h n ≤ h m
   ← intro goal=7
@@ -1267,7 +1267,7 @@ proof
     #[19] h n ≤ h m
   → rewrite target=fact le_lt sym=false goal=19 facts=[18]
     #[20] n < m ∨ n = m
-  ← rule disjE goal=19 facts=[20]
+  ← rule disj_e goal=19 facts=[20]
     #[21] n < m ⟶ h n ≤ h m
     #[22] n = m ⟶ h n ≤ h m
   ← intro goal=21
@@ -1359,7 +1359,7 @@ proof
   ← intro goal=0
     #[1] ¬(c = 0)
     #[2] real_summable s (λi. c * f i) ⟷ real_summable s f
-  ← rule iffI goal=2
+  ← rule iff_i goal=2
     #[3] real_summable s (λi. c * f i) ⟶ real_summable s f
     #[4] real_summable s f ⟶ real_summable s (λi. c * f i)
   ← intro goal=3
@@ -1422,7 +1422,7 @@ proof
     #[17] ¬(i - k = 0)
   ← rewrite real_pow_zero sym=false goal=15
     #[18] abs (a i * (if i - k = 0 then 1 else 0)) ≤ 0
-  ← rewrite if_not_P sym=false goal=18 facts=[17]
+  ← rewrite if_not_p sym=false goal=18 facts=[17]
     #[19] abs (a i * 0) ≤ 0
   ← rewrite real_mul_rzero sym=false goal=19
     #[20] abs (0::real) ≤ 0
@@ -1454,7 +1454,7 @@ proof
     #[33] _VAR n
     #[34] k ≤ n ∧ n ∈ s
     #[35] a n * x ^ n = x ^ k * (a n * x ^ (n - k))
-  → forward conjD1 goal=35 facts=[34]
+  → forward conj_d1 goal=35 facts=[34]
     #[36] k ≤ n
   cut "a n * x ^ n = a n * x ^ (k + (n-k))" goal=35
     #[37] a n * x ^ n = a n * x ^ (k + (n - k))
@@ -1561,7 +1561,7 @@ proof
     #[21] ¬(i = 0)
   ← rewrite real_pow_zero sym=false goal=19
     #[22] abs (of_nat i * a i * (if i = 0 then 1 else 0)) ≤ 0
-  ← rewrite if_not_P sym=false goal=22 facts=[21]
+  ← rewrite if_not_p sym=false goal=22 facts=[21]
     #[23] abs (of_nat i * a i * 0) ≤ 0
   ← rewrite real_mul_rzero sym=false goal=23
     #[24] abs (0::real) ≤ 0
@@ -1887,7 +1887,7 @@ proof
     #[101] 0 < n
   cut "N <= Pre n" goal=99
     #[102] N ≤ Pre n
-  → forward le_Pre param_m=N+1 goal=102 facts=[101]
+  → forward le_pre param_m=N+1 goal=102 facts=[101]
     #[103] Pre (N + 1) ≤ Pre n ⟷ N + 1 ≤ n
   → rewrite target=fact add_1_right sym=false goal=102 facts=[103]
     #[104] Pre (Suc N) ≤ Pre n ⟷ Suc N ≤ n
@@ -1928,7 +1928,7 @@ proof
     #[121] ∃l. real_sums (λn. a n * 0 ^ n) l s ∧ -w < 0 ∧ 0 < w
   ← rewrite left_exists_and_thm sym=false goal=121
     #[122] (∃x1. real_sums (λn. a n * 0 ^ n) x1 s) ∧ -w < 0 ∧ 0 < w
-  ← rule conjI goal=122
+  ← rule conj_i goal=122
     #[123] ∃x1. real_sums (λn. a n * 0 ^ n) x1 s
     #[124] -w < 0 ∧ 0 < w
   ← rule real_series_comparison param_g="(%n::nat. (0::real))" goal=123
@@ -1951,7 +1951,7 @@ proof
     #[135] ¬(i = 0)
   ← z3 goal=135 facts=[131]
     #[136] ¬(i = 0)
-  ← rewrite if_not_P sym=false goal=134 facts=[136]
+  ← rewrite if_not_p sym=false goal=134 facts=[136]
     #[137] abs (a i * 0) ≤ 0
   ← rewrite real_mul_rzero sym=false goal=137
     #[138] abs (0::real) ≤ 0
@@ -1984,7 +1984,7 @@ proof
     #[154] -w < y ∧ y < w
   → forward goal=152 facts=[144,154]
     #[155] real_sums (λn. a n * y ^ n) (g y) s ∧ has_real_derivative g (real_infsum s (λi. of_nat i * a i * y ^ (i - 1))) (within (atreal y) (real_open_interval (-w) w))
-  → forward conjD1 goal=152 facts=[155]
+  → forward conj_d1 goal=152 facts=[155]
     #[156] real_sums (λn. a n * y ^ n) (g y) s
   ← rule real_series_unique goal=152 facts=[156]
     #[157] real_sums (λn. a n * y ^ n) (f y) s
@@ -1998,11 +1998,11 @@ proof
     #[161] -w < x ∧ x < w
   → forward goal=148 facts=[144,161]
     #[162] real_sums (λn. a n * x ^ n) (g x) s ∧ has_real_derivative g (real_infsum s (λi. of_nat i * a i * x ^ (i - 1))) (within (atreal x) (real_open_interval (-w) w))
-  → forward conjD1 goal=148 facts=[162]
+  → forward conj_d1 goal=148 facts=[162]
     #[163] real_sums (λn. a n * x ^ n) (g x) s
-  → forward conjD2 goal=148 facts=[162]
+  → forward conj_d2 goal=148 facts=[162]
     #[164] has_real_derivative g (real_infsum s (λi. of_nat i * a i * x ^ (i - 1))) (within (atreal x) (real_open_interval (-w) w))
-  ← rule conjI goal=148
+  ← rule conj_i goal=148
     #[165] has_real_derivative f (real_infsum s (λi. of_nat i * a i * x ^ (i - 1))) (atreal x)
     #[166] real_sums (λi. of_nat i * a i * x ^ (i - 1)) (real_infsum s (λi. of_nat i * a i * x ^ (i - 1))) s
   cut "x ∈ (real_open_interval (-w) w)" goal=165
@@ -2082,9 +2082,9 @@ proof
     #[14] real_sums (λi. of_nat i * x ^ i) (x / (1 - x) ^ (2::nat)) univ
   → forward goal=14 facts=[13,1]
     #[15] has_real_derivative (λx1. 1 / (1 - x1)) (f1 x) (atreal x) ∧ real_sums (λi. of_nat i * 1 * x ^ (i - 1)) (f1 x) univ
-  → forward conjD1 goal=14 facts=[15]
+  → forward conj_d1 goal=14 facts=[15]
     #[16] has_real_derivative (λx1. 1 / (1 - x1)) (f1 x) (atreal x)
-  → forward conjD2 goal=14 facts=[15]
+  → forward conj_d2 goal=14 facts=[15]
     #[17] real_sums (λi. of_nat i * 1 * x ^ (i - 1)) (f1 x) univ
   cut "f1 x = 1 / (1 - x) ^ (2::nat)" goal=14
     #[18] f1 x = 1 / (1 - x) ^ (2::nat)
@@ -2478,7 +2478,7 @@ proof
   ← intro i goal=21
     #[22] _VAR i
     #[23] (0::real) = 0 ∨ i = 0
-  ← rule disjI1 goal=23
+  ← rule disj_i1 goal=23
     #[24] (0::real) = 0
   ← rule eq_refl goal=24
     #[25] (0::real) = 0

@@ -3,7 +3,7 @@
 # A head-term -> proof-procedure dispatch engine shared by all domains:
 # nat/real/... register their normalization and solving procedures into
 # global_autos / global_autos_norm.  The connective decomposition in
-# solve() only uses logic_base axioms (conjI, conjD1, disjE, ...), which
+# solve() only uses logic_base axioms (conj_i, conj_d1, disj_e, ...), which
 # are always available, so this module belongs to the core.
 
 from kernel import term
@@ -104,8 +104,8 @@ def solve(goal, pts=None, depth=0):
     # a conjunction or a disjunction.
     for i, pt in enumerate(pts):
         if is_conj(pt.prop):
-            pt1 = apply_theorem('conjD1', pt)
-            pt2 = apply_theorem('conjD2', pt)
+            pt1 = apply_theorem('conj_d1', pt)
+            pt2 = apply_theorem('conj_d2', pt)
             return solve(goal, [pt1, pt2] + pts[:i] + pts[i+1:], depth=depth)
 
         if is_disj(pt.prop):
@@ -116,23 +116,23 @@ def solve(goal, pts=None, depth=0):
             pt1 = pt1.implies_intr(a1)
             pt2 = solve(goal, [assume_pt2] + pts[:i] + pts[i+1:], depth=depth)
             pt2 = pt2.implies_intr(a2)
-            return apply_theorem('disjE', pt, pt1, pt2)
+            return apply_theorem('disj_e', pt, pt1, pt2)
 
     # Handle various logical connectives.
     if is_conj(goal):
         a1, a2 = goal.args
         pt1 = solve(a1, pts, depth=depth)
         pt2 = solve(a2, pts, depth=depth)
-        return apply_theorem('conjI', pt1, pt2)
+        return apply_theorem('conj_i', pt1, pt2)
 
     if is_disj(goal):
         a1, a2 = goal.args
         try:
             pt1 = solve(a1, pts, depth=depth)
-            return apply_theorem('disjI1', pt1, concl=goal)
+            return apply_theorem('disj_i1', pt1, concl=goal)
         except TacticException:
             pt2 = solve(a2, pts, depth=depth)
-            return apply_theorem('disjI2', pt2, concl=goal)
+            return apply_theorem('disj_i2', pt2, concl=goal)
 
     if goal.is_implies():
         a1, a2 = goal.args

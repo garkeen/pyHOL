@@ -25,7 +25,7 @@ theorem real_lt_between
   prop a < b <--> (?x. a < x & x < b)
   [hint_rewrite]
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] a < b ⟶ (∃x. a < x ∧ x < b)
     #[2] (∃x. a < x ∧ x < b) ⟶ a < b
   ← intro goal=1
@@ -204,7 +204,7 @@ proof
     #[1] (∀x. x ∈ from m ⟶ x ∈ from n) ⟷ n ≤ m
   ← rewrite in_from sym=false goal=1
     #[2] (∀x. m ≤ x ⟶ n ≤ x) ⟷ n ≤ m
-  ← rule iffI goal=2
+  ← rule iff_i goal=2
     #[3] (∀x. m ≤ x ⟶ n ≤ x) ⟶ n ≤ m
     #[4] n ≤ m ⟶ (∀x. m ≤ x ⟶ n ≤ x)
   ← intro goal=3
@@ -325,7 +325,7 @@ proof
     #[1] ∀n. abs (s n) ≤ b
     #[2] (∀m. ∀n. m ≤ n ⟶ s m ≤ s n) ∨ (∀m. ∀n. m ≤ n ⟶ s n ≤ s m)
     #[3] ∃l. ∀e. 0 < e ⟶ (∃N. ∀n. N ≤ n ⟶ abs (s n - l) < e)
-  ← rule disjE goal=3 facts=[2]
+  ← rule disj_e goal=3 facts=[2]
     #[4] (∀m. ∀n. m ≤ n ⟶ s m ≤ s n) ⟶ (∃l. ∀e. 0 < e ⟶ (∃N. ∀n. N ≤ n ⟶ abs (s n - l) < e))
     #[5] (∀m. ∀n. m ≤ n ⟶ s n ≤ s m) ⟶ (∃l. ∀e. 0 < e ⟶ (∃N. ∀n. N ≤ n ⟶ abs (s n - l) < e))
   ← intro goal=4

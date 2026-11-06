@@ -96,14 +96,14 @@ class TypeCasesMethodTest(unittest.TestCase):
 
         # Zero branch
         self.assertTrue(sps.apply_method_dict(
-            {'method_name': 'rule', 'theorem': 'disjI1', 'goal': first_goal()}))
+            {'method_name': 'rule', 'theorem': 'disj_i1', 'goal': first_goal()}))
         self.assertTrue(sps.apply_method_dict(
             {'method_name': 'refl', 'goal': first_goal()}))
         # Suc branch
         self.assertTrue(sps.apply_method_dict(
             {'method_name': 'intro', 'goal': first_goal(), 'names': 'n1'}))
         self.assertTrue(sps.apply_method_dict(
-            {'method_name': 'rule', 'theorem': 'disjI2', 'goal': first_goal()}))
+            {'method_name': 'rule', 'theorem': 'disj_i2', 'goal': first_goal()}))
         self.assertTrue(sps.apply_method_dict(
             {'method_name': 'inst', 'goal': first_goal(), 's': 'n1'}))
         self.assertTrue(sps.apply_method_dict(

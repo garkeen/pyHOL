@@ -36,9 +36,9 @@ fun bst_tree_sorted :: ('a::linorder,'b) stree ⇒ bool
   | bst_tree_sorted STip = true
   | bst_tree_sorted (SNode l k v r) = ((∀x. x ∈ bst_tree_set l ⟶ x < k) ∧ (∀x. x ∈ bst_tree_set r ⟶ k < x) ∧ bst_tree_sorted l ∧ bst_tree_sorted r)
 
-def rotateL :: ('a,'b) stree ⇒ ('a,'b) stree = rotateL t = (if t = STip then t else if rsub t = STip then t else SNode (SNode (lsub t) (key t) (nval t) (lsub (rsub t))) (key (rsub t)) (nval (rsub t)) (rsub (rsub t))) [hint_rewrite]
+def rotate_l :: ('a,'b) stree ⇒ ('a,'b) stree = rotate_l t = (if t = STip then t else if rsub t = STip then t else SNode (SNode (lsub t) (key t) (nval t) (lsub (rsub t))) (key (rsub t)) (nval (rsub t)) (rsub (rsub t))) [hint_rewrite]
 
-def rotateR :: ('a,'b) stree ⇒ ('a,'b) stree = rotateR t = (if t = STip then t else if lsub t = STip then t else SNode (lsub (lsub t)) (key (lsub t)) (nval (lsub t)) (SNode (rsub (lsub t)) (key t) (nval t) (rsub t))) [hint_rewrite]
+def rotate_r :: ('a,'b) stree ⇒ ('a,'b) stree = rotate_r t = (if t = STip then t else if lsub t = STip then t else SNode (lsub (lsub t)) (key (lsub t)) (nval (lsub t)) (SNode (rsub (lsub t)) (key t) (nval t) (rsub t))) [hint_rewrite]
 
 fun tree_insert :: 'a::ord ⇒ 'b ⇒ ('a,'b) stree ⇒ ('a,'b) stree
   | tree_insert x v STip = SNode STip x v STip
@@ -76,21 +76,21 @@ theorem inorder_pairs_sorted
   fixes t :: ('a::linorder,'b) stree
   prop bst_tree_sorted t ⟷ strict_sorted (map fst (bst_in_traverse_pairs t))
 
-theorem rotateL_in_trav
+theorem rotate_l_in_trav
   fixes t :: ('a,'b) stree
-  prop bst_in_traverse (rotateL t) = bst_in_traverse t
+  prop bst_in_traverse (rotate_l t) = bst_in_traverse t
 
-theorem rotateR_in_trav
+theorem rotate_r_in_trav
   fixes t :: ('a,'b) stree
-  prop bst_in_traverse (rotateR t) = bst_in_traverse t
+  prop bst_in_traverse (rotate_r t) = bst_in_traverse t
 
-theorem rotateL_sorted
+theorem rotate_l_sorted
   fixes t :: ('a::linorder,'b) stree
-  prop bst_tree_sorted t ⟶ bst_tree_sorted (rotateL t)
+  prop bst_tree_sorted t ⟶ bst_tree_sorted (rotate_l t)
 
-theorem rotateR_sorted
+theorem rotate_r_sorted
   fixes t :: ('a::linorder,'b) stree
-  prop bst_tree_sorted t ⟶ bst_tree_sorted (rotateR t)
+  prop bst_tree_sorted t ⟶ bst_tree_sorted (rotate_r t)
 
 theorem insert_bst_in_traverse_pairs
   fixes x :: 'a::linorder, v :: 'b, t :: ('a::linorder,'b) stree

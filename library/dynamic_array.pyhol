@@ -14,36 +14,36 @@ fun aref :: 'a dynamic_array ⇒ 'a array
 fun dyn_array_raw :: ('a list × nat) ⇒ 'a dynamic_array ⇒ assn
   | dyn_array_raw (xs, n) (Dyn_Array m a) = times_assn (snga_assn a xs) (pure_assn (m = n))
 
-def dyn_array_new :: 'a dynamic_array Heap = dyn_array_new = bind (array_new 5 (undefined::'a)) (λp. return (Dyn_Array 0 p)) [hint_rewrite]
+def dyn_array_new :: 'a dynamic_array heap_monad = dyn_array_new = bind (array_new 5 (undefined::'a)) (λp. return (Dyn_Array 0 p)) [hint_rewrite]
 
 def double_length_fun :: 'a list × nat ⇒ 'a list × nat = double_length_fun p = (array_copy (fst p) (repeat (undefined::'a) (2 * snd p + 1)) (snd p), snd p) [hint_rewrite]
 
-def double_length :: 'a dynamic_array ⇒ 'a dynamic_array Heap = double_length d = bind (array_len (aref d)) (λam. bind (array_new (2 * am + 1) (undefined::'a)) (λp. bind (array_copy_imp (aref d) p am) (λu. return (Dyn_Array am p)))) [hint_rewrite]
+def double_length :: 'a dynamic_array ⇒ 'a dynamic_array heap_monad = double_length d = bind (array_len (aref d)) (λam. bind (array_new (2 * am + 1) (undefined::'a)) (λp. bind (array_copy_imp (aref d) p am) (λu. return (Dyn_Array am p)))) [hint_rewrite]
 
 def push_array_basic_fun :: 'a ⇒ 'a list × nat ⇒ 'a list × nat = push_array_basic_fun x p = (list_update (fst p) (snd p) x, snd p + 1) [hint_rewrite]
 
-def push_array_basic :: 'a ⇒ 'a dynamic_array ⇒ 'a dynamic_array Heap = push_array_basic x d = bind (array_upd (aref d) (alen d) x) (λu. return (Dyn_Array (alen d + 1) (aref d))) [hint_rewrite]
+def push_array_basic :: 'a ⇒ 'a dynamic_array ⇒ 'a dynamic_array heap_monad = push_array_basic x d = bind (array_upd (aref d) (alen d) x) (λu. return (Dyn_Array (alen d + 1) (aref d))) [hint_rewrite]
 
-def array_length :: 'a dynamic_array ⇒ nat Heap = array_length d = return (alen d) [hint_rewrite]
+def array_length :: 'a dynamic_array ⇒ nat heap_monad = array_length d = return (alen d) [hint_rewrite]
 
-def array_max :: 'a dynamic_array ⇒ nat Heap = array_max d = array_len (aref d) [hint_rewrite]
+def array_max :: 'a dynamic_array ⇒ nat heap_monad = array_max d = array_len (aref d) [hint_rewrite]
 
-def array_nth_d :: 'a dynamic_array ⇒ nat ⇒ 'a Heap = array_nth_d d i = array_nth (aref d) i [hint_rewrite]
+def array_nth_d :: 'a dynamic_array ⇒ nat ⇒ 'a heap_monad = array_nth_d d i = array_nth (aref d) i [hint_rewrite]
 
-def array_upd_d :: 'a dynamic_array ⇒ nat ⇒ 'a ⇒ unit Heap = array_upd_d d i x = array_upd (aref d) i x [hint_rewrite]
+def array_upd_d :: 'a dynamic_array ⇒ nat ⇒ 'a ⇒ unit heap_monad = array_upd_d d i x = array_upd (aref d) i x [hint_rewrite]
 
 def push_array_fun :: 'a ⇒ 'a list × nat ⇒ 'a list × nat = push_array_fun x p = (if snd p < length (fst p) then push_array_basic_fun x p else push_array_basic_fun x (double_length_fun p)) [hint_rewrite]
 
-def push_array :: 'a ⇒ 'a dynamic_array ⇒ 'a dynamic_array Heap = push_array x d = bind (array_max d) (λm. bind (array_length d) (λl. if l < m then push_array_basic x d else bind (double_length d) (λu. push_array_basic x u))) [hint_rewrite]
+def push_array :: 'a ⇒ 'a dynamic_array ⇒ 'a dynamic_array heap_monad = push_array x d = bind (array_max d) (λm. bind (array_length d) (λl. if l < m then push_array_basic x d else bind (double_length d) (λu. push_array_basic x u))) [hint_rewrite]
 
-def pop_array :: 'a dynamic_array ⇒ ('a × 'a dynamic_array) Heap = pop_array d = bind (array_nth_d d (alen d - 1)) (λx. return (x, Dyn_Array (alen d - 1) (aref d))) [hint_rewrite]
+def pop_array :: 'a dynamic_array ⇒ ('a × 'a dynamic_array) heap_monad = pop_array d = bind (array_nth_d d (alen d - 1)) (λx. return (x, Dyn_Array (alen d - 1) (aref d))) [hint_rewrite]
 
 fun abs_array :: 'a list × nat ⇒ 'a list
   | abs_array p = take (snd p) (fst p)
 
 def dyn_array :: 'a list ⇒ 'a dynamic_array ⇒ assn = dyn_array xs a = ex_assn (λp. times_assn (dyn_array_raw p a) (times_assn (pure_assn (xs = abs_array p)) (pure_assn (snd p ≤ length (fst p))))) [hint_rewrite]
 
-def array_swap_d :: 'a dynamic_array ⇒ nat ⇒ nat ⇒ unit Heap = array_swap_d d i j = bind (array_nth_d d i) (λx. bind (array_nth_d d j) (λy. bind (array_upd_d d i y) (λu. array_upd_d d j x))) [hint_rewrite]
+def array_swap_d :: 'a dynamic_array ⇒ nat ⇒ nat ⇒ unit heap_monad = array_swap_d d i j = bind (array_nth_d d i) (λx. bind (array_nth_d d j) (λy. bind (array_upd_d d i y) (λu. array_upd_d d j x))) [hint_rewrite]
 
 theorem dyn_array_new_rule
   fixes p :: 'a dynamic_array
@@ -121,4 +121,4 @@ theorem push_array_fun_abs
   fixes x :: 'a, xs :: 'a list, n :: nat
   prop n ≤ length xs ⟶ abs_array (push_array_fun x (xs, n)) = append (abs_array (xs, n)) [x]
 
-def array_swap :: 'a dynamic_array ⇒ nat ⇒ nat ⇒ unit Heap = array_swap d i j = array_swap_d d i j [hint_rewrite]
+def array_swap :: 'a dynamic_array ⇒ nat ⇒ nat ⇒ unit heap_monad = array_swap d i j = array_swap_d d i j [hint_rewrite]

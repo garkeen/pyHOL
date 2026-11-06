@@ -43,7 +43,7 @@ def id :: 'a ⇒ 'a = id x = x
 
 def comp_fun :: ('b ⇒ 'c) ⇒ ('a ⇒ 'b) ⇒ 'a ⇒ 'c = f ∘ g = (λx. f (g x)) [hint_rewrite]
 
-theorem trueI
+theorem true_i
   prop true
   [hint_backward,hint_resolve]
 proof
@@ -57,11 +57,11 @@ proof
   ← intro goal=0
   ← eq_intro goal=2
   ← intro goal=3
-  ← rule trueI goal=5
+  ← rule true_i goal=5
   ← intro goal=4
 qed
 
-theorem conjI
+theorem conj_i
   fixes A :: bool, B :: bool
   prop A ⟶ B ⟶ A ∧ B
   [hint_backward]
@@ -74,7 +74,7 @@ proof
   ← rewrite goal=7 facts=[6]
 qed
 
-theorem conjD1
+theorem conj_d1
   fixes A :: bool, B :: bool
   prop A ∧ B ⟶ A
   [hint_backward1,hint_forward]
@@ -83,10 +83,10 @@ proof
   ← rewrite conj_def sym=false target=fact goal=2 facts=[1]
   eq_apply "λp::bool. λq::bool. p" goal=2 facts=[3]
   ← rewrite goal=2 facts=[4]
-  ← rule trueI goal=5
+  ← rule true_i goal=5
 qed
 
-theorem conjD2
+theorem conj_d2
   fixes A :: bool, B :: bool
   prop A ∧ B ⟶ B
   [hint_backward1,hint_forward]
@@ -95,10 +95,10 @@ proof
   ← rewrite conj_def sym=false target=fact goal=2 facts=[1]
   eq_apply "λp::bool. λq::bool. q" goal=2 facts=[3]
   ← rewrite goal=2 facts=[4]
-  ← rule trueI goal=5
+  ← rule true_i goal=5
 qed
 
-theorem disjI1
+theorem disj_i1
   fixes A :: bool, B :: bool
   prop A ⟶ A ∨ B
   [hint_backward]
@@ -109,7 +109,7 @@ proof
   ← apply_prev goal=7 facts=[5,1]
 qed
 
-theorem disjI2
+theorem disj_i2
   fixes A :: bool, B :: bool
   prop B ⟶ A ∨ B
   [hint_backward]
@@ -120,7 +120,7 @@ proof
   ← apply_prev goal=7 facts=[6,1]
 qed
 
-theorem disjE
+theorem disj_e
   fixes A :: bool, B :: bool, C :: bool
   prop A ∨ B ⟶ (A ⟶ C) ⟶ (B ⟶ C) ⟶ C
   [hint_backward1]
@@ -131,7 +131,7 @@ proof
   ← apply_prev goal=4 facts=[6,2,3]
 qed
 
-theorem negI
+theorem neg_i
   fixes A :: bool
   prop (A ⟶ false) ⟶ ¬A
   [hint_backward]
@@ -140,7 +140,7 @@ proof
   ← rewrite neg_def goal=2
 qed
 
-theorem negE
+theorem neg_e
   fixes A :: bool
   prop ¬A ⟶ A ⟶ false
   [hint_backward,hint_forward]
@@ -150,7 +150,7 @@ proof
   ← apply_prev goal=3 facts=[4,2]
 qed
 
-theorem falseE
+theorem false_e
   fixes A :: bool
   prop false ⟶ A
 proof
@@ -159,7 +159,7 @@ proof
   ← apply_prev goal=2 facts=[3]
 qed
 
-theorem exI
+theorem ex_i
   fixes P :: 'a ⇒ bool, a :: 'a
   prop P a ⟶ (∃a1. P a1)
 proof
@@ -174,7 +174,7 @@ axiom eta_conversion
   fixes f :: 'a ⇒ 'b
   prop (λx. f x) = f
 
-theorem exE
+theorem ex_e
   fixes C :: bool, P :: 'a ⇒ bool, a :: 'a
   prop (∃a. P a) ⟶ (∀a. P a ⟶ C) ⟶ C
 proof
@@ -201,7 +201,7 @@ proof
   ← rewrite eta_conversion goal=7
 qed
 
-axiom some_AX
+axiom some_ax
   fixes P :: 'a ⇒ bool, x :: 'a
   prop P x ⟶ P (Some P)
   [hint_backward]
@@ -212,13 +212,13 @@ theorem the_equality
 proof
   ← intro goal=0
   ← rewrite The_def goal=3
-  → forward conjI goal=4 facts=[1,2]
-  → forward some_AX param_P="λx. P x & (∀y. P y --> y = x)" param_x=a goal=4 facts=[5]
-  → forward conjD1 goal=4 facts=[6]
+  → forward conj_i goal=4 facts=[1,2]
+  → forward some_ax param_P="λx. P x & (∀y. P y --> y = x)" param_x=a goal=4 facts=[5]
+  → forward conj_d1 goal=4 facts=[6]
   ← apply_prev goal=4 facts=[2,7]
 qed
 
-theorem if_P
+theorem if_p
   fixes P :: bool, x :: 'a, y :: 'a
   prop P ⟶ (if P then x else y) = x
   [hint_rewrite]
@@ -226,20 +226,20 @@ proof
   ← intro goal=0
   ← rewrite IF_def goal=2
   ← rule the_equality goal=3
-  ← rule disjI1 goal=4
-  ← rule conjI goal=6
+  ← rule disj_i1 goal=4
+  ← rule conj_i goal=6
   ← refl goal=7
   ← intro z goal=5
-  ← rule disjE goal=11 facts=[10]
+  ← rule disj_e goal=11 facts=[10]
   ← intro goal=12
-  → forward conjD2 goal=15 facts=[14]
+  → forward conj_d2 goal=15 facts=[14]
   ← intro goal=13
-  → forward conjD1 goal=18 facts=[17]
-  ← rule falseE goal=18
-  ← rule negE goal=20 facts=[19,1]
+  → forward conj_d1 goal=18 facts=[17]
+  ← rule false_e goal=18
+  ← rule neg_e goal=20 facts=[19,1]
 qed
 
-theorem if_not_P
+theorem if_not_p
   fixes P :: bool, x :: 'a, y :: 'a
   prop ¬P ⟶ (if P then x else y) = y
   [hint_rewrite]
@@ -247,17 +247,17 @@ proof
   ← intro goal=0
   ← rewrite IF_def goal=2
   ← rule the_equality goal=3
-  ← rule disjI2 goal=4
-  ← rule conjI goal=6
+  ← rule disj_i2 goal=4
+  ← rule conj_i goal=6
   ← refl goal=7
   ← intro z goal=5
-  ← rule disjE goal=11 facts=[10]
+  ← rule disj_e goal=11 facts=[10]
   ← intro goal=12
-  → forward conjD1 goal=15 facts=[14]
-  ← rule falseE goal=15
-  ← rule negE param_A=P goal=17 facts=[1,16]
+  → forward conj_d1 goal=15 facts=[14]
+  ← rule false_e goal=15
+  ← rule neg_e param_A=P goal=17 facts=[1,16]
   ← intro goal=13
-  → forward conjD2 goal=20 facts=[19]
+  → forward conj_d2 goal=20 facts=[19]
 qed
 
 header "Definitions for internal use"
@@ -289,7 +289,7 @@ proof
     #[6] A
 qed
 
-theorem disjE2
+theorem disj_e2
   fixes A :: bool, B :: bool, C :: bool
   prop (A ⟶ C) ⟶ (B ⟶ C) ⟶ A ∨ B ⟶ C
 proof
@@ -298,7 +298,7 @@ proof
     #[2] B ⟶ C
     #[3] A ∨ B
     #[4] C
-  ← rule disjE goal=4 facts=[3]
+  ← rule disj_e goal=4 facts=[3]
     #[5] A ⟶ C
     #[6] B ⟶ C
 qed
@@ -307,7 +307,7 @@ theorem not_false_res
   prop ¬false
   [hint_resolve]
 proof
-  ← rule negI goal=0
+  ← rule neg_i goal=0
     #[1] false ⟶ false
 qed
 
@@ -329,12 +329,12 @@ proof
     #[3] C
   → forward classical param_A=A goal=3
     #[4] A ∨ ¬A
-  ← rule disjE goal=3 facts=[4]
+  ← rule disj_e goal=3 facts=[4]
     #[5] A ⟶ C
     #[6] ¬A ⟶ C
 qed
 
-theorem negE_gen
+theorem neg_e_gen
   fixes A :: bool, C :: bool
   prop ¬A ⟶ A ⟶ C
   [hint_backward1,hint_forward]
@@ -343,9 +343,9 @@ proof
     #[1] ¬A
     #[2] A
     #[3] C
-  ← rule falseE goal=3
+  ← rule false_e goal=3
     #[4] false
-  ← rule negE goal=4 facts=[1,2]
+  ← rule neg_e goal=4 facts=[1,2]
 qed
 
 theorem contradiction
@@ -375,11 +375,11 @@ proof
     #[7] Q
   → forward goal=7 facts=[2,6]
     #[8] ¬P
-  ← rule negE_gen goal=7 facts=[8]
+  ← rule neg_e_gen goal=7 facts=[8]
     #[9] P
 qed
 
-theorem iffI
+theorem iff_i
   fixes A :: bool, B :: bool
   prop (A ⟶ B) ⟶ (B ⟶ A) ⟶ A ⟷ B
   [hint_backward]
@@ -401,14 +401,14 @@ proof
   ← intro goal=0
     #[1] ¬(x = y)
     #[2] ¬(y = x)
-  ← rule negI goal=2
+  ← rule neg_i goal=2
     #[3] y = x ⟶ false
   ← intro goal=3
     #[4] y = x
     #[5] false
   → rewrite target=fact source=prev goal=5 facts=[4,1]
     #[6] ¬(x = x)
-  ← rule negE goal=5 facts=[6]
+  ← rule neg_e goal=5 facts=[6]
     #[7] x = x
   ← rule eq_refl goal=7
     #[8] x = x
@@ -418,7 +418,7 @@ theorem eq_sym_eq
   fixes x :: 'a, y :: 'a
   prop x = y ⟷ y = x
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] x = y ⟶ y = x
     #[2] y = x ⟶ x = y
   ← intro goal=1
@@ -431,7 +431,7 @@ proof
   ← rewrite source=prev goal=6 facts=[5]
 qed
 
-theorem someI
+theorem some_i
   fixes P :: 'a ⇒ bool, x :: 'a
   prop P x ⟶ P (SOME x1. P x1)
   [hint_backward]
@@ -439,7 +439,7 @@ proof
   ← intro goal=0
     #[1] P x
     #[2] P (SOME x1. P x1)
-  → forward some_AX goal=2 facts=[1]
+  → forward some_ax goal=2 facts=[1]
     #[3] P (Some P)
   cut "(Some P) = (SOME x1. P x1)" goal=2 facts=[3]
     #[4] (Some P) = (SOME x1. P x1)
@@ -463,7 +463,7 @@ proof
   ← rewrite eta_conversion sym="" goal=4
   ← rewrite source=prev goal=3 facts=[4]
     #[5] (∃x. P x) ⟷ P (Some P)
-  ← rule iffI goal=5
+  ← rule iff_i goal=5
     #[6] (∃x. P x) ⟶ P (Some P)
     #[7] P (Some P) ⟶ (∃x. P x)
   ← intro goal=6
@@ -473,7 +473,7 @@ proof
     #[10] _VAR x
     #[11] P x
     #[12] P (Some P)
-  ← rule some_AX goal=12 facts=[11]
+  ← rule some_ax goal=12 facts=[11]
     #[13] P (Some P)
   ← intro goal=7
     #[14] P (Some P)
@@ -512,7 +512,7 @@ proof
     #[5] (SOME x1. x1 = x) = x
 qed
 
-theorem theI
+theorem the_i
   fixes P :: 'a ⇒ bool, a :: 'a
   prop P a ⟶ (∀x. P x ⟶ x = a) ⟶ P (THE x. P x)
 proof
@@ -540,7 +540,7 @@ proof
   ← rule the_equality goal=3
     #[4] P (SOME x. P x)
     #[5] ∀x. P x ⟶ x = (SOME x1. P x1)
-  → forward some_AX goal=4 facts=[1]
+  → forward some_ax goal=4 facts=[1]
     #[6] P (Some P)
   cut "(Some P) = (SOME x. P x)" goal=4 facts=[2]
     #[7] (Some P) = (SOME x. P x)
@@ -555,7 +555,7 @@ proof
     #[11] ∀x. P x ⟶ x = a
 qed
 
-theorem theI'
+theorem the_i'
   fixes P :: 'a ⇒ bool
   prop (∃!x. P x) ⟶ P (THE x. P x)
 proof
@@ -568,12 +568,12 @@ proof
     #[4] _VAR a
     #[5] P a ∧ (∀y. P y ⟶ y = a)
     #[6] P (THE x. P x)
-  ← rule theI param_a=a goal=6
+  ← rule the_i param_a=a goal=6
     #[7] P a
     #[8] ∀x. P x ⟶ x = a
-  ← rule conjD1 goal=7 facts=[5]
+  ← rule conj_d1 goal=7 facts=[5]
     #[9] P a
-  ← rule conjD2 goal=8 facts=[5]
+  ← rule conj_d2 goal=8 facts=[5]
     #[10] ∀y. P y ⟶ y = a
 qed
 
@@ -584,8 +584,8 @@ theorem if_true
 proof
   cut true goal=0
     #[1] true
-  ← rule trueI goal=1
-  ← rewrite if_P goal=0 facts=[1]
+  ← rule true_i goal=1
+  ← rewrite if_p goal=0 facts=[1]
 qed
 
 theorem if_false
@@ -595,12 +595,12 @@ theorem if_false
 proof
   cut ~false goal=0
     #[1] ¬false
-  ← rule negI goal=1
+  ← rule neg_i goal=1
     #[2] false ⟶ false
-  ← rewrite if_not_P goal=0 facts=[1]
+  ← rewrite if_not_p goal=0 facts=[1]
 qed
 
-theorem if_P1
+theorem if_p1
   fixes P :: bool, a :: 'a, b :: 'a
   prop P ⟶ (if P then a else b) = a
   [hint_backward]
@@ -608,10 +608,10 @@ proof
   ← intro goal=0
     #[1] P
     #[2] (if P then a else b) = a
-  ← rewrite if_P sym=false goal=2 facts=[1]
+  ← rewrite if_p sym=false goal=2 facts=[1]
 qed
 
-theorem if_not_P1
+theorem if_not_p1
   fixes P :: bool, a :: 'a, b :: 'a
   prop ¬P ⟶ (if P then a else b) = b
   [hint_backward]
@@ -619,10 +619,10 @@ proof
   ← intro goal=0
     #[1] ¬P
     #[2] (if P then a else b) = b
-  ← rewrite if_not_P sym=false goal=2 facts=[1]
+  ← rewrite if_not_p sym=false goal=2 facts=[1]
 qed
 
-theorem if_not_P2
+theorem if_not_p2
   fixes P :: bool, a :: 'a, b :: 'a
   prop P ⟶ (if ¬P then a else b) = b
   [hint_backward]
@@ -636,12 +636,12 @@ proof
   ← intro goal=3
     #[5] ¬P
     #[6] (if ¬P then a else b) = b
-  ← rule negE_gen goal=6 facts=[5]
+  ← rule neg_e_gen goal=6 facts=[5]
     #[7] P
   ← intro goal=4
     #[7] ¬¬P
     #[8] (if ¬P then a else b) = b
-  ← rewrite if_not_P sym=false goal=8 facts=[7]
+  ← rewrite if_not_p sym=false goal=8 facts=[7]
     #[9] (if ¬P then a else b) = b
 qed
 
@@ -656,11 +656,11 @@ proof
   ← intro goal=1
     #[3] P
     #[4] (if P then t else t) = t
-  ← rewrite if_P sym=false goal=4 facts=[3]
+  ← rewrite if_p sym=false goal=4 facts=[3]
   ← intro goal=2
     #[5] ¬P
     #[6] (if P then t else t) = t
-  ← rewrite if_not_P sym=false goal=6 facts=[5]
+  ← rewrite if_not_p sym=false goal=6 facts=[5]
 qed
 
 theorem cond_rand
@@ -674,11 +674,11 @@ proof
   ← intro goal=1
     #[3] P
     #[4] f (if P then x else y) = (if P then f x else f y)
-  ← rewrite if_P sym=false goal=4 facts=[3]
+  ← rewrite if_p sym=false goal=4 facts=[3]
   ← intro goal=2
     #[5] ¬P
     #[6] f (if P then x else y) = (if P then f x else f y)
-  ← rewrite if_not_P sym=false goal=6 facts=[5]
+  ← rewrite if_not_p sym=false goal=6 facts=[5]
 qed
 
 theorem cond_rator
@@ -692,11 +692,11 @@ proof
   ← intro goal=1
     #[3] P
     #[4] (if P then f else g) x = (if P then f x else g x)
-  ← rewrite if_P sym=false goal=4 facts=[3]
+  ← rewrite if_p sym=false goal=4 facts=[3]
   ← intro goal=2
     #[5] ¬P
     #[6] (if P then f else g) x = (if P then f x else g x)
-  ← rewrite if_not_P sym=false goal=6 facts=[5]
+  ← rewrite if_not_p sym=false goal=6 facts=[5]
 qed
 
 theorem cond_abs
@@ -723,15 +723,15 @@ proof
   ← intro goal=1
     #[3] P
     #[4] (if ¬P then x else y) = (if P then y else x)
-  ← rewrite if_P sym=false goal=4 facts=[3]
+  ← rewrite if_p sym=false goal=4 facts=[3]
     #[5] (if ¬P then x else y) = y
-  ← rule if_not_P2 goal=5
+  ← rule if_not_p2 goal=5
   ← intro goal=2
     #[6] ¬P
     #[7] (if ¬P then x else y) = (if P then y else x)
-  ← rewrite if_not_P sym=false goal=7 facts=[6]
+  ← rewrite if_not_p sym=false goal=7 facts=[6]
     #[8] (if ¬P then x else y) = x
-  ← rule if_P1 goal=8
+  ← rule if_p1 goal=8
 qed
 
 theorem mono_cond
@@ -750,18 +750,18 @@ proof
   ← intro goal=5
     #[7] P
     #[8] if P then B else D
-  ← rewrite if_P sym=false goal=8 facts=[7]
+  ← rewrite if_p sym=false goal=8 facts=[7]
     #[9] B
-  → rewrite target=fact if_P sym=false goal=9 facts=[3,7]
+  → rewrite target=fact if_p sym=false goal=9 facts=[3,7]
     #[10] A
   ← apply_prev goal=9 facts=[1,10]
     #[11] B
   ← intro goal=6
     #[12] ¬P
     #[13] if P then B else D
-  ← rewrite if_not_P sym=false goal=13 facts=[12]
+  ← rewrite if_not_p sym=false goal=13 facts=[12]
     #[14] D
-  → rewrite target=fact if_not_P sym=false goal=14 facts=[3,12]
+  → rewrite target=fact if_not_p sym=false goal=14 facts=[3,12]
     #[15] C
   ← apply_prev goal=14 facts=[2,15]
     #[16] D
@@ -774,29 +774,29 @@ theorem cond_elim_thm
 proof
   ← rewrite cond_rand sym=false goal=0
     #[1] (if c then P x else P y) ⟷ (c ⟶ P x) ∧ (¬c ⟶ P y)
-  ← rule iffI goal=1
+  ← rule iff_i goal=1
     #[2] (if c then P x else P y) ⟶ (c ⟶ P x) ∧ (¬c ⟶ P y)
     #[3] (c ⟶ P x) ∧ (¬c ⟶ P y) ⟶ (if c then P x else P y)
   ← intro goal=2
     #[4] if c then P x else P y
     #[5] (c ⟶ P x) ∧ (¬c ⟶ P y)
-  ← rule conjI goal=5
+  ← rule conj_i goal=5
     #[6] c ⟶ P x
     #[7] ¬c ⟶ P y
   ← intro goal=6
     #[8] c
     #[9] P x
-  → rewrite target=fact if_P sym=false goal=9 facts=[4,8]
+  → rewrite target=fact if_p sym=false goal=9 facts=[4,8]
   ← intro goal=7
     #[10] ¬c
     #[11] P y
-  → rewrite target=fact if_not_P sym=false goal=11 facts=[4,10]
+  → rewrite target=fact if_not_p sym=false goal=11 facts=[4,10]
   ← intro goal=3
     #[12] (c ⟶ P x) ∧ (¬c ⟶ P y)
     #[13] if c then P x else P y
-  → forward conjD1 goal=13 facts=[12]
+  → forward conj_d1 goal=13 facts=[12]
     #[14] c ⟶ P x
-  → forward conjD2 goal=13 facts=[12]
+  → forward conj_d2 goal=13 facts=[12]
     #[15] ¬c ⟶ P y
   ← rule mono_cond goal=13 facts=[14,15]
     #[16] if c then c else ¬c
@@ -805,11 +805,11 @@ proof
     #[18] ¬c ⟶ (if c then c else ¬c)
   ← intro goal=17
     #[19] if c then c else ¬c
-  ← rewrite if_P sym=false goal=19 facts=[8]
+  ← rewrite if_p sym=false goal=19 facts=[8]
     #[20] c
   ← intro goal=18
     #[20] if c then c else ¬c
-  ← rewrite if_not_P sym=false goal=20 facts=[10]
+  ← rewrite if_not_p sym=false goal=20 facts=[10]
     #[22] ¬c
 qed
 
@@ -822,13 +822,13 @@ proof
     #[1] A ∨ B
     #[2] ¬A
     #[3] B
-  ← rule disjE goal=3 facts=[1]
+  ← rule disj_e goal=3 facts=[1]
     #[4] A ⟶ B
     #[5] B ⟶ B
   ← intro goal=4
     #[6] A
     #[7] B
-  ← rule negE_gen goal=7 facts=[2]
+  ← rule neg_e_gen goal=7 facts=[2]
     #[8] A
 qed
 
@@ -841,13 +841,13 @@ proof
     #[1] A
     #[2] ¬A ∨ B
     #[3] B
-  ← rule disjE goal=3 facts=[2]
+  ← rule disj_e goal=3 facts=[2]
     #[4] ¬A ⟶ B
     #[5] B ⟶ B
   ← intro goal=4
     #[6] ¬A
     #[7] B
-  ← rule negE_gen goal=7 facts=[6]
+  ← rule neg_e_gen goal=7 facts=[6]
     #[8] A
 qed
 
@@ -867,18 +867,18 @@ proof
     #[7] B ∨ C
   → forward resolution_right goal=7 facts=[6,2]
     #[8] C
-  ← rule disjI2 goal=7 facts=[8]
+  ← rule disj_i2 goal=7 facts=[8]
     #[9] B ∨ C
   ← intro goal=5
     #[10] ¬A
     #[11] B ∨ C
   → forward resolution_left goal=11 facts=[1,10]
     #[12] B
-  ← rule disjI1 goal=11 facts=[12]
+  ← rule disj_i1 goal=11 facts=[12]
     #[13] B ∨ C
 qed
 
-theorem conjE
+theorem conj_e
   fixes A :: bool, B :: bool, C :: bool
   prop A ∧ B ⟶ (A ⟶ B ⟶ C) ⟶ C
 proof
@@ -886,16 +886,16 @@ proof
     #[1] A ∧ B
     #[2] A ⟶ B ⟶ C
     #[3] C
-  → forward conjD1 goal=3 facts=[1]
+  → forward conj_d1 goal=3 facts=[1]
     #[4] A
-  → forward conjD2 goal=3 facts=[1]
+  → forward conj_d2 goal=3 facts=[1]
     #[5] B
   → forward goal=3 facts=[2,4]
     #[6] B ⟶ C
   ← apply_prev goal=3 facts=[6,5]
 qed
 
-theorem allE
+theorem all_e
   fixes P :: 'a ⇒ bool, R :: bool, x :: 'a
   prop (∀x1. P x1) ⟶ (P x ⟶ R) ⟶ R
 proof

@@ -6,11 +6,11 @@ fun gcd_fun :: nat ⇒ nat ⇒ nat
   | gcd_fun a 0 = a
   | gcd_fun a (Suc b) = gcd_fun (Suc b) (a MOD Suc b)
 
-fun gcd_impl_fuel :: nat ⇒ nat ⇒ nat ⇒ nat Heap
+fun gcd_impl_fuel :: nat ⇒ nat ⇒ nat ⇒ nat heap_monad
   | gcd_impl_fuel 0 a b = return a
   | gcd_impl_fuel (Suc n) a b = (if b = 0 then return a else bind (return (a MOD b)) (λc. gcd_impl_fuel n b c))
 
-def gcd_impl :: nat ⇒ nat ⇒ nat Heap = gcd_impl a b = HeapM (λh. execute (gcd_impl_fuel (lim h) a b) h) [hint_rewrite]
+def gcd_impl :: nat ⇒ nat ⇒ nat heap_monad = gcd_impl a b = HeapM (λh. execute (gcd_impl_fuel (lim h) a b) h) [hint_rewrite]
 
 theorem gcd_fun_correct
   fixes a :: nat, b :: nat

@@ -1,6 +1,6 @@
 theory mem
 imports nat, function
-description "Heap memory model: null, linked list (ll) and reachability (reached) predicates over the heap function h :: nat => nat"
+description "heap_monad memory model: null, linked list (ll) and reachability (reached) predicates over the heap function h :: nat => nat"
 
 header "Basic definitions"
 
@@ -27,7 +27,7 @@ proof
   ← intro goal=0
     #[1] ¬(reached s p q)
     #[2] ¬(p = q)
-  ← rule negI goal=2
+  ← rule neg_i goal=2
     #[3] p = q ⟶ false
   ← intro goal=3
     #[4] p = q
@@ -38,7 +38,7 @@ proof
     #[7] reached s q q
   ← rule r_self goal=7
     #[8] reached s q q
-  → forward negE goal=5 facts=[1,6]
+  → forward neg_e goal=5 facts=[1,6]
 qed
 
 theorem reached_next_neq
@@ -49,14 +49,14 @@ proof
     #[1] ¬(p = null)
     #[2] ¬(reached s p q)
     #[3] ¬(reached s (s p) q)
-  ← rule negI goal=3
+  ← rule neg_i goal=3
     #[4] reached s (s p) q ⟶ false
   ← intro goal=4
     #[5] reached s (s p) q
     #[6] false
   → forward r_step goal=6 facts=[1,5]
     #[7] reached s p q
-  → forward negE goal=6 facts=[2,7]
+  → forward neg_e goal=6 facts=[2,7]
 qed
 
 theorem ll_update_unreached

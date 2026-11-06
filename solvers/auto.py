@@ -101,8 +101,8 @@ class ConjNormalizer(Normalizer):
         if not is_conj(prop):
             return None
         else:
-            return [FactItem(logic.apply_theorem('conjD1', item.pt)),
-                    FactItem(logic.apply_theorem('conjD2', item.pt))]
+            return [FactItem(logic.apply_theorem('conj_d1', item.pt)),
+                    FactItem(logic.apply_theorem('conj_d2', item.pt))]
 
 class DisjNormalizer(Normalizer):
     """Normalization of disjunction, implication, and forall-implication."""

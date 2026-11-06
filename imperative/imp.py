@@ -27,13 +27,13 @@ def comT(T):
     return TConst("com", T)
 
 def Skip(T):
-    return Const("Skip", comT(T))
+    return Const("skip", comT(T))
 
 def AssignV(T):
-    return Const("AssignV", TFun(TFun(T, NatType), TFun(TFun(T, NatType), comT(T))))
+    return Const("assign_v", TFun(TFun(T, NatType), TFun(TFun(T, NatType), comT(T))))
 
 def AssignH(T):
-    return Const("AssignH", TFun(TFun(T, NatType), TFun(TFun(T, NatType), comT(T))))
+    return Const("assign_h", TFun(TFun(T, NatType), TFun(TFun(T, NatType), comT(T))))
 
 def Seq(T):
     return Const("Seq", TFun(comT(T), comT(T), comT(T)))
@@ -45,13 +45,13 @@ def While(T):
     return Const("While", TFun(TFun(T, BoolType), TFun(T, BoolType), comT(T), comT(T)))
 
 def Sem(T):
-    return Const("Sem", TFun(comT(T), T, T, BoolType))
+    return Const("sem", TFun(comT(T), T, T, BoolType))
 
 def Valid(T):
-    return Const("Valid", TFun(TFun(T, BoolType), comT(T), TFun(T, BoolType), BoolType))
+    return Const("valid", TFun(TFun(T, BoolType), comT(T), TFun(T, BoolType), BoolType))
 
 def Entail(T):
-    return Const("Entail", TFun(TFun(T, BoolType), TFun(T, BoolType), BoolType))
+    return Const("entail", TFun(TFun(T, BoolType), TFun(T, BoolType), BoolType))
 
 # Normalize evaluation of function as well as arithmetic.
 norm_cv = then_conv(top_conv(function_conv.fun_upd_eval_conv()), nat_conv.norm_full())
@@ -66,21 +66,21 @@ norm_cond_cv = every_conv(
 def eval_Sem(c, st):
     """Evaluates the effect of program c on state st."""
     T = st.get_type()
-    if c.is_const("Skip"):
-        return apply_theorem("Sem_Skip", inst=Inst(s=st))
-    elif c.is_comb("AssignV", 2):
+    if c.is_const("skip"):
+        return apply_theorem("sem_skip", inst=Inst(s=st))
+    elif c.is_comb("assign_v", 2):
         a, b = c.args
-        pt = apply_theorem("Sem_AssignV", inst=Inst(a=a, b=b, st=st))
+        pt = apply_theorem("sem_assign_v", inst=Inst(a=a, b=b, st=st))
         return pt.on_arg(arg_conv(norm_cv))
-    elif c.is_comb("AssignH", 2):
+    elif c.is_comb("assign_h", 2):
         a, b = c.args
-        pt = apply_theorem("Sem_AssignH", inst=Inst(a=a, b=b, st=st))
+        pt = apply_theorem("sem_assign_h", inst=Inst(a=a, b=b, st=st))
         return pt.on_arg(arg_conv(norm_cv))
     elif c.is_comb("Seq", 2):
         c1, c2 = c.args
         pt1 = eval_Sem(c1, st)
         pt2 = eval_Sem(c2, pt1.prop.arg)
-        pt = apply_theorem("Sem_seq", pt1, pt2)
+        pt = apply_theorem("sem_seq", pt1, pt2)
         return pt.on_arg(function_conv.fun_upd_norm_one_conv())
     elif c.is_comb("Cond", 3):
         b, c1, c2 = c.args
@@ -89,11 +89,11 @@ def eval_Sem(c, st):
         if b_eval.prop.arg == true:
             b_res = b_eval.on_prop(rewr_conv("eq_true", sym=True))
             pt1 = eval_Sem(c1, st)
-            return apply_theorem("Sem_if1", b_res, pt1, concl=Sem(T)(c, st, pt1.prop.arg))
+            return apply_theorem("sem_if1", b_res, pt1, concl=Sem(T)(c, st, pt1.prop.arg))
         else:
             b_res = b_eval.on_prop(rewr_conv("eq_false", sym=True))
             pt2 = eval_Sem(c2, st)
-            return apply_theorem("Sem_if2", b_res, pt2, concl=Sem(T)(c, st, pt2.prop.arg))
+            return apply_theorem("sem_if2", b_res, pt2, concl=Sem(T)(c, st, pt2.prop.arg))
     elif c.is_comb("While", 3):
         b, inv, body = c.args
         b_st = beta_norm(b(st))
@@ -102,12 +102,12 @@ def eval_Sem(c, st):
             b_res = b_eval.on_prop(rewr_conv("eq_true", sym=True))
             pt1 = eval_Sem(body, st)
             pt2 = eval_Sem(c, pt1.prop.arg)
-            pt = apply_theorem("Sem_while_loop", b_res, pt1, pt2,
+            pt = apply_theorem("sem_while_loop", b_res, pt1, pt2,
                                concl=Sem(T)(c, st, pt2.prop.arg), inst=Inst(s3=pt1.prop.arg))
             return pt.on_arg(function_conv.fun_upd_norm_one_conv())
         else:
             b_res = b_eval.on_prop(rewr_conv("eq_false", sym=True))
-            return apply_theorem("Sem_while_skip", b_res, concl=Sem(T)(c, st, st))
+            return apply_theorem("sem_while_skip", b_res, concl=Sem(T)(c, st, st))
     else:
         raise NotImplementedError
 
@@ -118,7 +118,7 @@ class eval_Sem_macro(Macro):
     def __init__(self):
         self.level = 10
         self.sig = Term
-        self.limit = 'Sem_AssignV'
+        self.limit = 'sem_assign_v'
 
     def can_eval(self, goal):
         assert isinstance(goal, Term), "eval_Sem_macro"
@@ -139,7 +139,7 @@ class eval_Sem_macro(Macro):
 
 # Expose the eval_Sem macro as an interactive method (auto-generated;
 # checked apply_macro entry point).
-register_macro_method('eval_Sem', limit='Sem_AssignV')
+register_macro_method('eval_Sem', limit='sem_assign_v')
 
 
 def compute_wp(T, c, Q):
@@ -150,12 +150,12 @@ def compute_wp(T, c, Q):
     computed precondition, and [...] contains the additional subgoals.
 
     """
-    if c.is_const("Skip"):  # Skip
+    if c.is_const("skip"):  # Skip
         return apply_theorem("skip_rule", concl=Valid(T)(Q, c, Q))
-    elif c.is_comb("AssignV", 2):  # AssignV a b
+    elif c.is_comb("assign_v", 2):  # AssignV a b
         a, b = c.args
         return apply_theorem("assign_v_rule", inst=Inst(a=a, b=b, P=Q))
-    elif c.is_comb("AssignH", 2):  # AssignH a b
+    elif c.is_comb("assign_h", 2):  # AssignH a b
         a, b = c.args
         return apply_theorem("assign_h_rule", inst=Inst(a=a, b=b, P=Q))
     elif c.is_comb("Seq", 2):  # Seq c1 c2
@@ -187,7 +187,7 @@ def vcg(T, goal):
     P, c, Q = goal.args
     pt = compute_wp(T, c, Q)
     entail_P = ProofTerm.assume(Entail(T)(P, pt.prop.args[0]))
-    return apply_theorem("pre_rule", entail_P, pt)
+    return apply_theorem("hoare_pre_rule", entail_P, pt)
 
 def vcg_norm(T, goal):
     """Compute vcg, then normalize the result into the form
@@ -203,8 +203,10 @@ def vcg_norm(T, goal):
 
     # Normalize each of the assumptions
     return pt.on_prop(
-        assums_conv(rewr_conv("Entail_def")),
+        assums_conv(rewr_conv("entail_def")),
         assums_conv(beta_norm_conv()),
+        assums_conv(top_conv(rewr_conv("state_reg_def_1"))),
+        assums_conv(top_conv(rewr_conv("state_heap_def_1"))),
         assums_conv(top_conv(function_conv.fun_upd_eval_conv())))
 
 
@@ -223,7 +225,7 @@ class vcg_macro(Macro):
         self.limit = 'while_rule'
 
     def get_proof_term(self, goal, pts):
-        assert goal.is_comb("Valid", 3), "vcg_macro"
+        assert goal.is_comb("valid", 3), "vcg_macro"
         P, c, Q = goal.args
 
         # Obtain the theorem [...] |- Valid P c Q
@@ -238,7 +240,7 @@ class vcg_tactic(Tactic):
     def get_proof_term(self, *, args=None, prevs=None):
         goal = prevs[0].th
         prevs = prevs[1:]
-        assert goal.prop.is_comb("Valid", 3), "vcg_tactic"
+        assert goal.prop.is_comb("valid", 3), "vcg_tactic"
         P, c, Q = goal.prop.args
 
         T = Q.get_type().domain_type()
@@ -274,7 +276,7 @@ def vcg_solve(goal):
     solves the verification conditions using SMT.
     
     """
-    assert goal.is_comb("Valid", 3), "vcg_solve"
+    assert goal.is_comb("valid", 3), "vcg_solve"
     P, c, Q = goal.args
 
     T = Q.get_type().domain_type()

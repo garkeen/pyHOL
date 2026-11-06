@@ -11,12 +11,12 @@ datatype option 'a =
 fun the :: 'a option ⇒ 'a
   | the (SomeC x) = x
 
-theorem not_None_iff
+theorem not_none_iff
   fixes x :: 'a option
   prop ~(x = None) <--> (?y. x = SomeC y)
   [hint_rewrite]
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] ~(x = None) --> (?y. x = SomeC y)
     #[2] (?y. x = SomeC y) --> ~(x = None)
   ← type_cases x goal=1
@@ -25,9 +25,9 @@ proof
   ← intro goal=3
     #[5] ~((None::'a option) = None)
     #[6] ?y::'a. None = SomeC y
-  ← rule falseE goal=6
+  ← rule false_e goal=6
     #[7] false
-  ← rule negE goal=7 facts=[5]
+  ← rule neg_e goal=7 facts=[5]
     #[8] (None::'a option) = None
   ← refl goal=8
     #[9] (None::'a option) = None
@@ -46,7 +46,7 @@ proof
     #[17] _VAR y
     #[18] x = SomeC y
     #[19] ~(x = None)
-  ← rule negI goal=19
+  ← rule neg_i goal=19
     #[20] x = None --> false
   ← intro goal=20
     #[21] x = None

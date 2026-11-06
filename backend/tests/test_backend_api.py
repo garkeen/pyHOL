@@ -268,7 +268,7 @@ def test_theorem_search(client):
         'theory_name': 'logic_base', 'thm_name': '', 'pattern': 'conj',
     })
     names = [r['name'] for r in res.get_json()['results']]
-    assert 'conjI' in names
+    assert 'conj_i' in names
 
 
 def test_theory_status_after_validate(client, sandbox):

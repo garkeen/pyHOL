@@ -39,7 +39,7 @@ class intros_macro(Macro):
                 pt = pt.forall_intr(intro.prop.arg)
             elif len(args) > 0 and intro.th.prop == args[0]:  # exists case
                 assert is_exists(intro.prop), "intros_macro"
-                pt = apply_theorem('exE', intro, pt)
+                pt = apply_theorem('ex_e', intro, pt)
                 args = args[1:]
             else:  # assume case
                 assert len(intro.th.hyps) == 1 and intro.th.hyps[0] == intro.th.prop, \
@@ -65,16 +65,16 @@ class resolve_theorem_macro(Macro):
         if is_not(pt.prop):
             neg_pt = pt
         elif pt.prop.is_implies() and pt.prop.arg == false:
-            # |- A --> false, combined with negI: |- (A --> false) --> ~A
-            neg_pt = apply_theorem('negI', pt)
+            # |- A --> false, combined with neg_i: |- (A --> false) --> ~A
+            neg_pt = apply_theorem('neg_i', pt)
         elif pt.prop.is_equals() and pt.prop.rhs == false:
             # |- A = false. Under assumption A, rewrite A to false via
-            # equal_elim, discharge to A --> false, then negI.
+            # equal_elim, discharge to A --> false, then neg_i.
             A = pt.prop.lhs
             asm = ProofTerm.assume(A)
             false_pt = ProofTerm('equal_elim', None, [pt, asm])
             imp_pt = false_pt.implies_intr(A)
-            neg_pt = apply_theorem('negI', imp_pt)
+            neg_pt = apply_theorem('neg_i', imp_pt)
         else:
             raise AssertionError(
                 "resolve_theorem_macro: %s is not a negation "
@@ -83,8 +83,8 @@ class resolve_theorem_macro(Macro):
         # Match ~A against the fact, derive false, eliminate to the goal.
         inst = matcher.first_order_match(neg_pt.prop.arg, pts[0].prop)
         neg_pt = neg_pt.subst_type(inst.tyinst).substitution(inst)
-        false_pt = apply_theorem('negE', neg_pt, pts[0])  # false
-        return apply_theorem('falseE', false_pt, concl=goal)
+        false_pt = apply_theorem('neg_e', neg_pt, pts[0])  # false
+        return apply_theorem('false_e', false_pt, concl=goal)
 
 
 class beta_norm_macro(Macro):

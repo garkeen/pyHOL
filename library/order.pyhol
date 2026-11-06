@@ -106,7 +106,7 @@ theorem preorder_refl
 proof
   ← intro goal=0
   → rewrite target=fact preorder_def sym=false goal=2 facts=[1]
-  → forward conjD1 goal=2 facts=[3]
+  → forward conj_d1 goal=2 facts=[3]
   ← apply_prev goal=2 facts=[4]
 qed
 
@@ -116,7 +116,7 @@ theorem preorder_trans
 proof
   ← intro goal=0
   → rewrite target=fact preorder_def sym=false goal=4 facts=[1]
-  → forward conjD2 goal=4 facts=[5]
+  → forward conj_d2 goal=4 facts=[5]
   → inst "x" goal=4 facts=[6]
   → inst "y" goal=4 facts=[7]
   → inst "z" goal=4 facts=[8]
@@ -129,7 +129,7 @@ theorem order_preorder
 proof
   ← intro goal=0
   → rewrite target=fact order_def sym=false goal=2 facts=[1]
-  → forward conjD1 goal=2 facts=[3]
+  → forward conj_d1 goal=2 facts=[3]
 qed
 
 theorem order_antisym
@@ -138,7 +138,7 @@ theorem order_antisym
 proof
   ← intro goal=0
   → rewrite target=fact order_def sym=false goal=4 facts=[1]
-  → forward conjD2 goal=4 facts=[5]
+  → forward conj_d2 goal=4 facts=[5]
   → inst "x" goal=4 facts=[6]
   → inst "y" goal=4 facts=[7]
   ← apply_prev goal=4 facts=[8,2,3]
@@ -150,7 +150,7 @@ theorem linorder_order
 proof
   ← intro goal=0
   → rewrite target=fact linorder_def sym=false goal=2 facts=[1]
-  → forward conjD1 goal=2 facts=[3]
+  → forward conj_d1 goal=2 facts=[3]
 qed
 
 theorem linorder_total
@@ -159,7 +159,7 @@ theorem linorder_total
 proof
   ← intro goal=0
   → rewrite target=fact linorder_def sym=false goal=2 facts=[1]
-  → forward conjD2 goal=2 facts=[3]
+  → forward conj_d2 goal=2 facts=[3]
   ← apply_prev goal=2 facts=[4]
 qed
 
@@ -172,11 +172,11 @@ theorem linorder_refl
 proof
   ← intro goal=0
   → rewrite target=fact linorder_def sym=false goal=2 facts=[1]
-  → forward conjD1 goal=2 facts=[3]
+  → forward conj_d1 goal=2 facts=[3]
   → rewrite target=fact order_def sym=false goal=2 facts=[4]
-  → forward conjD1 goal=2 facts=[5]
+  → forward conj_d1 goal=2 facts=[5]
   → rewrite target=fact preorder_def sym=false goal=2 facts=[6]
-  → forward conjD1 goal=2 facts=[7]
+  → forward conj_d1 goal=2 facts=[7]
   ← apply_prev goal=2 facts=[8]
 qed
 
@@ -186,11 +186,11 @@ theorem linorder_trans
 proof
   ← intro goal=0
   → rewrite target=fact linorder_def sym=false goal=4 facts=[1]
-  → forward conjD1 goal=4 facts=[5]
+  → forward conj_d1 goal=4 facts=[5]
   → rewrite target=fact order_def sym=false goal=4 facts=[6]
-  → forward conjD1 goal=4 facts=[7]
+  → forward conj_d1 goal=4 facts=[7]
   → rewrite target=fact preorder_def sym=false goal=4 facts=[8]
-  → forward conjD2 goal=4 facts=[9]
+  → forward conj_d2 goal=4 facts=[9]
   ← apply_prev goal=4 facts=[10,2,3]
 qed
 
@@ -200,9 +200,9 @@ theorem linorder_antisym
 proof
   ← intro goal=0
   → rewrite target=fact linorder_def sym=false goal=4 facts=[1]
-  → forward conjD1 goal=4 facts=[5]
+  → forward conj_d1 goal=4 facts=[5]
   → rewrite target=fact order_def sym=false goal=4 facts=[6]
-  → forward conjD2 goal=4 facts=[7]
+  → forward conj_d2 goal=4 facts=[7]
   ← apply_prev goal=4 facts=[8,2,3]
 qed
 
@@ -214,7 +214,7 @@ theorem linorder_lt_irrefl
 proof
   ← intro goal=0
   → rewrite linorder_lt_def sym=false target=fact goal=2 facts=[1]
-  → forward conjD1 goal=2 facts=[3]
+  → forward conj_d1 goal=2 facts=[3]
   ← apply_prev goal=2 facts=[4]
 qed
 
@@ -224,8 +224,8 @@ theorem linorder_lt_trans
 proof
   ← intro goal=0
   → rewrite linorder_lt_def sym=false target=fact goal=4 facts=[1]
-  → forward conjD2 goal=4 facts=[5]
-  → forward conjD1 goal=4 facts=[6]
+  → forward conj_d2 goal=4 facts=[5]
+  → forward conj_d1 goal=4 facts=[6]
   → inst "x" goal=4 facts=[7]
   → inst "y" goal=4 facts=[8]
   → inst "z" goal=4 facts=[9]
@@ -238,8 +238,8 @@ theorem linorder_lt_linear
 proof
   ← intro goal=0
   → rewrite linorder_lt_def sym=false target=fact goal=2 facts=[1]
-  → forward conjD2 goal=2 facts=[3]
-  → forward conjD2 goal=2 facts=[4]
+  → forward conj_d2 goal=2 facts=[3]
+  → forward conj_d2 goal=2 facts=[4]
   ← apply_prev goal=2 facts=[5]
 qed
 
@@ -253,9 +253,9 @@ proof
     #[3] ~(x = y)
   → rewrite linorder_lt_def sym=false target=fact goal=3 facts=[1]
     #[4] (!x. ~(lt x x)) & (!x. !y. !z. lt x y --> lt y z --> lt x z) & (!x. !y. lt x y | lt y x | x = y)
-  → forward conjD1 goal=3 facts=[4]
+  → forward conj_d1 goal=3 facts=[4]
     #[5] !x. ~(lt x x)
-  ← rule negI goal=3
+  ← rule neg_i goal=3
     #[6] x = y --> false
   ← intro goal=6
     #[7] x = y
@@ -264,7 +264,7 @@ proof
     #[9] ~(lt y y)
   → rewrite source=prev target=fact goal=8 facts=[7,2]
     #[10] lt y y
-  ← rule negE_gen goal=8 facts=[9,10]
+  ← rule neg_e_gen goal=8 facts=[9,10]
 qed
 
 -- `~lt x y` and `x ≠ y` together give the other direction.  (Eliminate the
@@ -297,7 +297,7 @@ theorem nat_preorder
   prop preorder (less_eq :: nat ⇒ nat ⇒ bool)
 proof
   ← rewrite preorder_def sym=false goal=0
-  ← rule conjI goal=1
+  ← rule conj_i goal=1
   ← intro x goal=2
   ← rule less_eq_refl goal=5
   ← intro x,y,z goal=3
@@ -308,18 +308,18 @@ theorem nat_order
   prop order (less_eq :: nat ⇒ nat ⇒ bool)
 proof
   ← rewrite order_def sym=false goal=0
-  ← rule conjI goal=1
+  ← rule conj_i goal=1
   → forward nat_preorder goal=2
   ← intro x,y goal=3
   ← rewrite le_antisym sym=true goal=8
-  → forward conjI goal=9 facts=[6,7]
+  → forward conj_i goal=9 facts=[6,7]
 qed
 
 theorem nat_linorder
   prop linorder (less_eq :: nat ⇒ nat ⇒ bool)
 proof
   ← rewrite linorder_def sym=false goal=0
-  ← rule conjI goal=1
+  ← rule conj_i goal=1
   → forward nat_order goal=2
   ← intro x,y goal=3
   ← rule le_cases goal=6
@@ -330,14 +330,14 @@ theorem nat_linorder_lt
 proof
   ← rewrite linorder_lt_def sym=false goal=0
     #[1] (!x::nat. ~(x < x)) & (!x::nat. !y. !z. x < y --> y < z --> x < z) & (!x::nat. !y. x < y | y < x | x = y)
-  ← rule conjI goal=1
+  ← rule conj_i goal=1
     #[2] !x::nat. ~(x < x)
     #[3] (!x::nat. !y. !z. x < y --> y < z --> x < z) & (!x::nat. !y. x < y | y < x | x = y)
   ← intro x goal=2
     #[4] _VAR x
     #[5] ~(x < x)
   ← rule less_irrefl goal=5
-  ← rule conjI goal=3
+  ← rule conj_i goal=3
     #[6] !x::nat. !y. !z. x < y --> y < z --> x < z
     #[7] !x::nat. !y. x < y | y < x | x = y
   ← intro x,y,z goal=6

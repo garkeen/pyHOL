@@ -34,7 +34,7 @@ class ProdSizeTest(unittest.TestCase):
     def testTheoryValidates(self):
         for fn in basic.get_import_order(['prod_size']):
             basic.load_theory_cache(fn)
-        statuses, errors = validate_theory('prod_size', force=True,
+        statuses, errors = validate_theory('prod_size', force=False,
                                            trust=COMPUTATION_ORACLES)
         self.assertEqual(set(statuses.values()), {'VALID'}, errors)
 

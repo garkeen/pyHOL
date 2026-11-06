@@ -70,23 +70,23 @@ theorem map_of_alist_some
   fixes xs :: ('a × 'b) list, k :: 'a, v :: 'b
   prop meval (map_of_alist xs) k = SomeC v ⟶ (k, v) ∈ set xs
 
-theorem unique_keys_setD
+theorem unique_keys_set_d
   fixes S :: ('a × 'b) set, i :: 'a, x :: 'b, y :: 'b
   prop unique_keys_set S ⟶ (i, x) ∈ S ⟶ (i, y) ∈ S ⟶ x = y
 
-theorem map_of_asetI1
+theorem map_of_aset_i1
   fixes S :: ('a × 'b) set, a :: 'a, b :: 'b
   prop unique_keys_set S ⟶ (a, b) ∈ S ⟶ meval (map_of_aset S) a = SomeC b
 
-theorem map_of_asetI2
+theorem map_of_aset_i2
   fixes S :: ('a × 'b) set, a :: 'a
   prop (∀b. ¬((a, b) ∈ S)) ⟶ meval (map_of_aset S) a = None
 
-theorem map_of_asetD1
+theorem map_of_aset_d1
   fixes S :: ('a × 'b) set, a :: 'a
   prop meval (map_of_aset S) a = None ⟶ (∀b. ¬((a, b) ∈ S))
 
-theorem map_of_asetD2
+theorem map_of_aset_d2
   fixes S :: ('a × 'b) set, a :: 'a, b :: 'b
   prop unique_keys_set S ⟶ meval (map_of_aset S) a = SomeC b ⟶ (a, b) ∈ S
 
@@ -149,11 +149,11 @@ theorem keys_of_map_update_all
   fixes f :: nat ⇒ 'a, M :: (nat,'a) mapping
   prop keys_of (map_update_all f M) = keys_of M
 
-theorem is_heap_minI
+theorem is_heap_min_i
   fixes x :: 'a, M :: ('a,'b) mapping
   prop x ∈ keys_of M ⟶ (∀k. k ∈ keys_of M ⟶ (THE v. meval M x = SomeC v) ≤ (THE v. meval M k = SomeC v)) ⟶ is_heap_min x M
 
-theorem is_heap_minD
+theorem is_heap_min_d
   fixes x :: 'a, M :: ('a,'b) mapping, k :: 'a
   prop is_heap_min x M ⟶ k ∈ keys_of M ⟶ (THE v. meval M x = SomeC v) ≤ (THE v. meval M k = SomeC v)
 

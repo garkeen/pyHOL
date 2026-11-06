@@ -61,7 +61,7 @@ def conj_thms(*pts):
     if len(pts) == 1:
         return pts[0]
     else:
-        return apply_theorem('conjI', pts[0], conj_thms(*pts[1:]))
+        return apply_theorem('conj_i', pts[0], conj_thms(*pts[1:]))
 
 def imp_conj_iff(goal: Term) -> ProofTerm:
     """Goal is of the form A_1 & ... & A_m <--> B_1 & ... & B_n, where

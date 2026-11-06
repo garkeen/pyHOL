@@ -43,7 +43,7 @@ header "The injections"
 -- distinctness rules out, so the witnesses are the arguments themselves
 -- and both conjuncts are equalities at `Left`/`Right`.
 
-theorem either_rel_LeftI
+theorem either_rel_left_i
   fixes R1 :: 'a ⇒ 'a ⇒ bool, R2 :: 'b ⇒ 'b ⇒ bool, x :: 'a, y :: 'a
   prop R1 x y ⟶ either_rel R1 R2 (Left x) (Left y)
 proof
@@ -52,24 +52,24 @@ proof
     #[2] either_rel R1 R2 (Left x) (Left y)
   ← rewrite either_rel_def goal=2
     #[3] (?x1. ?y1. (Left::'a => ('a, 'b) either) x = Left x1 & (Left::'a => ('a, 'b) either) y = Left y1 & R1 x1 y1) | (?x1. ?y1. Left x = Right x1 & Left y = Right y1 & R2 x1 y1)
-  ← rule disjI1 goal=3
+  ← rule disj_i1 goal=3
     #[4] ?x1. ?y1. (Left::'a => ('a, 'b) either) x = Left x1 & (Left::'a => ('a, 'b) either) y = Left y1 & R1 x1 y1
   ← inst x goal=4
     #[5] ?y1. (Left::'a => ('a, 'b) either) x = Left x & (Left::'a => ('a, 'b) either) y = Left y1 & R1 x y1
   ← inst y goal=5
     #[6] (Left::'a => ('a, 'b) either) x = Left x & (Left::'a => ('a, 'b) either) y = Left y & R1 x y
-  ← rule conjI goal=6
+  ← rule conj_i goal=6
     #[7] (Left::'a => ('a, 'b) either) x = Left x
     #[8] (Left::'a => ('a, 'b) either) y = Left y & R1 x y
   ← rule eq_refl goal=7
     #[9] (Left::'a => ('a, 'b) either) x = Left x
-  ← rule conjI goal=8
+  ← rule conj_i goal=8
     #[10] (Left::'a => ('a, 'b) either) y = Left y
   ← rule eq_refl goal=10
     #[11] (Left::'a => ('a, 'b) either) y = Left y
 qed
 
-theorem either_rel_RightI
+theorem either_rel_right_i
   fixes R1 :: 'a ⇒ 'a ⇒ bool, R2 :: 'b ⇒ 'b ⇒ bool, x :: 'b, y :: 'b
   prop R2 x y ⟶ either_rel R1 R2 (Right x) (Right y)
 proof
@@ -78,18 +78,18 @@ proof
     #[2] either_rel R1 R2 (Right x) (Right y)
   ← rewrite either_rel_def goal=2
     #[3] (?x1. ?y1. Right x = Left x1 & Right y = Left y1 & R1 x1 y1) | (?x1. ?y1. (Right::'b => ('a, 'b) either) x = Right x1 & (Right::'b => ('a, 'b) either) y = Right y1 & R2 x1 y1)
-  ← rule disjI2 goal=3
+  ← rule disj_i2 goal=3
     #[4] ?x1. ?y1. (Right::'b => ('a, 'b) either) x = Right x1 & (Right::'b => ('a, 'b) either) y = Right y1 & R2 x1 y1
   ← inst x goal=4
     #[5] ?y1. (Right::'b => ('a, 'b) either) x = Right x & (Right::'b => ('a, 'b) either) y = Right y1 & R2 x y1
   ← inst y goal=5
     #[6] (Right::'b => ('a, 'b) either) x = Right x & (Right::'b => ('a, 'b) either) y = Right y & R2 x y
-  ← rule conjI goal=6
+  ← rule conj_i goal=6
     #[7] (Right::'b => ('a, 'b) either) x = Right x
     #[8] (Right::'b => ('a, 'b) either) y = Right y & R2 x y
   ← rule eq_refl goal=7
     #[9] (Right::'b => ('a, 'b) either) x = Right x
-  ← rule conjI goal=8
+  ← rule conj_i goal=8
     #[10] (Right::'b => ('a, 'b) either) y = Right y
   ← rule eq_refl goal=10
     #[11] (Right::'b => ('a, 'b) either) y = Right y
@@ -103,7 +103,7 @@ header "The descent obligations, backwards"
 -- equation, which the datatype's distinctness rules out, and the
 -- witnesses of the branch that is left are the arguments themselves.
 
-theorem either_rel_LeftD
+theorem either_rel_left_d
   fixes R1 :: 'a => 'a => bool, R2 :: 'b => 'b => bool, x :: 'a, y :: 'a
   prop either_rel R1 R2 (Left x) (Left y) ⟶ R1 x y
 proof
@@ -112,7 +112,7 @@ proof
     #[2] R1 x y
   → rewrite either_rel_def sym=false target=fact goal=2 facts=[1]
     #[3] (?x1. ?y1. (Left::'a => ('a, 'b) either) x = Left x1 & (Left::'a => ('a, 'b) either) y = Left y1 & R1 x1 y1) | (?x1. ?y1. Left x = Right x1 & Left y = Right y1 & R2 x1 y1)
-  ← rule disjE goal=2 facts=[3]
+  ← rule disj_e goal=2 facts=[3]
     #[4] (?x1. ?y1. (Left::'a => ('a, 'b) either) x = Left x1 & (Left::'a => ('a, 'b) either) y = Left y1 & R1 x1 y1) --> R1 x y
     #[5] (?x1. ?y1. Left x = Right x1 & Left y = Right y1 & R2 x1 y1) --> R1 x y
   ← intro goal=4
@@ -126,15 +126,15 @@ proof
     #[11] _VAR v
     #[12] (Left::'a => ('a, 'b) either) x = Left u & (Left::'a => ('a, 'b) either) y = Left v & R1 u v
     #[13] R1 x y
-  → forward conjD1 goal=13 facts=[12]
+  → forward conj_d1 goal=13 facts=[12]
     #[14] (Left::'a => ('a, 'b) either) x = Left u
   → forward either_Left_inject goal=13 facts=[14]
     #[15] x = u
-  → forward conjD2 goal=13 facts=[12]
+  → forward conj_d2 goal=13 facts=[12]
     #[16] (Left::'a => ('a, 'b) either) y = Left v & R1 u v
-  → forward conjD1 goal=13 facts=[16]
+  → forward conj_d1 goal=13 facts=[16]
     #[17] (Left::'a => ('a, 'b) either) y = Left v
-  → forward conjD2 goal=13 facts=[16]
+  → forward conj_d2 goal=13 facts=[16]
     #[18] R1 u v
   → forward either_Left_inject goal=13 facts=[17]
     #[19] y = v
@@ -152,13 +152,13 @@ proof
     #[26] _VAR v
     #[27] Left x = Right u & Left y = Right v & R2 u v
     #[28] R1 x y
-  → forward conjD1 goal=28 facts=[27]
+  → forward conj_d1 goal=28 facts=[27]
     #[29] Left x = Right u
   ← resolve either_Left_Right_neq goal=28 facts=[29]
     #[30] R1 x y
 qed
 
-theorem either_rel_RightD
+theorem either_rel_right_d
   fixes R1 :: 'a => 'a => bool, R2 :: 'b => 'b => bool, x :: 'b, y :: 'b
   prop either_rel R1 R2 (Right x) (Right y) ⟶ R2 x y
 proof
@@ -167,7 +167,7 @@ proof
     #[2] R2 x y
   → rewrite either_rel_def sym=false target=fact goal=2 facts=[1]
     #[3] (?x1. ?y1. Right x = Left x1 & Right y = Left y1 & R1 x1 y1) | (?x1. ?y1. (Right::'b => ('a, 'b) either) x = Right x1 & (Right::'b => ('a, 'b) either) y = Right y1 & R2 x1 y1)
-  ← rule disjE goal=2 facts=[3]
+  ← rule disj_e goal=2 facts=[3]
     #[4] (?x1. ?y1. Right x = Left x1 & Right y = Left y1 & R1 x1 y1) --> R2 x y
     #[5] (?x1. ?y1. (Right::'b => ('a, 'b) either) x = Right x1 & (Right::'b => ('a, 'b) either) y = Right y1 & R2 x1 y1) --> R2 x y
   ← intro goal=5
@@ -181,15 +181,15 @@ proof
     #[11] _VAR v
     #[12] (Right::'b => ('a, 'b) either) x = Right u & (Right::'b => ('a, 'b) either) y = Right v & R2 u v
     #[13] R2 x y
-  → forward conjD1 goal=13 facts=[12]
+  → forward conj_d1 goal=13 facts=[12]
     #[14] (Right::'b => ('a, 'b) either) x = Right u
   → forward either_Right_inject goal=13 facts=[14]
     #[15] x = u
-  → forward conjD2 goal=13 facts=[12]
+  → forward conj_d2 goal=13 facts=[12]
     #[16] (Right::'b => ('a, 'b) either) y = Right v & R2 u v
-  → forward conjD1 goal=13 facts=[16]
+  → forward conj_d1 goal=13 facts=[16]
     #[17] (Right::'b => ('a, 'b) either) y = Right v
-  → forward conjD2 goal=13 facts=[16]
+  → forward conj_d2 goal=13 facts=[16]
     #[18] R2 u v
   → forward either_Right_inject goal=13 facts=[17]
     #[19] y = v
@@ -207,7 +207,7 @@ proof
     #[26] _VAR v
     #[27] Right x = Left u & Right y = Left v & R1 u v
     #[28] R2 x y
-  → forward conjD1 goal=28 facts=[27]
+  → forward conj_d1 goal=28 facts=[27]
     #[29] Right x = Left u
   → rewrite eq_sym_eq target=fact goal=28 facts=[29]
     #[30] Left u = Right x
@@ -223,18 +223,18 @@ header "One side never relates to the other"
 -- discharge the branches where the relation mixes the two sides -- they
 -- are vacuous, so nothing has to be known about the other function.
 
-theorem either_rel_Left_Right_neq
+theorem either_rel_left_right_neq
   fixes R1 :: 'a => 'a => bool, R2 :: 'b => 'b => bool, x :: 'a, y :: 'b
   prop ~(either_rel R1 R2 (Left x) (Right y))
 proof
-  ← rule negI goal=0
+  ← rule neg_i goal=0
     #[1] either_rel R1 R2 (Left x) (Right y) --> false
   ← intro goal=1
     #[2] either_rel R1 R2 (Left x) (Right y)
     #[3] false
   → rewrite either_rel_def sym=false target=fact goal=3 facts=[2]
     #[4] (?x1. ?y1. (Left::'a => ('a, 'b) either) x = Left x1 & Right y = Left y1 & R1 x1 y1) | (?x1. ?y1. Left x = Right x1 & (Right::'b => ('a, 'b) either) y = Right y1 & R2 x1 y1)
-  ← rule disjE goal=3 facts=[4]
+  ← rule disj_e goal=3 facts=[4]
     #[5] (?x1. ?y1. (Left::'a => ('a, 'b) either) x = Left x1 & Right y = Left y1 & R1 x1 y1) --> false
     #[6] (?x1. ?y1. Left x = Right x1 & (Right::'b => ('a, 'b) either) y = Right y1 & R2 x1 y1) --> false
   ← intro goal=5
@@ -248,9 +248,9 @@ proof
     #[12] _VAR v
     #[13] (Left::'a => ('a, 'b) either) x = Left u & Right y = Left v & R1 u v
     #[14] false
-  → forward conjD2 goal=14 facts=[13]
+  → forward conj_d2 goal=14 facts=[13]
     #[15] Right y = Left v & R1 u v
-  → forward conjD1 goal=14 facts=[15]
+  → forward conj_d1 goal=14 facts=[15]
     #[16] Right y = Left v
   → rewrite eq_sym_eq target=fact goal=14 facts=[16]
     #[17] Left v = Right y
@@ -267,24 +267,24 @@ proof
     #[24] _VAR v
     #[25] Left x = Right u & (Right::'b => ('a, 'b) either) y = Right v & R2 u v
     #[26] false
-  → forward conjD1 goal=26 facts=[25]
+  → forward conj_d1 goal=26 facts=[25]
     #[27] Left x = Right u
   ← resolve either_Left_Right_neq goal=26 facts=[27]
     #[28] false
 qed
 
-theorem either_rel_Right_Left_neq
+theorem either_rel_right_left_neq
   fixes R1 :: 'a => 'a => bool, R2 :: 'b => 'b => bool, p :: 'b, q :: 'a
   prop ~(either_rel R1 R2 (Right p) (Left q))
 proof
-  ← rule negI goal=0
+  ← rule neg_i goal=0
     #[1] either_rel R1 R2 (Right p) (Left q) --> false
   ← intro goal=1
     #[2] either_rel R1 R2 (Right p) (Left q)
     #[3] false
   → rewrite either_rel_def sym=false target=fact goal=3 facts=[2]
     #[4] (?x. ?y. Right p = Left x & (Left::'a => ('a, 'b) either) q = Left y & R1 x y) | (?x. ?y. (Right::'b => ('a, 'b) either) p = Right x & Left q = Right y & R2 x y)
-  ← rule disjE goal=3 facts=[4]
+  ← rule disj_e goal=3 facts=[4]
     #[5] (?x. ?y. Right p = Left x & (Left::'a => ('a, 'b) either) q = Left y & R1 x y) --> false
     #[6] (?x. ?y. (Right::'b => ('a, 'b) either) p = Right x & Left q = Right y & R2 x y) --> false
   ← intro goal=5
@@ -298,7 +298,7 @@ proof
     #[12] _VAR v
     #[13] Right p = Left u & (Left::'a => ('a, 'b) either) q = Left v & R1 u v
     #[14] false
-  → forward conjD1 goal=14 facts=[13]
+  → forward conj_d1 goal=14 facts=[13]
     #[15] Right p = Left u
   → rewrite eq_sym_eq target=fact goal=14 facts=[15]
     #[16] Left u = Right p
@@ -315,9 +315,9 @@ proof
     #[23] _VAR v
     #[24] (Right::'b => ('a, 'b) either) p = Right u & Left q = Right v & R2 u v
     #[25] false
-  → forward conjD2 goal=25 facts=[24]
+  → forward conj_d2 goal=25 facts=[24]
     #[26] Left q = Right v & R2 u v
-  → forward conjD1 goal=25 facts=[26]
+  → forward conj_d1 goal=25 facts=[26]
     #[27] Left q = Right v
   ← resolve either_Left_Right_neq goal=25 facts=[27]
     #[28] false
@@ -378,7 +378,7 @@ proof
     #[19] P y
   → rewrite either_rel_def sym=false target=fact goal=19 facts=[18]
     #[20] (?x. ?y1. y = Left x & (Left::'a => ('a, 'b) either) a = Left y1 & R1 x y1) | (?x. ?y1. y = Right x & Left a = Right y1 & R2 x y1)
-  ← rule disjE goal=19 facts=[20]
+  ← rule disj_e goal=19 facts=[20]
     #[21] (?x. ?y1. y = Left x & (Left::'a => ('a, 'b) either) a = Left y1 & R1 x y1) --> P y
     #[22] (?x. ?y1. y = Right x & Left a = Right y1 & R2 x y1) --> P y
   ← intro goal=21
@@ -392,15 +392,15 @@ proof
     #[28] _VAR v
     #[29] y = Left u & (Left::'a => ('a, 'b) either) a = Left v & R1 u v
     #[30] P y
-  → forward conjD1 goal=30 facts=[29]
+  → forward conj_d1 goal=30 facts=[29]
     #[31] y = Left u
-  → forward conjD2 goal=30 facts=[29]
+  → forward conj_d2 goal=30 facts=[29]
     #[32] (Left::'a => ('a, 'b) either) a = Left v & R1 u v
-  → forward conjD1 goal=30 facts=[32]
+  → forward conj_d1 goal=30 facts=[32]
     #[33] (Left::'a => ('a, 'b) either) a = Left v
   → forward either_Left_inject goal=30 facts=[33]
     #[34] a = v
-  → forward conjD2 goal=30 facts=[32]
+  → forward conj_d2 goal=30 facts=[32]
     #[35] R1 u v
   ← rewrite source=prev goal=30 facts=[31]
     #[36] P (Left u)
@@ -423,9 +423,9 @@ proof
     #[46] _VAR v
     #[47] y = Right u & Left a = Right v & R2 u v
     #[48] P y
-  → forward conjD2 goal=48 facts=[47]
+  → forward conj_d2 goal=48 facts=[47]
     #[49] Left a = Right v & R2 u v
-  → forward conjD1 goal=48 facts=[49]
+  → forward conj_d1 goal=48 facts=[49]
     #[50] Left a = Right v
   ← resolve either_Left_Right_neq goal=48 facts=[50]
     #[51] P y
@@ -442,7 +442,7 @@ proof
     #[58] P y
   → rewrite either_rel_def sym=false target=fact goal=58 facts=[57]
     #[59] (?x. ?y1. y = Left x & Right a = Left y1 & R1 x y1) | (?x. ?y1. y = Right x & (Right::'b => ('a, 'b) either) a = Right y1 & R2 x y1)
-  ← rule disjE goal=58 facts=[59]
+  ← rule disj_e goal=58 facts=[59]
     #[60] (?x. ?y1. y = Left x & Right a = Left y1 & R1 x y1) --> P y
     #[61] (?x. ?y1. y = Right x & (Right::'b => ('a, 'b) either) a = Right y1 & R2 x y1) --> P y
   ← intro goal=61
@@ -454,17 +454,17 @@ proof
   elim v goal=65 facts=[64]
     #[66] y = Right u & (Right::'b => ('a, 'b) either) a = Right v & R2 u v
     #[67] P y
-  → forward conjD1 goal=67 facts=[66]
+  → forward conj_d1 goal=67 facts=[66]
     #[68] y = Right u
   ← rewrite source=prev goal=67 facts=[68]
     #[69] P (Right u)
-  → forward conjD2 goal=69 facts=[66]
+  → forward conj_d2 goal=69 facts=[66]
     #[70] (Right::'b => ('a, 'b) either) a = Right v & R2 u v
-  → forward conjD1 goal=69 facts=[70]
+  → forward conj_d1 goal=69 facts=[70]
     #[71] (Right::'b => ('a, 'b) either) a = Right v
   → forward either_Right_inject goal=69 facts=[71]
     #[72] a = v
-  → forward conjD2 goal=69 facts=[70]
+  → forward conj_d2 goal=69 facts=[70]
     #[73] R2 u v
   → rewrite eq_sym_eq target=fact goal=69 facts=[72]
     #[74] v = a
@@ -483,9 +483,9 @@ proof
   elim v goal=81 facts=[80]
     #[82] y = Left u & Right a = Left v & R1 u v
     #[83] P y
-  → forward conjD2 goal=83 facts=[82]
+  → forward conj_d2 goal=83 facts=[82]
     #[84] Right a = Left v & R1 u v
-  → forward conjD1 goal=83 facts=[84]
+  → forward conj_d1 goal=83 facts=[84]
     #[85] Right a = Left v
   → rewrite eq_sym_eq target=fact goal=83 facts=[85]
     #[86] Left v = Right a

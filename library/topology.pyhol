@@ -24,9 +24,9 @@ theorem open_union
 
 header "Closure and interior"
 
-def closure :: 'a topology ⇒ 'a set ⇒ 'a set = closure S A = Inter {B. closed_in S B ∧ A ⊆ B} [hint_rewrite]
+def closure :: 'a topology ⇒ 'a set ⇒ 'a set = closure S A = big_inter {B. closed_in S B ∧ A ⊆ B} [hint_rewrite]
 
-def interior :: 'a topology ⇒ 'a set ⇒ 'a set = interior S A = Union {U. open_in S U ∧ U ⊆ A} [hint_rewrite]
+def interior :: 'a topology ⇒ 'a set ⇒ 'a set = interior S A = big_union {U. open_in S U ∧ U ⊆ A} [hint_rewrite]
 
 def frontier :: 'a topology ⇒ 'a set ⇒ 'a set = frontier S A = closure S A - interior S A [hint_rewrite]
 
@@ -38,7 +38,7 @@ header "Separation and compactness"
 
 def hausdorff :: 'a topology ⇒ bool = hausdorff S ⟷ (∀x. x ∈ top_total_space S ⟶ (∀y. y ∈ top_total_space S ⟶ ¬(x = y) ⟶ (∃U. open_in S U ∧ (∃V. open_in S V ∧ x ∈ U ∧ y ∈ V ∧ U ∩ V = {})))) [hint_rewrite]
 
-def compact_in :: 'a topology ⇒ 'a set ⇒ bool = compact_in S A ⟷ (∀C. A ⊆ Union C ⟶ (∀U. U ∈ C ⟶ open_in S U) ⟶ (∃D. finite D ∧ D ⊆ C ∧ A ⊆ Union D)) [hint_rewrite]
+def compact_in :: 'a topology ⇒ 'a set ⇒ bool = compact_in S A ⟷ (∀C. A ⊆ big_union C ⟶ (∀U. U ∈ C ⟶ open_in S U) ⟶ (∃D. finite D ∧ D ⊆ C ∧ A ⊆ big_union D)) [hint_rewrite]
 
 def connected_in :: 'a topology ⇒ 'a set ⇒ bool = connected_in S A ⟷ ¬(∃U. open_in S U ∧ (∃V. open_in S V ∧ A ⊆ U ∪ V ∧ A ∩ U ∩ V = {} ∧ ¬(A ∩ U = {}) ∧ ¬(A ∩ V = {}))) [hint_rewrite]
 
@@ -68,7 +68,7 @@ theorem closed_inter
 
 theorem closed_union
   fixes S :: 'a topology, K :: 'a set set
-  prop is_topology S ⟶ (∀A. A ∈ K ⟶ closed_in S A) ⟶ finite K ⟶ closed_in S (Union K)
+  prop is_topology S ⟶ (∀A. A ∈ K ⟶ closed_in S A) ⟶ finite K ⟶ closed_in S (big_union K)
 
 theorem closure_contains
   fixes S :: 'a topology, A :: 'a set

@@ -47,14 +47,14 @@ proof
     #[3] n + snd (Pair n m) < Suc m + snd (Pair (Suc m) n)
   ← rewrite snd_def_1 goal=3
     #[4] n + m < Suc m + n
-  ← rewrite add_Suc_left goal=4
+  ← rewrite add_suc_left goal=4
     #[5] n + m < Suc (m + n)
   cut "n + m = m + n" goal=5
     #[6] n + m = m + n
   ← rule add_comm goal=6
   ← rewrite source=prev goal=5 facts=[6]
     #[7] m + n < Suc (m + n)
-  ← rewrite less_Suc_lesseq goal=7
+  ← rewrite less_suc_lesseq goal=7
     #[8] m + n <= m + n
   ← rule lesseq_refl goal=8
 qed
@@ -71,14 +71,14 @@ proof
     #[3] n + snd (Pair n m) < Suc m + snd (Pair (Suc m) n)
   ← rewrite snd_def_1 goal=3
     #[4] n + m < Suc m + n
-  ← rewrite add_Suc_left goal=4
+  ← rewrite add_suc_left goal=4
     #[5] n + m < Suc (m + n)
   cut "n + m = m + n" goal=5
     #[6] n + m = m + n
   ← rule add_comm goal=6
   ← rewrite source=prev goal=5 facts=[6]
     #[7] m + n < Suc (m + n)
-  ← rewrite less_Suc_lesseq goal=7
+  ← rewrite less_suc_lesseq goal=7
     #[8] m + n <= m + n
   ← rule lesseq_refl goal=8
 qed

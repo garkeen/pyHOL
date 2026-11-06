@@ -1,5 +1,5 @@
 # theories/nat/interval.py - Interval conversions
-# Domain-dependent: hardcodes nat.pyhol theorem names (natseg_emptyI, natseg_lrec)
+# Domain-dependent: hardcodes nat.pyhol theorem names (natseg_empty_i, natseg_lrec)
 
 from kernel.type import TFun
 from syntax.numeral import NatType
@@ -36,7 +36,7 @@ class numseg_conv(Conv):
         if n < m:
             less_goal = nat.less(nt, mt)
             less_pt = nat_const_less_macro().get_proof_term(less_goal, [])
-            return pt.on_rhs(rewr_conv("natseg_emptyI", conds=[less_pt]))
+            return pt.on_rhs(rewr_conv("natseg_empty_i", conds=[less_pt]))
         else:
             le_goal = nat.less_eq(mt, nt)
             le_pt = nat_const_less_eq_macro().get_proof_term(le_goal, [])

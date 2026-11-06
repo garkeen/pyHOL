@@ -393,10 +393,10 @@ class HOLTransformer(Transformer):
         return Const("union", None)(A, B)
 
     def big_inter(self, t):
-        return Const("Inter", None)(t)
+        return Const("big_inter", None)(t)
 
     def big_union(self, t):
-        return Const("Union", None)(t)
+        return Const("big_union", None)(t)
 
     def comp_fun(self, f, g):
         return Const("comp_fun", None)(f, g)

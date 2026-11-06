@@ -38,7 +38,7 @@ def _trust_from(data):
 
 def _step_display(step: dict) -> str:
     """Human-readable step summary for the history list, e.g.
-    'rule conjI', 'cut A & B', 'induct nat_induct n', 'rewrite conj_comm'."""
+    'rule conj_i', 'cut A & B', 'induct nat_induct n', 'rewrite conj_comm'."""
     name = step.get('method_name', '')
     if not name:
         return ''

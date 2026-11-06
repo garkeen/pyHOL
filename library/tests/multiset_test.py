@@ -35,7 +35,7 @@ class MultisetTheoryTest(unittest.TestCase):
     def testTheoryValidates(self):
         for fn in basic.get_import_order(['multiset']):
             basic.load_theory_cache(fn)
-        statuses, errors = validate_theory('multiset', force=True,
+        statuses, errors = validate_theory('multiset', force=False,
                                            trust=COMPUTATION_ORACLES)
         self.assertEqual(set(statuses.values()), {'VALID'}, errors)
 

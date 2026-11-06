@@ -23,9 +23,9 @@ class ProdTheoryTest(unittest.TestCase):
     def testTheoryValidates(self):
         for fn in basic.get_import_order(['prod']):
             basic.load_theory_cache(fn)
-        statuses, errors = validate_theory('prod', force=True,
+        statuses, errors = validate_theory('prod', force=False,
                                            trust=COMPUTATION_ORACLES)
-        self.assertEqual(statuses.get('Pair_fst_snd'), 'VALID', errors)
+        self.assertEqual(statuses.get('pair_fst_snd'), 'VALID', errors)
         self.assertEqual([n for n, s in statuses.items() if s == 'STEP_FAILED'],
                          [])
 

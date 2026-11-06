@@ -805,7 +805,7 @@ class IntSimplexTree:
             th = ProofTerm.theorem('int_geq_leq_true')
             inst = matcher.first_order_match(th.lhs.arg1, pt1.prop)
             pt_concl = th.substitution(inst).on_lhs(bottom_conv(integer.int_eval_conv()))
-            pt_conj = apply_theorem('conjI', pt1, pt2)
+            pt_conj = apply_theorem('conj_i', pt1, pt2)
             return pt_concl.equal_elim(pt_conj)
 
 

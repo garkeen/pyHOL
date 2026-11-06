@@ -109,7 +109,7 @@ class LogicTest(unittest.TestCase):
             self, 'logic_base', "apply_theorem",
             vars={'A': 'bool', 'B': 'bool'},
             assms=["A & B"],
-            args="conjD1",
+            args="conj_d1",
             res="A"
         )
 
@@ -159,9 +159,9 @@ class LogicTest(unittest.TestCase):
         test_macro(
             self, 'set', 'rewrite_goal_sym',
             vars={'g': "'a => 'b", 'f': "'b => 'c", 's': "'a set"},
-            args=("image_combine, image (g O f) s = t"),
+            args=("image_combine, image (f O g) s = t"),
             assms=["image f (image g s) = t"],
-            res="image (g O f) s = t"
+            res="image (f O g) s = t"
         )
 
     def testRewriteFactWithPrev(self):

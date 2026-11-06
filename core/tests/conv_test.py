@@ -119,7 +119,7 @@ class ConvTest(unittest.TestCase):
     def testRewrConv5(self):
         cond = Var('P', BoolType)
         test_conv(
-            self, 'logic_base', rewr_conv('if_P', conds=[ProofTerm.sorry(Thm(cond))]),
+            self, 'logic_base', rewr_conv('if_p', conds=[ProofTerm.sorry(Thm(cond))]),
             vars={'a': "'a", 'b': "'a", 'P': "bool"},
             t="if P then a else b",
             t_res="a"
@@ -130,7 +130,7 @@ class ConvTest(unittest.TestCase):
             self, 'set', rewr_conv('image_combine'),
             vars={'g': "'a => 'b", 'f': "'b => 'c", 's': "'a set"},
             t="image f (image g s)",
-            t_res="image (g O f) s"
+            t_res="image (f O g) s"
         )
 
     def testRewrConv7(self):
@@ -215,7 +215,7 @@ class ConvTest(unittest.TestCase):
 
     def testTopSweepConv2(self):
         test_conv(
-            self, 'set', top_sweep_conv(rewr_conv('if_P')),
+            self, 'set', top_sweep_conv(rewr_conv('if_p')),
             vars={'s': 'nat set'},
             t="(%x. if x Mem s then x else 0)",
             t_res="(%x. if x Mem s then x else 0)"
@@ -224,7 +224,7 @@ class ConvTest(unittest.TestCase):
     def testTopSweepConv3(self):
         cond = Var('P', BoolType)
         test_conv(
-            self, 'logic_base', top_sweep_conv(rewr_conv('if_P', conds=[ProofTerm.sorry(Thm(cond))])),
+            self, 'logic_base', top_sweep_conv(rewr_conv('if_p', conds=[ProofTerm.sorry(Thm(cond))])),
             vars={'a': "'a", 'b': "'a", 'P': "bool"},
             t="(if P then a else b) = a",
             t_res="a = a"
@@ -235,7 +235,7 @@ class ConvTest(unittest.TestCase):
             self, 'set', top_sweep_conv(rewr_conv('image_combine')),
             vars={'g': "'a => 'b", 'f': "'b => 'c", 's': "'a set"},
             t="image f (image g s) = t",
-            t_res="image (g O f) s = t"
+            t_res="image (f O g) s = t"
         )
 
     def testHasRewrite(self):
@@ -252,7 +252,7 @@ class ConvTest(unittest.TestCase):
 
     def testHasRewriteSym(self):
         test_data = [
-            ("image (g O f) s", "image_combine", True),
+            ("image (f O g) s", "image_combine", True),
             ("image (h O h) t = t", "image_combine", True),
         ]
 

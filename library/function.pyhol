@@ -17,7 +17,7 @@ proof
   cut "a = a" goal=1
     #[2] a = a
   ← rule eq_refl goal=2
-  ← rewrite if_P sym=false goal=1 facts=[2]
+  ← rewrite if_p sym=false goal=1 facts=[2]
 qed
 
 theorem fun_upd_other
@@ -30,7 +30,7 @@ proof
     #[2] (f)(a := b) c = f c
   ← rewrite fun_upd_def goal=2
     #[3] (if c = a then b else f c) = f c
-  ← rewrite if_not_P sym=false goal=3 facts=[1]
+  ← rewrite if_not_p sym=false goal=3 facts=[1]
 qed
 
 theorem fun_upd_triv
@@ -50,13 +50,13 @@ proof
   ← intro goal=5
     #[7] x = a
     #[8] (if x = a then f a else f x) = f x
-  ← rewrite if_P goal=8 facts=[7]
+  ← rewrite if_p goal=8 facts=[7]
     #[9] f a = f x
   ← rewrite source=prev goal=9 facts=[7]
   ← intro goal=6
     #[10] ¬(x = a)
     #[11] (if x = a then f a else f x) = f x
-  ← rewrite if_not_P goal=11 facts=[10]
+  ← rewrite if_not_p goal=11 facts=[10]
 qed
 
 theorem fun_upd_upd
@@ -180,7 +180,7 @@ qed
 
 def injective :: ('a ⇒ 'b) ⇒ bool = injective f ⟷ (∀x. ∀y. f x = f y ⟶ x = y)
 
-theorem injectiveI
+theorem injective_i
   fixes f :: 'a => 'b
   prop (!x. !y. f x = f y --> x = y) --> injective f
   [hint_backward]
@@ -191,7 +191,7 @@ proof
   ← rewrite injective_def goal=2
 qed
 
-theorem injectiveD
+theorem injective_d
   fixes f :: 'a => 'b, x :: 'a, y :: 'a
   prop injective f --> f x = f y --> x = y
   [hint_forward]
@@ -207,7 +207,7 @@ qed
 
 def surjective :: ('a ⇒ 'b) ⇒ bool = surjective f ⟷ (∀y. ∃x. f x = y)
 
-theorem surjectiveI
+theorem surjective_i
   fixes f :: 'a => 'b
   prop (!y. ?x. f x = y) --> surjective f
   [hint_backward]
@@ -218,7 +218,7 @@ proof
   ← rewrite surjective_def goal=2
 qed
 
-theorem surjectiveD
+theorem surjective_d
   fixes f :: 'a => 'b, y :: 'b
   prop surjective f --> (?x. f x = y)
   [hint_backward]
@@ -236,7 +236,7 @@ theorem injective_id
 proof
   ← rewrite id_def goal=0
     #[1] injective (λx::'a. x)
-  ← rule injectiveI goal=1
+  ← rule injective_i goal=1
     #[2] ∀x::'a. ∀y. x = y ⟶ x = y
 qed
 
@@ -245,7 +245,7 @@ theorem surjective_id
 proof
   ← rewrite id_def goal=0
     #[1] surjective (λx::'a. x)
-  ← rule surjectiveI goal=1
+  ← rule surjective_i goal=1
     #[2] ∀y::'a. ∃x. x = y
   ← intro y goal=2
     #[3] _VAR y
@@ -263,7 +263,7 @@ proof
     #[1] injective f
     #[2] injective g
     #[3] injective (g ∘ f)
-  ← rule injectiveI goal=3
+  ← rule injective_i goal=3
     #[4] ∀x. ∀y. (g ∘ f) x = (g ∘ f) y ⟶ x = y
   ← intro "x, y" goal=4
     #[5] _VAR x
@@ -272,9 +272,9 @@ proof
     #[8] x = y
   → rewrite target=fact comp_fun_eval goal=8 facts=[7]
     #[9] g (f x) = g (f y)
-  → forward injectiveD goal=8 facts=[2,9]
+  → forward injective_d goal=8 facts=[2,9]
     #[10] f x = f y
-  → forward injectiveD goal=8 facts=[1,10]
+  → forward injective_d goal=8 facts=[1,10]
 qed
 
 theorem surjective_comp_fun
@@ -285,14 +285,14 @@ proof
     #[1] surjective f
     #[2] surjective g
     #[3] surjective (g ∘ f)
-  ← rule surjectiveI goal=3
+  ← rule surjective_i goal=3
     #[4] ∀y. ∃x. (g ∘ f) x = y
   ← intro y goal=4
     #[5] _VAR y
     #[6] ∃x. (g ∘ f) x = y
   cut "?z. g z = y" goal=6
     #[7] ∃z. g z = y
-  ← rule surjectiveD goal=7 facts=[2]
+  ← rule surjective_d goal=7 facts=[2]
     #[8] ∃z. g z = y
   ← rewrite comp_fun_eval goal=6
     #[9] ∃x. g (f x) = y
@@ -303,7 +303,7 @@ proof
     #[13] ∃x. (g ∘ f) x = y
   cut "?x. f x = z" goal=12
     #[14] ∃x. f x = z
-  ← rule surjectiveD goal=14
+  ← rule surjective_d goal=14
   elim x goal=12 facts=[14]
     #[15] _VAR x
     #[16] f x = z

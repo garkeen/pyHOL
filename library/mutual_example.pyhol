@@ -26,16 +26,16 @@ proof
     #[2] !n. odd2 n | even2 n --> even2 (Suc n) | odd2 (Suc n)
     #[3] odd2 0 | even2 0
     #[4] !n. even2 n | odd2 n --> odd2 (Suc n) | even2 (Suc n)
-  ← rule disjI1 goal=1
+  ← rule disj_i1 goal=1
     #[5] even2 0
   ← rewrite even2_def_1 goal=5
     #[6] true
-  ← rule trueI goal=6
+  ← rule true_i goal=6
   ← intro n goal=2
     #[7] _VAR n
     #[8] odd2 n | even2 n
     #[9] even2 (Suc n) | odd2 (Suc n)
-  ← rule disjE goal=9 facts=[8]
+  ← rule disj_e goal=9 facts=[8]
     #[10] odd2 n --> even2 (Suc n) | odd2 (Suc n)
     #[11] even2 n --> even2 (Suc n) | odd2 (Suc n)
   ← intro goal=10
@@ -43,28 +43,28 @@ proof
     #[13] even2 (Suc n) | odd2 (Suc n)
   ← rewrite even2_def_2 goal=13
     #[14] odd2 n | odd2 (Suc n)
-  ← rule disjI1 goal=14
+  ← rule disj_i1 goal=14
   ← intro goal=11
     #[15] even2 n
     #[16] even2 (Suc n) | odd2 (Suc n)
   ← rewrite odd2_def_2 goal=16
     #[17] even2 (Suc n) | even2 n
-  ← rule disjI2 goal=17
-  ← rule disjI2 goal=3
+  ← rule disj_i2 goal=17
+  ← rule disj_i2 goal=3
   ← intro n goal=4
     #[18] even2 n | odd2 n
     #[19] odd2 (Suc n) | even2 (Suc n)
-  ← rule disjE goal=19 facts=[18]
+  ← rule disj_e goal=19 facts=[18]
     #[20] even2 n --> odd2 (Suc n) | even2 (Suc n)
     #[21] odd2 n --> odd2 (Suc n) | even2 (Suc n)
   ← intro goal=20
     #[22] odd2 (Suc n) | even2 (Suc n)
   ← rewrite odd2_def_2 goal=22
     #[23] even2 n | even2 (Suc n)
-  ← rule disjI1 goal=23
+  ← rule disj_i1 goal=23
   ← intro goal=21
     #[24] odd2 (Suc n) | even2 (Suc n)
   ← rewrite even2_def_2 goal=24
     #[25] odd2 (Suc n) | odd2 n
-  ← rule disjI2 goal=25
+  ← rule disj_i2 goal=25
 qed

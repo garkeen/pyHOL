@@ -52,7 +52,7 @@ proof
     #[4] _VAR x
     #[5] x ∈ s
     #[6] real_differentiable gamma (within (atreal x) s)
-  → forward subsetE param_x=x goal=6 facts=[1]
+  → forward subset_e param_x=x goal=6 facts=[1]
     #[7] x ∈ s ⟶ x ∈ {x1. ∀n. ¬(x1 + of_nat n = 0)}
   → rewrite target=fact member_collect sym=false goal=6 facts=[7]
     #[8] x ∈ s ⟶ (∀n. ¬(x + of_nat n = 0))
@@ -95,7 +95,7 @@ proof
     #[6] real_continuous gamma (within (atreal x) s)
   ← rule real_continuous_within_gamma goal=6
     #[7] ∀n. ¬(x + of_nat n = 0)
-  → forward subsetE param_x=x goal=7 facts=[1]
+  → forward subset_e param_x=x goal=7 facts=[1]
     #[8] x ∈ s ⟶ x ∈ {x1. ∀n. ¬(x1 + of_nat n = 0)}
   → rewrite target=fact member_collect sym=false goal=7 facts=[8]
     #[9] x ∈ s ⟶ (∀n. ¬(x + of_nat n = 0))
@@ -132,7 +132,7 @@ proof
     #[5] real_differentiable (real_inverse ∘ gamma) (within (atreal x) s)
 qed
 
-theorem real_continuous_atreal_recip_gamma:
+theorem real_continuous_atreal_recip_gamma
   fixes x :: real
   prop real_continuous (real_inverse O gamma) (atreal x)
   [hint_backward]
@@ -149,7 +149,7 @@ theorem real_continuous_withinreal_recip_gamm
 proof
   ← rule real_continuous_atreal_withinreal goal=0
     #[1] real_continuous (real_inverse ∘ gamma) (atreal x)
-  ← rule real_continuous_atreal_recip_gamma: goal=1
+  ← rule real_continuous_atreal_recip_gamma goal=1
 qed
 
 theorem real_continuous_on_recip_gamm

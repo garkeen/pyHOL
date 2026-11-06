@@ -402,11 +402,11 @@ class FunGenTest(unittest.TestCase):
             '  type_cases p goal=0',
             '  intro "a1, b1" goal=1',
             '  type_cases a1 goal=4',
-            '  rule disjI1 goal=5',
+            '  rule disj_i1 goal=5',
             '  inst "b1" goal=7',
             '  rule eq_refl goal=8',
             '  intro "u1" goal=6',
-            '  rule disjI2 goal=10',
+            '  rule disj_i2 goal=10',
             '  inst "u1" goal=11',
             '  inst "b1" goal=12',
             '  rule eq_refl goal=13',
@@ -417,7 +417,7 @@ class FunGenTest(unittest.TestCase):
 
         `Suc (Suc n)` sits one constructor below `Suc`, so the branch that
         took `Suc` has to be split once more before a leaf can tell
-        equation 2 (`Suc 0`) from equation 3.  The two `disjI2` steps of
+        equation 2 (`Suc 0`) from equation 3.  The two `disj_i2` steps of
         the third leaf are the chain to the last disjunct of a
         three-way `∨`.
         """
@@ -435,16 +435,16 @@ class FunGenTest(unittest.TestCase):
         self.assertEqual(lines[3:], [
             'proof',
             '  type_cases p goal=0',
-            '  rule disjI1 goal=1',
+            '  rule disj_i1 goal=1',
             '  rule eq_refl goal=3',
             '  intro "u1" goal=2',
             '  type_cases u1 goal=5',
-            '  rule disjI2 goal=6',
-            '  rule disjI1 goal=8',
+            '  rule disj_i2 goal=6',
+            '  rule disj_i1 goal=8',
             '  rule eq_refl goal=9',
             '  intro "u2" goal=7',
-            '  rule disjI2 goal=11',
-            '  rule disjI2 goal=12',
+            '  rule disj_i2 goal=11',
+            '  rule disj_i2 goal=12',
             '  inst "u2" goal=13',
             '  rule eq_refl goal=14',
             'qed'])
@@ -475,12 +475,12 @@ class FunGenTest(unittest.TestCase):
             '  type_cases b1 goal=4',
             '  intro "a2, b2" goal=5',
             '  type_cases a1 goal=8',
-            '  rule disjI1 goal=9',
+            '  rule disj_i1 goal=9',
             '  inst "a2" goal=11',
             '  inst "b2" goal=12',
             '  rule eq_refl goal=13',
             '  intro "u1" goal=10',
-            '  rule disjI2 goal=15',
+            '  rule disj_i2 goal=15',
             '  inst "u1" goal=16',
             '  inst "a2" goal=17',
             '  inst "b2" goal=18',
@@ -507,20 +507,20 @@ class FunGenTest(unittest.TestCase):
     def test_disjunct_chain(self):
         """The introductions that walk to one disjunct of a right-nested `|`.
 
-        Every disjunct before the last is `disjI2` once per level it is
-        nested under and `disjI1` on itself; the last one is `disjI2` all
-        the way down and has no `disjI1`.  Emitting one there asks the
+        Every disjunct before the last is `disj_i2` once per level it is
+        nested under and `disj_i1` on itself; the last one is `disj_i2` all
+        the way down and has no `disj_i1`.  Emitting one there asks the
         goal to split a disjunct that is already the whole goal, which is
         how the first version of the multi-recursive-argument support
         failed on the last disjunct of the `Plus` relation.
         """
-        self.assertEqual(fungen._disjunct_chain(4, 0), ['rule disjI1'])
+        self.assertEqual(fungen._disjunct_chain(4, 0), ['rule disj_i1'])
         self.assertEqual(fungen._disjunct_chain(4, 1),
-                         ['rule disjI2', 'rule disjI1'])
+                         ['rule disj_i2', 'rule disj_i1'])
         self.assertEqual(fungen._disjunct_chain(4, 2),
-                         ['rule disjI2', 'rule disjI2', 'rule disjI1'])
+                         ['rule disj_i2', 'rule disj_i2', 'rule disj_i1'])
         self.assertEqual(fungen._disjunct_chain(4, 3),
-                         ['rule disjI2', 'rule disjI2', 'rule disjI2'])
+                         ['rule disj_i2', 'rule disj_i2', 'rule disj_i2'])
         # One disjunct is no disjunction at all: the goal is already the
         # disjunct, so there is nothing to introduce (and a datatype with
         # a single recursive argument never reaches this path).
@@ -560,7 +560,7 @@ class FunGenTest(unittest.TestCase):
             'proof',
             '  ← intro goal=0',
             '  → forward wfgen_exhaustive param_p=p goal=3',
-            '  ← rule disjE goal=3 facts=[4]',
+            '  ← rule disj_e goal=3 facts=[4]',
             '  ← intro goal=5',
             '  elim n1 goal=8 facts=[7]',
             '  ← inst "n1" goal=11 facts=[1]',
@@ -607,7 +607,7 @@ class FunGenTest(unittest.TestCase):
             '  ← intro goal=0',
             '  → rewrite g_def target=fact goal=4 facts=[1]',
             '  → forward g_exhaustive param_p="x1" goal=4',
-            '  ← rule disjE goal=4 facts=[6]',
+            '  ← rule disj_e goal=4 facts=[6]',
             '  ← intro goal=7',
             '  → rewrite source=prev target=fact goal=10 facts=[9,5]',
             '  → rewrite g_def sym=true target=fact goal=10 facts=[11]',

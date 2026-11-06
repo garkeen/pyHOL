@@ -46,9 +46,9 @@ def collect :: ('a ⇒ bool) ⇒ 'a set = collect P = (λx. P x)
 
 def countable :: 'a set ⇒ bool = countable A = (∃f. ∀a. a ∈ A ⟶ ∃n::nat. f n = a)
 
-def Union :: 'a set set ⇒ 'a set = Union A = (λx. ∃S. A S ∧ S x)
+def big_union :: 'a set set ⇒ 'a set = big_union A = (λx. ∃S. A S ∧ S x)
 
-def Inter :: 'a set set ⇒ 'a set = Inter A = (λx. ∀S. A S ⟶ S x)
+def big_inter :: 'a set set ⇒ 'a set = big_inter A = (λx. ∀S. A S ⟶ S x)
 
 
 def finite :: 'a set ⇒ bool = finite A ⟷ (∀P::'a set ⇒ bool. P ({}::'a set) ∧ (∀x::'a. ∀B::'a set. P B ⟶ P (insert x B)) ⟶ P A)
@@ -189,22 +189,22 @@ proof
   ← rewrite collect_def sym=false goal=1
 qed
 
-theorem member_Union
+theorem member_union
   fixes x :: 'a, A :: 'a set set
   prop x ∈ ⋃A ⟷ (∃S. S ∈ A ∧ x ∈ S)
   [hint_rewrite]
 proof
   ← rewrite member_def sym=false goal=0
-  ← rewrite Union_def sym=false goal=1
+  ← rewrite big_union_def sym=false goal=1
 qed
 
-theorem member_Inter
+theorem member_inter
   fixes x :: 'a, A :: 'a set set
   prop x ∈ ⋂A ⟷ (∀S. S ∈ A ⟶ x ∈ S)
   [hint_rewrite]
 proof
   ← rewrite member_def sym=false goal=0
-  ← rewrite Inter_def sym=false goal=1
+  ← rewrite big_inter_def sym=false goal=1
 qed
 
 theorem in_image
@@ -228,7 +228,7 @@ axiom set_equal_iff
 
 header "Subset"
 
-theorem subsetE
+theorem subset_e
   fixes A :: 'a set, B :: 'a set, x :: 'a
   prop A Sub B --> x Mem A --> x Mem B
 proof
@@ -270,14 +270,14 @@ proof
   ← intro goal=0
   ← rewrite subset_def sym=false goal=3
   ← intro z goal=4
-  → forward subsetE goal=7 facts=[1,6]
+  → forward subset_e goal=7 facts=[1,6]
   → rewrite target=fact member_insert sym=false goal=7 facts=[8]
   → rewrite target=fact disj_comm sym=false goal=7 facts=[9]
   cut "~(z = x)" goal=7
-  ← rule negI goal=11
+  ← rule neg_i goal=11
   ← intro goal=12
   → rewrite target=fact source=prev goal=14 facts=[13,6]
-  ← rule negE_gen goal=14 facts=[2,15]
+  ← rule neg_e_gen goal=14 facts=[2,15]
   → forward force_disj_true1 goal=7 facts=[10,11]
 qed
 
@@ -289,9 +289,9 @@ proof
   ← rewrite subset_def sym=false goal=2
   ← intro z goal=3
   → rewrite target=fact member_delete sym=false goal=6 facts=[5]
-  → forward conjD1 goal=6 facts=[7]
-  → forward conjD2 goal=6 facts=[7]
-  → forward subsetE goal=6 facts=[1,8]
+  → forward conj_d1 goal=6 facts=[7]
+  → forward conj_d2 goal=6 facts=[7]
+  → forward subset_e goal=6 facts=[1,8]
   → rewrite target=fact member_insert sym=false goal=6 facts=[10]
   → rewrite target=fact disj_comm sym=false goal=6 facts=[11]
   → forward force_disj_true1 goal=6 facts=[12,9]
@@ -314,10 +314,10 @@ proof
   ← rewrite not_true sym=false goal=13
   ← rewrite conj_false_left sym=false goal=14
   ← rewrite disj_false_right sym=false goal=15
-  ← rule iffI goal=16
+  ← rule iff_i goal=16
   ← intro goal=17
   ← intro goal=18
-  ← rule trueI goal=20
+  ← rule true_i goal=20
   ← intro goal=9
   → rewrite target=fact eq_false sym=false goal=23 facts=[22]
   ← rewrite source=prev goal=23 facts=[24]
@@ -357,7 +357,7 @@ proof
     #[3] _VAR x
     #[4] x ∈ A
     #[5] true
-  ← rule trueI goal=5
+  ← rule true_i goal=5
     #[6] true
 qed
 
@@ -383,7 +383,7 @@ proof
   ← rewrite subset_def sym=false goal=0
   ← intro z goal=1
   → rewrite target=fact member_inter_iff sym=false goal=4 facts=[3]
-  → forward conjD1 goal=4 facts=[5]
+  → forward conj_d1 goal=4 facts=[5]
 qed
 
 theorem subset_inter_right
@@ -394,7 +394,7 @@ proof
   ← rewrite subset_def sym=false goal=0
   ← intro z goal=1
   → rewrite target=fact member_inter_iff sym=false goal=4 facts=[3]
-  → forward conjD2 goal=4 facts=[5]
+  → forward conj_d2 goal=4 facts=[5]
 qed
 
 theorem subset_delete
@@ -405,7 +405,7 @@ proof
   ← rewrite subset_def sym=false goal=0
   ← intro z goal=1
   → rewrite target=fact member_delete sym=false goal=4 facts=[3]
-  → forward conjD1 goal=4 facts=[5]
+  → forward conj_d1 goal=4 facts=[5]
 qed
 
 theorem subset_insert_delete
@@ -421,7 +421,7 @@ proof
   ← rewrite source=prev goal=10 facts=[9]
   ← rewrite eq_mean_true sym=false goal=11
   ← rewrite disj_true_left sym=false goal=12
-  ← rule trueI goal=13
+  ← rule true_i goal=13
   ← intro goal=8
   → rewrite target=fact eq_false sym=false goal=16 facts=[15]
   ← rewrite source=prev goal=16 facts=[17]
@@ -438,7 +438,7 @@ proof
   ← rewrite subset_def sym=false goal=0
   ← intro z goal=1
   ← rewrite member_insert sym=false goal=4
-  ← rule disjI2 goal=5
+  ← rule disj_i2 goal=5
 qed
 
 theorem subset_diff
@@ -449,10 +449,10 @@ proof
   ← rewrite subset_def sym=false goal=0
   ← intro x goal=1
   → rewrite target=fact member_diff sym=false goal=4 facts=[3]
-  → forward conjD1 goal=4 facts=[5]
+  → forward conj_d1 goal=4 facts=[5]
 qed
 
-header "Union and intersection"
+header "big_union and intersection"
 
 theorem inter_comm
   fixes A :: 'a set, B :: 'a set
@@ -604,7 +604,7 @@ proof
     #[4] x Mem A Un B
   ← rewrite member_union_iff sym=false goal=4
     #[5] x Mem A | x Mem B
-  ← rule disjI1 goal=5
+  ← rule disj_i1 goal=5
 qed
 
 theorem subset_union_right
@@ -620,7 +620,7 @@ proof
     #[4] x Mem A Un B
   ← rewrite member_union_iff sym=false goal=4
     #[5] x Mem A | x Mem B
-  ← rule disjI2 goal=5
+  ← rule disj_i2 goal=5
 qed
 
 -- Eliminate a bounded universal at a member: `(∀z. z ∈ B ⟶ P z)` plus
@@ -703,7 +703,7 @@ proof
   → rewrite target=fact finite_def sym=false goal=6 facts=[1]
   → inst "P" goal=6 facts=[7]
   → forward goal=6 facts=[8,5]
-  → forward conjD2 goal=6 facts=[5]
+  → forward conj_d2 goal=6 facts=[5]
   → inst a goal=6 facts=[10]
   → inst A goal=6 facts=[11]
   ← apply_prev goal=6 facts=[12,9]
@@ -716,7 +716,7 @@ theorem finite_empty
 proof
   ← rewrite finite_def sym=false goal=0
   ← intro P goal=1
-  → forward conjD1 goal=4 facts=[3]
+  → forward conj_d1 goal=4 facts=[3]
 qed
 
 -- The induction in `finite_def` only *adds* elements, so a statement about
@@ -734,7 +734,7 @@ proof
   → rewrite target=fact finite_def sym=false goal=2 facts=[1]
   → inst "(fin_sub::'a set => bool)" goal=2 facts=[3]
   cut "fin_sub ({}::'a set) & (!x::'a. !B1::'a set. fin_sub B1 --> fin_sub (insert x B1))" goal=2
-  ← rule conjI goal=5
+  ← rule conj_i goal=5
   ← rewrite fin_sub_def sym=false goal=6
   ← intro Y goal=8
   → rewrite target=fact subset_empty sym=false goal=11 facts=[10]
@@ -776,7 +776,7 @@ theorem finite_insert
   prop finite (insert a A) <--> finite A
   [hint_backward,hint_rewrite]
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
   ← intro goal=1
   → forward subset_insert param_A=A param_a=a goal=4
   ← rule finite_subset goal=4 facts=[5,3]
@@ -793,7 +793,7 @@ proof
   → rewrite target=fact finite_def sym=false goal=3 facts=[2]
   → inst "(fin_union A)" goal=3 facts=[4]
   cut "fin_union A {} & (!x::'a. !B1::'a set. fin_union A B1 --> fin_union A (insert x B1))" goal=3
-  ← rule conjI goal=6
+  ← rule conj_i goal=6
   ← rewrite fin_union_def sym=false goal=7
   ← rewrite union_empty sym=false goal=9
   ← intro x,B1 goal=8
@@ -811,7 +811,7 @@ theorem finite_inter
   [hint_backward]
 proof
   ← intro goal=0
-  ← rule disjE2 param_A="finite A" param_B="finite B" goal=2
+  ← rule disj_e2 param_A="finite A" param_B="finite B" goal=2
   ← intro goal=3
   → forward subset_inter_left param_A=A param_B=B goal=6
   ← rule finite_subset goal=6 facts=[7,5]
@@ -829,7 +829,7 @@ proof
   → rewrite target=fact finite_def sym=false goal=2 facts=[1]
   → inst "(fin_image f)" goal=2 facts=[3]
   cut "fin_image f {} & (!x::'a. !B::'a set. fin_image f B --> fin_image f (insert x B))" goal=2
-  ← rule conjI goal=5
+  ← rule conj_i goal=5
   ← rewrite fin_image_def sym=false goal=6
   ← rewrite image_empty sym=false goal=8
   ← rule finite_empty goal=9
@@ -847,7 +847,7 @@ theorem finite_delete
   prop finite (delete A a) <--> finite A
   [hint_backward,hint_rewrite]
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
   ← intro goal=1
   → forward subset_insert_delete param_A=A param_a=a goal=4
   → forward finite_insert_imp param_a=a goal=4 facts=[3]
@@ -930,7 +930,7 @@ theorem mem_insert_self
 proof
   ← rewrite member_insert sym=false goal=0
     #[1] x = x | x Mem A
-  ← rule disjI1 goal=1
+  ← rule disj_i1 goal=1
     #[2] x = x
   ← refl goal=2
 qed
@@ -1046,7 +1046,7 @@ proof
     #[5] card_inj f {} & (!x. !B. card_inj f B --> card_inj f (insert x B)) --> card_inj f s
   cut "card_inj f ({}::'a set) & (!x::'a. !B::'a set. card_inj f B --> card_inj f (insert x B))" goal=3
     #[6] card_inj f {} & (!x. !B. card_inj f B --> card_inj f (insert x B))
-  ← rule conjI goal=6
+  ← rule conj_i goal=6
     #[7] card_inj f {}
     #[8] !x. !B. card_inj f B --> card_inj f (insert x B)
   ← rewrite card_inj_def sym=false goal=7
@@ -1083,9 +1083,9 @@ proof
     #[30] u = v
   → forward subset_insert param_A=B param_a=x goal=27
     #[31] B Sub insert x B
-  → forward subsetE goal=30 facts=[31,27]
+  → forward subset_e goal=30 facts=[31,27]
     #[32] u Mem insert x B
-  → forward subsetE goal=30 facts=[31,28]
+  → forward subset_e goal=30 facts=[31,28]
     #[33] v Mem insert x B
   ← apply_prev goal=30 facts=[21,32,33,29]
     #[34] u = v
@@ -1118,13 +1118,13 @@ proof
     #[49] x Mem insert x B
   ← rewrite member_insert sym=false goal=49
     #[50] x = x | x Mem B
-  ← rule disjI1 goal=50
+  ← rule disj_i1 goal=50
     #[51] x = x
   ← rule eq_refl goal=51
     #[52] x = x
   cut "~(f x Mem image f B)" goal=44
     #[53] ~(f x Mem image f B)
-  ← rule negI goal=53
+  ← rule neg_i goal=53
     #[54] f x Mem image f B --> false
   ← intro goal=54
     #[55] f x Mem image f B
@@ -1135,12 +1135,12 @@ proof
     #[58] _VAR z
     #[59] z Mem B & f x = f z
     #[60] false
-  → forward conjD1 goal=60 facts=[59]
+  → forward conj_d1 goal=60 facts=[59]
     #[61] z Mem B
-  → forward conjD2 goal=60 facts=[59]
+  → forward conj_d2 goal=60 facts=[59]
     #[62] f x = f z
   → forward subset_insert param_A=B param_a=x goal=60
-  → forward subsetE goal=60 facts=[31,61]
+  → forward subset_e goal=60 facts=[31,61]
     #[63] z Mem insert x B
   → forward goal=60 facts=[21,49,63,62]
     #[64] x = z
@@ -1148,7 +1148,7 @@ proof
     #[65] z = x
   → rewrite source=prev target=fact goal=60 facts=[65,61]
     #[66] x Mem B
-  ← rule negE_gen param_A="x Mem B" goal=60 facts=[43,66]
+  ← rule neg_e_gen param_A="x Mem B" goal=60 facts=[43,66]
     #[67] false
   → forward card_insert param_A="image f B" param_a="f x" goal=44 facts=[48,53]
     #[68] card (insert (f x) (image f B)) = Suc (card (image f B))
@@ -1204,7 +1204,7 @@ proof
   ← intro goal=9
     #[11] z Mem A
     #[12] z Mem B
-  → forward subsetE goal=12 facts=[2,11]
+  → forward subset_e goal=12 facts=[2,11]
     #[13] z Mem B
   ← intro goal=10
     #[14] ~(z Mem A)
@@ -1232,12 +1232,12 @@ theorem not_mem_delete_self
   fixes A :: 'a set, x :: 'a
   prop ~(x Mem delete A x)
 proof
-  ← rule negI goal=0
+  ← rule neg_i goal=0
   ← intro goal=1
   → rewrite target=fact member_delete sym=false goal=3 facts=[2]
-  → forward conjD2 goal=3 facts=[4]
+  → forward conj_d2 goal=3 facts=[4]
   → forward eq_refl param_x=x goal=3
-  ← rule negE_gen param_A="x = x" goal=3 facts=[5,6]
+  ← rule neg_e_gen param_A="x = x" goal=3 facts=[5,6]
 qed
 
 theorem delete_subset_insert_imp
@@ -1248,9 +1248,9 @@ proof
   ← rewrite subset_def sym=false goal=3
   ← intro y goal=4
   → rewrite target=fact member_delete sym=false goal=7 facts=[6]
-  → forward conjD1 goal=7 facts=[8]
-  → forward conjD2 goal=7 facts=[8]
-  → forward subsetE goal=7 facts=[2,9]
+  → forward conj_d1 goal=7 facts=[8]
+  → forward conj_d2 goal=7 facts=[8]
+  → forward subset_e goal=7 facts=[2,9]
   → rewrite target=fact member_insert sym=false goal=7 facts=[11]
   → rewrite target=fact disj_comm sym=false goal=7 facts=[12]
   ← rule force_disj_true1 goal=7 facts=[13,10]
@@ -1270,7 +1270,7 @@ proof
     #[5] card_le_bound ({}::'a => bool) & (!x::'a. !B1. card_le_bound B1 --> card_le_bound (insert x B1)) --> card_le_bound B
   cut "card_le_bound ({}::'a set) & (!x::'a. !B1::'a set. card_le_bound B1 --> card_le_bound (insert x B1))" goal=3
     #[6] card_le_bound ({}::'a => bool) & (!x::'a. !B1. card_le_bound B1 --> card_le_bound (insert x B1))
-  ← rule conjI goal=6
+  ← rule conj_i goal=6
     #[7] card_le_bound ({}::'a => bool)
     #[8] !x::'a. !B1. card_le_bound B1 --> card_le_bound (insert x B1)
   ← rewrite card_le_bound_def sym=false goal=7
@@ -1330,7 +1330,7 @@ proof
     #[42] card A1 <= Suc (card B1)
   ← rewrite nat_less_eq_def_2 sym=false goal=42
     #[43] card A1 = Suc (card B1) | card A1 <= card B1
-  ← rule disjI2 goal=43
+  ← rule disj_i2 goal=43
     #[44] card A1 <= card B1
   ← apply_prev goal=44 facts=[41,25,40]
     #[45] card A1 <= card B1
@@ -1355,9 +1355,9 @@ proof
     #[55] Suc (card (delete A1 x)) <= card (insert x B1)
   ← rewrite card_insert sym=false goal=55 facts=[25,34]
     #[56] Suc (card (delete A1 x)) <= Suc (card B1)
-  ← rewrite lesseq_Suc_less sym=false goal=56
+  ← rewrite lesseq_suc_less sym=false goal=56
     #[57] card (delete A1 x) < Suc (card B1)
-  ← rewrite less_Suc_lesseq sym=false goal=57
+  ← rewrite less_suc_lesseq sym=false goal=57
     #[58] card (delete A1 x) <= card B1
   → forward delete_subset_insert_imp goal=58 facts=[46,23]
     #[59] delete A1 x Sub B1
@@ -1385,7 +1385,7 @@ proof
     #[4] card_img_le g {} & (!x. !B. card_img_le g B --> card_img_le g (insert x B)) --> card_img_le g X
   cut "card_img_le g ({}::'a set) & (!x::'a. !B::'a set. card_img_le g B --> card_img_le g (insert x B))" goal=2
     #[5] card_img_le g {} & (!x. !B. card_img_le g B --> card_img_le g (insert x B))
-  ← rule conjI goal=5
+  ← rule conj_i goal=5
     #[6] card_img_le g {}
     #[7] !x. !B. card_img_le g B --> card_img_le g (insert x B)
   ← rewrite card_img_le_def sym=false goal=6
@@ -1448,7 +1448,7 @@ proof
     #[41] card (image g B) <= Suc (card B)
   ← rewrite nat_less_eq_def_2 sym=false goal=41
     #[42] card (image g B) = Suc (card B) | card (image g B) <= card B
-  ← rule disjI2 goal=42
+  ← rule disj_i2 goal=42
     #[43] card (image g B) <= card B
   ← apply_prev goal=43 facts=[18,22]
   ← intro goal=37
@@ -1456,9 +1456,9 @@ proof
     #[45] card (insert (g x) (image g B)) <= Suc (card B)
   ← rewrite card_insert sym=false goal=45 facts=[35,44]
     #[46] Suc (card (image g B)) <= Suc (card B)
-  ← rewrite lesseq_Suc_less sym=false goal=46
+  ← rewrite lesseq_suc_less sym=false goal=46
     #[47] card (image g B) < Suc (card B)
-  ← rewrite less_Suc_lesseq sym=false goal=47
+  ← rewrite less_suc_lesseq sym=false goal=47
     #[48] card (image g B) <= card B
   ← apply_prev goal=48 facts=[18,22]
   → forward goal=2 facts=[4,5]
@@ -1484,13 +1484,13 @@ proof
   ← intro z goal=6
     #[7] _VAR z
     #[8] z Mem A <--> z Mem B
-  ← rule iffI goal=8
+  ← rule iff_i goal=8
     #[9] z Mem A --> z Mem B
     #[10] z Mem B --> z Mem A
   ← intro goal=9
     #[11] z Mem A
     #[12] z Mem B
-  → forward subsetE goal=12 facts=[1,11]
+  → forward subset_e goal=12 facts=[1,11]
     #[13] z Mem B
   ← intro goal=10
     #[14] z Mem B
@@ -1513,11 +1513,11 @@ proof
     #[24] card B = card A
   → rewrite source=prev target=fact goal=19 facts=[24,23]
     #[25] Suc (card A) <= card A
-  → rewrite lesseq_Suc_less sym=false target=fact goal=19 facts=[25]
+  → rewrite lesseq_suc_less sym=false target=fact goal=19 facts=[25]
     #[26] card A < card A
   → forward less_irrefl param_n="card A" goal=19
     #[27] ~(card A < card A)
-  ← rule negE_gen param_A="card A < card A" param_C="z Mem A" goal=19 facts=[27,26]
+  ← rule neg_e_gen param_A="card A < card A" param_C="z Mem A" goal=19 facts=[27,26]
 qed
 
 -- The pigeonhole step behind `surjective_iff_injective`: for a finite
@@ -1559,7 +1559,7 @@ proof
     #[18] card s = Suc (card (delete s x))
   → forward less_eq_refl param_n="card (delete s x)" goal=11
     #[19] card (delete s x) <= card (delete s x)
-  → rewrite less_Suc_lesseq sym=true target=fact goal=11 facts=[19]
+  → rewrite less_suc_lesseq sym=true target=fact goal=11 facts=[19]
     #[20] card (delete s x) < Suc (card (delete s x))
   → rewrite eq_sym_eq sym=false target=fact goal=11 facts=[18]
     #[21] Suc (card (delete s x)) = card s
@@ -1573,14 +1573,14 @@ proof
     #[25] y Mem delete s x
   ← rewrite member_delete sym=false goal=25
     #[26] y Mem s & ~(y = x)
-  ← rule conjI goal=26
+  ← rule conj_i goal=26
   cut "f x Mem image f (delete s x)" goal=11
     #[27] f x Mem image f (delete s x)
   ← rewrite in_image sym=false goal=27
     #[28] ?x1. x1 Mem delete s x & f x = f x1
   ← inst y goal=28
     #[29] y Mem delete s x & f x = f y
-  → forward conjI goal=29 facts=[25,6]
+  → forward conj_i goal=29 facts=[25,6]
   → forward insert_absorb goal=11 facts=[27]
     #[30] insert (f x) (image f (delete s x)) = image f (delete s x)
   → forward image_insert param_A="delete s x" param_a=x param_f=f goal=11
@@ -1596,15 +1596,15 @@ proof
     #[35] card (image f (delete s x)) = card (image f s)
   → rewrite source=prev target=fact goal=11 facts=[35,23]
     #[36] card (image f s) <= card (delete s x)
-  → rewrite less_Suc_lesseq sym=true target=fact goal=11 facts=[36]
+  → rewrite less_suc_lesseq sym=true target=fact goal=11 facts=[36]
     #[37] card (image f s) < Suc (card (delete s x))
-  → rewrite lesseq_Suc_less sym=true target=fact goal=11 facts=[37]
+  → rewrite lesseq_suc_less sym=true target=fact goal=11 facts=[37]
     #[38] Suc (card (image f s)) <= Suc (card (delete s x))
-  → rewrite lesseq_Suc_less sym=true target=fact goal=11 facts=[22]
+  → rewrite lesseq_suc_less sym=true target=fact goal=11 facts=[22]
     #[39] Suc (card (delete s x)) <= card s
   → forward less_eq_trans goal=11 facts=[38,39]
     #[40] Suc (card (image f s)) <= card s
-  → rewrite lesseq_Suc_less sym=false target=fact goal=11 facts=[40]
+  → rewrite lesseq_suc_less sym=false target=fact goal=11 facts=[40]
     #[41] card (image f s) < card s
   cut "s Sub image f s" goal=11
     #[42] s Sub image f s
@@ -1632,13 +1632,13 @@ proof
   ← intro z goal=54
     #[55] _VAR z
     #[56] z Mem image f s <--> z Mem s
-  → forward subsetE param_A="image f s" param_B=s param_x=z goal=56 facts=[2]
+  → forward subset_e param_A="image f s" param_B=s param_x=z goal=56 facts=[2]
     #[57] z Mem image f s --> z Mem s
-  → forward subsetE param_A=s param_B="image f s" param_x=z goal=57 facts=[42]
+  → forward subset_e param_A=s param_B="image f s" param_x=z goal=57 facts=[42]
     #[58] z Mem s --> z Mem image f s
-  ← rule iffI goal=56
-  → forward subsetE param_A="image f s" param_B=s param_x=z goal=57 facts=[2]
-  → forward subsetE param_A=s param_B="image f s" param_x=z goal=58 facts=[42]
+  ← rule iff_i goal=56
+  → forward subset_e param_A="image f s" param_B=s param_x=z goal=57 facts=[2]
+  → forward subset_e param_A=s param_B="image f s" param_x=z goal=58 facts=[42]
   cut "card (image f s) = card s" goal=11
     #[59] card (image f s) = card s
   ← rewrite source=prev goal=59 facts=[53]
@@ -1648,7 +1648,7 @@ proof
     #[61] card (image f s) < card (image f s)
   → forward less_irrefl param_n="card (image f s)" goal=11
     #[62] ~(card (image f s) < card (image f s))
-  ← rule negE_gen param_A="card (image f s) < card (image f s)" param_C="x = y" goal=11 facts=[62,61]
+  ← rule neg_e_gen param_A="card (image f s) < card (image f s)" param_C="x = y" goal=11 facts=[62,61]
 qed
 
 theorem surjective_iff_injective
@@ -1659,7 +1659,7 @@ proof
     #[1] finite s
     #[2] image f s Sub s
     #[3] (!y. y Mem s --> (?x. x Mem s & f x = y)) <--> (!x. !y. x Mem s --> y Mem s --> f x = f y --> x = y)
-  ← rule iffI goal=3
+  ← rule iff_i goal=3
     #[4] (!y. y Mem s --> (?x. x Mem s & f x = y)) --> (!x. !y. x Mem s --> y Mem s --> f x = f y --> x = y)
     #[5] (!x. !y. x Mem s --> y Mem s --> f x = f y --> x = y) --> (!y. y Mem s --> (?x. x Mem s & f x = y))
   ← intro goal=4
@@ -1705,7 +1705,7 @@ def bnd_mono :: ('a set ⇒ 'a set) ⇒ bool = bnd_mono h ⟷ (∀W. ∀X. W ⊆
 
 def lfp :: ('a set ⇒ 'a set) ⇒ 'a set = lfp h = ⋂({X. h X ⊆ X}) [hint_rewrite]
 
-theorem Union_union
+theorem big_union_union
   fixes A :: 'a set set, B :: 'a set set
   prop UN (A Un B) = UN A Un UN B
   [hint_rewrite]
@@ -1714,7 +1714,7 @@ proof
     #[1] ∀x. x ∈ ⋃(A ∪ B) ⟷ x ∈ ⋃A ∪ ⋃B
   ← rewrite member_union_iff sym=false goal=1
     #[2] ∀x. x ∈ ⋃(A ∪ B) ⟷ x ∈ ⋃A ∨ x ∈ ⋃B
-  ← rewrite member_Union sym=false goal=2
+  ← rewrite member_union sym=false goal=2
     #[3] ∀x. (∃S. S ∈ A ∪ B ∧ x ∈ S) ⟷ (∃S. S ∈ A ∧ x ∈ S) ∨ (∃S. S ∈ B ∧ x ∈ S)
   ← rewrite member_union_iff sym=false goal=3
     #[4] ∀x. (∃S. (S ∈ A ∨ S ∈ B) ∧ x ∈ S) ⟷ (∃S. S ∈ A ∧ x ∈ S) ∨ (∃S. S ∈ B ∧ x ∈ S)
@@ -1735,7 +1735,7 @@ proof
   ← intro x goal=1
     #[2] _VAR x
     #[3] ¬(f x = {x1. ¬(x1 ∈ f x1)})
-  ← rule negI goal=3
+  ← rule neg_i goal=3
     #[4] f x = {x1. ¬(x1 ∈ f x1)} ⟶ false
   ← intro goal=4
     #[5] f x = {x1. ¬(x1 ∈ f x1)}
@@ -1750,7 +1750,7 @@ proof
     #[11] x ∈ {x1. ¬(x1 ∈ f x1)}
   → rewrite target=fact member_collect sym=false goal=10 facts=[11]
     #[12] ¬(x ∈ f x)
-  ← rule negE goal=10 facts=[12,9]
+  ← rule neg_e goal=10 facts=[12,9]
   ← intro goal=8
     #[13] ¬(x ∈ f x)
     #[14] false
@@ -1758,7 +1758,7 @@ proof
     #[15] ¬(x ∈ {x1. ¬(x1 ∈ f x1)})
   → rewrite target=fact member_collect sym=false goal=14 facts=[15]
     #[16] ¬¬(x ∈ f x)
-  ← rule negE goal=14 facts=[16,13]
+  ← rule neg_e goal=14 facts=[16,13]
 qed
 
 theorem subset_antisym
@@ -1774,18 +1774,18 @@ proof
   ← intro x goal=4
     #[5] _VAR x
     #[6] x ∈ A ⟷ x ∈ B
-  ← rule iffI goal=6
+  ← rule iff_i goal=6
     #[7] x ∈ A ⟶ x ∈ B
     #[8] x ∈ B ⟶ x ∈ A
   ← intro goal=7
     #[9] x ∈ A
     #[10] x ∈ B
-  → forward subsetE goal=10 facts=[1,9]
+  → forward subset_e goal=10 facts=[1,9]
     #[11] x ∈ B
   ← intro goal=8
     #[12] x ∈ B
     #[13] x ∈ A
-  → forward subsetE goal=13 facts=[2,12]
+  → forward subset_e goal=13 facts=[2,12]
     #[14] x ∈ A
 qed
 
@@ -1797,7 +1797,7 @@ proof
   ← rewrite lfp_def sym=false goal=2
   ← rewrite subset_def sym=false goal=3
   ← intro x goal=4
-  → rewrite target=fact member_Inter sym=false goal=7 facts=[6]
+  → rewrite target=fact member_inter sym=false goal=7 facts=[6]
   → inst A goal=7 facts=[8]
   → rewrite target=fact member_collect sym=false goal=7 facts=[9]
   ← apply_prev goal=7 facts=[10,1]
@@ -1811,12 +1811,12 @@ proof
   ← rewrite lfp_def sym=false goal=2
   ← rewrite subset_def sym=false goal=3
   ← intro x goal=4
-  ← rewrite member_Inter sym=false goal=7
+  ← rewrite member_inter sym=false goal=7
   ← intro S goal=8
   → rewrite target=fact member_collect sym=false goal=11 facts=[10]
   → inst S goal=11 facts=[1]
   → forward goal=11 facts=[13,12]
-  ← rule subsetE goal=11 facts=[14,6]
+  ← rule subset_e goal=11 facts=[14,6]
 qed
 
 theorem lfp_fix_upper

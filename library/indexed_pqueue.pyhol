@@ -92,7 +92,7 @@ theorem eq_pred_le
   fixes i :: nat, j :: nat
   prop eq_pred i j ⟶ i ≤ j
 
-theorem is_heapD
+theorem is_heap_d
   fixes xs :: ('a × 'b::linorder) list, i :: nat, j :: nat
   prop is_heap xs ⟶ j < length xs ⟶ eq_pred i j ⟶ snd (nth xs i) ≤ snd (nth xs j)
 
@@ -140,15 +140,15 @@ theorem bubble_up2
   fixes xs :: ('a × 'b::linorder) list, k :: nat
   prop k < length xs ⟶ is_heap_partial2 xs k ⟶ snd (nth xs k) ≥ snd (nth xs (par k)) ⟶ ¬(k = 0) ⟶ is_heap xs
 
-theorem index_of_pqueueD1
+theorem index_of_pqueue_d1
   fixes xs :: (nat × 'a) list, m :: nat option list, i :: nat
   prop i < length xs ⟶ index_of_pqueue (xs, m) ⟶ fst (nth xs i) < length m ∧ nth m (fst (nth xs i)) = SomeC i
 
-theorem index_of_pqueueD2
+theorem index_of_pqueue_d2
   fixes xs :: (nat × 'a) list, m :: nat option list, k :: nat, i :: nat
   prop k < length m ⟶ index_of_pqueue (xs, m) ⟶ nth m k = SomeC i ⟶ i < length xs ∧ fst (nth xs i) = k
 
-theorem index_of_pqueueD3
+theorem index_of_pqueue_d3
   fixes xs :: (nat × 'a) list, m :: nat option list, p :: nat × 'a
   prop index_of_pqueue (xs, m) ⟶ p ∈ set xs ⟶ fst p < length m
 

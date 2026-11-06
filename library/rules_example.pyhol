@@ -57,22 +57,22 @@ proof
     #[6] n = 0
     #[7] y = 0
     #[8] y = 0 | y = 1 | n = Suc (Suc y)
-  ← rule disjI1 goal=8
+  ← rule disj_i1 goal=8
   ← intro goal=4
     #[9] n = Suc 0
     #[10] y = 1
     #[11] y = 0 | y = 1 | n = Suc (Suc y)
-  ← rule disjI2 goal=11
+  ← rule disj_i2 goal=11
     #[12] y = 1 | n = Suc (Suc y)
-  ← rule disjI1 goal=12
+  ← rule disj_i1 goal=12
   ← intro n1 goal=5
     #[13] _VAR n1
     #[14] n = Suc (Suc n1)
     #[15] y = n1
     #[16] y = 0 | y = 1 | n = Suc (Suc y)
-  ← rule disjI2 goal=16
+  ← rule disj_i2 goal=16
     #[17] y = 1 | n = Suc (Suc y)
-  ← rule disjI2 goal=17
+  ← rule disj_i2 goal=17
     #[18] n = Suc (Suc y)
   ← rewrite source=prev goal=18 facts=[15]
 qed

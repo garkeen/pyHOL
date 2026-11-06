@@ -110,7 +110,7 @@ proof
   ← z3 goal=2
 qed
 
-theorem natseg_emptyI
+theorem natseg_empty_i
   fixes m :: nat, n :: nat
   prop n < m --> {m..n} = {}
   [hint_backward]
@@ -153,7 +153,7 @@ theorem has_size_natseg
 proof
   ← rewrite has_size_def sym=false goal=0
     #[1] finite ({m..n}) ∧ card ({m..n}) = n + 1 - m
-  ← rule conjI goal=1
+  ← rule conj_i goal=1
     #[2] finite ({m..n})
     #[3] card ({m..n}) = n + 1 - m
   ← rule finite_natseg goal=2
@@ -179,7 +179,7 @@ theorem has_size_natseg_1
 proof
   ← rewrite has_size_def sym=false goal=0
     #[1] finite ({1..n}) ∧ card ({1..n}) = n
-  ← rule conjI goal=1
+  ← rule conj_i goal=1
     #[2] finite ({1..n})
     #[3] card ({1..n}) = n
   ← rule finite_natseg goal=2
@@ -197,7 +197,7 @@ proof
   ← intro goal=1
     #[3] m = 0
     #[4] {m..0} = (if m = 0 then {0} else ∅)
-  ← rewrite if_P sym=false goal=4 facts=[3]
+  ← rewrite if_p sym=false goal=4 facts=[3]
     #[5] {m..0} = {0}
   ← rewrite source=prev goal=5 facts=[3]
     #[6] {0..0} = {0}
@@ -206,14 +206,14 @@ proof
   ← intro goal=2
     #[8] ¬(m = 0)
     #[9] {m..0} = (if m = 0 then {0} else ∅)
-  ← rewrite if_not_P sym=false goal=9 facts=[8]
+  ← rewrite if_not_p sym=false goal=9 facts=[8]
     #[10] {m..0} = ∅
   → forward le_1_1 goal=10 facts=[8]
     #[11] 0 < m
-  ← rule natseg_emptyI goal=10 facts=[11]
+  ← rule natseg_empty_i goal=10 facts=[11]
 qed
 
-theorem natseg_Suc
+theorem natseg_suc
   fixes m :: nat, n :: nat
   prop {m..Suc n} = (if m <= Suc n then insert (Suc n) ({m..n}) else {m..n})
   [hint_rewrite]
@@ -224,13 +224,13 @@ proof
   ← intro goal=1
     #[3] m ≤ Suc n
     #[4] {m..Suc n} = (if m ≤ Suc n then insert (Suc n) ({m..n}) else {m..n})
-  ← rewrite if_P sym=false goal=4 facts=[3]
+  ← rewrite if_p sym=false goal=4 facts=[3]
     #[5] {m..Suc n} = insert (Suc n) ({m..n})
   ← rule natseg_rec goal=5 facts=[3]
   ← intro goal=2
     #[6] ¬(m ≤ Suc n)
     #[7] {m..Suc n} = (if m ≤ Suc n then insert (Suc n) ({m..n}) else {m..n})
-  ← rewrite if_not_P sym=false goal=7 facts=[6]
+  ← rewrite if_not_p sym=false goal=7 facts=[6]
     #[8] {m..Suc n} = {m..n}
   → rewrite target=fact not_le sym=false goal=8 facts=[6]
     #[9] Suc n < m
@@ -244,7 +244,7 @@ proof
     #[13] ¬(m = Suc n) ∧ ¬(m ≤ n)
   → rewrite target=fact not_le sym=false goal=11 facts=[13]
     #[14] ¬(m = Suc n) ∧ n < m
-  ← rule conjD2 goal=11 facts=[14]
+  ← rule conj_d2 goal=11 facts=[14]
   ← rewrite source=prev goal=8 facts=[10]
     #[15] {m..Suc n} = ∅
   ← rewrite natseg_empty sym=false goal=15
@@ -421,13 +421,13 @@ proof
   ← intro goal=3
     #[5] finite (support op f s)
     #[6] (if finite (support op f s) then itset (λx. λa. op (f x) a) (support op f s) (neutral op) else neutral op) = (if finite (support op f s) then if finite (support op f s) then itset (λx. λa. op (f x) a) (support op f s) (neutral op) else neutral op else neutral op)
-  ← rewrite if_P sym=false goal=6 facts=[5]
+  ← rewrite if_p sym=false goal=6 facts=[5]
     #[7] itset (λx. λa. op (f x) a) (support op f s) (neutral op) = (if finite (support op f s) then itset (λx. λa. op (f x) a) (support op f s) (neutral op) else neutral op)
-  ← rewrite if_P sym=false goal=7 facts=[5]
+  ← rewrite if_p sym=false goal=7 facts=[5]
   ← intro goal=4
     #[8] ¬(finite (support op f s))
     #[9] (if finite (support op f s) then itset (λx. λa. op (f x) a) (support op f s) (neutral op) else neutral op) = (if finite (support op f s) then if finite (support op f s) then itset (λx. λa. op (f x) a) (support op f s) (neutral op) else neutral op else neutral op)
-  ← rewrite if_not_P sym=false goal=9 facts=[8]
+  ← rewrite if_not_p sym=false goal=9 facts=[8]
 qed
 
 theorem iterate_empty
@@ -522,7 +522,7 @@ proof
   ← intro goal=5
     #[7] a ∈ s
     #[8] iterate op (if a ∈ s then support op f ({a}) else ∅) (λx. if x = a then f x else neutral op) = (if a ∈ s then f a else neutral op)
-  ← rewrite if_P sym=false goal=8 facts=[7]
+  ← rewrite if_p sym=false goal=8 facts=[7]
     #[9] iterate op (support op f ({a})) (λx. if x = a then f x else neutral op) = f a
   ← rewrite support_insert sym=false goal=9
     #[10] iterate op (if f a = neutral op then support op f ∅ else insert a (support op f ∅)) (λx. if x = a then f x else neutral op) = f a
@@ -532,7 +532,7 @@ proof
   ← intro goal=11
     #[13] f a = neutral op
     #[14] iterate op (if f a = neutral op then support op f ∅ else insert a (support op f ∅)) (λx. if x = a then f x else neutral op) = f a
-  ← rewrite if_P sym=false goal=14 facts=[13]
+  ← rewrite if_p sym=false goal=14 facts=[13]
     #[15] iterate op (support op f ∅) (λx. if x = a then f x else neutral op) = f a
   ← rewrite support_empty sym=false goal=15
     #[16] iterate op ∅ (λx. if x = a then f x else neutral op) = f a
@@ -545,7 +545,7 @@ proof
   ← intro goal=12
     #[20] ¬(f a = neutral op)
     #[21] iterate op (if f a = neutral op then support op f ∅ else insert a (support op f ∅)) (λx. if x = a then f x else neutral op) = f a
-  ← rewrite if_not_P sym=false goal=21 facts=[20]
+  ← rewrite if_not_p sym=false goal=21 facts=[20]
     #[22] iterate op (insert a (support op f ∅)) (λx. if x = a then f x else neutral op) = f a
   ← rewrite support_empty sym=false goal=22
     #[23] iterate op ({a}) (λx. if x = a then f x else neutral op) = f a
@@ -555,12 +555,12 @@ proof
     #[25] a = a
   ← rule eq_refl goal=25
     #[26] a = a
-  → rewrite target=fact if_P sym=false goal=23 facts=[24,26]
+  → rewrite target=fact if_p sym=false goal=23 facts=[24,26]
     #[27] iterate op ({a}) (λx. if x = a then f x else neutral op) = f a
   ← intro goal=6
     #[28] ¬(a ∈ s)
     #[29] iterate op (if a ∈ s then support op f ({a}) else ∅) (λx. if x = a then f x else neutral op) = (if a ∈ s then f a else neutral op)
-  ← rewrite if_not_P sym=false goal=29 facts=[28]
+  ← rewrite if_not_p sym=false goal=29 facts=[28]
     #[30] iterate op ∅ (λx. if x = a then f x else neutral op) = neutral op
   ← rule iterate_empty goal=30
 qed
@@ -610,11 +610,11 @@ proof
     #[12] _VAR x
     #[13] (x ∈ s ∧ P x) ∧ ¬(f x = neutral op)
     #[14] f x = (if P x then f x else neutral op)
-  → forward conjD1 goal=14 facts=[13]
+  → forward conj_d1 goal=14 facts=[13]
     #[15] x ∈ s ∧ P x
-  → forward conjD2 goal=14 facts=[15]
+  → forward conj_d2 goal=14 facts=[15]
     #[16] P x
-  ← rewrite if_P sym=false goal=14 facts=[16]
+  ← rewrite if_p sym=false goal=14 facts=[16]
     #[17] f x = (if P x then f x else neutral op)
 qed
 
@@ -646,34 +646,34 @@ proof
     #[11] ∃x. (x ∈ s ∧ h x = y) ∧ (∀y1. y1 ∈ s ∧ h y1 = y ⟶ y1 = x)
   ← inst "k y" goal=11
     #[12] (k y ∈ s ∧ h (k y) = y) ∧ (∀y1. y1 ∈ s ∧ h y1 = y ⟶ y1 = k y)
-  ← rule conjI goal=12
+  ← rule conj_i goal=12
     #[13] ∀y1. y1 ∈ s ∧ h y1 = y ⟶ y1 = k y
   ← intro y1 goal=13
     #[14] _VAR y1
     #[15] y1 ∈ s ∧ h y1 = y
     #[16] y1 = k y
-  → forward conjD1 goal=16 facts=[15]
+  → forward conj_d1 goal=16 facts=[15]
     #[17] y1 ∈ s
-  → forward conjD2 goal=16 facts=[15]
+  → forward conj_d2 goal=16 facts=[15]
     #[18] h y1 = y
   → forward goal=16 facts=[3,17]
     #[19] h y1 ∈ t ∧ k (h y1) = y1 ∧ g (h y1) = f y1
-  → forward conjD1 goal=16 facts=[19]
+  → forward conj_d1 goal=16 facts=[19]
     #[20] h y1 ∈ t
   → forward goal=16 facts=[2,20]
     #[21] k (h y1) ∈ s ∧ h (k (h y1)) = h y1
-  → forward conjD2 goal=16 facts=[21]
+  → forward conj_d2 goal=16 facts=[21]
     #[22] h (k (h y1)) = h y1
-  → forward conjD2 goal=16 facts=[15]
+  → forward conj_d2 goal=16 facts=[15]
   → rewrite target=fact source=prev goal=16 facts=[18,22]
     #[23] h (k y) = y
   → rewrite target=fact eq_sym_eq sym=false goal=16 facts=[18]
     #[24] y = h y1
   ← rewrite source=prev goal=16 facts=[24]
     #[25] y1 = k (h y1)
-  → forward conjD2 goal=25 facts=[19]
+  → forward conj_d2 goal=25 facts=[19]
     #[26] k (h y1) = y1 ∧ g (h y1) = f y1
-  → forward conjD1 goal=25 facts=[26]
+  → forward conj_d1 goal=25 facts=[26]
     #[27] k (h y1) = y1
   ← rewrite source=prev goal=25 facts=[27]
     #[28] y1 = k (h y1)
@@ -683,13 +683,13 @@ proof
     #[31] h x ∈ t ∧ g (h x) = f x
   → forward goal=31 facts=[3,30]
     #[32] h x ∈ t ∧ k (h x) = x ∧ g (h x) = f x
-  → forward conjD1 goal=31 facts=[32]
+  → forward conj_d1 goal=31 facts=[32]
     #[33] h x ∈ t
-  → forward conjD2 goal=31 facts=[32]
+  → forward conj_d2 goal=31 facts=[32]
     #[34] k (h x) = x ∧ g (h x) = f x
-  → forward conjD2 goal=31 facts=[34]
+  → forward conj_d2 goal=31 facts=[34]
     #[35] g (h x) = f x
-  ← rule conjI goal=31
+  ← rule conj_i goal=31
 qed
 
 theorem iterate_injection
@@ -735,7 +735,7 @@ proof
     #[10] x ∈ univ
     #[11] ¬(x ∈ s)
     #[12] f x = neutral op
-  → forward subsetE param_x=x goal=12 facts=[4]
+  → forward subset_e param_x=x goal=12 facts=[4]
     #[13] x ∈ {x1. x1 ∈ univ ∧ ¬(f x1 = neutral op)} ⟶ x ∈ s
   → rewrite target=fact member_collect sym=false goal=12 facts=[13]
     #[14] x ∈ univ ∧ ¬(f x = neutral op) ⟶ x ∈ s
@@ -748,7 +748,7 @@ proof
     #[18] x ∈ s
   ← apply_prev goal=18 facts=[14]
     #[19] x ∈ univ ∧ ¬(f x = neutral op)
-  ← rule conjI goal=19
+  ← rule conj_i goal=19
 qed
 
 theorem iterate_swap
@@ -792,19 +792,19 @@ proof
   ← intro goal=4
     #[6] m = 0
     #[7] iterate op (if m = 0 then {0} else ∅) f = (if m = 0 then f 0 else neutral op)
-  ← rewrite if_P sym=false goal=7 facts=[6]
+  ← rewrite if_p sym=false goal=7 facts=[6]
     #[8] iterate op ({0}) f = f 0
   ← rule iterate_sing goal=8 facts=[1]
     #[9] iterate op ({0}) f = f 0
   ← intro goal=5
     #[10] ¬(m = 0)
     #[11] iterate op (if m = 0 then {0} else ∅) f = (if m = 0 then f 0 else neutral op)
-  ← rewrite if_not_P sym=false goal=11 facts=[10]
+  ← rewrite if_not_p sym=false goal=11 facts=[10]
     #[12] iterate op ∅ f = neutral op
   ← rule iterate_empty goal=12
 qed
 
-theorem iterate_natseg_Suc
+theorem iterate_natseg_suc
   fixes f :: nat => 'a, m :: nat, n :: nat, op :: 'a => 'a => 'a
   prop monoidal op --> iterate op ({m..Suc n}) f = (if m <= Suc n then op (iterate op ({m..n}) f) (f (Suc n)) else iterate op ({m..n}) f)
   [hint_backward]
@@ -814,7 +814,7 @@ theorem iterate_natseg_0_lt
   prop monoidal op --> iterate op ({i. i < 0}) f = neutral op
   [hint_backward]
 
-theorem iterate_natseg_Suc_lt
+theorem iterate_natseg_suc_lt
   fixes f :: nat => 'a, k :: nat, op :: 'a => 'a => 'a
   prop monoidal op --> iterate op ({i. i < Suc k}) f = op (iterate op ({i. i < k}) f) (f k)
   [hint_backward]
@@ -824,7 +824,7 @@ theorem iterate_natseg_0_le
   prop monoidal op --> iterate op ({i. i <= 0}) f = f 0
   [hint_backward]
 
-theorem iterate_natseg_Suc_le
+theorem iterate_natseg_suc_le
   fixes f :: nat => 'a, k :: nat, op :: 'a => 'a => 'a
   prop monoidal op --> iterate op ({i. i <= Suc k}) f = op (iterate op ({i. i <= k}) f) (f (Suc k))
   [hint_backward]

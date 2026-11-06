@@ -35,14 +35,14 @@ proof
     #[2] real_integrable_on f s
   ← rewrite real_integrable_on_def goal=2
     #[3] ∃y. has_real_integral f y s
-  ← rule exI param_a=i goal=3
+  ← rule ex_i param_a=i goal=3
 qed
 
 theorem has_real_integral_integral
   fixes f :: real => real, s :: real set
   prop real_integrable_on f s <--> has_real_integral f (real_integral s f) s
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] real_integrable_on f s ⟶ has_real_integral f (real_integral s f) s
     #[2] has_real_integral f (real_integral s f) s ⟶ real_integrable_on f s
   ← intro goal=1
@@ -70,13 +70,13 @@ theorem has_real_integral_integrable_integral
   prop has_real_integral f i s <--> real_integrable_on f s & real_integral s f = i
   [hint_rewrite]
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] has_real_integral f i s ⟶ real_integrable_on f s ∧ real_integral s f = i
     #[2] real_integrable_on f s ∧ real_integral s f = i ⟶ has_real_integral f i s
   ← intro goal=1
     #[3] has_real_integral f i s
     #[4] real_integrable_on f s ∧ real_integral s f = i
-  ← rule conjI goal=4
+  ← rule conj_i goal=4
     #[5] real_integrable_on f s
     #[6] real_integral s f = i
   ← rule has_real_integral_integrable param_i=i goal=5
@@ -84,11 +84,11 @@ proof
   ← intro goal=2
     #[7] real_integrable_on f s ∧ real_integral s f = i
     #[8] has_real_integral f i s
-  → forward conjD1 goal=8 facts=[7]
+  → forward conj_d1 goal=8 facts=[7]
     #[9] real_integrable_on f s
   → rewrite target=fact real_integrable_on_def goal=8 facts=[9]
     #[10] ∃y. has_real_integral f y s
-  → forward conjD2 goal=8 facts=[7]
+  → forward conj_d2 goal=8 facts=[7]
     #[11] real_integral s f = i
   elim j goal=8 facts=[10]
     #[12] _VAR j
@@ -134,7 +134,7 @@ theorem has_real_integral_0_eq
   fixes i :: real, s :: real set
   prop has_real_integral (%x. 0) i s <--> i = 0
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] has_real_integral (λx. 0) i s ⟶ i = 0
     #[2] i = 0 ⟶ has_real_integral (λx. 0) i s
   ← intro goal=1
@@ -309,7 +309,7 @@ theorem real_integrable_0
 proof
   ← rewrite real_integrable_on_def goal=0
     #[1] ∃y. has_real_integral (λx. 0) y s
-  ← rule exI param_a="(0::real)" goal=1
+  ← rule ex_i param_a="(0::real)" goal=1
     #[2] has_real_integral (λx. 0) 0 s
   ← rule has_real_integral_0 goal=2
 qed
@@ -361,7 +361,7 @@ proof
     #[6] has_real_integral f y s
     #[7] ∃y. has_real_integral (λx. c * f x) y s
     #[8] real_integrable_on (λx. c * f x) s
-  ← rule exI param_a="c * y" goal=7
+  ← rule ex_i param_a="c * y" goal=7
     #[9] has_real_integral (λx. c * f x) (c * y) s
   ← rule has_real_integral_lmul goal=9
 qed
@@ -384,7 +384,7 @@ theorem real_integrable_lmul_eq
   prop real_integrable_on (%x. c * f x) s <--> c = 0 | real_integrable_on f s
   [hint_rewrite]
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] real_integrable_on (λx. c * f x) s ⟶ c = 0 ∨ real_integrable_on f s
     #[2] c = 0 ∨ real_integrable_on f s ⟶ real_integrable_on (λx. c * f x) s
   ← cases "c = 0" goal=1
@@ -394,7 +394,7 @@ proof
     #[5] c = 0
     #[6] real_integrable_on (λx. c * f x) s
     #[7] c = 0 ∨ real_integrable_on f s
-  ← rule disjI1 goal=7 facts=[5]
+  ← rule disj_i1 goal=7 facts=[5]
     #[8] c = 0 ∨ real_integrable_on f s
   ← intro goal=4
     #[9] ¬(c = 0)
@@ -409,12 +409,12 @@ proof
     #[14] real_integrable_on (λx. 1 * f x) s
   → rewrite target=fact real_mul_lid goal=10 facts=[14]
     #[15] real_integrable_on (λx. f x) s
-  ← rule disjI2 goal=10
+  ← rule disj_i2 goal=10
     #[16] real_integrable_on f s
   ← intro goal=2
     #[17] c = 0 ∨ real_integrable_on f s
     #[18] real_integrable_on (λx. c * f x) s
-  ← rule disjE goal=18 facts=[17]
+  ← rule disj_e goal=18 facts=[17]
     #[19] c = 0 ⟶ real_integrable_on (λx. c * f x) s
     #[20] real_integrable_on f s ⟶ real_integrable_on (λx. c * f x) s
   ← intro goal=19
@@ -459,7 +459,7 @@ proof
     #[6] has_real_integral f y s
     #[7] ∃y. has_real_integral (λx. -(f x)) y s
     #[8] real_integrable_on (λx. -(f x)) s
-  ← rule exI param_a=-y goal=7
+  ← rule ex_i param_a=-y goal=7
     #[9] has_real_integral (λx. -(f x)) (-y) s
   ← rule has_real_integral_neg goal=9
 qed
@@ -602,7 +602,7 @@ proof
   ← intro goal=0
     #[1] ∀x. x ∈ s ⟶ f x = g x
     #[2] has_real_integral f k s ⟷ has_real_integral g k s
-  ← rule iffI goal=2
+  ← rule iff_i goal=2
     #[3] has_real_integral f k s ⟶ has_real_integral g k s
     #[4] has_real_integral g k s ⟶ has_real_integral f k s
   ← intro goal=3
@@ -634,7 +634,7 @@ proof
     #[3] has_real_integral f 0 (real_closed_interval a b)
   → forward real_integral_unique goal=2 facts=[3]
     #[4] real_integral (real_closed_interval a b) f = 0
-  ← rule iffI goal=2
+  ← rule iff_i goal=2
     #[5] has_real_integral f i (real_closed_interval a b) ⟶ i = 0
     #[6] i = 0 ⟶ has_real_integral f i (real_closed_interval a b)
   ← intro goal=5
@@ -685,7 +685,7 @@ theorem has_real_integral_empty_eq
   prop has_real_integral f i {} <--> i = 0
   [hint_rewrite]
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] has_real_integral f i ∅ ⟶ i = 0
     #[2] i = 0 ⟶ has_real_integral f i ∅
   ← intro goal=1
@@ -772,7 +772,7 @@ proof
   cut "a <= b | b <= a" goal=1
     #[2] a ≤ b ∨ b ≤ a
   ← rule real_le_total goal=2
-  ← rule disjE goal=1 facts=[2]
+  ← rule disj_e goal=1 facts=[2]
     #[3] a ≤ b ⟶ (∃y. has_real_integral (λx. c) y (real_closed_interval a b))
     #[4] b ≤ a ⟶ (∃y. has_real_integral (λx. c) y (real_closed_interval a b))
   ← intro goal=3
@@ -978,7 +978,7 @@ proof
     #[1] real_negligible s
     #[2] ∀x. x ∈ diff t s ⟶ g x = f x
     #[3] has_real_integral f y t ⟷ has_real_integral g y t
-  ← rule iffI goal=3
+  ← rule iff_i goal=3
     #[4] has_real_integral f y t ⟶ has_real_integral g y t
     #[5] has_real_integral g y t ⟶ has_real_integral f y t
   ← intro goal=4
@@ -1027,7 +1027,7 @@ proof
     #[1] real_negligible s
     #[2] ∀x. x ∈ diff t s ⟶ g x = f x
     #[3] real_integrable_on f t ⟷ real_integrable_on g t
-  ← rule iffI goal=3
+  ← rule iff_i goal=3
     #[4] real_integrable_on f t ⟶ real_integrable_on g t
     #[5] real_integrable_on g t ⟶ real_integrable_on f t
   ← intro goal=4
@@ -1180,7 +1180,7 @@ proof
   ← intro goal=0
     #[1] ∀x. x ∈ real_open_interval a b ⟶ g x = f x
     #[2] has_real_integral f y (real_closed_interval a b) ⟷ has_real_integral g y (real_closed_interval a b)
-  ← rule iffI goal=2
+  ← rule iff_i goal=2
     #[3] has_real_integral f y (real_closed_interval a b) ⟶ has_real_integral g y (real_closed_interval a b)
     #[4] has_real_integral g y (real_closed_interval a b) ⟶ has_real_integral f y (real_closed_interval a b)
   ← intro goal=3
@@ -1442,7 +1442,7 @@ proof
     #[23] has_real_derivative g (f x) (within (atreal x) (real_closed_interval a b))
   ← apply_prev goal=23 facts=[5]
     #[24] x ∈ real_closed_interval a b
-  ← rule subsetE goal=24 facts=[18,16]
+  ← rule subset_e goal=24 facts=[18,16]
 qed
 
 theorem has_real_integral_affinity
@@ -1524,7 +1524,7 @@ theorem has_real_integral_reflect
   prop has_real_integral (%x. f (-x)) i (real_closed_interval (-b) (-a)) <--> has_real_integral f i (real_closed_interval a b)
   [hint_rewrite]
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] has_real_integral (λx. f (-x)) i (real_closed_interval (-b) (-a)) ⟶ has_real_integral f i (real_closed_interval a b)
     #[2] has_real_integral f i (real_closed_interval a b) ⟶ has_real_integral (λx. f (-x)) i (real_closed_interval (-b) (-a))
   ← intro goal=1
@@ -1832,7 +1832,7 @@ proof
   ← intro goal=0
     #[1] real_negligible (diff s t ∪ diff t s)
     #[2] real_integrable_on f s ⟷ real_integrable_on f t
-  ← rule iffI goal=2
+  ← rule iff_i goal=2
     #[3] real_integrable_on f s ⟶ real_integrable_on f t
     #[4] real_integrable_on f t ⟶ real_integrable_on f s
   ← intro goal=3
@@ -2039,7 +2039,7 @@ proof
     #[3] has_real_integral f 0 s
   ← rewrite has_real_integral_integrable_integral sym=false goal=3
     #[4] real_integrable_on f s ∧ real_integral s f = 0
-  ← rule conjI goal=4
+  ← rule conj_i goal=4
     #[5] real_integrable_on f s
     #[6] real_integral s f = 0
   ← rule real_integrable_straddle goal=5
@@ -2056,20 +2056,20 @@ proof
     #[13] ∃j. has_real_integral (λx. 0) 0 s ∧ has_real_integral g j s ∧ abs (0 - j) < e ∧ (∀x. x ∈ s ⟶ 0 ≤ f x ∧ f x ≤ g x)
   ← inst "(0::real)" goal=13
     #[14] has_real_integral (λx. 0) 0 s ∧ has_real_integral g 0 s ∧ abs (0 - 0) < e ∧ (∀x. x ∈ s ⟶ 0 ≤ f x ∧ f x ≤ g x)
-  ← rule conjI goal=14
+  ← rule conj_i goal=14
     #[15] has_real_integral (λx. 0) 0 s
     #[16] has_real_integral g 0 s ∧ abs (0 - 0) < e ∧ (∀x. x ∈ s ⟶ 0 ≤ f x ∧ f x ≤ g x)
   ← rule has_real_integral_0 goal=15
     #[17] has_real_integral (λx. 0) 0 s
-  ← rule conjI goal=16
+  ← rule conj_i goal=16
     #[18] abs (0 - 0) < e ∧ (∀x. x ∈ s ⟶ 0 ≤ f x ∧ f x ≤ g x)
-  ← rule conjI goal=18
+  ← rule conj_i goal=18
     #[19] abs (0 - 0) < e
   ← z3 goal=19 facts=[9]
     #[20] abs (0 - 0) < e
   ← rewrite real_le_antisym sym=true goal=6
     #[21] real_integral s f ≤ 0 ∧ 0 ≤ real_integral s f
-  ← rule conjI goal=21
+  ← rule conj_i goal=21
     #[22] real_integral s f ≤ 0
     #[23] 0 ≤ real_integral s f
   ← rule has_real_integral_le param_f=f param_g=g param_s=s goal=22
@@ -2145,7 +2145,7 @@ proof
     #[5] -(real_integral s g) ≤ real_integral s f ∧ real_integral s f ≤ real_integral s g
   → rewrite target=fact real_abs_bounds sym=false goal=5 facts=[3]
     #[6] ∀x. x ∈ s ⟶ -(g x) ≤ f x ∧ f x ≤ g x
-  ← rule conjI goal=5
+  ← rule conj_i goal=5
     #[7] -(real_integral s g) ≤ real_integral s f
     #[8] real_integral s f ≤ real_integral s g
   ← rule has_real_integral_le param_f="(%x. -g x)" param_g=f param_s=s goal=7
@@ -2180,8 +2180,8 @@ proof
     #[5] ∀x. x ∈ s ⟶ abs (f x) ≤ abs (f x)
   → rewrite target=fact absolutely_real_integrable_on_def goal=3 facts=[1]
     #[6] real_integrable_on f s ∧ real_integrable_on (λx. abs (f x)) s
-  ← rule conjD1 goal=3 facts=[6]
-  ← rule conjD2 goal=4 facts=[6]
+  ← rule conj_d1 goal=3 facts=[6]
+  ← rule conj_d2 goal=4 facts=[6]
   ← z3 goal=5 facts=[6]
 qed
 
@@ -2192,7 +2192,7 @@ theorem absolutely_real_integrable_0
 proof
   ← rewrite absolutely_real_integrable_on_def goal=0
     #[1] real_integrable_on (λx. 0) s ∧ real_integrable_on (λx. abs 0) s
-  ← rule conjI goal=1
+  ← rule conj_i goal=1
     #[2] real_integrable_on (λx. 0) s
     #[3] real_integrable_on (λx. abs 0) s
   ← rule real_integrable_0 goal=2
@@ -2210,7 +2210,7 @@ theorem absolutely_real_integrable_const
 proof
   ← rewrite absolutely_real_integrable_on_def goal=0
     #[1] real_integrable_on (λx. c) (real_closed_interval a b) ∧ real_integrable_on (λx. abs c) (real_closed_interval a b)
-  ← rule conjI goal=1
+  ← rule conj_i goal=1
     #[2] real_integrable_on (λx. c) (real_closed_interval a b)
     #[3] real_integrable_on (λx. abs c) (real_closed_interval a b)
   ← rule real_integrable_const goal=2
@@ -2229,17 +2229,17 @@ proof
     #[3] real_integrable_on f s ∧ real_integrable_on (λx. abs (f x)) s
   ← rewrite absolutely_real_integrable_on_def goal=2
     #[4] real_integrable_on (λx. c * f x) s ∧ real_integrable_on (λx. abs (c * f x)) s
-  ← rule conjI goal=4
+  ← rule conj_i goal=4
     #[5] real_integrable_on (λx. c * f x) s
     #[6] real_integrable_on (λx. abs (c * f x)) s
   ← rule real_integrable_lmul goal=5
     #[7] real_integrable_on f s
-  ← rule conjD1 goal=7 facts=[3]
+  ← rule conj_d1 goal=7 facts=[3]
   ← rewrite real_abs_mul goal=6
     #[8] real_integrable_on (λx. abs c * abs (f x)) s
   ← rule real_integrable_lmul goal=8
     #[9] real_integrable_on (λx. abs (f x)) s
-  ← rule conjD2 goal=9 facts=[3]
+  ← rule conj_d2 goal=9 facts=[3]
 qed
 
 theorem absolutely_real_integrable_neg
@@ -2254,15 +2254,15 @@ proof
     #[3] real_integrable_on (λx. -(f x)) s ∧ real_integrable_on (λx. abs (-(f x))) s
   → rewrite target=fact absolutely_real_integrable_on_def goal=3 facts=[1]
     #[4] real_integrable_on f s ∧ real_integrable_on (λx. abs (f x)) s
-  ← rule conjI goal=3
+  ← rule conj_i goal=3
     #[5] real_integrable_on (λx. -(f x)) s
     #[6] real_integrable_on (λx. abs (-(f x))) s
   ← rule real_integrable_neg goal=5
     #[7] real_integrable_on f s
-  ← rule conjD1 goal=7 facts=[4]
+  ← rule conj_d1 goal=7 facts=[4]
   ← rewrite real_abs_neg goal=6
     #[8] real_integrable_on (λx. abs (f x)) s
-  ← rule conjD2 goal=8 facts=[4]
+  ← rule conj_d2 goal=8 facts=[4]
 qed
 
 theorem absolutely_real_integrable_abs
@@ -2279,9 +2279,9 @@ proof
     #[4] real_integrable_on (λx. abs (f x)) s ∧ real_integrable_on (λx. abs (abs (f x))) s
   ← rewrite real_abs_abs goal=4
     #[5] real_integrable_on (λx. abs (f x)) s ∧ real_integrable_on (λx. abs (f x)) s
-  ← rule conjI goal=5
+  ← rule conj_i goal=5
     #[6] real_integrable_on (λx. abs (f x)) s
-  ← rule conjD2 goal=6 facts=[3]
+  ← rule conj_d2 goal=6 facts=[3]
 qed
 
 theorem absolutely_real_integrable_on_subinterval
@@ -2297,13 +2297,13 @@ proof
     #[4] real_integrable_on f (real_closed_interval a b) ∧ real_integrable_on (λx. abs (f x)) (real_closed_interval a b)
   → rewrite target=fact absolutely_real_integrable_on_def sym=false goal=4 facts=[1]
     #[5] real_integrable_on f s ∧ real_integrable_on (λx. abs (f x)) s
-  ← rule conjI goal=4
+  ← rule conj_i goal=4
     #[6] real_integrable_on f (real_closed_interval a b)
     #[7] real_integrable_on (λx. abs (f x)) (real_closed_interval a b)
-  → forward conjD1 goal=6 facts=[5]
+  → forward conj_d1 goal=6 facts=[5]
     #[8] real_integrable_on f s
   ← rule real_integrable_on_subinterval goal=6 facts=[8,2]
-  → forward conjD2 goal=7 facts=[5]
+  → forward conj_d2 goal=7 facts=[5]
     #[9] real_integrable_on (λx. abs (f x)) s
   ← rule real_integrable_on_subinterval goal=7 facts=[9,2]
 qed
@@ -2359,7 +2359,7 @@ proof
     #[2] real_integrable_on f s
   → rewrite target=fact absolutely_real_integrable_on_def goal=2 facts=[1]
     #[3] real_integrable_on f s ∧ real_integrable_on (λx. abs (f x)) s
-  ← rule conjD1 goal=2 facts=[3]
+  ← rule conj_d1 goal=2 facts=[3]
 qed
 
 theorem absolutely_real_integrable_continuous
@@ -2391,7 +2391,7 @@ proof
     #[5] real_integrable_on (λx. abs (g x)) s
   → rewrite target=fact absolutely_real_integrable_on_def sym=false goal=5 facts=[3]
     #[6] real_integrable_on g s ∧ real_integrable_on (λx. abs (g x)) s
-  ← rule conjD2 goal=5 facts=[6]
+  ← rule conj_d2 goal=5 facts=[6]
     #[7] real_integrable_on (λx. abs (g x)) s
 qed
 
@@ -2463,7 +2463,7 @@ theorem has_real_measure_real_measurable_real_measure
   prop has_real_measure s m <--> real_measurable s & real_measure s = m
   [hint_rewrite]
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] has_real_measure s m ⟶ real_measurable s ∧ real_measure s = m
     #[2] real_measurable s ∧ real_measure s = m ⟶ has_real_measure s m
   ← intro goal=1
@@ -2473,7 +2473,7 @@ proof
     #[5] has_real_measure s (real_measure s) ∧ real_measure s = m
   ← rewrite conj_comm goal=5
     #[6] real_measure s = m ∧ has_real_measure s (real_measure s)
-  ← rule conjI goal=6
+  ← rule conj_i goal=6
     #[7] real_measure s = m
     #[8] has_real_measure s (real_measure s)
   ← rule real_measure_unique goal=7
@@ -2485,9 +2485,9 @@ proof
     #[11] has_real_measure s (real_measure s) ∧ real_measure s = m
   → rewrite target=fact conj_comm goal=10 facts=[11]
     #[12] real_measure s = m ∧ has_real_measure s (real_measure s)
-  → forward conjD1 goal=10 facts=[12]
+  → forward conj_d1 goal=10 facts=[12]
     #[13] real_measure s = m
-  → forward conjD2 goal=10 facts=[12]
+  → forward conj_d2 goal=10 facts=[12]
     #[14] has_real_measure s (real_measure s)
   → rewrite target=fact source=prev goal=10 facts=[13,14]
 qed
@@ -2741,13 +2741,13 @@ proof
     #[7] has_real_measure t (real_measure t)
   ← rewrite has_real_measure_real_measurable_real_measure sym=false goal=6
     #[8] real_measurable s ∧ real_measure s = real_measure s
-  ← rule conjI goal=8
+  ← rule conj_i goal=8
     #[9] real_measure s = real_measure s
   ← rule eq_refl goal=9
     #[10] real_measure s = real_measure s
   ← rewrite has_real_measure_real_measurable_real_measure sym=false goal=7
     #[11] real_measurable t ∧ real_measure t = real_measure t
-  ← rule conjI goal=11 facts=[2]
+  ← rule conj_i goal=11 facts=[2]
     #[12] real_measure t = real_measure t
   ← rule eq_refl goal=12
     #[13] real_measure t = real_measure t
@@ -2821,13 +2821,13 @@ proof
     #[6] has_real_measure t (real_measure t)
   ← rewrite has_real_measure_real_measurable_real_measure sym=false goal=5
     #[7] real_measurable s ∧ real_measure s = real_measure s
-  ← rule conjI goal=7
+  ← rule conj_i goal=7
     #[8] real_measure s = real_measure s
   ← rule eq_refl goal=8
     #[9] real_measure s = real_measure s
   ← rewrite has_real_measure_real_measurable_real_measure sym=false goal=6
     #[10] real_measurable t ∧ real_measure t = real_measure t
-  ← rule conjI goal=10
+  ← rule conj_i goal=10
     #[11] real_measure t = real_measure t
   ← rule eq_refl goal=11
     #[12] real_measure t = real_measure t
@@ -2894,7 +2894,7 @@ proof
     #[4] real_negligible s ⟷ has_real_measure s 0
   ← rewrite source=prev goal=2 facts=[4]
     #[5] real_measure s = 0 ⟷ has_real_measure s 0
-  ← rule iffI goal=5
+  ← rule iff_i goal=5
     #[6] real_measure s = 0 ⟶ has_real_measure s 0
     #[7] has_real_measure s 0 ⟶ real_measure s = 0
   ← intro goal=6
@@ -2921,7 +2921,7 @@ proof
     #[3] 0 ≤ real_measure s ∧ ¬(0 = real_measure s) ⟷ ¬(real_negligible s)
   → forward real_measure_pos_le goal=3 facts=[1]
     #[4] 0 ≤ real_measure s
-  ← rule iffI goal=3
+  ← rule iff_i goal=3
     #[5] 0 ≤ real_measure s ∧ ¬(0 = real_measure s) ⟶ ¬(real_negligible s)
     #[6] ¬(real_negligible s) ⟶ 0 ≤ real_measure s ∧ ¬(0 = real_measure s)
   ← intro goal=5
@@ -2929,14 +2929,14 @@ proof
     #[8] ¬(real_negligible s)
   → forward real_measurable_real_measure_eq_0 goal=8 facts=[1]
     #[9] real_measure s = 0 ⟷ real_negligible s
-  → forward conjD2 goal=8 facts=[7]
+  → forward conj_d2 goal=8 facts=[7]
     #[10] ¬(0 = real_measure s)
-  ← rule negI goal=8
+  ← rule neg_i goal=8
     #[11] real_negligible s ⟶ false
   ← intro goal=11
     #[12] real_negligible s
     #[13] false
-  ← rule negE param_A="real_measure s = 0" goal=13
+  ← rule neg_e param_A="real_measure s = 0" goal=13
     #[14] ¬(real_measure s = 0)
     #[15] real_measure s = 0
   ← rule ineq_sym goal=14
@@ -2944,7 +2944,7 @@ proof
   ← intro goal=6
     #[16] ¬(real_negligible s)
     #[17] 0 ≤ real_measure s ∧ ¬(0 = real_measure s)
-  ← rule conjI goal=17
+  ← rule conj_i goal=17
     #[18] ¬(0 = real_measure s)
   ← rule ineq_sym goal=18
     #[19] ¬(real_measure s = 0)
@@ -2961,7 +2961,7 @@ proof
     #[25] has_real_measure s 0
   ← rewrite has_real_measure_real_measurable_real_measure sym=false goal=25
     #[26] real_measurable s ∧ real_measure s = 0
-  ← rule conjI goal=26
+  ← rule conj_i goal=26
 qed
 
 theorem real_negligible_real_interval1
@@ -3044,7 +3044,7 @@ proof
     #[1] real_negligible t
     #[2] s ∪ t = s1 ∪ t
     #[3] has_real_measure s m ⟷ has_real_measure s1 m
-  ← rule iffI goal=3
+  ← rule iff_i goal=3
     #[4] has_real_measure s m ⟶ has_real_measure s1 m
     #[5] has_real_measure s1 m ⟶ has_real_measure s m
   ← intro goal=4
@@ -3158,7 +3158,7 @@ proof
     #[1] real_measurable s ∨ real_measurable t
     #[2] real_negligible (diff s t ∪ diff t s)
     #[3] real_measure s = real_measure t
-  ← rule disjE goal=3 facts=[1]
+  ← rule disj_e goal=3 facts=[1]
     #[4] real_measurable s ⟶ real_measure s = real_measure t
     #[5] real_measurable t ⟶ real_measure s = real_measure t
   ← intro goal=4
@@ -3335,7 +3335,7 @@ proof
   ← rule has_real_measure_real_negligible_unions_image_strong goal=5 facts=[1,2,3]
 qed
 
-theorem has_real_measure_disjoint_unions_image_strong:
+theorem has_real_measure_disjoint_unions_image_strong
   fixes f :: 'a => real set, s :: 'a set
   prop finite ({x. x Mem s & ~(f x = {})}) --> (!x. x Mem s --> real_measurable (f x)) --> (!x. !y. x Mem s --> y Mem s --> ~(x = y) --> disjoint (f x) (f y)) --> has_real_measure (UN (image f s)) (sum s (%x. real_measure (f x)))
   [hint_backward,hint_backward1,hint_forward]
@@ -3376,7 +3376,7 @@ proof
     #[4] real_measure (⋃(image f s)) = sum s (λx. real_measure (f x))
   ← rule real_measure_unique goal=4
     #[5] has_real_measure (⋃(image f s)) (sum s (λx. real_measure (f x)))
-  ← rule has_real_measure_disjoint_unions_image_strong: goal=5 facts=[1,2,3]
+  ← rule has_real_measure_disjoint_unions_image_strong goal=5 facts=[1,2,3]
 qed
 
 theorem real_measure_union
@@ -3500,7 +3500,7 @@ theorem real_negligible_translation_eq
   prop real_negligible (image (%x. x + a) s) <--> real_negligible s
   [hint_rewrite]
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] real_negligible (image (λx. x + a) s) ⟶ real_negligible s
     #[2] real_negligible s ⟶ real_negligible (image (λx. x + a) s)
   ← intro goal=1
@@ -3562,7 +3562,7 @@ proof
     #[8] real_measurable (image (λx. c * x) s)
   → forward has_real_measure_scaling param_m=c goal=7 facts=[6]
     #[9] has_real_measure (image (λx. c * x) s) (abs c * m)
-  ← rule exI goal=7 facts=[9]
+  ← rule ex_i goal=7 facts=[9]
     #[10] ∃m. has_real_measure (image (λx. c * x) s) m
 qed
 
@@ -3603,7 +3603,7 @@ proof
     #[4] real_measurable (⋃({y. ∃n. y = s n}))
   → forward has_real_measure_nested_unions goal=4 facts=[1,2,3]
     #[5] real_measurable (⋃({y. ∃n. y = s n})) ∧ tendsto_real (λn. real_measure (s n)) (real_measure (⋃({y. ∃n. y = s n}))) sequentially
-  ← rule conjD1 goal=4 facts=[5]
+  ← rule conj_d1 goal=4 facts=[5]
 qed
 
 theorem has_real_measure_countable_real_negligible_unions
@@ -3688,9 +3688,9 @@ proof
     #[14] has_real_derivative g (g1 x) (atreal x)
   → forward goal=13 facts=[4,11]
     #[15] has_real_derivative f (f1 x) (atreal x) ∧ has_real_derivative g (g1 x) (atreal x)
-  ← rule conjD1 goal=13 facts=[15]
+  ← rule conj_d1 goal=13 facts=[15]
     #[16] has_real_derivative f (f1 x) (atreal x)
-  ← rule conjD2 goal=14 facts=[15]
+  ← rule conj_d2 goal=14 facts=[15]
     #[17] has_real_derivative g (g1 x) (atreal x)
   → forward has_real_integral_sub goal=6 facts=[8,5]
     #[18] has_real_integral (λx. f x * g1 x + f1 x * g x - f x * g1 x) (f b * g b - f a * g a - (f b * g b - f a * g a - y)) (real_closed_interval a b)
@@ -3733,7 +3733,7 @@ proof
     #[6] a ≤ b ∨ b ≤ a
   ← rule real_le_total goal=6
     #[7] a ≤ b ∨ b ≤ a
-  ← rule disjE goal=5 facts=[7]
+  ← rule disj_e goal=5 facts=[7]
     #[8] a ≤ b ⟶ real_integrable_on (λx. f1 x * g x) (real_closed_interval a b)
     #[9] b ≤ a ⟶ real_integrable_on (λx. f1 x * g x) (real_closed_interval a b)
   ← intro goal=8
@@ -3773,7 +3773,7 @@ proof
     #[2] real_continuous_on (λx. f x * g x) (real_closed_interval a b)
     #[3] ∀x. x ∈ diff (real_open_interval a b) c ⟶ has_real_derivative f (f1 x) (atreal x) ∧ has_real_derivative g (g1 x) (atreal x)
     #[4] real_integrable_on (λx. f x * g1 x) (real_closed_interval a b) ⟷ real_integrable_on (λx. f1 x * g x) (real_closed_interval a b)
-  ← rule iffI goal=4
+  ← rule iff_i goal=4
     #[5] real_integrable_on (λx. f x * g1 x) (real_closed_interval a b) ⟶ real_integrable_on (λx. f1 x * g x) (real_closed_interval a b)
     #[6] real_integrable_on (λx. f1 x * g x) (real_closed_interval a b) ⟶ real_integrable_on (λx. f x * g1 x) (real_closed_interval a b)
   ← intro goal=5
@@ -3897,7 +3897,7 @@ proof
   ← intro goal=0
     #[1] real_open s
     #[2] (∃x. rational x ∧ x ∈ s) ⟷ (∃x. x ∈ s)
-  ← rule iffI goal=2
+  ← rule iff_i goal=2
     #[3] (∃x. rational x ∧ x ∈ s) ⟶ (∃x. x ∈ s)
     #[4] (∃x. x ∈ s) ⟶ (∃x. rational x ∧ x ∈ s)
   ← intro goal=3
@@ -3907,9 +3907,9 @@ proof
     #[7] _VAR x
     #[8] rational x ∧ x ∈ s
     #[9] ∃x. x ∈ s
-  → forward conjD2 goal=9 facts=[8]
+  → forward conj_d2 goal=9 facts=[8]
     #[10] x ∈ s
-  ← rule exI goal=9 facts=[10]
+  ← rule ex_i goal=9 facts=[10]
     #[11] ∃x. x ∈ s
   ← intro goal=4
     #[12] ∃x. x ∈ s
@@ -3959,12 +3959,12 @@ proof
     #[6] ∃d. 0 < d ∧ (∀x1. abs (x1 - x) < d ⟶ abs (floor x1 - floor x) < e)
   ← inst "min (x - floor x) ((floor x + 1) - x)" goal=6
     #[7] 0 < min (x - floor x) (floor x + 1 - x) ∧ (∀x1. abs (x1 - x) < min (x - floor x) (floor x + 1 - x) ⟶ abs (floor x1 - floor x) < e)
-  ← rule conjI goal=7
+  ← rule conj_i goal=7
     #[8] 0 < min (x - floor x) (floor x + 1 - x)
     #[9] ∀x1. abs (x1 - x) < min (x - floor x) (floor x + 1 - x) ⟶ abs (floor x1 - floor x) < e
   ← rewrite real_lt_min sym=false goal=8
     #[10] 0 < x - floor x ∧ 0 < floor x + 1 - x
-  ← rule conjI goal=10
+  ← rule conj_i goal=10
     #[11] 0 < x - floor x
     #[12] 0 < floor x + 1 - x
   ← rewrite real_sub_lt sym=false goal=11
@@ -3974,9 +3974,9 @@ proof
     #[14] integer (floor x) ∧ floor x ≤ x ∧ x < floor x + 1
   ← rewrite real_sub_lt sym=false goal=12
     #[15] x < floor x + 1
-  → forward conjD2 goal=15 facts=[14]
+  → forward conj_d2 goal=15 facts=[14]
     #[16] floor x ≤ x ∧ x < floor x + 1
-  ← rule conjD2 goal=15 facts=[16]
+  ← rule conj_d2 goal=15 facts=[16]
     #[17] x < floor x + 1
   ← intro x1 goal=9
     #[18] _VAR x1
@@ -3990,24 +3990,24 @@ proof
     #[23] floor x1 = floor x
   ← rewrite floor_unique sym=true goal=23
     #[24] integer (floor x) ∧ floor x ≤ x1 ∧ x1 < floor x + 1
-  ← rule conjI goal=24
+  ← rule conj_i goal=24
     #[25] integer (floor x)
     #[26] floor x ≤ x1 ∧ x1 < floor x + 1
-  ← rule conjD1 goal=25 facts=[14]
+  ← rule conj_d1 goal=25 facts=[14]
     #[27] integer (floor x)
-  ← rule conjI goal=26
+  ← rule conj_i goal=26
     #[28] floor x ≤ x1
     #[29] x1 < floor x + 1
   → rewrite target=fact real_lt_min sym=false goal=28 facts=[19]
     #[30] abs (x1 - x) < x - floor x ∧ abs (x1 - x) < floor x + 1 - x
-  → forward conjD1 goal=28 facts=[30]
+  → forward conj_d1 goal=28 facts=[30]
     #[31] abs (x1 - x) < x - floor x
   cut "!y. abs(x1 -x) < x - y --> y <= x1" goal=28
     #[32] ∀y. abs (x1 - x) < x - y ⟶ y ≤ x1
   ← z3 goal=32
     #[33] ∀y. abs (x1 - x) < x - y ⟶ y ≤ x1
   ← apply_prev goal=28 facts=[33]
-  → forward conjD2 goal=29 facts=[30]
+  → forward conj_d2 goal=29 facts=[30]
     #[34] abs (x1 - x) < floor x + 1 - x
   cut "∀y. abs (x1 - x) < y+1 - x ⟶ x1 < y + 1" goal=29
     #[35] ∀y. abs (x1 - x) < y + 1 - x ⟶ x1 < y + 1

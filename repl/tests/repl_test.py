@@ -27,7 +27,7 @@ class ReplTest(unittest.TestCase):
         return rp, out.getvalue()
 
     def testSimpleProofReachesValid(self):
-        # add_Suc_right, the same proof stored in library/nat.pyhol.
+        # add_suc_right, the same proof stored in library/nat.pyhol.
         rp, out = self.run_session([
             'theory nat',
             'var x nat', 'var y nat',
@@ -100,7 +100,7 @@ class ReplTest(unittest.TestCase):
         rp, out = self.run_session([
             'theory logic', "var P 'a => bool",
             "goal (∃x. P x) ⟷ (∃x1. P x1)",
-            '← rule iffI goal=0',
+            '← rule iff_i goal=0',
             "var a 'a goal=1",
         ])
         self.assertIn('_VAR a', out)

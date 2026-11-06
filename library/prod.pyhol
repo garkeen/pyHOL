@@ -13,7 +13,7 @@ fun fst :: ('a,'b) prod ⇒ 'a
 fun snd :: ('a,'b) prod ⇒ 'b
   | snd (Pair a b) = b
 
-theorem Pair_fst_snd
+theorem pair_fst_snd
   fixes p :: ('a,'b) prod
   prop Pair (fst p) (snd p) = p
   [hint_rewrite]

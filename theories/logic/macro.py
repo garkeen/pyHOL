@@ -34,9 +34,9 @@ def imp_conj_proof(goal, pts):
         if is_conj(pt.prop):
             cur_pt = pt
             while is_conj(cur_pt.prop):
-                pt1 = apply_theorem('conjD1', cur_pt)
+                pt1 = apply_theorem('conj_d1', cur_pt)
                 traverse_A(pt1)
-                cur_pt = apply_theorem('conjD2', cur_pt)
+                cur_pt = apply_theorem('conj_d2', cur_pt)
             traverse_A(cur_pt)
         elif pt.prop == true:
             pass
@@ -49,10 +49,10 @@ def imp_conj_proof(goal, pts):
             ts = _strip_conj_shallow(t)
             pt = traverse_C(ts[-1])
             for sub_t in reversed(ts[:-1]):
-                pt = apply_theorem('conjI', traverse_C(sub_t), pt)
+                pt = apply_theorem('conj_i', traverse_C(sub_t), pt)
             return pt
         elif t == true:
-            return apply_theorem('trueI')
+            return apply_theorem('true_i')
         else:
             assert t in dct.keys(), 'imp_conj_macro'
             return dct[t]
@@ -84,8 +84,8 @@ def imp_disj_proof(goal, pts):
     # Fills up pts_B.
     def traverse_C(pt):
         if is_disj(pt.prop.arg1):
-            pt1 = apply_theorem('disjI1_syllogism', pt)
-            pt2 = apply_theorem('disjI2_syllogism', pt)
+            pt1 = apply_theorem('disj_i1_syllogism', pt)
+            pt2 = apply_theorem('disj_i2_syllogism', pt)
             traverse_C(pt1)
             traverse_C(pt2)
         else:
@@ -96,7 +96,7 @@ def imp_disj_proof(goal, pts):
         if is_disj(t):
             pt1 = traverse_A(t.arg1)
             pt2 = traverse_A(t.arg)
-            return apply_theorem('disjE2', pt1, pt2)
+            return apply_theorem('disj_e2', pt1, pt2)
         else:
             assert t in pts_B, "imp_disj: %s not found in conclusion" % t
             return pts_B[t]
@@ -163,7 +163,7 @@ def resolution_proof(arg, pts):
     elif len(disj1) == 1 and len(disj2) > 1:
         pt = apply_theorem('resolution_right', pt1, pt2)
     else:
-        pt = apply_theorem('negE', pt2, pt1)
+        pt = apply_theorem('neg_e', pt2, pt1)
 
     return pt.on_prop(disj_norm())
 

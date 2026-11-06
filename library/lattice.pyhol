@@ -24,9 +24,9 @@ def top :: ('a ⇒ 'a ⇒ bool) ⇒ 'a = top le = The (λx. upper_bound le univ 
 
 header "Complete lattice operations"
 
-def Sup :: ('a ⇒ 'a ⇒ bool) ⇒ 'a set ⇒ 'a = Sup le A = The (λx. is_sup le A x) [hint_rewrite]
+def sup_set :: ('a ⇒ 'a ⇒ bool) ⇒ 'a set ⇒ 'a = sup_set le A = The (λx. is_sup le A x) [hint_rewrite]
 
-def Inf :: ('a ⇒ 'a ⇒ bool) ⇒ 'a set ⇒ 'a = Inf le A = The (λx. is_inf le A x) [hint_rewrite]
+def inf_set :: ('a ⇒ 'a ⇒ bool) ⇒ 'a set ⇒ 'a = inf_set le A = The (λx. is_inf le A x) [hint_rewrite]
 
 header "Lattice predicates"
 
@@ -34,7 +34,7 @@ def is_lattice :: ('a ⇒ 'a ⇒ bool) ⇒ bool = is_lattice le ⟷ (∀x. ∀y.
 
 def is_bounded_lattice :: ('a ⇒ 'a ⇒ bool) ⇒ bool = is_bounded_lattice le ⟷ is_lattice le ∧ lower_bound le univ (bot le) ∧ upper_bound le univ (top le) [hint_rewrite]
 
-def is_complete_lattice :: ('a ⇒ 'a ⇒ bool) ⇒ bool = is_complete_lattice le ⟷ (∀A. is_sup le A (Sup le A) ∧ is_inf le A (Inf le A)) [hint_rewrite]
+def is_complete_lattice :: ('a ⇒ 'a ⇒ bool) ⇒ bool = is_complete_lattice le ⟷ (∀A. is_sup le A (sup_set le A) ∧ is_inf le A (inf_set le A)) [hint_rewrite]
 
 def is_distributive_lattice :: ('a ⇒ 'a ⇒ bool) ⇒ bool = is_distributive_lattice le ⟷ is_lattice le ∧ (∀x. ∀y. ∀z. inf le x (sup le y z) = sup le (inf le x y) (inf le x z)) [hint_rewrite]
 
@@ -88,42 +88,42 @@ theorem sup_absorb
   fixes le :: 'a ⇒ 'a ⇒ bool, x :: 'a, y :: 'a
   prop is_lattice le ⟶ sup le x (inf le x y) = x
 
-theorem Sup_upper
+theorem sup_set_upper
   fixes le :: 'a ⇒ 'a ⇒ bool, A :: 'a set, x :: 'a
-  prop is_complete_lattice le ⟶ x ∈ A ⟶ le x (Sup le A)
+  prop is_complete_lattice le ⟶ x ∈ A ⟶ le x (sup_set le A)
 
-theorem Sup_least
+theorem sup_set_least
   fixes le :: 'a ⇒ 'a ⇒ bool, A :: 'a set, x :: 'a
-  prop is_complete_lattice le ⟶ upper_bound le A x ⟶ le (Sup le A) x
+  prop is_complete_lattice le ⟶ upper_bound le A x ⟶ le (sup_set le A) x
 
-theorem Inf_lower
+theorem inf_set_lower
   fixes le :: 'a ⇒ 'a ⇒ bool, A :: 'a set, x :: 'a
-  prop is_complete_lattice le ⟶ x ∈ A ⟶ le (Inf le A) x
+  prop is_complete_lattice le ⟶ x ∈ A ⟶ le (inf_set le A) x
 
-theorem Inf_greatest
+theorem inf_set_greatest
   fixes le :: 'a ⇒ 'a ⇒ bool, A :: 'a set, x :: 'a
-  prop is_complete_lattice le ⟶ lower_bound le A x ⟶ le x (Inf le A)
+  prop is_complete_lattice le ⟶ lower_bound le A x ⟶ le x (inf_set le A)
 
-theorem Sup_empty
+theorem sup_set_empty
   fixes le :: 'a ⇒ 'a ⇒ bool
-  prop is_bounded_lattice le ⟶ Sup le {} = bot le
+  prop is_bounded_lattice le ⟶ sup_set le {} = bot le
 
-theorem Inf_empty
+theorem inf_set_empty
   fixes le :: 'a ⇒ 'a ⇒ bool
-  prop is_bounded_lattice le ⟶ Inf le {} = top le
+  prop is_bounded_lattice le ⟶ inf_set le {} = top le
 
-theorem Sup_singleton
+theorem sup_set_singleton
   fixes le :: 'a ⇒ 'a ⇒ bool, x :: 'a
-  prop is_complete_lattice le ⟶ Sup le {x} = x
+  prop is_complete_lattice le ⟶ sup_set le {x} = x
 
-theorem Inf_singleton
+theorem inf_set_singleton
   fixes le :: 'a ⇒ 'a ⇒ bool, x :: 'a
-  prop is_complete_lattice le ⟶ Inf le {x} = x
+  prop is_complete_lattice le ⟶ inf_set le {x} = x
 
-theorem Sup_union
+theorem sup_set_union
   fixes le :: 'a ⇒ 'a ⇒ bool, A :: 'a set, B :: 'a set
-  prop is_complete_lattice le ⟶ Sup le (A ∪ B) = sup le (Sup le A) (Sup le B)
+  prop is_complete_lattice le ⟶ sup_set le (A ∪ B) = sup le (sup_set le A) (sup_set le B)
 
-theorem Inf_union
+theorem inf_set_union
   fixes le :: 'a ⇒ 'a ⇒ bool, A :: 'a set, B :: 'a set
-  prop is_complete_lattice le ⟶ Inf le (A ∪ B) = inf le (Inf le A) (Inf le B)
+  prop is_complete_lattice le ⟶ inf_set le (A ∪ B) = inf le (inf_set le A) (inf_set le B)

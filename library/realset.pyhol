@@ -38,7 +38,7 @@ proof
     #[3] real_sup s ∈ s ∧ (∀x. x ∈ s ⟶ x ≤ real_sup s)
   → forward real_sup_finite_lemma goal=3 facts=[1,2]
     #[4] ∃b. b ∈ s ∧ (∀x. x ∈ s ⟶ x ≤ b)
-  ← rule conjI goal=3
+  ← rule conj_i goal=3
     #[5] real_sup s ∈ s
     #[6] ∀x. x ∈ s ⟶ x ≤ real_sup s
   → forward real_sup goal=5 facts=[2]
@@ -49,31 +49,31 @@ proof
     #[10] real_sup s ∈ s
     #[11] ∀x. x ∈ s ⟶ x ≤ real_sup s
     #[12] real_sup s ∈ s ∧ (∀x. x ∈ s ⟶ x ≤ real_sup s)
-  → forward conjD2 goal=10 facts=[9]
+  → forward conj_d2 goal=10 facts=[9]
     #[13] ∀x. x ∈ s ⟶ x ≤ b
   cut "(∃b. ∀x. x ∈ s ⟶ x ≤ b)" goal=10
     #[14] ∃b. ∀x. x ∈ s ⟶ x ≤ b
-  ← rule exI goal=14 facts=[13]
+  ← rule ex_i goal=14 facts=[13]
     #[15] ∃b. ∀x. x ∈ s ⟶ x ≤ b
   → forward goal=10 facts=[7,15]
     #[16] (∀x. x ∈ s ⟶ x ≤ real_sup s) ∧ (∀b. (∀x. x ∈ s ⟶ x ≤ b) ⟶ real_sup s ≤ b)
-  → forward conjD1 goal=10 facts=[16]
+  → forward conj_d1 goal=10 facts=[16]
     #[17] ∀x. x ∈ s ⟶ x ≤ real_sup s
-  → forward conjD2 goal=10 facts=[16]
+  → forward conj_d2 goal=10 facts=[16]
     #[18] ∀b. (∀x. x ∈ s ⟶ x ≤ b) ⟶ real_sup s ≤ b
-  → forward conjD1 goal=10 facts=[9]
+  → forward conj_d1 goal=10 facts=[9]
     #[19] b ∈ s
   cut "real_sup s = b" goal=10
     #[20] real_sup s = b
   ← rewrite real_le_antisym sym=true goal=20
     #[21] real_sup s ≤ b ∧ b ≤ real_sup s
-  ← rule conjI goal=21
+  ← rule conj_i goal=21
     #[22] real_sup s ≤ b
     #[23] b ≤ real_sup s
   ← apply_prev goal=22 facts=[18]
   ← apply_prev goal=23 facts=[17]
   ← rewrite source=prev goal=10 facts=[20]
-  ← rule conjD1 goal=11 facts=[16]
+  ← rule conj_d1 goal=11 facts=[16]
 qed
 
 theorem real_le_sup_finite
@@ -87,7 +87,7 @@ proof
     #[3] a ≤ real_sup s ⟷ (∃x. x ∈ s ∧ a ≤ x)
   → forward real_sup_finite goal=3 facts=[1,2]
     #[4] real_sup s ∈ s ∧ (∀x. x ∈ s ⟶ x ≤ real_sup s)
-  ← rule iffI goal=3
+  ← rule iff_i goal=3
     #[5] a ≤ real_sup s ⟶ (∃x. x ∈ s ∧ a ≤ x)
     #[6] (∃x. x ∈ s ∧ a ≤ x) ⟶ a ≤ real_sup s
   ← intro goal=5
@@ -95,22 +95,22 @@ proof
     #[8] ∃x. x ∈ s ∧ a ≤ x
   ← inst "real_sup s" goal=8
     #[9] real_sup s ∈ s ∧ a ≤ real_sup s
-  ← rule conjI goal=9
+  ← rule conj_i goal=9
     #[10] real_sup s ∈ s
-  ← rule conjD1 goal=10 facts=[4]
+  ← rule conj_d1 goal=10 facts=[4]
     #[11] real_sup s ∈ s
   ← intro goal=6
     #[12] ∃x. x ∈ s ∧ a ≤ x
     #[13] a ≤ real_sup s
-  → forward conjD2 goal=13 facts=[4]
+  → forward conj_d2 goal=13 facts=[4]
     #[14] ∀x. x ∈ s ⟶ x ≤ real_sup s
   elim a1 goal=13 facts=[12]
     #[15] _VAR a1
     #[16] a1 ∈ s ∧ a ≤ a1
     #[17] a ≤ real_sup s
-  → forward conjD1 goal=17 facts=[16]
+  → forward conj_d1 goal=17 facts=[16]
     #[18] a1 ∈ s
-  → forward conjD2 goal=17 facts=[16]
+  → forward conj_d2 goal=17 facts=[16]
     #[19] a ≤ a1
   → forward goal=17 facts=[14,18]
     #[20] a1 ≤ real_sup s
@@ -131,11 +131,11 @@ proof
     #[4] (∃b. ∀x. x ∈ s ⟶ x ≤ b) ⟶ (∀x. x ∈ s ⟶ x ≤ real_sup s) ∧ (∀b. (∀x. x ∈ s ⟶ x ≤ b) ⟶ real_sup s ≤ b)
   cut "(∃b. ∀x. x ∈ s ⟶ x ≤ b)" goal=3
     #[5] ∃b. ∀x. x ∈ s ⟶ x ≤ b
-  ← rule exI goal=5 facts=[2]
+  ← rule ex_i goal=5 facts=[2]
     #[6] ∃b. ∀x. x ∈ s ⟶ x ≤ b
   → forward goal=3 facts=[4,6]
     #[7] (∀x. x ∈ s ⟶ x ≤ real_sup s) ∧ (∀b. (∀x. x ∈ s ⟶ x ≤ b) ⟶ real_sup s ≤ b)
-  → forward conjD2 goal=3 facts=[7]
+  → forward conj_d2 goal=3 facts=[7]
     #[8] ∀b. (∀x. x ∈ s ⟶ x ≤ b) ⟶ real_sup s ≤ b
   ← apply_prev goal=3 facts=[8,2]
 qed
@@ -160,11 +160,11 @@ proof
     #[8] (∃b. ∀x. x ∈ s ⟶ x ≤ b) ⟶ (∀x. x ∈ s ⟶ x ≤ real_sup s) ∧ (∀b. (∀x. x ∈ s ⟶ x ≤ b) ⟶ real_sup s ≤ b)
   cut "(∃b. ∀x. x ∈ s ⟶ x ≤ b)" goal=4 facts=[8]
     #[9] ∃b. ∀x. x ∈ s ⟶ x ≤ b
-  ← rule exI goal=9 facts=[3]
+  ← rule ex_i goal=9 facts=[3]
     #[10] ∃b. ∀x. x ∈ s ⟶ x ≤ b
   → forward goal=4 facts=[8,10]
     #[11] (∀x. x ∈ s ⟶ x ≤ real_sup s) ∧ (∀b. (∀x. x ∈ s ⟶ x ≤ b) ⟶ real_sup s ≤ b)
-  → forward conjD1 goal=4 facts=[11]
+  → forward conj_d1 goal=4 facts=[11]
     #[12] ∀x. x ∈ s ⟶ x ≤ real_sup s
   ← rule real_le_trans goal=4 facts=[2]
     #[13] y ≤ real_sup s
@@ -202,7 +202,7 @@ proof
     #[4] ∃x. x ∈ s ∧ c < x
   ← rewrite double_neg sym=true goal=4
     #[5] ¬¬(∃x. x ∈ s ∧ c < x)
-  ← rule negI goal=5
+  ← rule neg_i goal=5
     #[6] ¬(∃x. x ∈ s ∧ c < x) ⟶ false
   ← intro goal=6
     #[7] ¬(∃x. x ∈ s ∧ c < x)
@@ -222,7 +222,7 @@ proof
     #[15] real_sup s ≤ c
   → forward real_sup goal=15 facts=[1,2]
     #[16] (∀x. x ∈ s ⟶ x ≤ real_sup s) ∧ (∀b. (∀x. x ∈ s ⟶ x ≤ b) ⟶ real_sup s ≤ b)
-  → forward conjD2 goal=15 facts=[16]
+  → forward conj_d2 goal=15 facts=[16]
     #[17] ∀b. (∀x. x ∈ s ⟶ x ≤ b) ⟶ real_sup s ≤ b
   ← apply_prev goal=15 facts=[17]
     #[18] ∀x. x ∈ s ⟶ x ≤ c
@@ -271,11 +271,11 @@ proof
     #[3] a ≤ real_inf s ⟷ (∀x. x ∈ s ⟶ a ≤ x)
   → forward real_inf_finite goal=3 facts=[1,2]
     #[4] real_inf s ∈ s ∧ (∀x. x ∈ s ⟶ real_inf s ≤ x)
-  → forward conjD1 goal=3 facts=[4]
+  → forward conj_d1 goal=3 facts=[4]
     #[5] real_inf s ∈ s
-  → forward conjD2 goal=3 facts=[4]
+  → forward conj_d2 goal=3 facts=[4]
     #[6] ∀x. x ∈ s ⟶ real_inf s ≤ x
-  ← rule iffI goal=3
+  ← rule iff_i goal=3
     #[7] a ≤ real_inf s ⟶ (∀x. x ∈ s ⟶ a ≤ x)
     #[8] (∀x. x ∈ s ⟶ a ≤ x) ⟶ a ≤ real_inf s
   ← intro goal=7
@@ -305,11 +305,11 @@ proof
     #[3] real_inf s ≤ a ⟷ (∃x. x ∈ s ∧ x ≤ a)
   → forward real_inf_finite goal=3 facts=[1,2]
     #[4] real_inf s ∈ s ∧ (∀x. x ∈ s ⟶ real_inf s ≤ x)
-  → forward conjD1 goal=3 facts=[4]
+  → forward conj_d1 goal=3 facts=[4]
     #[5] real_inf s ∈ s
-  → forward conjD2 goal=3 facts=[4]
+  → forward conj_d2 goal=3 facts=[4]
     #[6] ∀x. x ∈ s ⟶ real_inf s ≤ x
-  ← rule iffI goal=3
+  ← rule iff_i goal=3
     #[7] real_inf s ≤ a ⟶ (∃x. x ∈ s ∧ x ≤ a)
     #[8] (∃x. x ∈ s ∧ x ≤ a) ⟶ real_inf s ≤ a
   ← intro goal=7
@@ -317,7 +317,7 @@ proof
     #[10] ∃x. x ∈ s ∧ x ≤ a
   ← inst "real_inf s" goal=10
     #[11] real_inf s ∈ s ∧ real_inf s ≤ a
-  ← rule conjI goal=11
+  ← rule conj_i goal=11
   ← intro goal=8
     #[12] ∃x. x ∈ s ∧ x ≤ a
     #[13] real_inf s ≤ a
@@ -330,9 +330,9 @@ proof
     #[18] a1 ≤ a
   ← apply_prev goal=17 facts=[6]
     #[19] a1 ∈ s
-  ← rule conjD1 goal=19 facts=[15]
+  ← rule conj_d1 goal=19 facts=[15]
     #[20] a1 ∈ s
-  ← rule conjD2 goal=18 facts=[15]
+  ← rule conj_d2 goal=18 facts=[15]
     #[21] a1 ≤ a
 qed
 
@@ -356,11 +356,11 @@ proof
     #[8] (∃b. ∀x. x ∈ s ⟶ b ≤ x) ⟶ (∀x. x ∈ s ⟶ real_inf s ≤ x) ∧ (∀b. (∀x. x ∈ s ⟶ b ≤ x) ⟶ b ≤ real_inf s)
   cut "(∃b. ∀x. x ∈ s ⟶ b ≤ x)" goal=4 facts=[8]
     #[9] ∃b. ∀x. x ∈ s ⟶ b ≤ x
-  ← rule exI goal=9 facts=[3]
+  ← rule ex_i goal=9 facts=[3]
     #[10] ∃b. ∀x. x ∈ s ⟶ b ≤ x
   → forward goal=4 facts=[8,10]
     #[11] (∀x. x ∈ s ⟶ real_inf s ≤ x) ∧ (∀b. (∀x. x ∈ s ⟶ b ≤ x) ⟶ b ≤ real_inf s)
-  → forward conjD1 goal=4 facts=[11]
+  → forward conj_d1 goal=4 facts=[11]
     #[12] ∀x. x ∈ s ⟶ real_inf s ≤ x
   ← rule real_le_trans param_y=y goal=4
     #[13] real_inf s ≤ y
@@ -380,11 +380,11 @@ proof
     #[4] (∃b. ∀x. x ∈ s ⟶ b ≤ x) ⟶ (∀x. x ∈ s ⟶ real_inf s ≤ x) ∧ (∀b. (∀x. x ∈ s ⟶ b ≤ x) ⟶ b ≤ real_inf s)
   cut "(∃b. ∀x. x ∈ s ⟶ b ≤ x)" goal=3
     #[5] ∃b. ∀x. x ∈ s ⟶ b ≤ x
-  ← rule exI goal=5 facts=[2]
+  ← rule ex_i goal=5 facts=[2]
     #[6] ∃b. ∀x. x ∈ s ⟶ b ≤ x
   → forward goal=3 facts=[4,6]
     #[7] (∀x. x ∈ s ⟶ real_inf s ≤ x) ∧ (∀b. (∀x. x ∈ s ⟶ b ≤ x) ⟶ b ≤ real_inf s)
-  → forward conjD2 goal=3 facts=[7]
+  → forward conj_d2 goal=3 facts=[7]
     #[8] ∀b. (∀x. x ∈ s ⟶ b ≤ x) ⟶ b ≤ real_inf s
   ← apply_prev goal=3 facts=[8]
 qed
@@ -435,7 +435,7 @@ proof
     #[12] ∀x. ¬(x ∈ s) ∨ c ≤ x
   → forward real_inf goal=9 facts=[1,2]
     #[13] (∀x. x ∈ s ⟶ real_inf s ≤ x) ∧ (∀b. (∀x. x ∈ s ⟶ b ≤ x) ⟶ b ≤ real_inf s)
-  → forward conjD2 goal=9 facts=[13]
+  → forward conj_d2 goal=9 facts=[13]
     #[14] ∀b. (∀x. x ∈ s ⟶ b ≤ x) ⟶ b ≤ real_inf s
   ← apply_prev goal=9 facts=[14]
     #[15] ∀x. x ∈ s ⟶ c ≤ x
@@ -506,7 +506,7 @@ theorem real_inf_exists
 proof
   ← rewrite has_inf_inf sym=false goal=0
     #[1] (∃l. ¬(s = ∅) ∧ (∃b. ∀x. x ∈ s ⟶ b ≤ x) ∧ real_inf s = l) ⟷ ¬(s = ∅) ∧ (∃b. ∀x. x ∈ s ⟶ b ≤ x)
-  ← rule iffI goal=1
+  ← rule iff_i goal=1
     #[2] (∃l. ¬(s = ∅) ∧ (∃b. ∀x. x ∈ s ⟶ b ≤ x) ∧ real_inf s = l) ⟶ ¬(s = ∅) ∧ (∃b. ∀x. x ∈ s ⟶ b ≤ x)
     #[3] ¬(s = ∅) ∧ (∃b. ∀x. x ∈ s ⟶ b ≤ x) ⟶ (∃l. ¬(s = ∅) ∧ (∃b. ∀x. x ∈ s ⟶ b ≤ x) ∧ real_inf s = l)
   ← intro goal=2
@@ -518,14 +518,14 @@ proof
     #[8] ¬(s = ∅) ∧ (∃b. ∀x. x ∈ s ⟶ b ≤ x)
   → rewrite target=fact conj_assoc sym=false goal=8 facts=[7]
     #[9] (¬(s = ∅) ∧ (∃b. ∀x. x ∈ s ⟶ b ≤ x)) ∧ real_inf s = l
-  ← rule conjD1 goal=8 facts=[9]
+  ← rule conj_d1 goal=8 facts=[9]
     #[10] ¬(s = ∅) ∧ (∃b. ∀x. x ∈ s ⟶ b ≤ x)
   ← intro goal=3
     #[11] ¬(s = ∅) ∧ (∃b. ∀x. x ∈ s ⟶ b ≤ x)
     #[12] ∃l. ¬(s = ∅) ∧ (∃b. ∀x. x ∈ s ⟶ b ≤ x) ∧ real_inf s = l
-  → forward conjD1 goal=12 facts=[11]
+  → forward conj_d1 goal=12 facts=[11]
     #[13] ¬(s = ∅)
-  → forward conjD2 goal=12 facts=[11]
+  → forward conj_d2 goal=12 facts=[11]
     #[14] ∃b. ∀x. x ∈ s ⟶ b ≤ x
   elim b goal=12 facts=[14]
     #[15] _VAR b
@@ -533,9 +533,9 @@ proof
     #[17] ∃l. ¬(s = ∅) ∧ (∃b. ∀x. x ∈ s ⟶ b ≤ x) ∧ real_inf s = l
   ← inst b goal=17
     #[18] ¬(s = ∅) ∧ (∃b1. ∀x. x ∈ s ⟶ b1 ≤ x) ∧ real_inf s = b
-  ← rule conjI goal=18
+  ← rule conj_i goal=18
     #[19] (∃b1. ∀x. x ∈ s ⟶ b1 ≤ x) ∧ real_inf s = b
-  ← rule conjI goal=19
+  ← rule conj_i goal=19
     #[20] real_inf s = b
 qed
 

@@ -14,9 +14,9 @@ description "Hand-written sample of the item set a `fun` definition generates (p
 
 def wfx_measure :: nat × nat ⇒ nat = wfx_measure p = fst p [hint_rewrite]
 
-def wfx_H :: ((nat × nat) ⇒ nat) ⇒ (nat × nat) ⇒ nat = wfx_H g p = (if fst p = 0 then snd p else Suc (g (Pre (fst p), snd p))) [hint_rewrite]
+def wfx_h :: ((nat × nat) ⇒ nat) ⇒ (nat × nat) ⇒ nat = wfx_h g p = (if fst p = 0 then snd p else Suc (g (Pre (fst p), snd p))) [hint_rewrite]
 
-def wfx_f :: (nat × nat) ⇒ nat = wfx_f = (SOME g. !z. g z = wfrec_H (measure wfx_measure) wfx_H g z)
+def wfx_f :: (nat × nat) ⇒ nat = wfx_f = (SOME g. !z. g z = wfrec_h (measure wfx_measure) wfx_h g z)
 
 theorem wfx_wf
   prop wf (measure wfx_measure)
@@ -31,11 +31,11 @@ proof
   → forward wfx_wf goal=0
     #[1] wf (measure wfx_measure)
   → forward wfx_f_def goal=0
-    #[2] wfx_f = (SOME g. !z. g z = wfrec_H (measure wfx_measure) wfx_H g z)
+    #[2] wfx_f = (SOME g. !z. g z = wfrec_h (measure wfx_measure) wfx_h g z)
   ← rewrite wfrec_eq goal=0 facts=[1,2]
-    #[3] wfrec_H (measure wfx_measure) wfx_H wfx_f (Pair 0 n) = n
+    #[3] wfrec_h (measure wfx_measure) wfx_h wfx_f (Pair 0 n) = n
   ← unfold wfrec_H_def goal=3
-    #[4] wfx_H (cut wfx_f (measure wfx_measure) (Pair 0 n)) (Pair 0 n) = n
+    #[4] wfx_h (cut wfx_f (measure wfx_measure) (Pair 0 n)) (Pair 0 n) = n
   ← unfold wfx_H_def goal=4
     #[5] (if fst (Pair (0::nat) n) = 0 then snd (Pair (0::nat) n) else Suc (cut wfx_f (measure wfx_measure) (Pair 0 n) (Pair (Pre (fst (Pair 0 n))) (snd (Pair (0::nat) n))))) = n
   ← rewrite snd_def_1 goal=5
@@ -43,7 +43,7 @@ proof
   cut "fst (Pair (0::nat) n) = 0" goal=6
     #[7] fst (Pair (0::nat) n) = 0
   ← rewrite fst_def_1 goal=7
-  ← rewrite if_P goal=6 facts=[7]
+  ← rewrite if_p goal=6 facts=[7]
 qed
 
 theorem wfx_def_2
@@ -53,14 +53,14 @@ proof
   → forward wfx_wf goal=0
     #[1] wf (measure wfx_measure)
   → forward wfx_f_def goal=0
-    #[2] wfx_f = (SOME g. !z. g z = wfrec_H (measure wfx_measure) wfx_H g z)
-  cut "wfx_f (Pair (Suc m) n) = wfrec_H (measure wfx_measure) wfx_H wfx_f (Pair (Suc m) n)" goal=0
-    #[3] wfx_f (Pair (Suc m) n) = wfrec_H (measure wfx_measure) wfx_H wfx_f (Pair (Suc m) n)
+    #[2] wfx_f = (SOME g. !z. g z = wfrec_h (measure wfx_measure) wfx_h g z)
+  cut "wfx_f (Pair (Suc m) n) = wfrec_h (measure wfx_measure) wfx_h wfx_f (Pair (Suc m) n)" goal=0
+    #[3] wfx_f (Pair (Suc m) n) = wfrec_h (measure wfx_measure) wfx_h wfx_f (Pair (Suc m) n)
   ← rule wfrec_eq goal=3 facts=[1,2]
   ← rewrite source=prev goal=0 facts=[3]
-    #[4] wfrec_H (measure wfx_measure) wfx_H wfx_f (Pair (Suc m) n) = Suc (wfx_f (Pair m n))
+    #[4] wfrec_h (measure wfx_measure) wfx_h wfx_f (Pair (Suc m) n) = Suc (wfx_f (Pair m n))
   ← unfold wfrec_H_def goal=4
-    #[5] wfx_H (cut wfx_f (measure wfx_measure) (Pair (Suc m) n)) (Pair (Suc m) n) = Suc (wfx_f (Pair m n))
+    #[5] wfx_h (cut wfx_f (measure wfx_measure) (Pair (Suc m) n)) (Pair (Suc m) n) = Suc (wfx_f (Pair m n))
   ← unfold wfx_H_def goal=5
     #[6] (if fst (Pair (Suc m) n) = 0 then snd (Pair (Suc m) n) else Suc (cut wfx_f (measure wfx_measure) (Pair (Suc m) n) (Pair (Pre (fst (Pair (Suc m) n))) (snd (Pair (Suc m) n))))) = Suc (wfx_f (Pair m n))
   ← rewrite snd_def_1 goal=6
@@ -73,7 +73,7 @@ proof
     #[10] ~(0 = Suc m)
   → forward ineq_sym param_x="(0::nat)" param_y="(Suc m)" goal=9 facts=[10]
     #[11] ~(Suc m = 0)
-  ← rewrite if_not_P goal=9 facts=[11]
+  ← rewrite if_not_p goal=9 facts=[11]
     #[12] Suc (cut wfx_f (measure wfx_measure) (Pair (Suc m) n) (Pair m n)) = Suc (wfx_f (Pair m n))
   cut "measure wfx_measure (Pair m n) (Pair (Suc m) n)" goal=12
     #[13] measure wfx_measure (Pair m n) (Pair (Suc m) n)
@@ -83,12 +83,12 @@ proof
     #[15] fst (Pair m n) < fst (Pair (Suc m) n)
   ← rewrite fst_def_1 goal=15
     #[16] m < Suc m
-  ← rewrite less_Suc_lesseq goal=16
+  ← rewrite less_suc_lesseq goal=16
     #[17] m <= m
   ← rule lesseq_refl goal=17
   ← rewrite cut_def goal=12
     #[18] Suc (if measure wfx_measure (Pair m n) (Pair (Suc m) n) then wfx_f (Pair m n) else SOME z. z = z) = Suc (wfx_f (Pair m n))
-  ← rewrite if_P goal=18 facts=[13]
+  ← rewrite if_p goal=18 facts=[13]
 qed
 
 -- Branch exhaustiveness: every argument is one of the equation patterns.
@@ -110,7 +110,7 @@ proof
   ← type_cases left goal=4
     #[5] (?n. Pair (0::nat) right = Pair 0 n) | (?m. ?n. Pair 0 right = Pair (Suc m) n)
     #[6] !n. (?n1. Pair (Suc n) right = Pair 0 n1) | (?m. ?n1. Pair (Suc n) right = Pair (Suc m) n1)
-  ← rule disjI1 goal=5
+  ← rule disj_i1 goal=5
     #[7] ?n. Pair (0::nat) right = Pair 0 n
   ← inst right goal=7
     #[8] Pair (0::nat) right = Pair 0 right
@@ -118,7 +118,7 @@ proof
   ← intro n goal=6
     #[9] _VAR n
     #[10] (?n1. Pair (Suc n) right = Pair 0 n1) | (?m. ?n1. Pair (Suc n) right = Pair (Suc m) n1)
-  ← rule disjI2 goal=10
+  ← rule disj_i2 goal=10
     #[11] ?m. ?n1. Pair (Suc n) right = Pair (Suc m) n1
   ← inst n goal=11
     #[12] ?n1. Pair (Suc n) right = Pair (Suc n) n1
@@ -156,7 +156,7 @@ proof
     #[8] P p
   → forward wfx_exhaustive param_p=p goal=8
     #[9] (?n. p = Pair 0 n) | (?m. ?n. p = Pair (Suc m) n)
-  ← rule disjE goal=8 facts=[9]
+  ← rule disj_e goal=8 facts=[9]
     #[10] (?n. p = Pair 0 n) --> P p
     #[11] (?m. ?n. p = Pair (Suc m) n) --> P p
   ← intro goal=10
@@ -198,7 +198,7 @@ proof
     #[33] m1 < fst (Pair (Suc m1) n2)
   ← rewrite fst_def_1 goal=33
     #[34] m1 < Suc m1
-  ← rewrite less_Suc_lesseq goal=34
+  ← rewrite less_suc_lesseq goal=34
     #[35] m1 <= m1
   ← rule lesseq_refl goal=35
     #[36] m1 <= m1

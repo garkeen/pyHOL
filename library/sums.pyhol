@@ -16,14 +16,14 @@ proof
     #[3] (THE x::nat. ∀y. y + x = y ∧ x = 0) = 0
   ← rewrite eq_add_lcancel_0 sym=false goal=3
     #[4] (THE x::nat. ∀y::nat. x = 0 ∧ x = 0) = 0
-  → forward theI param_P="(%x::nat. ∀y::nat. x = 0 ∧ x = 0)" param_a="(0::nat)" goal=4
+  → forward the_i param_P="(%x::nat. ∀y::nat. x = 0 ∧ x = 0)" param_a="(0::nat)" goal=4
     #[5] (∀y::nat. (0::nat) = 0 ∧ (0::nat) = 0) ⟶ (∀x::nat. (∀y::nat. x = 0 ∧ x = 0) ⟶ x = 0) ⟶ (∀y::nat. (THE x::nat. ∀y1::nat. x = 0 ∧ x = 0) = 0 ∧ (THE x::nat. ∀y1::nat. x = 0 ∧ x = 0) = 0)
   cut "(∀y::nat. (0::nat) = 0 ∧ (0::nat) = 0)" goal=4
     #[6] ∀y::nat. (0::nat) = 0 ∧ (0::nat) = 0
   ← intro y goal=6
     #[7] _VAR y
     #[8] (0::nat) = 0 ∧ (0::nat) = 0
-  ← rule conjI goal=8
+  ← rule conj_i goal=8
     #[9] (0::nat) = 0
   ← rule eq_refl goal=9
   → forward goal=4 facts=[5,6]
@@ -36,7 +36,7 @@ proof
     #[14] x = 0
   → inst target=fact x goal=14 facts=[13]
     #[15] x = 0 ∧ x = 0
-  ← rule conjD1 goal=14 facts=[15]
+  ← rule conj_d1 goal=14 facts=[15]
   → forward goal=4 facts=[10,11]
     #[16] ∀y::nat. (THE x::nat. ∀y1::nat. x = 0 ∧ x = 0) = 0 ∧ (THE x::nat. ∀y1::nat. x = 0 ∧ x = 0) = 0
   ← apply_prev goal=4 facts=[11]
@@ -48,11 +48,11 @@ theorem monoidal_nat_add
 proof
   ← rewrite monoidal_def sym=false goal=0
     #[1] (∀x::nat. ∀y. x + y = y + x) ∧ (∀x::nat. ∀y. ∀z. x + (y + z) = x + y + z) ∧ (∀x::nat. neutral plus + x = x)
-  ← rule conjI goal=1
+  ← rule conj_i goal=1
     #[2] ∀x::nat. ∀y. x + y = y + x
     #[3] (∀x::nat. ∀y. ∀z. x + (y + z) = x + y + z) ∧ (∀x::nat. neutral plus + x = x)
   ← z3 goal=2
-  ← rule conjI goal=3
+  ← rule conj_i goal=3
     #[4] ∀x::nat. ∀y. ∀z. x + (y + z) = x + y + z
     #[5] ∀x::nat. neutral plus + x = x
   ← z3 goal=4
@@ -77,7 +77,7 @@ proof
     #[5] (if finite ({x. x ∈ s ∧ ¬(f x = neutral plus)}) then itset (λx. λa. f x + a) ({x. x ∈ s ∧ ¬(f x = neutral plus)}) (neutral plus) else neutral plus) = 0
   ← rewrite neutral_nat_add sym=false goal=5
     #[6] (if finite ({x. x ∈ s ∧ ¬(f x = 0)}) then itset (λx. λa. f x + a) ({x. x ∈ s ∧ ¬(f x = 0)}) 0 else 0) = 0
-  ← rewrite if_not_P sym=false goal=6 facts=[1]
+  ← rewrite if_not_p sym=false goal=6 facts=[1]
 qed
 
 theorem nsum_empty
@@ -309,7 +309,7 @@ proof
     #[16] nsum s f < nsum s g
   ← inst a goal=15
     #[17] a ∈ s ∧ f a < g a
-  ← rule conjI goal=17
+  ← rule conj_i goal=17
     #[18] a ∈ s
     #[19] f a < g a
   ← z3 goal=18 facts=[14]
@@ -352,7 +352,7 @@ proof
   ← intro goal=0
     #[1] finite s
     #[2] nsum s f = 0 ⟷ (∀x. x ∈ s ⟶ f x = 0)
-  ← rule iffI goal=2
+  ← rule iff_i goal=2
     #[3] nsum s f = 0 ⟶ (∀x. x ∈ s ⟶ f x = 0)
     #[4] (∀x. x ∈ s ⟶ f x = 0) ⟶ nsum s f = 0
   ← intro goal=3
@@ -423,7 +423,7 @@ proof
     #[11] 0 < nsum s f
   ← inst a goal=10
     #[12] a ∈ s ∧ 0 < f a
-  ← rule conjI goal=12
+  ← rule conj_i goal=12
     #[13] a ∈ s
     #[14] 0 < f a
   ← z3 goal=13 facts=[9]
@@ -545,7 +545,7 @@ proof
     #[4] _VAR x
     #[5] x ∈ s
     #[6] (if x ∈ s then f x else 0) = f x
-  ← rewrite if_P sym=false goal=6 facts=[5]
+  ← rewrite if_p sym=false goal=6 facts=[5]
     #[7] (if x ∈ s then f x else 0) = f x
 qed
 
@@ -870,7 +870,7 @@ proof
     #[12] P (f x)
   ← apply_prev goal=12 facts=[3]
     #[13] x ∈ s
-  ← rule conjD1 goal=13 facts=[11]
+  ← rule conj_d1 goal=13 facts=[11]
     #[14] x ∈ s
 qed
 
@@ -989,9 +989,9 @@ proof
   ← apply_prev goal=9 facts=[1]
     #[10] m ≤ i
     #[11] i ≤ n
-  ← rule conjD1 goal=10 facts=[8]
+  ← rule conj_d1 goal=10 facts=[8]
     #[12] m ≤ i
-  ← rule conjD2 goal=11 facts=[8]
+  ← rule conj_d2 goal=11 facts=[8]
     #[13] i ≤ n
 qed
 
@@ -1014,9 +1014,9 @@ proof
   ← apply_prev goal=7 facts=[1]
     #[8] m ≤ i
     #[9] i ≤ n
-  ← rule conjD1 goal=8 facts=[6]
+  ← rule conj_d1 goal=8 facts=[6]
     #[10] m ≤ i
-  ← rule conjD2 goal=9 facts=[6]
+  ← rule conj_d2 goal=9 facts=[6]
     #[11] i ≤ n
 qed
 
@@ -1051,9 +1051,9 @@ proof
   ← apply_prev goal=7 facts=[1]
     #[8] m ≤ i
     #[9] i ≤ n
-  ← rule conjD1 goal=8 facts=[6]
+  ← rule conj_d1 goal=8 facts=[6]
     #[10] m ≤ i
-  ← rule conjD2 goal=9 facts=[6]
+  ← rule conj_d2 goal=9 facts=[6]
     #[11] i ≤ n
 qed
 
@@ -1116,14 +1116,14 @@ proof
   → rewrite target=fact neutral_nat_add sym=false goal=1 facts=[3]
 qed
 
-theorem nsum_Suc_natseg
+theorem nsum_suc_natseg
   fixes f :: nat => nat, m :: nat, n :: nat
   prop nsum ({m..Suc n}) f = (if m <= Suc n then nsum ({m..n}) f + f (Suc n) else nsum ({m..n}) f)
   [hint_rewrite]
 proof
   ← rewrite nsum_def sym=false goal=0
     #[1] iterate plus ({m..Suc n}) f = (if m ≤ Suc n then iterate plus ({m..n}) f + f (Suc n) else iterate plus ({m..n}) f)
-  ← rule iterate_natseg_Suc goal=1
+  ← rule iterate_natseg_suc goal=1
     #[2] monoidal (plus::nat ⇒ nat ⇒ nat)
   ← rule monoidal_nat_add goal=2
 qed
@@ -1138,14 +1138,14 @@ proof
   ← rewrite nsum_empty sym=false goal=1
 qed
 
-theorem nsum_Suc_natseg_lt
+theorem nsum_suc_natseg_lt
   fixes f :: nat => nat, k :: nat
   prop nsum ({i. i < Suc k}) f = nsum ({i. i < k}) f + f k
   [hint_rewrite]
 proof
   ← rewrite nsum_def sym=false goal=0
     #[1] iterate plus ({i. i < Suc k}) f = iterate plus ({i. i < k}) f + f k
-  ← rule iterate_natseg_Suc_lt goal=1
+  ← rule iterate_natseg_suc_lt goal=1
     #[2] monoidal (plus::nat ⇒ nat ⇒ nat)
   ← rule monoidal_nat_add goal=2
 qed
@@ -1160,14 +1160,14 @@ proof
   ← rewrite nsum_sing sym=false goal=1
 qed
 
-theorem nsum_Suc_natseg_le
+theorem nsum_suc_natseg_le
   fixes f :: nat => nat, k :: nat
   prop nsum ({i. i <= Suc k}) f = nsum ({i. i <= k}) f + f (Suc k)
   [hint_rewrite]
 proof
   ← rewrite nsum_def sym=false goal=0
     #[1] iterate plus ({i. i ≤ Suc k}) f = iterate plus ({i. i ≤ k}) f + f (Suc k)
-  ← rule iterate_natseg_Suc_le goal=1
+  ← rule iterate_natseg_suc_le goal=1
     #[2] monoidal (plus::nat ⇒ nat ⇒ nat)
   ← rule monoidal_nat_add goal=2
 qed
@@ -1206,7 +1206,7 @@ proof
     #[9] finite ({n + 1..n + p})
   ← rewrite disjoint_natseg sym=false goal=7
     #[10] n < n + 1 ∨ n + p < m ∨ n < m ∨ n + p < n + 1
-  ← rule disjI1 goal=10
+  ← rule disj_i1 goal=10
     #[11] n < n + 1
   ← z3 goal=11
     #[12] n < n + 1
@@ -1258,13 +1258,13 @@ proof
     #[9] ¬(m + 1 ≤ m ∧ m ≤ n)
   ← rewrite de_morgan_thm1 sym=false goal=9
     #[10] ¬(m + 1 ≤ m) ∨ ¬(m ≤ n)
-  ← rule disjI1 goal=10
+  ← rule disj_i1 goal=10
     #[11] ¬(m + 1 ≤ m)
   ← rewrite not_le sym=false goal=11
     #[12] m < m + 1
   ← z3 goal=12
     #[13] m < m + 1
-  → rewrite target=fact if_not_P sym=false goal=4 facts=[7,8]
+  → rewrite target=fact if_not_p sym=false goal=4 facts=[7,8]
 qed
 
 theorem nsum_clauses_right
@@ -1324,14 +1324,14 @@ theorem neutral_real_add
 proof
   ← rewrite neutral_def sym=false goal=0
     #[1] (THE x::real. ∀y. x + y = y ∧ y + x = y) = 0
-  → forward theI param_P="(%x::real. ∀y. x + y = y ∧ y + x = y)" param_a="(0::real)" goal=1
+  → forward the_i param_P="(%x::real. ∀y. x + y = y ∧ y + x = y)" param_a="(0::real)" goal=1
     #[2] (∀y::real. 0 + y = y ∧ y + 0 = y) ⟶ (∀x::real. (∀y. x + y = y ∧ y + x = y) ⟶ x = 0) ⟶ (∀y::real. (THE x. ∀y1. x + y1 = y1 ∧ y1 + x = y1) + y = y ∧ y + (THE x. ∀y1. x + y1 = y1 ∧ y1 + x = y1) = y)
   cut "(∀y::real. 0 + y = y ∧ y + 0 = y)" goal=1
     #[3] ∀y::real. 0 + y = y ∧ y + 0 = y
   ← intro y goal=3
     #[4] _VAR y
     #[5] 0 + y = y ∧ y + 0 = y
-  ← rule conjI goal=5
+  ← rule conj_i goal=5
     #[6] 0 + y = y
     #[7] y + 0 = y
   ← rewrite real_add_lid sym=false goal=6
@@ -1352,7 +1352,7 @@ theorem neutral_real_mul
 proof
   ← rewrite neutral_def sym=false goal=0
     #[1] (THE x::real. ∀y. x * y = y ∧ y * x = y) = 1
-  → forward theI param_P="(%x::real. ∀y. x * y = y ∧ y * x = y)" param_a="(1::real)" goal=1
+  → forward the_i param_P="(%x::real. ∀y. x * y = y ∧ y * x = y)" param_a="(1::real)" goal=1
     #[2] (∀y::real. 1 * y = y ∧ y * 1 = y) ⟶ (∀x::real. (∀y. x * y = y ∧ y * x = y) ⟶ x = 1) ⟶ (∀y::real. (THE x. ∀y1. x * y1 = y1 ∧ y1 * x = y1) * y = y ∧ y * (THE x. ∀y1. x * y1 = y1 ∧ y1 * x = y1) = y)
   cut "(∀y::real. 1 * y = y ∧ y * 1 = y)" goal=1
     #[3] ∀y::real. 1 * y = y ∧ y * 1 = y
@@ -1405,7 +1405,7 @@ proof
     #[5] (if finite ({x. x ∈ s ∧ ¬(f x = neutral plus)}) then itset (λx. λa. f x + a) ({x. x ∈ s ∧ ¬(f x = neutral plus)}) (neutral plus) else neutral plus) = 0
   ← rewrite neutral_real_add sym=false goal=5
     #[6] (if finite ({x. x ∈ s ∧ ¬(f x = 0)}) then itset (λx. λa. f x + a) ({x. x ∈ s ∧ ¬(f x = 0)}) 0 else 0) = 0
-  ← rewrite if_not_P sym=false goal=6 facts=[1]
+  ← rewrite if_not_p sym=false goal=6 facts=[1]
 qed
 
 theorem sum_empty
@@ -1753,7 +1753,7 @@ proof
     #[16] x ∈ s
   → rewrite target=fact member_collect sym=false goal=16 facts=[14]
     #[17] x ∈ s ∧ ¬(f x = 0)
-  ← rule conjD1 goal=16 facts=[17]
+  ← rule conj_d1 goal=16 facts=[17]
     #[18] x ∈ s
   ← intro goal=4
     #[19] ¬(finite ({x. x ∈ s ∧ ¬(f x = 0)}))
@@ -1782,9 +1782,9 @@ proof
     #[4] ∀x. x ∈ s ⟶ f x = 0
   → rewrite target=fact real_le_antisym sym=true goal=4 facts=[3]
     #[5] sum s f ≤ 0 ∧ 0 ≤ sum s f
-  → forward conjD1 goal=4 facts=[5]
+  → forward conj_d1 goal=4 facts=[5]
     #[6] sum s f ≤ 0
-  → forward conjD2 goal=4 facts=[5]
+  → forward conj_d2 goal=4 facts=[5]
     #[7] 0 ≤ sum s f
   → forward sum_pos_bound goal=4 facts=[1,2,6]
     #[8] ∀x. x ∈ s ⟶ f x ≤ 0
@@ -1794,7 +1794,7 @@ proof
     #[11] f x = 0
   ← rewrite real_le_antisym sym=true goal=11
     #[12] f x ≤ 0 ∧ 0 ≤ f x
-  ← rule conjI goal=12
+  ← rule conj_i goal=12
     #[13] f x ≤ 0
     #[14] 0 ≤ f x
   ← apply_prev goal=13 facts=[8]
@@ -1822,19 +1822,19 @@ proof
     #[8] (∃j. ∃k. j ∈ s ∧ u j < 0 ∧ k ∈ s ∧ u k > 0) ∨ (∀i. i ∈ s ⟶ 0 ≤ u i) ∨ (∀i. i ∈ s ⟶ 0 ≤ -(u i))
   ← z3 goal=8
     #[9] (∃j. ∃k. j ∈ s ∧ u j < 0 ∧ k ∈ s ∧ u k > 0) ∨ (∀i. i ∈ s ⟶ 0 ≤ u i) ∨ (∀i. i ∈ s ⟶ 0 ≤ -(u i))
-  ← rule disjE goal=3 facts=[9]
+  ← rule disj_e goal=3 facts=[9]
     #[10] (∃j. ∃k. j ∈ s ∧ u j < 0 ∧ k ∈ s ∧ u k > 0) ⟶ (∀i. i ∈ s ⟶ u i = 0) ∨ (∃j. ∃k. j ∈ s ∧ u j < 0 ∧ k ∈ s ∧ u k > 0)
     #[11] (∀i. i ∈ s ⟶ 0 ≤ u i) ∨ (∀i. i ∈ s ⟶ 0 ≤ -(u i)) ⟶ (∀i. i ∈ s ⟶ u i = 0) ∨ (∃j. ∃k. j ∈ s ∧ u j < 0 ∧ k ∈ s ∧ u k > 0)
   ← intro goal=10
     #[12] ∃j. ∃k. j ∈ s ∧ u j < 0 ∧ k ∈ s ∧ u k > 0
     #[13] (∀i. i ∈ s ⟶ u i = 0) ∨ (∃j. ∃k. j ∈ s ∧ u j < 0 ∧ k ∈ s ∧ u k > 0)
-  ← rule disjI2 goal=13
+  ← rule disj_i2 goal=13
   ← intro goal=11
     #[14] (∀i. i ∈ s ⟶ 0 ≤ u i) ∨ (∀i. i ∈ s ⟶ 0 ≤ -(u i))
     #[15] (∀i. i ∈ s ⟶ u i = 0) ∨ (∃j. ∃k. j ∈ s ∧ u j < 0 ∧ k ∈ s ∧ u k > 0)
-  ← rule disjI1 goal=15
+  ← rule disj_i1 goal=15
     #[16] ∀i. i ∈ s ⟶ u i = 0
-  ← rule disjE goal=16 facts=[14]
+  ← rule disj_e goal=16 facts=[14]
     #[17] (∀i. i ∈ s ⟶ 0 ≤ u i) ⟶ (∀i. i ∈ s ⟶ u i = 0)
     #[18] (∀i. i ∈ s ⟶ 0 ≤ -(u i)) ⟶ (∀i. i ∈ s ⟶ u i = 0)
   ← intro goal=17
@@ -1983,7 +1983,7 @@ proof
     #[4] _VAR x
     #[5] x ∈ s
     #[6] (if x ∈ s then f x else 0) = f x
-  ← rewrite if_P sym=false goal=6 facts=[5]
+  ← rewrite if_p sym=false goal=6 facts=[5]
     #[7] (if x ∈ s then f x else 0) = f x
 qed
 
@@ -2084,7 +2084,7 @@ proof
   ← apply_prev goal=18 facts=[3]
   ← inst a goal=12
     #[19] a ∈ s ∧ f a < b
-  ← rule conjI goal=19
+  ← rule conj_i goal=19
 qed
 
 theorem sum_bound_lt_gen
@@ -2238,17 +2238,17 @@ proof
     #[15] g x1 = 0
   → rewrite target=fact member_collect sym=false goal=15 facts=[14]
     #[16] x1 ∈ s ∧ f x1 = x
-  → forward conjD1 goal=15 facts=[16]
+  → forward conj_d1 goal=15 facts=[16]
     #[17] x1 ∈ s
-  → forward conjD2 goal=15 facts=[16]
+  → forward conj_d2 goal=15 facts=[16]
     #[18] f x1 = x
   → rewrite target=fact in_image sym=false goal=15 facts=[10]
     #[19] ¬(∃x1. x1 ∈ s ∧ x = f x1)
-  ← rule negE_gen goal=15 facts=[19]
+  ← rule neg_e_gen goal=15 facts=[19]
     #[20] ∃x1. x1 ∈ s ∧ x = f x1
   ← inst x1 goal=20
     #[21] x1 ∈ s ∧ x = f x1
-  ← rule conjI goal=21
+  ← rule conj_i goal=21
     #[22] x = f x1
   ← rewrite source=prev goal=22 facts=[18]
     #[23] x = f x1
@@ -2406,7 +2406,7 @@ proof
     #[13] P (f x)
   ← apply_prev goal=13 facts=[3]
     #[14] x ∈ s
-  ← rule conjD1 goal=14 facts=[12]
+  ← rule conj_d1 goal=14 facts=[12]
     #[15] x ∈ s
 qed
 
@@ -2560,9 +2560,9 @@ proof
   ← apply_prev goal=9 facts=[1]
     #[10] m ≤ i
     #[11] i ≤ n
-  ← rule conjD1 goal=10 facts=[8]
+  ← rule conj_d1 goal=10 facts=[8]
     #[12] m ≤ i
-  ← rule conjD2 goal=11 facts=[8]
+  ← rule conj_d2 goal=11 facts=[8]
     #[13] i ≤ n
 qed
 
@@ -2585,9 +2585,9 @@ proof
     #[8] i ≤ n
   → rewrite target=fact member_natseg sym=false goal=7 facts=[5]
     #[9] m ≤ i ∧ i ≤ n
-  ← rule conjD1 goal=7 facts=[9]
+  ← rule conj_d1 goal=7 facts=[9]
     #[10] m ≤ i
-  ← rule conjD2 goal=8 facts=[9]
+  ← rule conj_d2 goal=8 facts=[9]
     #[11] i ≤ n
 qed
 
@@ -2633,9 +2633,9 @@ proof
     #[8] i ≤ n
   → rewrite target=fact member_natseg sym=false goal=7 facts=[5]
     #[9] m ≤ i ∧ i ≤ n
-  ← rule conjD1 goal=7 facts=[9]
+  ← rule conj_d1 goal=7 facts=[9]
     #[10] m ≤ i
-  ← rule conjD2 goal=8 facts=[9]
+  ← rule conj_d2 goal=8 facts=[9]
     #[11] i ≤ n
 qed
 
@@ -2684,9 +2684,9 @@ proof
     #[8] p ≤ n
   → rewrite target=fact member_natseg sym=false goal=7 facts=[5]
     #[9] m ≤ p ∧ p ≤ n
-  ← rule conjD1 goal=7 facts=[9]
+  ← rule conj_d1 goal=7 facts=[9]
     #[10] m ≤ p
-  ← rule conjD2 goal=8 facts=[9]
+  ← rule conj_d2 goal=8 facts=[9]
     #[11] p ≤ n
 qed
 
@@ -2715,9 +2715,9 @@ proof
     #[12] p ≤ n
   → rewrite target=fact member_natseg sym=false goal=11 facts=[9]
     #[13] m ≤ p ∧ p ≤ n
-  ← rule conjD1 goal=11 facts=[13]
+  ← rule conj_d1 goal=11 facts=[13]
     #[14] m ≤ p
-  ← rule conjD2 goal=12 facts=[13]
+  ← rule conj_d2 goal=12 facts=[13]
     #[15] p ≤ n
   ← intro p goal=3
     #[16] m ≤ p
@@ -2727,7 +2727,7 @@ proof
     #[19] p ∈ {m..n}
   ← rewrite member_natseg sym=false goal=19
     #[20] m ≤ p ∧ p ≤ n
-  ← rule conjI goal=20
+  ← rule conj_i goal=20
 qed
 
 theorem sum_sing_natseg
@@ -2756,14 +2756,14 @@ proof
   ← rule monoidal_real_add goal=4
 qed
 
-theorem sum_Suc_natseg
+theorem sum_suc_natseg
   fixes f :: nat => real, m :: nat, n :: nat
   prop sum ({m..Suc n}) f = (if m <= Suc n then sum ({m..n}) f + f (Suc n) else sum ({m..n}) f)
   [hint_rewrite]
 proof
   ← rewrite sum_def sym=false goal=0
     #[1] iterate plus ({m..Suc n}) f = (if m ≤ Suc n then iterate plus ({m..n}) f + f (Suc n) else iterate plus ({m..n}) f)
-  ← rule iterate_natseg_Suc goal=1
+  ← rule iterate_natseg_suc goal=1
     #[2] monoidal (plus::real ⇒ real ⇒ real)
   ← rule monoidal_real_add goal=2
 qed
@@ -2778,14 +2778,14 @@ proof
   ← rewrite sum_empty sym=false goal=1
 qed
 
-theorem sum_Suc_natseg_lt
+theorem sum_suc_natseg_lt
   fixes f :: nat => real, k :: nat
   prop sum ({i. i < Suc k}) f = sum ({i. i < k}) f + f k
   [hint_rewrite]
 proof
   ← rewrite sum_def sym=false goal=0
     #[1] iterate plus ({i. i < Suc k}) f = iterate plus ({i. i < k}) f + f k
-  ← rule iterate_natseg_Suc_lt goal=1
+  ← rule iterate_natseg_suc_lt goal=1
     #[2] monoidal (plus::real ⇒ real ⇒ real)
   ← rule monoidal_real_add goal=2
 qed
@@ -2802,14 +2802,14 @@ proof
   ← rule monoidal_real_add goal=2
 qed
 
-theorem sum_Suc_natseg_le
+theorem sum_suc_natseg_le
   fixes f :: nat => real, k :: nat
   prop sum ({i. i <= Suc k}) f = sum ({i. i <= k}) f + f (Suc k)
   [hint_rewrite]
 proof
   ← rewrite sum_def sym=false goal=0
     #[1] iterate plus ({i. i ≤ Suc k}) f = iterate plus ({i. i ≤ k}) f + f (Suc k)
-  ← rule iterate_natseg_Suc_le goal=1
+  ← rule iterate_natseg_suc_le goal=1
     #[2] monoidal (plus::real ⇒ real ⇒ real)
   ← rule monoidal_real_add goal=2
 qed
@@ -2848,7 +2848,7 @@ proof
     #[9] finite ({n + 1..n + p})
   ← rewrite disjoint_natseg sym=false goal=7
     #[10] n < n + 1 ∨ n + p < m ∨ n < m ∨ n + p < n + 1
-  ← rule disjI1 goal=10
+  ← rule disj_i1 goal=10
     #[11] n < n + 1
   ← z3 goal=11
     #[12] n < n + 1
@@ -2901,11 +2901,11 @@ proof
     #[9] ¬(m + 1 ≤ m ∧ m ≤ n)
   ← rewrite de_morgan_thm1 sym=false goal=9
     #[10] ¬(m + 1 ≤ m) ∨ ¬(m ≤ n)
-  ← rule disjI1 goal=10
+  ← rule disj_i1 goal=10
     #[11] ¬(m + 1 ≤ m)
   ← z3 goal=11
     #[12] ¬(m + 1 ≤ m)
-  → rewrite target=fact if_not_P sym=false goal=4 facts=[7,8]
+  → rewrite target=fact if_not_p sym=false goal=4 facts=[7,8]
 qed
 
 theorem sum_clauses_right
@@ -2951,7 +2951,7 @@ proof
   ← rule finite_natseg goal=1
 qed
 
-theorem sum_partial_Suc
+theorem sum_partial_suc
   fixes f :: nat => real, g :: nat => real, m :: nat, n :: nat
   prop sum ({m..n}) (%k. f k * (g (k + 1) - g k)) = (if m <= n then f (n + 1) * g (n + 1) - f m * g m - sum ({m..n}) (%k. g (k + 1) * (f (k + 1) - f k)) else 0)
   [hint_rewrite]
@@ -2965,7 +2965,7 @@ proof
   ← intro goal=3
     #[5] m ≤ 0
     #[6] sum ({m..0}) (λk. f k * (g (k + 1) - g k)) = (if m ≤ 0 then f (0 + 1) * g (0 + 1) - f m * g m - sum ({m..0}) (λk. g (k + 1) * (f (k + 1) - f k)) else 0)
-  ← rewrite if_P sym=false goal=6 facts=[5]
+  ← rewrite if_p sym=false goal=6 facts=[5]
     #[7] sum ({m..0}) (λk. f k * (g (k + 1) - g k)) = f (0 + 1) * g (0 + 1) - f m * g m - sum ({m..0}) (λk. g (k + 1) * (f (k + 1) - f k))
   ← rewrite sum_0_natseg sym=false goal=7
     #[8] (if m = 0 then f 0 * (g (0 + 1) - g 0) else 0) = f (0 + 1) * g (0 + 1) - f m * g m - (if m = 0 then g (0 + 1) * (f (0 + 1) - f 0) else 0)
@@ -2975,7 +2975,7 @@ proof
   ← intro goal=9
     #[11] m = 0
     #[12] (if m = 0 then f 0 * (g (0 + 1) - g 0) else 0) = f (0 + 1) * g (0 + 1) - f m * g m - (if m = 0 then g (0 + 1) * (f (0 + 1) - f 0) else 0)
-  ← rewrite if_P sym=false goal=12 facts=[11]
+  ← rewrite if_p sym=false goal=12 facts=[11]
     #[13] f 0 * (g (0 + 1) - g 0) = f (0 + 1) * g (0 + 1) - f m * g m - g (0 + 1) * (f (0 + 1) - f 0)
   ← rewrite nat_plus_def_1 sym=false goal=13
     #[14] f 0 * (g 1 - g 0) = f 1 * g 1 - f m * g m - g 1 * (f 1 - f 0)
@@ -2990,7 +2990,7 @@ proof
   ← intro goal=4
     #[19] ¬(m ≤ 0)
     #[20] sum ({m..0}) (λk. f k * (g (k + 1) - g k)) = (if m ≤ 0 then f (0 + 1) * g (0 + 1) - f m * g m - sum ({m..0}) (λk. g (k + 1) * (f (k + 1) - f k)) else 0)
-  ← rewrite if_not_P sym=false goal=20 facts=[19]
+  ← rewrite if_not_p sym=false goal=20 facts=[19]
     #[21] sum ({m..0}) (λk. f k * (g (k + 1) - g k)) = 0
   → rewrite target=fact not_le sym=false goal=21 facts=[19]
     #[22] 0 < m
@@ -3005,15 +3005,15 @@ proof
   ← intro goal=26
     #[28] m ≤ Suc n
     #[29] sum ({m..Suc n}) (λk. f k * (g (k + 1) - g k)) = (if m ≤ Suc n then f (Suc n + 1) * g (Suc n + 1) - f m * g m - sum ({m..Suc n}) (λk. g (k + 1) * (f (k + 1) - f k)) else 0)
-  ← rewrite if_P sym=false goal=29 facts=[28]
+  ← rewrite if_p sym=false goal=29 facts=[28]
     #[30] sum ({m..Suc n}) (λk. f k * (g (k + 1) - g k)) = f (Suc n + 1) * g (Suc n + 1) - f m * g m - sum ({m..Suc n}) (λk. g (k + 1) * (f (k + 1) - f k))
-  ← rewrite sum_Suc_natseg sym=false goal=30
+  ← rewrite sum_suc_natseg sym=false goal=30
     #[31] (if m ≤ Suc n then sum ({m..n}) (λk. f k * (g (k + 1) - g k)) + f (Suc n) * (g (Suc n + 1) - g (Suc n)) else sum ({m..n}) (λk. f k * (g (k + 1) - g k))) = f (Suc n + 1) * g (Suc n + 1) - f m * g m - (if m ≤ Suc n then sum ({m..n}) (λk. g (k + 1) * (f (k + 1) - f k)) + g (Suc n + 1) * (f (Suc n + 1) - f (Suc n)) else sum ({m..n}) (λk. g (k + 1) * (f (k + 1) - f k)))
-  ← rewrite if_P sym=false goal=31 facts=[28]
+  ← rewrite if_p sym=false goal=31 facts=[28]
     #[32] sum ({m..n}) (λk. f k * (g (k + 1) - g k)) + f (Suc n) * (g (Suc n + 1) - g (Suc n)) = f (Suc n + 1) * g (Suc n + 1) - f m * g m - (sum ({m..n}) (λk. g (k + 1) * (f (k + 1) - f k)) + g (Suc n + 1) * (f (Suc n + 1) - f (Suc n)))
   → rewrite target=fact nat_less_eq_def_2 sym=false goal=32 facts=[28]
     #[33] m = Suc n ∨ m ≤ n
-  ← rule disjE goal=32 facts=[33]
+  ← rule disj_e goal=32 facts=[33]
     #[34] m = Suc n ⟶ sum ({m..n}) (λk. f k * (g (k + 1) - g k)) + f (Suc n) * (g (Suc n + 1) - g (Suc n)) = f (Suc n + 1) * g (Suc n + 1) - f m * g m - (sum ({m..n}) (λk. g (k + 1) * (f (k + 1) - f k)) + g (Suc n + 1) * (f (Suc n + 1) - f (Suc n)))
     #[35] m ≤ n ⟶ sum ({m..n}) (λk. f k * (g (k + 1) - g k)) + f (Suc n) * (g (Suc n + 1) - g (Suc n)) = f (Suc n + 1) * g (Suc n + 1) - f m * g m - (sum ({m..n}) (λk. g (k + 1) * (f (k + 1) - f k)) + g (Suc n + 1) * (f (Suc n + 1) - f (Suc n)))
   ← intro goal=34
@@ -3025,7 +3025,7 @@ proof
     #[39] n < Suc n
   ← rewrite nat_less_def_2 sym=false goal=39
     #[40] n = n ∨ n < n
-  ← rule disjI1 goal=40
+  ← rule disj_i1 goal=40
     #[41] n = n
   ← rule eq_refl goal=41
     #[42] n = n
@@ -3042,7 +3042,7 @@ proof
   ← intro goal=35
     #[48] m ≤ n
     #[49] sum ({m..n}) (λk. f k * (g (k + 1) - g k)) + f (Suc n) * (g (Suc n + 1) - g (Suc n)) = f (Suc n + 1) * g (Suc n + 1) - f m * g m - (sum ({m..n}) (λk. g (k + 1) * (f (k + 1) - f k)) + g (Suc n + 1) * (f (Suc n + 1) - f (Suc n)))
-  → rewrite target=fact if_P sym=false goal=49 facts=[24,48]
+  → rewrite target=fact if_p sym=false goal=49 facts=[24,48]
     #[50] sum ({m..n}) (λk. f k * (g (k + 1) - g k)) = f (n + 1) * g (n + 1) - f m * g m - sum ({m..n}) (λk. g (k + 1) * (f (k + 1) - f k))
   ← rewrite source=prev goal=49 facts=[50]
     #[51] f (n + 1) * g (n + 1) - f m * g m - sum ({m..n}) (λk. g (k + 1) * (f (k + 1) - f k)) + f (Suc n) * (g (Suc n + 1) - g (Suc n)) = f (Suc n + 1) * g (Suc n + 1) - f m * g m - (sum ({m..n}) (λk. g (k + 1) * (f (k + 1) - f k)) + g (Suc n + 1) * (f (Suc n + 1) - f (Suc n)))
@@ -3053,7 +3053,7 @@ proof
   ← intro goal=27
     #[54] ¬(m ≤ Suc n)
     #[55] sum ({m..Suc n}) (λk. f k * (g (k + 1) - g k)) = (if m ≤ Suc n then f (Suc n + 1) * g (Suc n + 1) - f m * g m - sum ({m..Suc n}) (λk. g (k + 1) * (f (k + 1) - f k)) else 0)
-  ← rewrite if_not_P sym=false goal=55 facts=[54]
+  ← rewrite if_not_p sym=false goal=55 facts=[54]
     #[56] sum ({m..Suc n}) (λk. f k * (g (k + 1) - g k)) = 0
   ← rule sum_triv_natseg goal=56
     #[57] Suc n < m
@@ -3061,12 +3061,12 @@ proof
     #[58] Suc n < m
 qed
 
-theorem sum_partial_Pre
+theorem sum_partial_pre
   fixes f :: nat => real, g :: nat => real, m :: nat, n :: nat
   prop sum ({m..n}) (%k. f k * (g k - g (k - 1))) = (if m <= n then f (n + 1) * g n - f m * g (m - 1) - sum ({m..n}) (%k. g k * (f (k + 1) - f k)) else 0)
   [hint_rewrite]
 proof
-  → forward sum_partial_Suc param_f=f param_g="(%k. g(k - 1))" param_m=m param_n=n goal=0
+  → forward sum_partial_suc param_f=f param_g="(%k. g(k - 1))" param_m=m param_n=n goal=0
     #[1] sum ({m..n}) (λk. f k * (g (k + 1 - 1) - g (k - 1))) = (if m ≤ n then f (n + 1) * g (n + 1 - 1) - f m * g (m - 1) - sum ({m..n}) (λk. g (k + 1 - 1) * (f (k + 1) - f k)) else 0)
   → rewrite target=fact nat_plus_minus sym=false goal=0 facts=[1]
 qed
@@ -3081,7 +3081,7 @@ proof
   ← z3 goal=1
   ← rewrite source=prev goal=0 facts=[1]
     #[2] sum ({m..n}) (λk. -1 * (f (k + 1) - f k)) = (if m ≤ n then -1 * (f (n + 1) - f m) else 0)
-  ← rewrite sum_partial_Suc sym=false goal=2
+  ← rewrite sum_partial_suc sym=false goal=2
     #[3] (if m ≤ n then -1 * f (n + 1) - -1 * f m - sum ({m..n}) (λk. f (k + 1) * (-1 - -1)) else 0) = (if m ≤ n then -1 * (f (n + 1) - f m) else 0)
   ← rewrite real_sub_refl sym=false goal=3
     #[4] (if m ≤ n then -1 * f (n + 1) - -1 * f m - sum ({m..n}) (λk. f (k + 1) * 0) else 0) = (if m ≤ n then -1 * (f (n + 1) - f m) else 0)

@@ -50,7 +50,7 @@ def _branch_label(prop, covered_prop):
 
     The subgoal is a branch of the covered goal when its prop is a
     leading-implication chain that ends at the covered goal (cases,
-    disjE-style backward applications). Returns the list of the
+    disj_e-style backward applications). Returns the list of the
     antecedent terms not part of the covered goal, or None.
     """
     As, C = prop.strip_implies()
@@ -320,7 +320,7 @@ class ProofState():
 
         # Case-branch labels: subgoals of the expansion whose prop is a
         # leading-implication chain ending at the covered goal (cases,
-        # disjE-style backward applications) are case branches.
+        # disj_e-style backward applications) are case branches.
         for item in new_prf.items:
             if item.rule == 'sorry' and item.th is not None:
                 label = _branch_label(item.th.prop, covered_th.prop)

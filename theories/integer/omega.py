@@ -276,9 +276,9 @@ def omega_solve(goal, pts):
     chain = chain.implies_elim(neg_bridge)
     if is_not(goal) and is_integer_ineq(goal.arg):
         return logic.apply_theorem(
-            'negI', chain.implies_intr(goal.arg), concl=goal)
+            'neg_i', chain.implies_intr(goal.arg), concl=goal)
     branch_neg = logic.apply_theorem(
-        'falseE', chain, concl=goal).implies_intr(neg_orig)
+        'false_e', chain, concl=goal).implies_intr(neg_orig)
     branch_pos = proofterm.ProofTerm.assume(goal).implies_intr(goal)
     return logic.apply_theorem(
         'classical_cases', branch_pos, branch_neg, concl=goal)

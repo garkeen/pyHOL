@@ -74,7 +74,7 @@ def encode(t, norm_conj):
         encode_pt = encode_pt.on_prop(top_conv(rewr_conv(eq_pt, sym=True)))
     for eq_pt in eq_pts:
         if is_logical(eq_pt.rhs):
-            encode_pt = apply_theorem('conjI', eq_pt, encode_pt)
+            encode_pt = apply_theorem('conj_i', eq_pt, encode_pt)
     
     # Rewrite using Tseitin rules
     encode_thms = ['encode_conj', 'encode_disj', 'encode_imp', 'encode_eq', 'encode_not']

@@ -55,7 +55,7 @@ class TacticTest(unittest.TestCase):
             'logic_base', tactic.rule(),
             vars={"A": "bool", "B": "bool"},
             goal="B & A",
-            args="conjI",
+            args="conj_i",
             new_goals=["B", "A"]
         )
 
@@ -65,7 +65,7 @@ class TacticTest(unittest.TestCase):
             vars={"A": "bool", "B": "bool"},
             prevs=["A | B"],
             goal="B | A",
-            args="disjE",
+            args="disj_e",
             new_goals=["A --> B | A", "B --> B | A"]
         )
 
@@ -75,7 +75,7 @@ class TacticTest(unittest.TestCase):
             vars={"A": "bool", "B": "bool"},
             prevs=["B"],
             goal="B | A",
-            args="disjI1"
+            args="disj_i1"
         )
 
     def testRule4(self):
@@ -147,7 +147,7 @@ class TacticTest(unittest.TestCase):
             'logic_base', tactic.rewrite_goal(),
             vars={"a": "'a", "b": "'a"},
             goal="(if a = a then b else a) = b",
-            args="if_P",
+            args="if_p",
             failed=AssertionError
         )
 
@@ -157,7 +157,7 @@ class TacticTest(unittest.TestCase):
             vars={'P': 'bool', 'a': "'a", 'b': "'a"},
             prevs=["P"],
             goal="(if P then a else b) = a",
-            args="if_P"
+            args="if_p"
         )
 
     def testRewrite4(self):
@@ -166,7 +166,7 @@ class TacticTest(unittest.TestCase):
             vars={'P': 'bool', 'Q': 'bool', 'a': "'a", 'b': "'a"},
             prevs=["Q"],
             goal="(if P then a else b) = a",
-            args="if_P",
+            args="if_p",
             failed=AssertionError
         )
 

@@ -86,7 +86,7 @@ class VerifyTest(unittest.TestCase):
         self.assertEqual(rpt.steps, 2)
 
     def testCheckProof5(self):
-        """Empty instantiation."""
+        """empty instantiation."""
         theory.thy.add_theorem("trivial", Thm(Implies(A, A)))
 
         prf = Proof()

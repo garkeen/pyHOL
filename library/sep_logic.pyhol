@@ -7,17 +7,17 @@ header "Partial heaps"
 datatype pheap =
   | PHeap (heap_field :: heap) (addr_field :: nat set) :: pheap
 
-fun heapOf :: pheap ⇒ heap
-  | heapOf (PHeap h as) = h
+fun heap_of :: pheap ⇒ heap
+  | heap_of (PHeap h as) = h
 
-fun addrOf :: pheap ⇒ nat set
-  | addrOf (PHeap h as) = as
+fun addr_of :: pheap ⇒ nat set
+  | addr_of (PHeap h as) = as
 
 def in_range :: heap × nat set ⇒ bool = in_range p ⟷ (∀a. a ∈ snd p ⟶ a < lim (fst p)) [hint_rewrite]
 
-def relH :: nat set ⇒ heap ⇒ heap ⇒ bool = relH as h h2 ⟷ (in_range (h, as) ∧ in_range (h2, as) ∧ (∀a. a ∈ as ⟶ refs h a = refs h2 a ∧ arrays h a = arrays h2 a)) [hint_rewrite]
+def rel_h :: nat set ⇒ heap ⇒ heap ⇒ bool = rel_h as h h2 ⟷ (in_range (h, as) ∧ in_range (h2, as) ∧ (∀a. a ∈ as ⟶ refs h a = refs h2 a ∧ arrays h a = arrays h2 a)) [hint_rewrite]
 
-def in_range_assn :: pheap ⇒ bool = in_range_assn h ⟷ in_range (heapOf h, addrOf h) [hint_rewrite]
+def in_range_assn :: pheap ⇒ bool = in_range_assn h ⟷ in_range (heap_of h, addr_of h) [hint_rewrite]
 
 header "Assertions"
 
@@ -30,40 +30,40 @@ fun assn_fn :: assn_raw ⇒ pheap ⇒ bool
 fun aseval :: assn_raw ⇒ pheap ⇒ bool
   | aseval (Assn f) h = f h
 
-def proper :: assn_raw ⇒ bool = proper P ⟷ ((∀h. aseval P h ⟶ in_range (heapOf h, addrOf h)) ∧ (∀h. ∀h2. aseval P h ⟶ relH (addrOf h) (heapOf h) (heapOf h2) ⟶ in_range (heapOf h2, addrOf h) ⟶ aseval P (PHeap (heapOf h2) (addrOf h)))) [hint_rewrite]
+def proper :: assn_raw ⇒ bool = proper P ⟷ ((∀h. aseval P h ⟶ in_range (heap_of h, addr_of h)) ∧ (∀h. ∀h2. aseval P h ⟶ rel_h (addr_of h) (heap_of h) (heap_of h2) ⟶ in_range (heap_of h2, addr_of h) ⟶ aseval P (PHeap (heap_of h2) (addr_of h)))) [hint_rewrite]
 
 typeabbrev assn = assn_raw
 
 def models :: pheap ⇒ assn ⇒ bool = models h P ⟷ aseval P h [hint_rewrite]
 
-def emp :: assn = emp = Assn (λh. addrOf h = {}) [hint_rewrite]
+def emp :: assn = emp = Assn (λh. addr_of h = {}) [hint_rewrite]
 
-def times_assn :: assn ⇒ assn ⇒ assn = times_assn P Q = Assn (λh. ∃as1. ∃as2. addrOf h = as1 ∪ as2 ∧ as1 ∩ as2 = {} ∧ aseval P (PHeap (heapOf h) as1) ∧ aseval Q (PHeap (heapOf h) as2)) [hint_rewrite]
+def times_assn :: assn ⇒ assn ⇒ assn = times_assn P Q = Assn (λh. ∃as1. ∃as2. addr_of h = as1 ∪ as2 ∧ as1 ∩ as2 = {} ∧ aseval P (PHeap (heap_of h) as1) ∧ aseval Q (PHeap (heap_of h) as2)) [hint_rewrite]
 
 def ex_assn :: ('a ⇒ assn) ⇒ assn = ex_assn P = Assn (λh. ∃x. aseval (P x) h) [hint_rewrite]
 
-def pure_assn :: bool ⇒ assn = pure_assn b = Assn (λh. addrOf h = {} ∧ b) [hint_rewrite]
+def pure_assn :: bool ⇒ assn = pure_assn b = Assn (λh. addr_of h = {} ∧ b) [hint_rewrite]
 
 def top_assn :: assn = top_assn = Assn in_range_assn [hint_rewrite]
 
 def bot_assn :: assn = bot_assn = pure_assn false [hint_rewrite]
 
-def sngr_assn :: 'a ref ⇒ 'a ⇒ assn = sngr_assn r x = Assn (λh. ref_get (heapOf h) r = x ∧ addrOf h = {addr_of_ref r} ∧ addr_of_ref r < lim (heapOf h)) [hint_rewrite]
+def sngr_assn :: 'a ref ⇒ 'a ⇒ assn = sngr_assn r x = Assn (λh. ref_get (heap_of h) r = x ∧ addr_of h = {addr_of_ref r} ∧ addr_of_ref r < lim (heap_of h)) [hint_rewrite]
 
-def snga_assn :: 'a array ⇒ 'a list ⇒ assn = snga_assn a xs = Assn (λh. array_get (heapOf h) a = xs ∧ addrOf h = {addr_of_array a} ∧ addr_of_array a < lim (heapOf h)) [hint_rewrite]
+def snga_assn :: 'a array ⇒ 'a list ⇒ assn = snga_assn a xs = Assn (λh. array_get (heap_of h) a = xs ∧ addr_of h = {addr_of_array a} ∧ addr_of_array a < lim (heap_of h)) [hint_rewrite]
 
 def entails :: assn ⇒ assn ⇒ bool = entails P Q ⟷ (∀h. models h P ⟶ models h Q) [hint_rewrite]
 
 header "Execution"
 
-inductive run :: 'a Heap ⇒ heap option ⇒ heap option ⇒ 'a ⇒ bool
+inductive run :: 'a heap_monad ⇒ heap option ⇒ heap option ⇒ 'a ⇒ bool
   | run_none: run c None None r
   | run_fail: execute c h = None ⟶ run c (SomeC h) None r
   | run_some: execute c h = SomeC (r, h2) ⟶ run c (SomeC h) (SomeC h2) r
 
 def new_addrs :: heap ⇒ nat set ⇒ heap ⇒ nat set = new_addrs h as h2 = as ∪ {a. lim h ≤ a ∧ a < lim h2} [hint_rewrite]
 
-def hoare_triple :: assn ⇒ 'a Heap ⇒ ('a ⇒ assn) ⇒ bool = hoare_triple P c Q ⟷ (∀h. ∀as. ∀s2. ∀r. models (PHeap h as) P ⟶ run c (SomeC h) s2 r ⟶ (¬(s2 = None) ∧ models (PHeap (the s2) (new_addrs h as (the s2))) (Q r) ∧ relH {a. a < lim h ∧ ¬(a ∈ as)} h (the s2) ∧ lim h ≤ lim (the s2))) [hint_rewrite]
+def hoare_triple :: assn ⇒ 'a heap_monad ⇒ ('a ⇒ assn) ⇒ bool = hoare_triple P c Q ⟷ (∀h. ∀as. ∀s2. ∀r. models (PHeap h as) P ⟶ run c (SomeC h) s2 r ⟶ (¬(s2 = None) ∧ models (PHeap (the s2) (new_addrs h as (the s2))) (Q r) ∧ rel_h {a. a < lim h ∧ ¬(a ∈ as)} h (the s2) ∧ lim h ≤ lim (the s2))) [hint_rewrite]
 
 header "Basic laws"
 
@@ -73,7 +73,7 @@ theorem models_in_range
 
 theorem one_assn_rule
   fixes h :: pheap
-  prop models h emp ⟷ addrOf h = {}
+  prop models h emp ⟷ addr_of h = {}
 
 theorem mod_star_conv
   fixes h :: heap, as :: nat set, A :: assn, B :: assn
@@ -109,7 +109,7 @@ theorem snga_assn_rule
 
 theorem pure_assn_rule
   fixes h :: pheap, b :: bool
-  prop models h (pure_assn b) ⟷ (addrOf h = {} ∧ b)
+  prop models h (pure_assn b) ⟷ (addr_of h = {} ∧ b)
 
 theorem top_assn_rule
   fixes h :: heap, as :: nat set
@@ -138,7 +138,7 @@ theorem entails_frame
   fixes P :: assn, Q :: assn, R :: assn
   prop entails P Q ⟶ entails (times_assn P R) (times_assn Q R)
 
-theorem entailsD
+theorem entails_d
   fixes P :: assn, Q :: assn, h :: pheap
   prop entails P Q ⟶ models h P ⟶ models h Q
 
@@ -147,27 +147,27 @@ theorem entails_trans2
   prop entails A (times_assn D B) ⟶ entails B C ⟶ entails A (times_assn D C)
 
 theorem run_complete
-  fixes c :: 'a Heap, s :: heap option
+  fixes c :: 'a heap_monad, s :: heap option
   prop (∃s2. ∃r. run c s s2 r)
 
 theorem run_to_execute
-  fixes c :: 'a Heap, h :: heap, s2 :: heap option, r :: 'a
+  fixes c :: 'a heap_monad, h :: heap, s2 :: heap option, r :: 'a
   prop run c (SomeC h) s2 r ⟶ (if s2 = None then execute c h = None else execute c h = SomeC (r, the s2))
 
-theorem runE
-  fixes f :: 'a Heap, g :: 'a ⇒ 'b Heap, h :: heap, h2 :: heap, r2 :: 'a, s :: heap option, r :: 'b
+theorem run_e
+  fixes f :: 'a heap_monad, g :: 'a ⇒ 'b heap_monad, h :: heap, h2 :: heap, r2 :: 'a, s :: heap option, r :: 'b
   prop run f (SomeC h) (SomeC h2) r2 ⟶ run (bind f g) (SomeC h) s r ⟶ run (g r2) (SomeC h2) s r
 
-theorem hoare_tripleD
-  fixes P :: assn, c :: 'a Heap, Q :: 'a ⇒ assn, h :: heap, s :: heap option, r :: 'a
-  prop hoare_triple P c Q ⟶ run c (SomeC h) s r ⟶ (∀as. models (PHeap h as) P ⟶ (¬(s = None) ∧ models (PHeap (the s) (new_addrs h as (the s))) (Q r) ∧ relH {a. a < lim h ∧ ¬(a ∈ as)} h (the s) ∧ lim h ≤ lim (the s)))
+theorem hoare_triple_d
+  fixes P :: assn, c :: 'a heap_monad, Q :: 'a ⇒ assn, h :: heap, s :: heap option, r :: 'a
+  prop hoare_triple P c Q ⟶ run c (SomeC h) s r ⟶ (∀as. models (PHeap h as) P ⟶ (¬(s = None) ∧ models (PHeap (the s) (new_addrs h as (the s))) (Q r) ∧ rel_h {a. a < lim h ∧ ¬(a ∈ as)} h (the s) ∧ lim h ≤ lim (the s)))
 
 theorem frame_rule
-  fixes P :: assn, c :: 'a Heap, Q :: 'a ⇒ assn, R :: assn
+  fixes P :: assn, c :: 'a heap_monad, Q :: 'a ⇒ assn, R :: assn
   prop hoare_triple P c Q ⟶ hoare_triple (times_assn P R) c (λx. times_assn (Q x) R)
 
 theorem bind_rule
-  fixes P :: assn, f :: 'a Heap, Q :: 'a ⇒ assn, g :: 'a ⇒ 'b Heap, R :: 'b ⇒ assn
+  fixes P :: assn, f :: 'a heap_monad, Q :: 'a ⇒ assn, g :: 'a ⇒ 'b heap_monad, R :: 'b ⇒ assn
   prop hoare_triple P f Q ⟶ (∀x. hoare_triple (Q x) (g x) R) ⟶ hoare_triple P (bind f g) R
 
 theorem return_rule
@@ -176,37 +176,37 @@ theorem return_rule
 
 header "Agreement of heaps"
 
-theorem relH_D
+theorem rel_h_d
   fixes as :: nat set, h :: heap, h2 :: heap
-  prop relH as h h2 ⟶ in_range (h, as) ∧ in_range (h2, as)
+  prop rel_h as h h2 ⟶ in_range (h, as) ∧ in_range (h2, as)
 
-theorem relH_D2
+theorem rel_h_d2
   fixes as :: nat set, h :: heap, h2 :: heap, a :: nat
-  prop relH as h h2 ⟶ a ∈ as ⟶ refs h a = refs h2 a ∧ arrays h a = arrays h2 a
+  prop rel_h as h h2 ⟶ a ∈ as ⟶ refs h a = refs h2 a ∧ arrays h a = arrays h2 a
 
-theorem relH_dist_union
+theorem rel_h_dist_union
   fixes as :: nat set, as2 :: nat set, h :: heap, h2 :: heap
-  prop relH (as ∪ as2) h h2 ⟶ relH as h h2 ∧ relH as2 h h2
+  prop rel_h (as ∪ as2) h h2 ⟶ rel_h as h h2 ∧ rel_h as2 h h2
 
-theorem relH_ref
+theorem rel_h_ref
   fixes as :: nat set, h :: heap, h2 :: heap, r :: 'a ref
-  prop relH as h h2 ⟶ addr_of_ref r ∈ as ⟶ ref_get h r = ref_get h2 r
+  prop rel_h as h h2 ⟶ addr_of_ref r ∈ as ⟶ ref_get h r = ref_get h2 r
 
-theorem relH_array
+theorem rel_h_array
   fixes as :: nat set, h :: heap, h2 :: heap, a :: 'a array
-  prop relH as h h2 ⟶ addr_of_array a ∈ as ⟶ array_get h a = array_get h2 a
+  prop rel_h as h h2 ⟶ addr_of_array a ∈ as ⟶ array_get h a = array_get h2 a
 
-theorem relH_set_ref
+theorem rel_h_set_ref
   fixes as :: nat set, h :: heap, r :: 'a ref, x :: 'a
-  prop relH {a. a < lim h ∧ ¬(a = addr_of_ref r)} h (ref_set r x h)
+  prop rel_h {a. a < lim h ∧ ¬(a = addr_of_ref r)} h (ref_set r x h)
 
-theorem relH_set_array
+theorem rel_h_set_array
   fixes h :: heap, arr :: 'a array, xs :: 'a list
-  prop relH {a. a < lim h ∧ ¬(a = addr_of_array arr)} h (array_set arr xs h)
+  prop rel_h {a. a < lim h ∧ ¬(a = addr_of_array arr)} h (array_set arr xs h)
 
-theorem mod_relH
+theorem mod_rel_h
   fixes as :: nat set, h :: heap, h2 :: heap, P :: assn
-  prop relH as h h2 ⟶ models (PHeap h as) P ⟶ models (PHeap h2 as) P
+  prop rel_h as h h2 ⟶ models (PHeap h as) P ⟶ models (PHeap h2 as) P
 
 header "Extensionality and entailment laws"
 
@@ -256,16 +256,16 @@ theorem entails_pure_post
 
 header "Quotient-free assertion embedding"
 
-def Abs_assn :: assn_raw ⇒ assn = Abs_assn P = P [hint_rewrite]
+def abs_assn :: assn_raw ⇒ assn = abs_assn P = P [hint_rewrite]
 
-def Rep_assn :: assn ⇒ assn_raw = Rep_assn P = P [hint_rewrite]
+def rep_assn :: assn ⇒ assn_raw = rep_assn P = P [hint_rewrite]
 
 def one_assn :: assn = one_assn = emp [hint_rewrite]
 
-theorem Abs_assn_inverse
+theorem abs_assn_inverse
   fixes y :: assn_raw
-  prop proper y ⟶ Rep_assn (Abs_assn y) = y
+  prop proper y ⟶ rep_assn (abs_assn y) = y
 
-theorem proper_Rep_assn
+theorem proper_rep_assn
   fixes P :: assn
-  prop proper P ⟶ proper (Rep_assn P)
+  prop proper P ⟶ proper (rep_assn P)

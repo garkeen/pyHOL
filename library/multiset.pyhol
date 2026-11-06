@@ -76,7 +76,7 @@ proof
   ← intro goal=10
     #[11] ~(x = a)
     #[12] 0 < M x + (if x = a then 1 else 0) <--> x = a | 0 < M x
-  ← rewrite if_not_P goal=12 facts=[11]
+  ← rewrite if_not_p goal=12 facts=[11]
     #[13] 0 < M x + 0 <--> x = a | 0 < M x
   ← rewrite add_0_right goal=13
     #[14] 0 < M x <--> x = a | 0 < M x
@@ -93,7 +93,7 @@ proof
   cut "x = a <--> true" goal=19
     #[20] x = a <--> true
   ← rewrite eq_true sym=true goal=20
-  ← rewrite if_P goal=19 facts=[18]
+  ← rewrite if_p goal=19 facts=[18]
     #[21] 0 < M x + 1 <--> x = a | 0 < M x
   ← rewrite source=prev goal=21 facts=[20]
     #[22] 0 < M x + 1 <--> true | 0 < M x
@@ -143,7 +143,7 @@ proof
   cut "a = a" goal=2
     #[3] a = a
   ← refl goal=3
-  ← rewrite if_P goal=2 facts=[3]
+  ← rewrite if_p goal=2 facts=[3]
 qed
 
 theorem count_remove_one_mset_other
@@ -157,7 +157,7 @@ proof
     #[3] remove_one_mset M a x = M x
   ← rewrite remove_one_mset_def goal=3
     #[4] (if x = a then Pre (M x) else M x) = M x
-  ← rewrite if_not_P goal=4 facts=[1]
+  ← rewrite if_not_p goal=4 facts=[1]
 qed
 
 header "mset of a list"
@@ -196,7 +196,7 @@ proof
   ← rewrite single_mset_def goal=1
   cut "a = a" goal=2
   ← refl goal=3
-  ← rewrite if_P goal=2 facts=[3]
+  ← rewrite if_p goal=2 facts=[3]
 qed
 
 theorem count_single_mset_other
@@ -206,7 +206,7 @@ proof
   ← intro goal=0
   ← rewrite count_def goal=2
   ← rewrite single_mset_def goal=3
-  ← rewrite if_not_P goal=4 facts=[1]
+  ← rewrite if_not_p goal=4 facts=[1]
 qed
 
 header "Multisets built from a repeated element"
@@ -231,11 +231,11 @@ proof
   ← intro goal=6
     #[8] x = a
     #[9] (0::nat) = (if x = a then 0 else 0)
-  ← rewrite if_P goal=9 facts=[8]
+  ← rewrite if_p goal=9 facts=[8]
   ← intro goal=7
     #[10] ~(x = a)
     #[11] (0::nat) = (if x = a then 0 else 0)
-  ← rewrite if_not_P goal=11 facts=[10]
+  ← rewrite if_not_p goal=11 facts=[10]
   ← intro n1 goal=2
     #[12] _VAR n1
     #[13] mset (repeat a n1) x = (if x = a then n1 else 0)
@@ -255,7 +255,7 @@ proof
     #[21] (if x = a then 1 else 0) + mset (repeat a n1) x = (if x = a then Suc n1 else 0)
   ← rewrite source=prev goal=21 facts=[13]
     #[22] (if x = a then 1 else 0) + (if x = a then n1 else 0) = (if x = a then Suc n1 else 0)
-  ← rewrite if_P goal=22 facts=[8]
+  ← rewrite if_p goal=22 facts=[8]
     #[23] 1 + n1 = Suc n1
   ← rewrite add_1_left goal=23
     #[24] 1 + n1 = Suc n1
@@ -263,14 +263,14 @@ proof
     #[25] (if x = a then 1 else 0) + mset (repeat a n1) x = (if x = a then Suc n1 else 0)
   ← rewrite source=prev goal=25 facts=[13]
     #[26] (if x = a then 1 else 0) + (if x = a then n1 else 0) = (if x = a then Suc n1 else 0)
-  ← rewrite if_not_P goal=26 facts=[10]
+  ← rewrite if_not_p goal=26 facts=[10]
     #[27] (0::nat) + 0 = 0
   ← rewrite nat_plus_def_1 goal=27
     #[28] (0::nat) + 0 = 0
 qed
 
 
-header "Union is commutative, associative, and has empty_mset as unit"
+header "big_union is commutative, associative, and has empty_mset as unit"
 
 theorem union_mset_empty_left
   fixes M :: 'a multiset
@@ -414,18 +414,18 @@ proof
   ← intro goal=6
     #[8] P y
     #[9] (if P y then M y else 0) + (if ~(P y) then M y else 0) = M y
-  ← rewrite if_P goal=9 facts=[8]
+  ← rewrite if_p goal=9 facts=[8]
     #[10] M y + (if ~(P y) then M y else 0) = M y
-  ← rewrite if_not_P2 goal=10 facts=[8]
+  ← rewrite if_not_p2 goal=10 facts=[8]
     #[11] M y + 0 = M y
   ← rewrite add_0_right goal=11
     #[12] M y + 0 = M y
   ← intro goal=7
     #[13] ~(P y)
     #[14] (if P y then M y else 0) + (if ~(P y) then M y else 0) = M y
-  ← rewrite if_not_P goal=14 facts=[13]
+  ← rewrite if_not_p goal=14 facts=[13]
     #[15] 0 + (if ~(P y) then M y else 0) = M y
-  ← rewrite if_P goal=15 facts=[13]
+  ← rewrite if_p goal=15 facts=[13]
     #[16] 0 + M y = M y
   ← rewrite nat_plus_def_1 goal=16
     #[17] 0 + M y = M y
@@ -455,7 +455,7 @@ proof
   ← intro goal=9
     #[11] y = a
     #[12] (if y = a then 1 else 0) + (if y = a then Pre (M y) else M y) = M y
-  ← rewrite if_P goal=12 facts=[11]
+  ← rewrite if_p goal=12 facts=[11]
     #[13] 1 + Pre (M y) = M y
   ← rewrite add_1_left goal=13
     #[14] Suc (Pre (M y)) = M y
@@ -465,11 +465,11 @@ proof
     #[16] a = y
   → rewrite target=fact goal=14 facts=[16,15]
     #[17] 0 < M y
-  ← rule Suc_Pre goal=14 facts=[17]
+  ← rule suc_pre goal=14 facts=[17]
   ← intro goal=10
     #[18] ~(y = a)
     #[19] (if y = a then 1 else 0) + (if y = a then Pre (M y) else M y) = M y
-  ← rewrite if_not_P goal=19 facts=[18]
+  ← rewrite if_not_p goal=19 facts=[18]
     #[20] 0 + M y = M y
   ← rewrite nat_plus_def_1 goal=20
     #[21] 0 + M y = M y
@@ -518,15 +518,15 @@ proof
   ← intro goal=8
     #[10] y = a
     #[11] (if y = a then M y else 0) = single_mset a y + (if y = a then remove_one_mset M a y else 0)
-  ← rewrite if_P goal=11 facts=[10]
+  ← rewrite if_p goal=11 facts=[10]
     #[12] M y = single_mset a y + remove_one_mset M a y
   ← rewrite single_mset_def goal=12
     #[13] M y = (if y = a then 1 else 0) + remove_one_mset M a y
-  ← rewrite if_P goal=13 facts=[10]
+  ← rewrite if_p goal=13 facts=[10]
     #[14] M y = 1 + remove_one_mset M a y
   ← rewrite remove_one_mset_def goal=14
     #[15] M y = 1 + (if y = a then Pre (M y) else M y)
-  ← rewrite if_P goal=15 facts=[10]
+  ← rewrite if_p goal=15 facts=[10]
     #[16] M y = 1 + Pre (M y)
   ← rewrite add_1_left goal=16
     #[17] M y = Suc (Pre (M y))
@@ -538,15 +538,15 @@ proof
     #[20] a = y
   → rewrite target=fact goal=18 facts=[20,19]
     #[21] 0 < M y
-  ← rule Suc_Pre goal=18 facts=[21]
+  ← rule suc_pre goal=18 facts=[21]
   ← intro goal=9
     #[22] ~(y = a)
     #[23] (if y = a then M y else 0) = single_mset a y + (if y = a then remove_one_mset M a y else 0)
-  ← rewrite if_not_P goal=23 facts=[22]
+  ← rewrite if_not_p goal=23 facts=[22]
     #[24] 0 = single_mset a y + 0
   ← rewrite single_mset_def goal=24
     #[25] (0::nat) = (if y = a then 1 else 0) + 0
-  ← rewrite if_not_P goal=25 facts=[22]
+  ← rewrite if_not_p goal=25 facts=[22]
     #[26] (0::nat) = 0 + 0
   ← rewrite nat_plus_def_1 goal=26
     #[27] (0::nat) = 0 + 0
@@ -575,13 +575,13 @@ proof
   ← intro goal=6
     #[8] y = a
     #[9] (if y = a then M y else 0) = (if y = a then M a else 0)
-  ← rewrite if_P goal=9 facts=[8]
+  ← rewrite if_p goal=9 facts=[8]
     #[10] M y = M a
   ← rewrite source=prev goal=10 facts=[8]
   ← intro goal=7
     #[11] ~(y = a)
     #[12] (if y = a then M y else 0) = (if y = a then M a else 0)
-  ← rewrite if_not_P goal=12 facts=[11]
+  ← rewrite if_not_p goal=12 facts=[11]
 qed
 
 theorem mset_filter_single
@@ -590,7 +590,7 @@ theorem mset_filter_single
 proof
   ← inst "(repeat a (count M a))" goal=0
     #[1] mset (repeat a (count M a)) = filter_mset (%x. x = a) M & (!y. y Mem set (repeat a (count M a)) --> y = a)
-  ← rule conjI goal=1
+  ← rule conj_i goal=1
     #[2] mset (repeat a (count M a)) = filter_mset (%x. x = a) M
     #[3] !y. y Mem set (repeat a (count M a)) --> y = a
   ← rule extension goal=2
@@ -657,13 +657,13 @@ proof
     #[22] 0 < count M1 x
   ← rewrite less_lesseq goal=22
     #[23] 0 <= count M1 x & ~(0 = count M1 x)
-  ← rule conjI goal=23
+  ← rule conj_i goal=23
     #[24] 0 <= count M1 x
   ← rule lesseq_zero goal=24
     #[25] 0 <= count M1 x
   → forward goal=21 facts=[14,22]
     #[26] false
-  ← rule falseE goal=21 facts=[26]
+  ← rule false_e goal=21 facts=[26]
   ← inst "([]::'a list)" goal=5
     #[27] M1 = mset []
   ← rewrite mset_def_1 goal=27
@@ -713,9 +713,9 @@ proof
     #[22] x Mem S
   → forward less_irrefl param_n="(0::nat)" goal=19
     #[23] ~((0::nat) < 0)
-  → rewrite if_not_P2 target=fact goal=22 facts=[15,21]
+  → rewrite if_not_p2 target=fact goal=22 facts=[15,21]
     #[24] (0::nat) < 0
-  ← rule negE_gen goal=22 facts=[23,24]
+  ← rule neg_e_gen goal=22 facts=[23,24]
     #[25] x Mem S
   ← intro goal=20
     #[26] ~(x = a)
@@ -726,11 +726,11 @@ proof
     #[29] 0 < M1 x --> x = a | x Mem S
   → rewrite count_def sym=true target=fact goal=27 facts=[29]
     #[30] 0 < count M1 x --> x = a | x Mem S
-  → rewrite if_P target=fact goal=27 facts=[15,26]
+  → rewrite if_p target=fact goal=27 facts=[15,26]
     #[31] 0 < M1 x
   → forward goal=27 facts=[29,31]
     #[32] x = a | x Mem S
-  ← rule disjE goal=27 facts=[32]
+  ← rule disj_e goal=27 facts=[32]
     #[33] x Mem S --> x Mem S
   cut "finite_mset (filter_mset (%x. ~(x = a)) M1)" goal=7
     #[34] finite_mset (filter_mset (%x. ~(x = a)) M1)
@@ -768,9 +768,9 @@ proof
     #[52] ~~(x1 = a)
     #[53] 0 < M1 x1
   → forward less_irrefl param_n="(0::nat)" goal=49
-  → rewrite if_P target=fact goal=51 facts=[47,50]
+  → rewrite if_p target=fact goal=51 facts=[47,50]
     #[54] 0 < M1 x1
-  → rewrite if_not_P target=fact goal=53 facts=[47,52]
+  → rewrite if_not_p target=fact goal=53 facts=[47,52]
     #[55] (0::nat) < 0
   → forward less_irrefl param_n="(0::nat)" goal=53
   → forward less_irrefl param_n="(0::nat)" goal=53
@@ -782,7 +782,7 @@ proof
   ← rule less_irrefl goal=56
   → forward less_irrefl param_n="(0::nat)" goal=53
   → forward less_irrefl param_n="(0::nat)" goal=53
-  ← rule falseE goal=53
+  ← rule false_e goal=53
     #[57] false
   ← resolve less_irrefl goal=57 facts=[55]
     #[58] false
@@ -799,7 +799,7 @@ proof
     #[64] _VAR ys
     #[65] mset ys = filter_mset (%x. x = a) M1 & (!y. y Mem set ys --> y = a)
     #[66] ?xs. M1 = mset xs
-  → forward conjD1 goal=66 facts=[65]
+  → forward conj_d1 goal=66 facts=[65]
     #[67] mset ys = filter_mset (%x. x = a) M1
   cut "M1 = union_mset (filter_mset (%x. x = a) M1) (filter_mset (%x. ~(x = a)) M1)" goal=66
     #[68] M1 = union_mset (filter_mset (%x. x = a) M1) (filter_mset (%x. ~(x = a)) M1)
@@ -851,7 +851,7 @@ proof
     #[12] mset_cover (insert x B)
   ← rule mset_cover_insert goal=12 facts=[11]
     #[13] mset_cover (insert x B)
-  → forward conjI goal=2 facts=[7,8]
+  → forward conj_i goal=2 facts=[7,8]
     #[14] mset_cover ({}::'a => bool) & (!x::'a. !B. mset_cover B --> mset_cover (insert x B))
   → forward goal=2 facts=[5,14]
     #[15] mset_cover (set_mset M)

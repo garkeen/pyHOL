@@ -442,8 +442,8 @@ class ParserTest(unittest.TestCase):
         A = Var('A', BoolType)
         B = Var('B', BoolType)
         test_data = [
-            ({'id': "0", 'rule': "theorem", 'args': "conjD1", 'prevs': [], 'th': ""},
-             ProofItem(0, "theorem", args="conjD1", prevs=[])),
+            ({'id': "0", 'rule': "theorem", 'args': "conj_d1", 'prevs': [], 'th': ""},
+             ProofItem(0, "theorem", args="conj_d1", prevs=[])),
             ({'id': "2", 'rule': "implies_elim", 'args': "", 'prevs': ["1", "0"], 'th': ""},
              ProofItem(2, "implies_elim", prevs=[1, 0])),
             ({'id': "5", 'rule': "substitution", 'args': "{A: B, B: A}", 'prevs': ["4"], 'th': ""},
@@ -454,8 +454,8 @@ class ParserTest(unittest.TestCase):
              ProofItem(0, "sorry", th=Thm(And(B, A), And(A, B)))),
             ({'id': "1", 'rule': "", 'args': "", 'prevs': [], 'th': ""},
              ProofItem(1, "")),
-            ({'id': "5", 'rule': "apply_theorem_for", 'args': "disjI1, {A: B, B: A}", 'prevs': [4], 'th': ""},
-             ProofItem(5, "apply_theorem_for", args=("disjI1", Inst(A=B, B=A)), prevs=[4])),
+            ({'id': "5", 'rule': "apply_theorem_for", 'args': "disj_i1, {A: B, B: A}", 'prevs': [4], 'th': ""},
+             ProofItem(5, "apply_theorem_for", args=("disj_i1", Inst(A=B, B=A)), prevs=[4])),
         ]
 
         context.set_context('logic_base', vars={'A': 'bool', 'B': 'bool'})
@@ -476,7 +476,7 @@ class ParserTest(unittest.TestCase):
         A = Var('A', BoolType)
         B = Var('B', BoolType)
         test_data = [
-            ("conjI: A = B", ('conjI', Eq(A, B))),
+            ("conj_i: A = B", ('conj_i', Eq(A, B))),
             ("A = B", (None, Eq(A, B)))
         ]
 

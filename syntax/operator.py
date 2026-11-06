@@ -82,8 +82,8 @@ op_data_raw = [
     OperatorData("inter", 70, assoc=LEFT, ascii_op="Int", unicode_op="∩"),
     OperatorData("union", 65, assoc=LEFT, ascii_op="Un", unicode_op="∪"),
     OperatorData("empty_set", 0, arity=CONST, ascii_op="{}", unicode_op="∅"),
-    OperatorData("Union", 95, arity=UNARY, ascii_op="UN ", unicode_op="⋃"),
-    OperatorData("Inter", 95, arity=UNARY, ascii_op="INT ", unicode_op="⋂"),
+    OperatorData("big_union", 95, arity=UNARY, ascii_op="UN ", unicode_op="⋃"),
+    OperatorData("big_inter", 95, arity=UNARY, ascii_op="INT ", unicode_op="⋂"),
     OperatorData("comp_fun", 60, assoc=RIGHT, ascii_op="O", unicode_op="∘"),
 ]
 

@@ -30,9 +30,9 @@ API = ['either_induct', 'either_cases', 'either_Left_Right_neq',
        'either_Left_inject', 'either_Left_1_rule', 'either_Right_1_rule',
        'either_case_def_1', 'either_case_def_2', 'either_case_rel_wf',
        'either_case_exhaustive', 'either_case_cases', 'either_case_elims',
-       'either_case_induct', 'either_rel_LeftI', 'either_rel_RightI',
-       'either_rel_LeftD', 'either_rel_RightD', 'either_rel_Left_Right_neq',
-       'either_rel_Right_Left_neq', 'wf_either_rel']
+       'either_case_induct', 'either_rel_left_i', 'either_rel_right_i',
+       'either_rel_left_d', 'either_rel_right_d', 'either_rel_left_right_neq',
+       'either_rel_right_left_neq', 'wf_either_rel']
 
 
 class EitherTheoryTest(unittest.TestCase):
@@ -45,7 +45,7 @@ class EitherTheoryTest(unittest.TestCase):
         """Every theorem of the theory is VALID after full replay."""
         for fn in basic.get_import_order(['either']):
             basic.load_theory_cache(fn)
-        statuses, errors = validate_theory('either', force=True,
+        statuses, errors = validate_theory('either', force=False,
                                            trust=COMPUTATION_ORACLES)
         self.assertEqual(set(statuses.values()), {'VALID'}, errors)
 

@@ -22,8 +22,8 @@ Commands
     validate [THEORY]      incrementally re-validate (cache-aware)
     reset                  clear declared variables and the active goal
     <step line>            apply one .pyhol step, e.g.
-                             <- rule iffI goal=0
-                             -> forward conjD1 goal=4 facts=[3]
+                             <- rule iff_i goal=0
+                             -> forward conj_d1 goal=4 facts=[3]
                            (paste lines straight out of a .pyhol file)
     undo                   drop the last step
     export                 print the current proof as a .pyhol block

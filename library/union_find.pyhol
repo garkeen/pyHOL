@@ -1,6 +1,6 @@
 theory union_find
 imports relation, list, lists_ex
-description "Union-find over a representative array: rep_of, invariants, union and compression"
+description "big_union-find over a representative array: rep_of, invariants, union and compression"
 
 fun rep_of_fuel :: nat ⇒ nat list ⇒ nat ⇒ nat
   | rep_of_fuel 0 l i = i
@@ -20,7 +20,7 @@ def ufa_union :: nat list ⇒ nat ⇒ nat ⇒ nat list = ufa_union l x y = list_
 
 def ufa_compress :: nat list ⇒ nat ⇒ nat list = ufa_compress l x = list_update l x (rep_of l x) [hint_rewrite]
 
-theorem ufa_invarD
+theorem ufa_invar_d
   fixes l :: nat list, i :: nat
   prop ufa_invar l ⟶ i < length l ⟶ rep_of_dom l i ∧ nth l i < length l
 
@@ -52,11 +52,11 @@ theorem rep_of_idx
   fixes l :: nat list, i :: nat
   prop ufa_invar l ⟶ i < length l ⟶ rep_of l (nth l i) = rep_of l i
 
-theorem ufa_alpha_memI
+theorem ufa_alpha_mem_i
   fixes l :: nat list, x :: nat, y :: nat
   prop x < length l ⟶ y < length l ⟶ rep_of l x = rep_of l y ⟶ (x, y) ∈ ufa_alpha l
 
-theorem ufa_alpha_memD
+theorem ufa_alpha_mem_d
   fixes l :: nat list, x :: nat, y :: nat
   prop (x, y) ∈ ufa_alpha l ⟶ x < length l ∧ y < length l ∧ rep_of l x = rep_of l y
 

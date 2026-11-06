@@ -8,7 +8,7 @@ emits the items.
 Nothing about the emitted proofs is guessed: each template knows how
 many items every one of its steps creates, and the few steps whose goal
 closes early (`rule` on a proposition that is its own conclusion,
-`if_P` / `if_not_P`, the last projection rewrite of a decrease obligation
+`if_p` / `if_not_p`, the last projection rewrite of a decrease obligation
 that resolves to an identity) are decided in code from the step and the
 terms involved.  So the literal IDs written into the item are exactly the
 ones the replay assigns, with no step ever replayed to find out.
@@ -23,7 +23,7 @@ argument p : Tup it produces
     recursion-position component's well-founded relation, lifted through
     the projection.  It is a lambda, so unfolding it never leaves a beta
     redex in a goal (the rewriter cannot see through one);
-  * `<c>_in`, the SOME-fixpoint over `wfrec_H <c>_rel <c>_H`, and the
+  * `<c>_in`, the SOME-fixpoint over `wfrec_h <c>_rel <c>_H`, and the
     curried user-facing constant defined through it.
 
 `<c>` is the *overloaded* name of the constant (`nat_plus` for `plus`),
@@ -1365,7 +1365,7 @@ class _Proof:
     Every step of the templates below creates exactly one item, except
     the ones that close their goal.  Which those are is decided here, in
     code, from the step itself and from the terms involved -- a `rule`
-    whose conclusion is the goal, `if_P` / `if_not_P`, `unfold` of a
+    whose conclusion is the goal, `if_p` / `if_not_p`, `unfold` of a
     definition inside its own cut, and the last projection rewrite when
     the obligation resolves to an identity.  Those pass new=0.
 
@@ -1467,7 +1467,7 @@ def _rel_wf_prop(cname, arg_types):
 def _in_def_prop(cname, arg_types, res_type):
     """The fixpoint equation with the constant ascribed, for its cut."""
     in_ty = _printt(TFun(tupled_type(arg_types), res_type))
-    return ('(%s_in::%s) = (SOME g. !z. g z = wfrec_H %s_rel %s_H g z)'
+    return ('(%s_in::%s) = (SOME g. !z. g z = wfrec_h %s_rel %s_H g z)'
             % (cname, in_ty, cname, cname))
 
 
@@ -1493,7 +1493,7 @@ def _def_entries(name, cname, arg_types, res_type, body_prop, rel_prop):
            % (cname, h_ty, cname, _kept_whole(body_prop)),
            'def %s_rel :: %s = %s_rel = (%s)' % (cname, _rel_ty_text(arg_types),
                                                  cname, rel_prop),
-           'def %s_in :: %s = %s_in = (SOME g. !z. g z = wfrec_H %s_rel %s_H '
+           'def %s_in :: %s = %s_in = (SOME g. !z. g z = wfrec_h %s_rel %s_H '
            'g z)' % (cname, in_ty, cname, cname, cname)]
     xs = [Var('x%d' % (i + 1), arg_types[i]) for i in range(n)]
     res.append('def %s :: %s = %s %s = %s_in %s' % (
@@ -1763,7 +1763,7 @@ def _refute_equality(prover, T, t1, t2, hyp, g, extended=False):
 
     `g` is a `false` goal and the equality is one that cannot hold.  Different
     constructors at the top make it the distinctness axiom's negation, which
-    `negE_gen` closes with the hypothesis.  The *same* constructor means the
+    `neg_e_gen` closes with the hypothesis.  The *same* constructor means the
     difference is in an argument, so the equality is peeled with that
     constructor's injectivity (`<ty>_<C>_inject` turns `C a = C b` into the
     conjunction of the argument equalities) and the argument that differs is
@@ -1787,21 +1787,21 @@ def _refute_equality(prover, T, t1, t2, hyp, g, extended=False):
     h2, a2 = t2.strip_comb()
     if h1.name != h2.name:
         neq = _distinct_fact(prover, T, t1, t2, g)
-        prover.step(u'\u2190 rule negE_gen goal=%d facts=[%d,%d]'
+        prover.step(u'\u2190 rule neg_e_gen goal=%d facts=[%d,%d]'
                     % (g, neq, hyp), new=1 if extended else 0)
         return
     k = next(i for i, (x, y) in enumerate(zip(a1, a2))
              if _patterns_differ(x, y))
     cur = prover.step(u'\u2192 forward %s_%s_inject goal=%d facts=[%d]'
                       % (T.name, h1.name, g, hyp))
-    # The k-th conjunct of a right-nested conjunction: `conjD2` walks past
-    # the ones before it, and `conjD1` takes it out of the pair it heads --
+    # The k-th conjunct of a right-nested conjunction: `conj_d2` walks past
+    # the ones before it, and `conj_d1` takes it out of the pair it heads --
     # except when it is the last one, where the walk has landed on it.
     for _ in range(k):
-        cur = prover.step(u'\u2192 forward conjD2 goal=%d facts=[%d]'
+        cur = prover.step(u'\u2192 forward conj_d2 goal=%d facts=[%d]'
                           % (g, cur))
     if k < len(a1) - 1:
-        cur = prover.step(u'\u2192 forward conjD1 goal=%d facts=[%d]'
+        cur = prover.step(u'\u2192 forward conj_d1 goal=%d facts=[%d]'
                           % (g, cur))
     arg_types, _ = h1.get_type().strip_type()
     _refute_equality(prover, arg_types[k], a1[k], a2[k], cur, g, extended)
@@ -1814,7 +1814,7 @@ def _pattern_neq(prover, T, t1, t2, g):
     instance *is* the negation, and stating it as a goal of its own first would
     make the step that derives it coincide with that goal -- items are keyed on
     the proposition, so the second one would create nothing and every ID after
-    it would be off by one.  Peeling needs a goal of its own (`negI` turns the
+    it would be off by one.  Peeling needs a goal of its own (`neg_i` turns the
     negation into `t1 = t2 ==> false`, `intro` takes the equality as the
     hypothesis, and `_refute_equality` closes it), which is what the `cut`
     below is for.
@@ -1829,7 +1829,7 @@ def _pattern_neq(prover, T, t1, t2, g):
     if h1.name != h2.name:
         return _distinct_fact(prover, T, t1, t2, g)
     c = prover.step(u'cut "%s" goal=%d' % (_prints(Not(Eq(t1, t2))), g))
-    c1 = prover.step(u'\u2190 rule negI goal=%d' % c)
+    c1 = prover.step(u'\u2190 rule neg_i goal=%d' % c)
     hyp, g2 = prover.ids(u'\u2190 intro goal=%d' % c1, 2)
     _refute_equality(prover, T, t1, t2, hyp, g2)
     return c
@@ -1869,14 +1869,14 @@ def _refute_test(prover, arg_types, pos, eqs, i, j, test, g):
     if not is_exists(test):
         return _pattern_neq(prover, T, pat_i, cj_inst, g)
     c = prover.step(u'cut "%s" goal=%d' % (_prints(Not(test)), g))
-    c1 = prover.step(u'\u2190 rule negI goal=%d' % c)
+    c1 = prover.step(u'\u2190 rule neg_i goal=%d' % c)
     ids = prover.ids(u'\u2190 intro goal=%d' % c1, 2)
     eq, g2 = ids[0], ids[1]
     ids = prover.ids(u'\u2192 elim "%s" goal=%d facts=[%d]'
                      % (_exists_var(test), g2, eq), 3)
     # The test's own body is `pat_i = pat_j` with the witness free -- the
     # branch's projection is already written as its own pattern -- so `elim`
-    # leaves exactly the equality to refute, and `negE_gen` closes the goal
+    # leaves exactly the equality to refute, and `neg_e_gen` closes the goal
     # with it (the counter moves on even though nothing is left to prove).
     eq, g2 = ids[1], ids[2]
     _refute_equality(prover, T, pat_i, cj_inst, eq, g2, extended=True)
@@ -1892,11 +1892,11 @@ def _condition_negation(prover, names, arg_types, positions, eqs, i, j, g,
     the position has to be one *both* equations constrain, since a general
     pattern there is not refuted by anything.  If equation j constrains a
     single position its test *is* that refutation and the fact goes
-    straight to `if_not_P`.  Otherwise its test is the conjunction of its
+    straight to `if_not_p`.  Otherwise its test is the conjunction of its
     positions, and refuting one conjunct has to become the negation of the
-    whole conjunction: `negI` makes the goal `C ==> false`, `intro` takes C
+    whole conjunction: `neg_i` makes the goal `C ==> false`, `intro` takes C
     as a hypothesis, `conjD` takes the refuted conjunct out of it, and
-    `negE_gen` closes with the two.
+    `neg_e_gen` closes with the two.
     """
     here = _pattern_positions(_eq_args(eqs[i]), positions)
     poses_j = _pattern_positions(_eq_args(eqs[j]), positions)
@@ -1915,23 +1915,23 @@ def _condition_negation(prover, names, arg_types, positions, eqs, i, j, g,
                             conds[0], g)
     conj = _conj_of(conds)
     c = prover.step(u'cut "%s" goal=%d' % (_prints(Not(conj)), g))
-    c1 = prover.step(u'\u2190 rule negI goal=%d' % c)
+    c1 = prover.step(u'\u2190 rule neg_i goal=%d' % c)
     ids = prover.ids(u'\u2190 intro goal=%d' % c1, 2)
     hyp, g2 = ids[0], ids[1]
     fact = _refute_test(prover, arg_types, poses_j[k], eqs, i, j, conds[k],
                         g2)
     cur = hyp
     for _ in range(k):
-        cur = prover.step(u'\u2192 forward conjD2 goal=%d facts=[%d]'
+        cur = prover.step(u'\u2192 forward conj_d2 goal=%d facts=[%d]'
                           % (g2, cur))
-    # The k-th conjunct of a right-nested conjunction: `conjD2` walks
-    # past the ones before it, and `conjD1` takes it out of the pair
+    # The k-th conjunct of a right-nested conjunction: `conj_d2` walks
+    # past the ones before it, and `conj_d1` takes it out of the pair
     # it heads -- except when it is the last one, where the walk has
     # already landed on it.
     if k < len(conds) - 1:
-        cur = prover.step(u'→ forward conjD1 goal=%d facts=[%d]'
+        cur = prover.step(u'→ forward conj_d1 goal=%d facts=[%d]'
                           % (g2, cur))
-    prover.step(u'\u2190 rule negE_gen goal=%d facts=[%d,%d]'
+    prover.step(u'\u2190 rule neg_e_gen goal=%d facts=[%d,%d]'
                 % (g2, fact, cur))
     return c
 
@@ -1952,7 +1952,7 @@ def _test_fact(prover, arg_types, pos, eqs, i, cond, g, dmap, cut=True):
     has the instance `C t = C t`, which is its obligation too -- and the
     caller then lets the one item serve both (see `_def_entry`).
     """
-    # `cut=False` is a conjunct of a branch test: `conjI` has already left
+    # `cut=False` is a conjunct of a branch test: `conj_i` has already left
     # that test as a goal of its own, and cutting it again would state a
     # proposition the goal already has (so the cut would create nothing and
     # the ids after it would be off).
@@ -2013,8 +2013,8 @@ def _multi_navigation(prover, names, arg_types, positions, eqs, i, g, dmap,
     """Walk the nested chain to reach equation i's branch.
 
     Every test of every earlier equation is visited in chain order: one
-    whose constructors differ from this branch's is refuted (`if_not_P`),
-    one that agrees is *taken* (`if_P` with the pattern's own witness --
+    whose constructors differ from this branch's is refuted (`if_not_p`),
+    one that agrees is *taken* (`if_p` with the pattern's own witness --
     both equations match there, and the chain asks them in order).  Then
     this equation's own tests are taken, which is what its body needs.
     """
@@ -2036,12 +2036,12 @@ def _multi_navigation(prover, names, arg_types, positions, eqs, i, g, dmap,
         if what == u'take':
             c = _single_test_fact(prover, arg_types, positions, eqs, i, j, k, g,
                                   dmap)
-            g = prover.step(u'\u2190 rewrite if_P goal=%d facts=[%d]' % (g, c),
+            g = prover.step(u'\u2190 rewrite if_p goal=%d facts=[%d]' % (g, c),
                             new=0 if (last and last_closes) else 1) or g
         else:
             neg = _refute_one(prover, arg_types, positions, eqs, i, j, k,
                               conds[i][j][k], g)
-            g = prover.step(u'\u2190 rewrite if_not_P goal=%d facts=[%d]'
+            g = prover.step(u'\u2190 rewrite if_not_p goal=%d facts=[%d]'
                             % (g, neg),
                             new=0 if (last and last_closes) else 1) or g
     return g
@@ -2051,9 +2051,9 @@ def _condition_fact(prover, arg_types, positions, eqs, i, conds, g, dmap):
     """Cut the branch's own tests and prove them from the pattern.
 
     With one position there is a single test and the cut *is* the fact
-    `if_P` wants.  With several the branch's condition is the conjunction
+    `if_p` wants.  With several the branch's condition is the conjunction
     of the tests, so it is cut once and proved conjunct by conjunct
-    (`conjI` states the two halves; the goals it leaves are the tests
+    (`conj_i` states the two halves; the goals it leaves are the tests
     themselves, each proved the way a single one is).
 
     Returns what `_test_fact` returns: the cut's id and the instance the
@@ -2081,7 +2081,7 @@ def _prove_conj(prover, arg_types, positions, eqs, i, conds, g, dmap):
         _test_fact(prover, arg_types, poses[0], eqs, i, conds[0], g, dmap,
                    cut=False)
         return
-    ids = prover.ids(u'\u2190 rule conjI goal=%d' % g, 2)
+    ids = prover.ids(u'\u2190 rule conj_i goal=%d' % g, 2)
     _test_fact(prover, arg_types, poses[0], eqs, i, conds[0], ids[0], dmap,
                cut=False)
     _prove_conj(prover, arg_types, positions, eqs, i, conds[1:], ids[1], dmap)
@@ -2110,7 +2110,7 @@ def _proj_const(arg_types, r):
     the remaining work is to make `_sweep_once` match the tactic exactly --
     including the `beta_norm_conv` that follows every sweep
     (`tactic/steps.py:264`) -- and to settle what the sequence does with
-    the parts of the branch that `if_P`/`if_not_P` is about to discard.
+    the parts of the branch that `if_p`/`if_not_p` is about to discard.
     """
     if len(arg_types) <= 2:
         return Const('fst' if r == 0 else 'snd',
@@ -2323,14 +2323,14 @@ def _disjunct_chain(n, k):
     """The introductions that reach the k-th disjunct of an n-way chain.
 
     The relation's disjunction is right-nested, so every disjunct but the
-    last is `disjI2` once per level it is nested under and `disjI1` on
-    itself.  The last one is `disjI2` all the way down and has no
-    `disjI1` of its own: emitting one there asks the goal to split a
+    last is `disj_i2` once per level it is nested under and `disj_i1` on
+    itself.  The last one is `disj_i2` all the way down and has no
+    `disj_i1` of its own: emitting one there asks the goal to split a
     disjunct that is already the whole goal.
     """
     if k == n - 1:
-        return ['rule disjI2'] * k
-    return ['rule disjI2'] * k + ['rule disjI1']
+        return ['rule disj_i2'] * k
+    return ['rule disj_i2'] * k + ['rule disj_i1']
 
 
 def _disjunct_instance(T, constrs, pairs, k, call, pat, witness):
@@ -2495,8 +2495,8 @@ def _nested_body(name, arg_types, res_type, eqs, positions, p=None):
 
         if t_1 then (if t_2 then b_i else rest) else rest
 
-    Each step of a proof is then a single test -- `if_P` where it holds for
-    the equation's own tuple, `if_not_P` where the constructors differ --
+    Each step of a proof is then a single test -- `if_p` where it holds for
+    the equation's own tuple, `if_not_p` where the constructors differ --
     which is the machinery the single-position chain already has, and every
     step's item count is the fixed one that machinery was calibrated with.
     A conjunction would need a step that closes a contradiction, and that
@@ -2859,7 +2859,7 @@ def _cases_entry(cname, arg_types, eqs, lhs):
     (`drop2`'s `Suc 0` is a branch of its own here and none at all there).
 
     The proof reads the coverage disjunction the other way round:
-    `<c>_exhaustive` gives `p` as some instance of a pattern, `disjE` and
+    `<c>_exhaustive` gives `p` as some instance of a pattern, `disj_e` and
     `elim` hand each branch that equation and the pattern's variables, and
     the branch's premise is applied at exactly those variables -- the
     `inst` + `apply_prev` closing the induction rule's own branches use.
@@ -2912,7 +2912,7 @@ def _cases_entry(cname, arg_types, eqs, lhs):
         """`d` states `D_k ∨ ... ∨ D_{k+n-1}`; `goal` is `P p`."""
         if n == 1:
             return one(goal, d, k)
-        two = prover.ids('\u2190 rule disjE goal=%d facts=[%d]' % (goal, d), 2)
+        two = prover.ids('\u2190 rule disj_e goal=%d facts=[%d]' % (goal, d), 2)
         f1 = prover.ids('\u2190 intro goal=%d' % two[0], 2)
         one(f1[1], f1[0], k)
         f2 = prover.ids('\u2190 intro goal=%d' % two[1], 2)
@@ -3060,7 +3060,7 @@ def _elims_entry(name, cname, arg_types, res_type, eqs, lhs):
         """`d` states `D_k ∨ ... ∨ D_{k+n-1}`; `goal` is `P`."""
         if n == 1:
             return one(goal, d, k)
-        two = prover.ids('\u2190 rule disjE goal=%d facts=[%d]' % (goal, d), 2)
+        two = prover.ids('\u2190 rule disj_e goal=%d facts=[%d]' % (goal, d), 2)
         f1 = prover.ids('\u2190 intro goal=%d' % two[0], 2)
         one(f1[1], f1[0], k)
         f2 = prover.ids('\u2190 intro goal=%d' % two[1], 2)
@@ -3256,7 +3256,7 @@ def _induct_entry(name, cname, arg_types, res_type, eqs, positions, calls,
     * `wf_induct` on the definition's own relation gives the relation
       induction hypothesis `!y. <c>_rel y p --> P y`;
     * `<c>_exhaustive` says `p` is some instance of one of the patterns,
-      and `disjE` -- once per disjunct, since the disjunction is
+      and `disj_e` -- once per disjunct, since the disjunction is
       right-nested -- turns that into one branch per equation;
     * a branch takes its pattern apart with one `elim` per pattern
       variable, rewrites `P p` into `P <pattern>` by the equation it just
@@ -3461,7 +3461,7 @@ def _induct_entry(name, cname, arg_types, res_type, eqs, positions, calls,
         """`d` states `D_k ∨ … ∨ D_{k+n-1}`; `goal` is `P p`."""
         if n == 1:
             return one(goal, d, k)
-        two = prover.ids('← rule disjE goal=%d facts=[%d]' % (goal, d), 2)
+        two = prover.ids('← rule disj_e goal=%d facts=[%d]' % (goal, d), 2)
         f1 = prover.ids('← intro goal=%d' % two[0], 2)
         one(f1[1], f1[0], k)
         f2 = prover.ids('← intro goal=%d' % two[1], 2)
@@ -3534,7 +3534,7 @@ def _def_entry(name, cname, arg_types, res_type, eqs, positions, i, conds,
     if not tcalls:
         g = prover.step('← rewrite wfrec_eq goal=%d facts=[%d,%d]' % (g, a, d))
     else:
-        fp = "%s_in %s = wfrec_H %s_rel %s_H %s_in %s" % (
+        fp = "%s_in %s = wfrec_h %s_rel %s_H %s_in %s" % (
             cname, t, cname, cname, cname, t)
         c = prover.step('cut "%s" goal=%d' % (fp, g))
         prover.step('← rule wfrec_eq goal=%d facts=[%d,%d]' % (c, a, d), new=0)
@@ -3556,7 +3556,7 @@ def _def_entry(name, cname, arg_types, res_type, eqs, positions, i, conds,
     # so the last step that touched the goal did it -- the last sweep, or
     # the unfolding of the body functional when nothing was swept.
     closes_early = closes_now and not tcalls and i == 0 and len(eqs) == 1
-    g = prover.step('← unfold wfrec_H_def goal=%d' % g)
+    g = prover.step('← unfold wfrec_h_def goal=%d' % g)
     if closes_early and not rules:
         prover.step('← unfold %s_H_def goal=%d' % (cname, g), new=0)
         return prover.text()
@@ -3580,7 +3580,7 @@ def _def_entry(name, cname, arg_types, res_type, eqs, positions, i, conds,
         # equation is the chain's else (the last one); it closes the goal
         # when the branch's body is already the equation's right hand side.
         last_nav = (j == i - 1) and (i == len(eqs) - 1) and closes_now
-        g = prover.step('← rewrite if_not_P goal=%d facts=[%d]' % (g, neg),
+        g = prover.step('← rewrite if_not_p goal=%d facts=[%d]' % (g, neg),
                         new=0 if last_nav else 1) or g
     # The instance the branch's own test leaves behind, when it has one: a
     # decrease obligation of this branch can turn out to be that very
@@ -3589,7 +3589,7 @@ def _def_entry(name, cname, arg_types, res_type, eqs, positions, i, conds,
     if i < len(eqs) - 1 and len(positions) == 1:
         c2, test_inst = _condition_fact(prover, arg_types, positions, eqs, i,
                                         conds[i][i], g, dmap)
-        g = prover.step('← rewrite if_P goal=%d facts=[%d]' % (g, c2),
+        g = prover.step('← rewrite if_p goal=%d facts=[%d]' % (g, c2),
                         new=0 if closes_now else 1) or g
     # Which step selected the branch: the chain's last equation has no test
     # of its own, and a single-equation definition has no chain at all.
@@ -3644,7 +3644,7 @@ def _def_entry(name, cname, arg_types, res_type, eqs, positions, i, conds,
             # C t`, and the obligation, the relation being the subterm one, is
             # that same identity.  The stable-ID layer keys items by
             # proposition, so cutting it again would create nothing; the
-            # instance item is the fact the obligation's `if_P` takes.
+            # instance item is the fact the obligation's `if_p` takes.
             facts.append(test_inst[1])
             continue
         c_cut = prover.step('cut "%s" goal=%d' % (obligation_prop, g))
@@ -3668,7 +3668,7 @@ def _def_entry(name, cname, arg_types, res_type, eqs, positions, i, conds,
         facts.append(c_cut)
     g = prover.step('← rewrite %s_rel_def goal=%d' % (cname, g))
     g = prover.step('← rewrite cut_def goal=%d' % g)
-    # One `if_P` per distinct call: `cut_def` turned every `g (call)` into
+    # One `if_p` per distinct call: `cut_def` turned every `g (call)` into
     # `if R call p then …`, and each condition matches only its own
     # obligation, so the step discharges exactly that occurrence -- the
     # last one closes the goal.  They take the *cut*'s ID, not the
@@ -3677,7 +3677,7 @@ def _def_entry(name, cname, arg_types, res_type, eqs, positions, i, conds,
     # proposition is not the condition.
     for k, c_cut in enumerate(facts):
         last = (k == len(facts) - 1)
-        g = prover.step('← rewrite if_P goal=%d facts=[%d]' % (g, c_cut),
+        g = prover.step('← rewrite if_p goal=%d facts=[%d]' % (g, c_cut),
                         new=0 if last else 1) or g
     return prover.text()
 
@@ -3704,7 +3704,7 @@ def _require_in_scope(arg_types, r, order=None, relation=None):
     datatype without one contributes no column instead.
     """
     from kernel import theory
-    needed = ['wfrec_eq', 'wfrec_H_def', 'cut_def', 'if_P', 'if_not_P',
+    needed = ['wfrec_eq', 'wfrec_h_def', 'cut_def', 'if_p', 'if_not_p',
               'eq_refl']
     if len(arg_types) > 1:
         # A definition with several arguments is built over the tupled
@@ -4788,7 +4788,7 @@ def _mutual_elims_entry(groups, j, cname):
         """`d` states `D_k ∨ ... ∨ D_{k+n-1}`; `goal` is `Q`."""
         if n == 1:
             return one(goal, d, k)
-        two = prover.ids('← rule disjE goal=%d facts=[%d]' % (goal, d), 2)
+        two = prover.ids('← rule disj_e goal=%d facts=[%d]' % (goal, d), 2)
         f1 = prover.ids('← intro goal=%d' % two[0], 2)
         one(f1[1], f1[0], k)
         f2 = prover.ids('← intro goal=%d' % two[1], 2)

@@ -26,31 +26,31 @@ fun rbtree :: ('a,'b) rbt ⇒ ('a,'b) rbnode ref option ⇒ assn
   | rbtree Leaf p = pure_assn (p = None)
   | rbtree (RBTNode l c k v r) p = (if p = None then bot_assn else ex_assn (λlp. ex_assn (λrp. times_assn (sngr_assn (the p) (RBNode (to_addr_opt lp) c k v (to_addr_opt rp))) (times_assn (rbtree l lp) (rbtree r rp)))))
 
-def rb_empty :: ('a,'b) rbnode ref option Heap = rb_empty = return None [hint_rewrite]
+def rb_empty :: ('a,'b) rbnode ref option heap_monad = rb_empty = return None [hint_rewrite]
 
-def rb_is_empty :: ('a,'b) rbnode ref option ⇒ bool Heap = rb_is_empty b = return (b = None) [hint_rewrite]
+def rb_is_empty :: ('a,'b) rbnode ref option ⇒ bool heap_monad = rb_is_empty b = return (b = None) [hint_rewrite]
 
-def rbt_constr :: ('a,'b) rbnode ref option ⇒ color ⇒ 'a ⇒ 'b ⇒ ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option Heap = rbt_constr lp c k v rp = bind (ref_new (RBNode (to_addr_opt lp) c k v (to_addr_opt rp))) (λp. return (SomeC p)) [hint_rewrite]
+def rbt_constr :: ('a,'b) rbnode ref option ⇒ color ⇒ 'a ⇒ 'b ⇒ ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option heap_monad = rbt_constr lp c k v rp = bind (ref_new (RBNode (to_addr_opt lp) c k v (to_addr_opt rp))) (λp. return (SomeC p)) [hint_rewrite]
 
-def set_color :: ('a,'b) rbnode ref ⇒ color ⇒ unit Heap = set_color p c = bind (ref_get_m p) (λt. ref_set_m p (RBNode (rb_lsub t) c (rb_key t) (rb_val t) (rb_rsub t))) [hint_rewrite]
+def set_color :: ('a,'b) rbnode ref ⇒ color ⇒ unit heap_monad = set_color p c = bind (ref_get_m p) (λt. ref_set_m p (RBNode (rb_lsub t) c (rb_key t) (rb_val t) (rb_rsub t))) [hint_rewrite]
 
-def get_color :: ('a,'b) rbnode ref ⇒ color Heap = get_color p = bind (ref_get_m p) (λt. return (rb_cl t)) [hint_rewrite]
+def get_color :: ('a,'b) rbnode ref ⇒ color heap_monad = get_color p = bind (ref_get_m p) (λt. return (rb_cl t)) [hint_rewrite]
 
-def paint_node :: color ⇒ ('a,'b) rbnode ref ⇒ unit Heap = paint_node c p = set_color p c [hint_rewrite]
+def paint_node :: color ⇒ ('a,'b) rbnode ref ⇒ unit heap_monad = paint_node c p = set_color p c [hint_rewrite]
 
-def rbtree_set_node :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option ⇒ color ⇒ 'a ⇒ 'b ⇒ ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option Heap = rbtree_set_node b l c k v r = bind (ref_set_m (the b) (RBNode (to_addr_opt l) c k v (to_addr_opt r))) (λu. return (SomeC (the b))) [hint_rewrite]
+def rbtree_set_node :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option ⇒ color ⇒ 'a ⇒ 'b ⇒ ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option heap_monad = rbtree_set_node b l c k v r = bind (ref_set_m (the b) (RBNode (to_addr_opt l) c k v (to_addr_opt r))) (λu. return (SomeC (the b))) [hint_rewrite]
 
-fun rbt_insert_fuel :: nat ⇒ 'a::ord ⇒ 'b ⇒ ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option Heap
+fun rbt_insert_fuel :: nat ⇒ 'a::ord ⇒ 'b ⇒ ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option heap_monad
   | rbt_insert_fuel 0 k v b = return b
   | rbt_insert_fuel (Suc n) k v b = (if b = None then rbt_constr None R k v None else bind (ref_get_m (the b)) (λt. if k = rb_key t then rbtree_set_node b (from_addr_opt (rb_lsub t)) (rb_cl t) k v (from_addr_opt (rb_rsub t)) else if k < rb_key t then bind (rbt_insert_fuel n k v (from_addr_opt (rb_lsub t))) (λq. rbtree_set_node b q (rb_cl t) (rb_key t) (rb_val t) (from_addr_opt (rb_rsub t))) else bind (rbt_insert_fuel n k v (from_addr_opt (rb_rsub t))) (λq. rbtree_set_node b (from_addr_opt (rb_lsub t)) (rb_cl t) (rb_key t) (rb_val t) q)))
 
-def rbt_insert_imp :: 'a::ord ⇒ 'b ⇒ ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option Heap = rbt_insert_imp k v b = HeapM (λh. execute (rbt_insert_fuel (lim h) k v b) h) [hint_rewrite]
+def rbt_insert_imp :: 'a::ord ⇒ 'b ⇒ ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option heap_monad = rbt_insert_imp k v b = HeapM (λh. execute (rbt_insert_fuel (lim h) k v b) h) [hint_rewrite]
 
-fun rbt_search_fuel :: nat ⇒ 'a::ord ⇒ ('a,'b) rbnode ref option ⇒ 'b option Heap
+fun rbt_search_fuel :: nat ⇒ 'a::ord ⇒ ('a,'b) rbnode ref option ⇒ 'b option heap_monad
   | rbt_search_fuel 0 k b = return None
   | rbt_search_fuel (Suc n) k b = (if b = None then return None else bind (ref_get_m (the b)) (λt. if k = rb_key t then return (SomeC (rb_val t)) else if k < rb_key t then rbt_search_fuel n k (from_addr_opt (rb_lsub t)) else rbt_search_fuel n k (from_addr_opt (rb_rsub t))))
 
-def rbt_search_imp :: 'a::ord ⇒ ('a,'b) rbnode ref option ⇒ 'b option Heap = rbt_search_imp k b = HeapM (λh. execute (rbt_search_fuel (lim h) k b) h) [hint_rewrite]
+def rbt_search_imp :: 'a::ord ⇒ ('a,'b) rbnode ref option ⇒ 'b option heap_monad = rbt_search_imp k b = HeapM (λh. execute (rbt_search_fuel (lim h) k b) h) [hint_rewrite]
 
 def rbt_map_assn :: ('a,'b) mapping ⇒ ('a::linorder,'b) rbnode ref option ⇒ assn = rbt_map_assn M p = ex_assn (λt. times_assn (rbtree t p) (times_assn (pure_assn (rbt_sorted t)) (pure_assn (M = rbt_map t)))) [hint_rewrite]
 
@@ -86,52 +86,52 @@ def color_encode :: color ⇒ nat = color_encode c = (if c = B then 0 else 1) [h
 
 def rbt_node_encode :: ('a::heap, 'b::heap) rbnode ⇒ nat = rbt_node_encode n = pair_encode (to_val (rb_lsub n)) (pair_encode (color_encode (rb_cl n)) (pair_encode (to_val (rb_key n)) (pair_encode (to_val (rb_val n)) (to_val (rb_rsub n))))) [hint_rewrite]
 
-fun read_rbtree_fuel :: nat ⇒ ('a,'b) rbnode ref option ⇒ ('a,'b) rbt Heap
+fun read_rbtree_fuel :: nat ⇒ ('a,'b) rbnode ref option ⇒ ('a,'b) rbt heap_monad
   | read_rbtree_fuel 0 p = return Leaf
   | read_rbtree_fuel (Suc n) p = (if p = None then return Leaf else bind (ref_get_m (the p)) (λt. bind (read_rbtree_fuel n (from_addr_opt (rb_lsub t))) (λlt. bind (read_rbtree_fuel n (from_addr_opt (rb_rsub t))) (λrt. return (RBTNode lt (rb_cl t) (rb_key t) (rb_val t) rt)))))
 
-def read_rbtree :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbt Heap = read_rbtree p = HeapM (λh. execute (read_rbtree_fuel (lim h) p) h) [hint_rewrite]
+def read_rbtree :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbt heap_monad = read_rbtree p = HeapM (λh. execute (read_rbtree_fuel (lim h) p) h) [hint_rewrite]
 
-fun write_rbtree_fuel :: nat ⇒ ('a,'b) rbt ⇒ ('a,'b) rbnode ref option Heap
+fun write_rbtree_fuel :: nat ⇒ ('a,'b) rbt ⇒ ('a,'b) rbnode ref option heap_monad
   | write_rbtree_fuel 0 t = return None
   | write_rbtree_fuel (Suc n) Leaf = return None
   | write_rbtree_fuel (Suc n) (RBTNode l c k v r) = bind (write_rbtree_fuel n l) (λlp. bind (write_rbtree_fuel n r) (λrp. bind (ref_new (RBNode (to_addr_opt lp) c k v (to_addr_opt rp))) (λp. return (SomeC p))))
 
-def write_rbtree :: ('a,'b) rbt ⇒ ('a,'b) rbnode ref option Heap = write_rbtree t = HeapM (λh. execute (write_rbtree_fuel (lim h) t) h) [hint_rewrite]
+def write_rbtree :: ('a,'b) rbt ⇒ ('a,'b) rbnode ref option heap_monad = write_rbtree t = HeapM (λh. execute (write_rbtree_fuel (lim h) t) h) [hint_rewrite]
 
 def rotate_l_tree :: ('a,'b) rbt ⇒ ('a,'b) rbt = rotate_l_tree t = RBTNode (RBTNode (rbt_lsub t) (rbt_cl t) (rbt_key t) (rbt_val t) (rbt_lsub (rbt_rsub t))) (rbt_cl (rbt_rsub t)) (rbt_key (rbt_rsub t)) (rbt_val (rbt_rsub t)) (rbt_rsub (rbt_rsub t)) [hint_rewrite]
 
 def rotate_r_tree :: ('a,'b) rbt ⇒ ('a,'b) rbt = rotate_r_tree t = RBTNode (rbt_lsub (rbt_lsub t)) (rbt_cl (rbt_lsub t)) (rbt_key (rbt_lsub t)) (rbt_val (rbt_lsub t)) (RBTNode (rbt_rsub (rbt_lsub t)) (rbt_cl t) (rbt_key t) (rbt_val t) (rbt_rsub t)) [hint_rewrite]
 
-def balanceR_tree :: ('a,'b) rbt ⇒ ('a,'b) rbt = balanceR_tree t = (if t = Leaf then Leaf else balanceR (rbt_lsub t) (rbt_key t) (rbt_val t) (rbt_rsub t)) [hint_rewrite]
+def balance_r_tree :: ('a,'b) rbt ⇒ ('a,'b) rbt = balance_r_tree t = (if t = Leaf then Leaf else balance_r (rbt_lsub t) (rbt_key t) (rbt_val t) (rbt_rsub t)) [hint_rewrite]
 
 def balance_tree :: ('a,'b) rbt ⇒ ('a,'b) rbt = balance_tree t = (if t = Leaf then Leaf else balance (rbt_lsub t) (rbt_key t) (rbt_val t) (rbt_rsub t)) [hint_rewrite]
 
-def balL_tree :: ('a,'b) rbt ⇒ ('a,'b) rbt = balL_tree t = (if t = Leaf then Leaf else balL (rbt_lsub t) (rbt_key t) (rbt_val t) (rbt_rsub t)) [hint_rewrite]
+def bal_l_tree :: ('a,'b) rbt ⇒ ('a,'b) rbt = bal_l_tree t = (if t = Leaf then Leaf else bal_l (rbt_lsub t) (rbt_key t) (rbt_val t) (rbt_rsub t)) [hint_rewrite]
 
-def balR_tree :: ('a,'b) rbt ⇒ ('a,'b) rbt = balR_tree t = (if t = Leaf then Leaf else balR (rbt_lsub t) (rbt_key t) (rbt_val t) (rbt_rsub t)) [hint_rewrite]
+def bal_r_tree :: ('a,'b) rbt ⇒ ('a,'b) rbt = bal_r_tree t = (if t = Leaf then Leaf else bal_r (rbt_lsub t) (rbt_key t) (rbt_val t) (rbt_rsub t)) [hint_rewrite]
 
 header "Rotations and balancing"
 
-def btree_rotate_l :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option Heap = btree_rotate_l p = bind (read_rbtree p) (λt. write_rbtree (rotate_l_tree t)) [hint_rewrite]
+def btree_rotate_l :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option heap_monad = btree_rotate_l p = bind (read_rbtree p) (λt. write_rbtree (rotate_l_tree t)) [hint_rewrite]
 
-def btree_rotate_r :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option Heap = btree_rotate_r p = bind (read_rbtree p) (λt. write_rbtree (rotate_r_tree t)) [hint_rewrite]
+def btree_rotate_r :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option heap_monad = btree_rotate_r p = bind (read_rbtree p) (λt. write_rbtree (rotate_r_tree t)) [hint_rewrite]
 
-def btree_balanceR :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option Heap = btree_balanceR p = bind (read_rbtree p) (λt. write_rbtree (balanceR_tree t)) [hint_rewrite]
+def btree_balance_r :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option heap_monad = btree_balance_r p = bind (read_rbtree p) (λt. write_rbtree (balance_r_tree t)) [hint_rewrite]
 
-def btree_balance :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option Heap = btree_balance p = bind (read_rbtree p) (λt. write_rbtree (balance_tree t)) [hint_rewrite]
+def btree_balance :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option heap_monad = btree_balance p = bind (read_rbtree p) (λt. write_rbtree (balance_tree t)) [hint_rewrite]
 
-def btree_balL :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option Heap = btree_balL p = bind (read_rbtree p) (λt. write_rbtree (balL_tree t)) [hint_rewrite]
+def btree_bal_l :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option heap_monad = btree_bal_l p = bind (read_rbtree p) (λt. write_rbtree (bal_l_tree t)) [hint_rewrite]
 
-def btree_balR :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option Heap = btree_balR p = bind (read_rbtree p) (λt. write_rbtree (balR_tree t)) [hint_rewrite]
+def btree_bal_r :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option heap_monad = btree_bal_r p = bind (read_rbtree p) (λt. write_rbtree (bal_r_tree t)) [hint_rewrite]
 
-def btree_combine :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option Heap = btree_combine lp rp = bind (read_rbtree lp) (λlt. bind (read_rbtree rp) (λrt. write_rbtree (combine lt rt))) [hint_rewrite]
+def btree_combine :: ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option heap_monad = btree_combine lp rp = bind (read_rbtree lp) (λlt. bind (read_rbtree rp) (λrt. write_rbtree (combine lt rt))) [hint_rewrite]
 
 header "Deletion"
 
-def rbt_del_imp :: 'a::linorder ⇒ ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option Heap = rbt_del_imp x p = bind (read_rbtree p) (λt. write_rbtree (rbt_del x t)) [hint_rewrite]
+def rbt_del_imp :: 'a::linorder ⇒ ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option heap_monad = rbt_del_imp x p = bind (read_rbtree p) (λt. write_rbtree (rbt_del x t)) [hint_rewrite]
 
-def rbt_delete :: 'a::linorder ⇒ ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option Heap = rbt_delete x p = bind (read_rbtree p) (λt. write_rbtree (paint B (rbt_del x t))) [hint_rewrite]
+def rbt_delete :: 'a::linorder ⇒ ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option heap_monad = rbt_delete x p = bind (read_rbtree p) (λt. write_rbtree (paint B (rbt_del x t))) [hint_rewrite]
 
 header "Correctness statements"
 
@@ -143,21 +143,21 @@ theorem btree_rotate_r_rule
   fixes a :: ('a,'b) rbt, b :: ('a,'b) rbt, c1 :: color, c2 :: color, x :: 'a, y :: 'a, v :: 'b, w :: 'b, c :: ('a,'b) rbt, p :: ('a,'b) rbnode ref option
   prop hoare_triple (rbtree (RBTNode (RBTNode a c1 x v b) c2 y w c) p) (btree_rotate_r p) (rbtree (RBTNode a c1 x v (RBTNode b c2 y w c)))
 
-theorem balanceR_to_fun
+theorem balance_r_to_fun
   fixes l :: ('a,'b) rbt, k :: 'a, v :: 'b, r :: ('a,'b) rbt, p :: ('a,'b) rbnode ref option
-  prop hoare_triple (rbtree (RBTNode l B k v r) p) (btree_balanceR p) (rbtree (balanceR l k v r))
+  prop hoare_triple (rbtree (RBTNode l B k v r) p) (btree_balance_r p) (rbtree (balance_r l k v r))
 
 theorem balance_to_fun
   fixes l :: ('a,'b) rbt, k :: 'a, v :: 'b, r :: ('a,'b) rbt, p :: ('a,'b) rbnode ref option
   prop hoare_triple (rbtree (RBTNode l B k v r) p) (btree_balance p) (rbtree (balance l k v r))
 
-theorem balL_to_fun
+theorem bal_l_to_fun
   fixes l :: ('a,'b) rbt, k :: 'a, v :: 'b, r :: ('a,'b) rbt, p :: ('a,'b) rbnode ref option
-  prop hoare_triple (rbtree (RBTNode l R k v r) p) (btree_balL p) (rbtree (balL l k v r))
+  prop hoare_triple (rbtree (RBTNode l R k v r) p) (btree_bal_l p) (rbtree (bal_l l k v r))
 
-theorem balR_to_fun
+theorem bal_r_to_fun
   fixes l :: ('a,'b) rbt, k :: 'a, v :: 'b, r :: ('a,'b) rbt, p :: ('a,'b) rbnode ref option
-  prop hoare_triple (rbtree (RBTNode l R k v r) p) (btree_balR p) (rbtree (balR l k v r))
+  prop hoare_triple (rbtree (RBTNode l R k v r) p) (btree_bal_r p) (rbtree (bal_r l k v r))
 
 theorem combine_to_fun
   fixes lt :: ('a,'b) rbt, rt :: ('a,'b) rbt, lp :: ('a,'b) rbnode ref option, rp :: ('a,'b) rbnode ref option
@@ -175,11 +175,11 @@ theorem rbt_delete_rule_map
   fixes M :: ('a::linorder,'b) mapping, b :: ('a::linorder,'b) rbnode ref option, k :: 'a
   prop hoare_triple (rbt_map_assn M b) (rbt_delete k b) (λp. rbt_map_assn (delete_map k M) p)
 
-theorem rbtree_Leaf
+theorem rbtree_leaf
   fixes p :: ('a,'b) rbnode ref option
   prop entails (rbtree (Leaf::('a,'b) rbt) p) (pure_assn (p = None))
 
-theorem rbtree_Node
+theorem rbtree_node
   fixes lt :: ('a,'b) rbt, c :: color, k :: 'a, v :: 'b, rt :: ('a,'b) rbt, p :: ('a,'b) rbnode ref option
   prop entails (rbtree (RBTNode lt c k v rt) p) (ex_assn (λlp. ex_assn (λrp. times_assn (times_assn (sngr_assn (the p) (RBNode (to_addr_opt lp) c k v (to_addr_opt rp))) (times_assn (rbtree lt lp) (rbtree rt rp))) (pure_assn (¬(p = None))))))
 
@@ -211,7 +211,7 @@ theorem rbt_delete_rule
   fixes M :: ('a::linorder,'b) mapping, b :: ('a::linorder,'b) rbnode ref option, k :: 'a
   prop hoare_triple (rbt_map_assn M b) (rbt_delete k b) (λp. rbt_map_assn (delete_map k M) p)
 
-def rbt_ins_imp :: 'a::ord ⇒ 'b ⇒ ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option Heap = rbt_ins_imp k v p = bind (read_rbtree p) (λt. write_rbtree (rbt_ins k v t)) [hint_rewrite]
+def rbt_ins_imp :: 'a::ord ⇒ 'b ⇒ ('a,'b) rbnode ref option ⇒ ('a,'b) rbnode ref option heap_monad = rbt_ins_imp k v p = bind (read_rbtree p) (λt. write_rbtree (rbt_ins k v t)) [hint_rewrite]
 
 theorem rbt_ins_to_fun
   fixes t :: ('a::ord,'b) rbt, k :: 'a, v :: 'b, p :: ('a::ord,'b) rbnode ref option

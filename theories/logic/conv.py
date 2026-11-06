@@ -215,14 +215,14 @@ class sort_conj(Conv):
             pt = qu.popleft()
             if is_conj(pt.prop):
                 conj1, conj2 = pt.prop.arg1, pt.prop.arg
-                pt_conj1, pt_conj2 = inst_theorem('conjD1', pt), inst_theorem('conjD2', pt)
+                pt_conj1, pt_conj2 = inst_theorem('conj_d1', pt), inst_theorem('conj_d2', pt)
                 if conj1 == false:
-                    th = ProofTerm.theorem("falseE")
+                    th = ProofTerm.theorem("false_e")
                     inst = matcher.first_order_match(th.prop.arg, t)
                     pt_false_implies_conj = th.substitution(inst)
                     return ProofTerm.equal_intr(pt_conj1.implies_intr(t), pt_false_implies_conj)
                 elif conj2 == false:
-                    th = ProofTerm.theorem("falseE")
+                    th = ProofTerm.theorem("false_e")
                     inst = matcher.first_order_match(th.prop.arg, t)
                     pt_false_implies_conj = th.substitution(inst)
                     return ProofTerm.equal_intr(pt_conj2.implies_intr(t), pt_false_implies_conj)
@@ -250,9 +250,9 @@ class sort_conj(Conv):
         for key in d_pos:
             if Not(key) in d_neg:
                 pos_pt, neg_pt = d_pos[key], d_neg[Not(key)]
-                pt_conj_pos_neg = inst_theorem("conjI", pos_pt, neg_pt)
+                pt_conj_pos_neg = inst_theorem("conj_i", pos_pt, neg_pt)
                 pt_conj_implies_false = pt_conj_pos_neg.on_prop(rewr_conv("conj_pos_neg")).implies_intr(t)
-                th = ProofTerm.theorem("falseE")
+                th = ProofTerm.theorem("false_e")
                 inst = matcher.first_order_match(th.prop.arg, t)
                 pt_false_implies_conj = th.substitution(inst)
                 return ProofTerm.equal_intr(pt_conj_implies_false, pt_false_implies_conj)
@@ -264,9 +264,9 @@ class sort_conj(Conv):
             if l == 1:
                 return d[ts[0]]
             elif l == 2:
-                return inst_theorem('conjI', d[ts[0]], d[ts[1]])
+                return inst_theorem('conj_i', d[ts[0]], d[ts[1]])
             else:
-                return inst_theorem('conjI', d[ts[0]], right_assoc(ts[1:]))
+                return inst_theorem('conj_i', d[ts[0]], right_assoc(ts[1:]))
 
         if true not in d:
             sorted_keys = term_ord.sorted_terms(d.keys())
@@ -274,7 +274,7 @@ class sort_conj(Conv):
             d_keys_without_true = term_ord.sorted_terms([k for k in d if k != true])
             sorted_keys = [true] + d_keys_without_true
         sorted_keys_num = len(sorted_keys)
-        pt_right = functools.reduce(lambda x, y: inst_theorem('conjI', d[sorted_keys[sorted_keys_num - y - 2]], x), \
+        pt_right = functools.reduce(lambda x, y: inst_theorem('conj_i', d[sorted_keys[sorted_keys_num - y - 2]], x), \
                         range(sorted_keys_num - 1), d[sorted_keys[-1]])
         # order implies original
         dd = dict()
@@ -282,8 +282,8 @@ class sort_conj(Conv):
         norm_conj_pt = ProofTerm.assume(norm_conj)
         for k in sorted_keys:
             if k != sorted_keys[-1]:
-                dd[k] = inst_theorem('conjD1', norm_conj_pt)
-                norm_conj_pt = inst_theorem('conjD2', norm_conj_pt)
+                dd[k] = inst_theorem('conj_d1', norm_conj_pt)
+                norm_conj_pt = inst_theorem('conj_d2', norm_conj_pt)
             else:
                 dd[k] = norm_conj_pt
 
@@ -291,7 +291,7 @@ class sort_conj(Conv):
             if not is_conj(t):
                 return dd[t]
             else:
-                return inst_theorem('conjI', traverse(t.arg1), traverse(t.arg))
+                return inst_theorem('conj_i', traverse(t.arg1), traverse(t.arg))
 
         pt_left =  traverse(t)
 

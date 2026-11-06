@@ -222,7 +222,7 @@ def _geq_bounds_proof(pt_lower_bound, pts, delta):
     for i in range(len(pts)):
         if i != len(pts) - 1:
             pt = logic.apply_theorem("both_geq_min", pt_a)
-            pt_1, pt_2 = logic.apply_theorem("conjD1", pt), logic.apply_theorem("conjD2", pt)
+            pt_1, pt_2 = logic.apply_theorem("conj_d1", pt), logic.apply_theorem("conj_d2", pt)
         else:
             pt_2 = pt_a
 
@@ -287,7 +287,7 @@ def _leq_bounds_proof(pt_upper_bound, pts, delta):
     for i in range(len(pts)):
         if i != len(pts) - 1:
             pt = logic.apply_theorem("both_leq_max", pt_b)
-            pt_1, pt_2 = logic.apply_theorem("conjD1", pt), logic.apply_theorem("conjD2", pt)
+            pt_1, pt_2 = logic.apply_theorem("conj_d1", pt), logic.apply_theorem("conj_d2", pt)
         else:
             pt_2 = pt_b
 
@@ -386,12 +386,12 @@ def relax_strict_simplex_proof(args, prevs=None):
 
     # sort_pts = sorted(pts, key=lambda pt: order_args[pt.prop.arg1])
 
-    pt_conj = functools.reduce(lambda x, y: logic.apply_theorem("conjI", y, x), reversed([bound_pt] + pts))
+    pt_conj = functools.reduce(lambda x, y: logic.apply_theorem("conj_i", y, x), reversed([bound_pt] + pts))
 
     # get ⊢∃δ. δ > 0 ∧ x_1 >= δ ∧ ... ∧ x_n >= δ
-    th = ProofTerm.theorem("exI")
+    th = ProofTerm.theorem("ex_i")
     inst = matcher.first_order_match(th.prop.arg, Exists(delta, pt_conj.prop))
-    pt_conj_exists = logic.apply_theorem("exI", pt_conj, inst=inst)
+    pt_conj_exists = logic.apply_theorem("ex_i", pt_conj, inst=inst)
     pt_final = pt_conj_exists
     for pt_subst in pt_asserts:
         lhs, rhs = pt_subst.prop.args

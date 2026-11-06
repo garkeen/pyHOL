@@ -40,17 +40,17 @@ theorem mtree_ctor_form
 proof
   ← intro t goal=0
   ← rule mtree_induct param_P1="%t::mtree. t = MLeaf ∨ (?l::mtree. ?f::mforest. t = MNode l f)" param_P2="%f::mforest. f = MNil ∨ (?t::mtree. ?g::mforest. f = MCons t g)" param_x=t goal=2
-  ← rule disjI1 goal=3
+  ← rule disj_i1 goal=3
   ← rule eq_refl goal=7
   ← intro "l1, f1" goal=4
-  ← rule disjI2 goal=12
+  ← rule disj_i2 goal=12
   ← inst l1 goal=13
   ← inst f1 goal=14
   ← rule eq_refl goal=15
-  ← rule disjI1 goal=5
+  ← rule disj_i1 goal=5
   ← rule eq_refl goal=17
   ← intro "t2, f2" goal=6
-  ← rule disjI2 goal=22
+  ← rule disj_i2 goal=22
   ← inst t2 goal=23
   ← inst f2 goal=24
   ← rule eq_refl goal=25
@@ -66,17 +66,17 @@ theorem mforest_ctor_form
 proof
   ← intro f goal=0
   ← rule mforest_induct param_P1="%t::mtree. t = MLeaf ∨ (?l::mtree. ?f::mforest. t = MNode l f)" param_P2="%f::mforest. f = MNil ∨ (?t::mtree. ?g::mforest. f = MCons t g)" param_x=f goal=2
-  ← rule disjI1 goal=3
+  ← rule disj_i1 goal=3
   ← rule eq_refl goal=7
   ← intro "l1, f1" goal=4
-  ← rule disjI2 goal=12
+  ← rule disj_i2 goal=12
   ← inst l1 goal=13
   ← inst f1 goal=14
   ← rule eq_refl goal=15
-  ← rule disjI1 goal=5
+  ← rule disj_i1 goal=5
   ← rule eq_refl goal=17
   ← intro "t2, g" goal=6
-  ← rule disjI2 goal=22
+  ← rule disj_i2 goal=22
   ← inst t2 goal=23
   ← inst g goal=24
   ← rule eq_refl goal=25

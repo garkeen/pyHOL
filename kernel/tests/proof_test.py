@@ -54,9 +54,9 @@ class ProofTest(unittest.TestCase):
 
     def testProofItem(self):
         test_data = [
-            (ProofItem(0, "theorem", args="conjD1"),
-             "0: theorem conjD1",
-             {'id': 0, 'th': '', 'rule': 'theorem', 'args': 'conjD1', 'prevs': []}),
+            (ProofItem(0, "theorem", args="conj_d1"),
+             "0: theorem conj_d1",
+             {'id': 0, 'th': '', 'rule': 'theorem', 'args': 'conj_d1', 'prevs': []}),
             (ProofItem(1, "assume", args=A_to_B),
              "1: assume implies A B",
              {'id': 1, 'th': '', 'rule': 'assume', 'args': 'implies A B', 'prevs': []}),
@@ -66,9 +66,9 @@ class ProofTest(unittest.TestCase):
             (ProofItem(6, "implies_elim", prevs=[5, 3]),
              "6: implies_elim from 5, 3",
              {'id': 6, 'th': '', 'rule': 'implies_elim', 'args': '', 'prevs': [5, 3]}),
-            (ProofItem(1, "apply_theorem_for", args=("conjD2", Inst(A=B, B=A)), prevs=[0]),
-             "1: apply_theorem_for conjD2, {A: B, B: A} from 0",
-             {'id': 1, 'th': '', 'rule': 'apply_theorem_for', 'args': 'conjD2, {A: B, B: A}', 'prevs': [0]})
+            (ProofItem(1, "apply_theorem_for", args=("conj_d2", Inst(A=B, B=A)), prevs=[0]),
+             "1: apply_theorem_for conj_d2, {A: B, B: A} from 0",
+             {'id': 1, 'th': '', 'rule': 'apply_theorem_for', 'args': 'conj_d2, {A: B, B: A}', 'prevs': [0]})
         ]
 
         for item, s, d in test_data:

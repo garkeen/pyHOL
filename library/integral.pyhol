@@ -50,7 +50,7 @@ theorem has_integral_integral
   fixes f :: real => real, s :: real set
   prop integrable_on f s <--> has_integral f (integral s f) s
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] integrable_on f s ⟶ has_integral f (integral s f) s
     #[2] has_integral f (integral s f) s ⟶ integrable_on f s
   ← intro goal=1
@@ -62,7 +62,7 @@ proof
     #[6] integrable_on f s
   ← rewrite integrable_on_def goal=6
     #[7] ∃y. has_integral f y s
-  ← rule exI param_a="integral s f" goal=7
+  ← rule ex_i param_a="integral s f" goal=7
 qed
 
 theorem has_integral_unique
@@ -366,11 +366,11 @@ theorem negligible_finite
   fixes a :: real, s :: real set
   prop finite s --> negligible s
 
-theorem negligible_Union
+theorem negligible_big_union
   fixes s :: real set set
   prop finite s & (!t. t Mem s --> negligible t) --> negligible (UN s)
 
-theorem NEGLIGIBLE
+theorem negligible_iff
   fixes s :: real set
   prop negligible s <--> (!t. has_integral (indicator s) 0 t)
 

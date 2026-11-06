@@ -19,7 +19,7 @@ class StepLineTest(unittest.TestCase):
         self.assertEqual(step['facts'], [4, 5])
 
     def testFactsListWithoutSpaces(self):
-        step = pyhol._parse_step_line('→ forward conjD1 goal=4 facts=[3]')
+        step = pyhol._parse_step_line('→ forward conj_d1 goal=4 facts=[3]')
         self.assertEqual(step['facts'], [3])
 
     def testEmptyFactsList(self):
@@ -27,7 +27,7 @@ class StepLineTest(unittest.TestCase):
         self.assertEqual(step['facts'], [])
 
     def testNewIdsListWithSpaces(self):
-        step = pyhol._parse_step_line('← rule iffI goal=0 new_ids=[1, 2]')
+        step = pyhol._parse_step_line('← rule iff_i goal=0 new_ids=[1, 2]')
         self.assertEqual(step['new_ids'], [1, 2])
 
     def testNonNumericBracketIsLeftAlone(self):

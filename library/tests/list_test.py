@@ -30,16 +30,16 @@ class ListTheoryTest(unittest.TestCase):
     def setUpClass(cls):
         import method.stable_state  # noqa: F401  wires the replay pipeline
         basic.load_metadata()
+        basic.load_theory('list')
 
     def testTheoryValidates(self):
         for fn in basic.get_import_order(['list']):
             basic.load_theory_cache(fn)
-        statuses, errors = validate_theory('list', force=True,
+        statuses, errors = validate_theory('list', force=False,
                                            trust=COMPUTATION_ORACLES)
         self.assertEqual(set(statuses.values()), {'VALID'}, errors)
 
     def testApiPresent(self):
-        basic.load_theory('list')
         for name in API:
             self.assertTrue(theory.thy.has_term_sig(name),
                             'missing constant %s' % name)

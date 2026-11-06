@@ -28,7 +28,7 @@ emitted text looks the way it does:
 * `|` parses right associative (`syntax/parser.py`: `disj: conj ("|")
   disj`), so the disjunction is built right nested; the printed text then
   re-parses to the very term it was printed from (checked below, and the
-  item is dropped rather than emitted when it does not hold).  `disjE`
+  item is dropped rather than emitted when it does not hold).  `disj_e`
   takes off the *leftmost* disjunct, so the branches are discharged left
   to right.
 * `elim` matches the exists rule through a lambda and does not see
@@ -221,10 +221,10 @@ def _conjunct_steps(k, n):
     if n == 1:
         return []
     if k == 0:
-        return ['conjD1']
+        return ['conj_d1']
     if k == n - 1:
-        return ['conjD2'] * k
-    return ['conjD2'] * k + ['conjD1']
+        return ['conj_d2'] * k
+    return ['conj_d2'] * k + ['conj_d1']
 
 
 def _neq_name(name, constrs, i, k):
@@ -290,7 +290,7 @@ def _disjuncts(prover, namer, name, T, constrs, pairs, k, hyp, g):
     rest = list(pairs)
     disj = hyp
     while len(rest) > 1:
-        first, others = prover.ids('\u2190 rule disjE goal=%d facts=[%d]'
+        first, others = prover.ids('\u2190 rule disj_e goal=%d facts=[%d]'
                                    % (g, disj), 2)
         f0, g0 = prover.ids('\u2190 intro goal=%d' % first, 2)
         _case(prover, namer, name, T, constrs, k, rest[0], f0, g0)
@@ -606,8 +606,8 @@ def _destructor_items(T, name, constrs):
 
 def _wf_in_scope():
     """The lemma is stated with `wf` and proved from these."""
-    for th_name in ('wf_def', 'wf_induct', 'disjE', 'eq_sym_eq',
-                    'conjD1', 'conjD2'):
+    for th_name in ('wf_def', 'wf_induct', 'disj_e', 'eq_sym_eq',
+                    'conj_d1', 'conj_d2'):
         try:
             theory.get_theorem(th_name)
         except Exception:
@@ -699,7 +699,7 @@ def size_fun_lines(name, args, constrs, params, spec):
 # than the datatype and even than the comparison itself.  This is the set a
 # *single* recursive argument needs; a constructor with several cites more
 # of the comparison lemmas, and `size_less_lines` checks those itself.
-SIZE_LESS_DEPS = ['add_1_left', 'less_Suc_lesseq', 'lesseq_refl']
+SIZE_LESS_DEPS = ['add_1_left', 'less_suc_lesseq', 'lesseq_refl']
 
 
 def size_rule_name(sz, constr):
@@ -746,8 +746,8 @@ def size_less_lines(name, args, constr, rec_pos, params, spec, suffix=''):
     smaller than the pattern.  With the generated equation the right hand
     side unfolds to `1 + <the summands>`, which the measure engine's own
     comparison machinery proves (core/measure.py): the `1` becomes a
-    `Suc`, one `add_Suc_left` per summand pulls that `Suc` to the top,
-    `less_Suc_lesseq` makes the comparison weak, and the remaining
+    `Suc`, one `add_suc_left` per summand pulls that `Suc` to the top,
+    `less_suc_lesseq` makes the comparison weak, and the remaining
     `size x_k <= 1 + ...` is closed atom by atom.  A single recursive
     argument is the four steps it always was.
 

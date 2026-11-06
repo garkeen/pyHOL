@@ -82,11 +82,11 @@ theorem sublist_append
   fixes l :: nat, m :: nat, r :: nat, xs :: 'a list
   prop l ≤ m ⟶ m ≤ r ⟶ r ≤ length xs ⟶ append (sublist l m xs) (sublist m r xs) = sublist l r xs
 
-theorem sublist_Cons
+theorem sublist_cons
   fixes l :: nat, r :: nat, xs :: 'a list
   prop r ≤ length xs ⟶ l < r ⟶ nth xs l # sublist (l + 1) r xs = sublist l r xs
 
-theorem sublist_equalityI
+theorem sublist_equality_i
   fixes i :: nat, j :: nat, xs :: 'a list, ys :: 'a list
   prop i ≤ j ⟶ j ≤ length xs ⟶ length xs = length ys ⟶ (∀k. i ≤ k ⟶ k < j ⟶ nth xs k = nth ys k) ⟶ sublist i j xs = sublist i j ys
 

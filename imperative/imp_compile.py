@@ -346,8 +346,8 @@ class Translator:
         self.T = TConst('state')
         self.st = Var('st', self.T)
         reg_T = TFun(self.T, TFun(NatType, NatType))
-        self._reg_const = Const('reg', reg_T)
-        self._heap_const = Const('heap', reg_T)
+        self._reg_const = Const('state_reg', reg_T)
+        self._heap_const = Const('state_heap', reg_T)
         # The heap of the current state; 's' in assertions denotes it.
         self.s = self._heap_const(self.st)
 

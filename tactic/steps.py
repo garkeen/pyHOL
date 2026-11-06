@@ -448,20 +448,20 @@ class datatype_cases(Tactic):
 class inst_exists_goal(Tactic):
     """Instantiate an exists goal.
 
-    Uses the exI theorem by default. Pass a different theorem name via
+    Uses the ex_i theorem by default. Pass a different theorem name via
     the 'exists_intro_thm' key in args (as a tuple) to override.
     """
     def get_proof_term(self, *, args=None, prevs=None):
         goal = prevs[0].th
         # args can be either a Term (the witness) or a tuple
         # (witness, exists_intro_thm_name) where exists_intro_thm_name
-        # defaults to 'exI'.
+        # defaults to 'ex_i'.
         if isinstance(args, tuple):
             witness, exists_intro_thm = args
         else:
             assert isinstance(args, Term), "inst_exists_goal"
             witness = args
-            exists_intro_thm = 'exI'
+            exists_intro_thm = 'ex_i'
 
         C = goal.prop
         assert is_exists(C), "inst_exists_goal: goal is not exists statement"
@@ -470,7 +470,7 @@ class inst_exists_goal(Tactic):
             str(C.arg.var_T), str(argT)
         )
 
-        # Apply exI backward via the shared helper (not a tactic call).
+        # Apply ex_i backward via the shared helper (not a tactic call).
         return _backward_rule(exists_intro_thm, goal, Inst(P=C.arg, a=witness), [])
 
 
@@ -593,7 +593,7 @@ class elim_exists(Tactic):
 
     Derives the content of the rewired enclosing intros line for
     eliminating an exists fact: fresh variables, an assumption of the
-    exists body, and the enclosing intros line rewired through exE.
+    exists body, and the enclosing intros line rewired through ex_e.
 
     args = (names, exists_pt, wired_prev_pts, wired_args):
       names -- variable names for the eliminated existentials

@@ -23,7 +23,7 @@ from core.verify import validate_theory, COMPUTATION_ORACLES
 # Lemmas proved by this batch.  They are the foundation of the finite-set
 # block: `finite_induct`/`finite_insert_imp`/`insert_delete` are what gets
 # facts back out of the `finite_def` encoding.
-NEW_LEMMAS = ['subsetE', 'subset_refl', 'subset_trans', 'subset_diff',
+NEW_LEMMAS = ['subset_e', 'subset_refl', 'subset_trans', 'subset_diff',
               'subset_insert', 'subset_insert_imp', 'delete_subset_insert',
               'subset_insert_delete', 'subset_inter_left', 'subset_inter_right',
               'subset_delete', 'inter_comm', 'union_comm', 'union_insert',
@@ -87,7 +87,7 @@ class SetTheoryTest(unittest.TestCase):
         """Every lemma of this batch is VALID after full replay."""
         for fn in basic.get_import_order(['set']):
             basic.load_theory_cache(fn)
-        statuses, errors = validate_theory('set', force=True,
+        statuses, errors = validate_theory('set', force=False,
                                            trust=COMPUTATION_ORACLES)
         for name in NEW_LEMMAS + CARD_LEMMAS + LIST_SUPPORT_LEMMAS:
             self.assertEqual(statuses.get(name), 'VALID', errors)

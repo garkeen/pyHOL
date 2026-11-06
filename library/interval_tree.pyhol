@@ -65,11 +65,11 @@ theorem itree_tree_sorted_lr
   fixes l :: interval_tree, it :: nat idx_interval, m :: nat, r :: interval_tree
   prop itree_tree_sorted (ITNode l it m r) ⟶ itree_tree_sorted l ∧ itree_tree_sorted r
 
-theorem itree_tree_sortedD1
+theorem itree_tree_sorted_d1
   fixes l :: interval_tree, it :: nat idx_interval, m :: nat, r :: interval_tree, x :: nat idx_interval
   prop itree_tree_sorted (ITNode l it m r) ⟶ x ∈ itree_tree_set l ⟶ iilt x it
 
-theorem itree_tree_sortedD2
+theorem itree_tree_sorted_d2
   fixes l :: interval_tree, it :: nat idx_interval, m :: nat, r :: interval_tree, x :: nat idx_interval
   prop itree_tree_sorted (ITNode l it m r) ⟶ x ∈ itree_tree_set r ⟶ iilt it x
 

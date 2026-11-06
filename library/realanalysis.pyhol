@@ -9,7 +9,7 @@ theorem real_bounded_pos_lt
 proof
   ← rewrite real_bounded_def sym=false goal=0
     #[1] (∃B. ∀x. x ∈ s ⟶ abs x ≤ B) ⟷ (∃b. 0 < b ∧ (∀x. x ∈ s ⟶ abs x < b))
-  ← rule iffI goal=1
+  ← rule iff_i goal=1
     #[2] (∃B. ∀x. x ∈ s ⟶ abs x ≤ B) ⟶ (∃b. 0 < b ∧ (∀x. x ∈ s ⟶ abs x < b))
     #[3] (∃b. 0 < b ∧ (∀x. x ∈ s ⟶ abs x < b)) ⟶ (∃B. ∀x. x ∈ s ⟶ abs x ≤ B)
   ← intro goal=2
@@ -21,7 +21,7 @@ proof
     #[8] ∃b. 0 < b ∧ (∀x. x ∈ s ⟶ abs x < b)
   ← inst "1 + abs y" goal=8
     #[9] 0 < 1 + abs y ∧ (∀x. x ∈ s ⟶ abs x < 1 + abs y)
-  ← rule conjI goal=9
+  ← rule conj_i goal=9
     #[10] 0 < 1 + abs y
     #[11] ∀x. x ∈ s ⟶ abs x < 1 + abs y
   ← z3 goal=10
@@ -63,7 +63,7 @@ theorem real_bounded_union
 proof
   ← rewrite real_bounded_def sym=false goal=0
     #[1] (∃B. ∀x. x ∈ s ∪ t ⟶ abs x ≤ B) ⟷ (∃B. ∀x. x ∈ s ⟶ abs x ≤ B) ∧ (∃B. ∀x. x ∈ t ⟶ abs x ≤ B)
-  ← rule iffI goal=1
+  ← rule iff_i goal=1
     #[2] (∃B. ∀x. x ∈ s ∪ t ⟶ abs x ≤ B) ⟶ (∃B. ∀x. x ∈ s ⟶ abs x ≤ B) ∧ (∃B. ∀x. x ∈ t ⟶ abs x ≤ B)
     #[3] (∃B. ∀x. x ∈ s ⟶ abs x ≤ B) ∧ (∃B. ∀x. x ∈ t ⟶ abs x ≤ B) ⟶ (∃B. ∀x. x ∈ s ∪ t ⟶ abs x ≤ B)
   ← intro goal=2
@@ -77,7 +77,7 @@ proof
     #[9] ∃B. (∀x. x ∈ s ⟶ abs x ≤ B) ∧ (∀x. x ∈ t ⟶ abs x ≤ B)
   ← inst B goal=9
     #[10] (∀x. x ∈ s ⟶ abs x ≤ B) ∧ (∀x. x ∈ t ⟶ abs x ≤ B)
-  ← rule conjI goal=10
+  ← rule conj_i goal=10
     #[11] ∀x. x ∈ s ⟶ abs x ≤ B
     #[12] ∀x. x ∈ t ⟶ abs x ≤ B
   ← intro x goal=11
@@ -93,9 +93,9 @@ proof
   ← intro goal=3
     #[19] (∃B. ∀x. x ∈ s ⟶ abs x ≤ B) ∧ (∃B. ∀x. x ∈ t ⟶ abs x ≤ B)
     #[20] ∃B. ∀x. x ∈ s ∪ t ⟶ abs x ≤ B
-  → forward conjD1 goal=20 facts=[19]
+  → forward conj_d1 goal=20 facts=[19]
     #[21] ∃B. ∀x. x ∈ s ⟶ abs x ≤ B
-  → forward conjD2 goal=20 facts=[19]
+  → forward conj_d2 goal=20 facts=[19]
     #[22] ∃B. ∀x. x ∈ t ⟶ abs x ≤ B
   elim B1 goal=20 facts=[21]
     #[23] _VAR B1
@@ -130,7 +130,7 @@ proof
     #[6] ∃a. ∃b. s ⊆ real_open_interval a b
   ← inst -a goal=6
     #[7] ∃b. s ⊆ real_open_interval (-a) b
-  ← rule exI goal=7 facts=[5]
+  ← rule ex_i goal=7 facts=[5]
     #[8] ∃b. s ⊆ real_open_interval (-a) b
 qed
 
@@ -233,13 +233,13 @@ proof
     #[15] trivial_limit net ∨ (∃x. abs (f x - l1) < abs (l1 - l2))
   → forward eventually_happens goal=10 facts=[14]
     #[16] trivial_limit net ∨ (∃x. abs (f x - l2) < abs (l1 - l2))
-  ← rule disjE goal=10 facts=[15]
+  ← rule disj_e goal=10 facts=[15]
     #[17] trivial_limit net ⟶ trivial_limit net
     #[18] (∃x. abs (f x - l1) < abs (l1 - l2)) ⟶ trivial_limit net
   ← intro goal=18
     #[19] ∃x. abs (f x - l1) < abs (l1 - l2)
     #[20] trivial_limit net
-  ← rule disjE goal=20 facts=[16]
+  ← rule disj_e goal=20 facts=[16]
 qed
 
 theorem reallim_const
@@ -326,7 +326,7 @@ proof
   ← intro goal=0
     #[1] ¬(c = 0)
     #[2] tendsto_real (λx. c * f x) (c * l) net ⟷ tendsto_real f l net
-  ← rule iffI goal=2
+  ← rule iff_i goal=2
     #[3] tendsto_real (λx. c * f x) (c * l) net ⟶ tendsto_real f l net
     #[4] tendsto_real f l net ⟶ tendsto_real (λx. c * f x) (c * l) net
   ← intro goal=3
@@ -400,7 +400,7 @@ proof
     #[12] eventually (λx. abs (f x - l) < e / 2) net
   → forward goal=9 facts=[5,11]
     #[13] eventually (λx. abs (g x - m) < e / 2) net
-  → forward conjI goal=9 facts=[12,13]
+  → forward conj_i goal=9 facts=[12,13]
     #[14] eventually (λx. abs (f x - l) < e / 2) net ∧ eventually (λx. abs (g x - m) < e / 2) net
   → rewrite target=fact eventually_and sym=true goal=9 facts=[14]
     #[15] eventually (λx. abs (f x - l) < e / 2 ∧ abs (g x - m) < e / 2) net
@@ -623,7 +623,7 @@ proof
     #[4] tendsto_real (λx. f x ^ n) (0 ^ n) net
   → rewrite target=fact real_pow_zero sym=false goal=3 facts=[4]
     #[5] tendsto_real (λx. f x ^ n) (if n = 0 then 1 else 0) net
-  → rewrite target=fact if_not_P sym=false goal=3 facts=[5,2]
+  → rewrite target=fact if_not_p sym=false goal=3 facts=[5,2]
 qed
 
 theorem reallim_null_lmul_eq
@@ -655,7 +655,7 @@ theorem reallim_null_neg
   fixes f :: 'a => real, net :: 'a net
   prop tendsto_real (%x. -(f x)) 0 net <--> tendsto_real f 0 net
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] tendsto_real (λx. -(f x)) 0 net ⟶ tendsto_real f 0 net
     #[2] tendsto_real f 0 net ⟶ tendsto_real (λx. -(f x)) 0 net
   ← intro goal=1
@@ -705,7 +705,7 @@ proof
     #[8] eventually (λx. abs (g x - l) < e) net
   → forward goal=8 facts=[4,7]
     #[9] eventually (λx. abs (f x - l) < e) net
-  → forward conjI goal=8 facts=[1,9]
+  → forward conj_i goal=8 facts=[1,9]
     #[10] eventually (λx. f x = g x) net ∧ eventually (λx. abs (f x - l) < e) net
   → rewrite target=fact eventually_and sym=true goal=8 facts=[10]
     #[11] eventually (λx. f x = g x ∧ abs (f x - l) < e) net
@@ -744,7 +744,7 @@ proof
   ← intro goal=0
     #[1] tendsto_real (λx. f x - g x) 0 net
     #[2] tendsto_real f l net ⟷ tendsto_real g l net
-  ← rule iffI goal=2
+  ← rule iff_i goal=2
     #[3] tendsto_real f l net ⟶ tendsto_real g l net
     #[4] tendsto_real g l net ⟶ tendsto_real f l net
   ← intro goal=3
@@ -882,7 +882,7 @@ theorem reallim_const_eq
   prop tendsto_real (%x. c) d net <--> trivial_limit net | c = d
   [hint_rewrite]
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] tendsto_real (λx. c) d net ⟶ trivial_limit net ∨ c = d
     #[2] trivial_limit net ∨ c = d ⟶ tendsto_real (λx. c) d net
   ← intro goal=1
@@ -894,11 +894,11 @@ proof
   ← intro goal=5
     #[7] trivial_limit net
     #[8] trivial_limit net ∨ c = d
-  ← rule disjI1 goal=8
+  ← rule disj_i1 goal=8
   ← intro goal=6
     #[9] ¬(trivial_limit net)
     #[10] trivial_limit net ∨ c = d
-  ← rule disjI2 goal=10
+  ← rule disj_i2 goal=10
     #[11] c = d
   → forward reallim_unique param_l2=c goal=11 facts=[9,3]
     #[12] tendsto_real (λx. c) c net ⟶ d = c
@@ -911,7 +911,7 @@ proof
   ← intro goal=2
     #[16] trivial_limit net ∨ c = d
     #[17] tendsto_real (λx. c) d net
-  ← rule disjE goal=17 facts=[16]
+  ← rule disj_e goal=17 facts=[16]
     #[18] trivial_limit net ⟶ tendsto_real (λx. c) d net
     #[19] c = d ⟶ tendsto_real (λx. c) d net
   ← intro goal=18
@@ -1036,7 +1036,7 @@ theorem real_summable_imp_tozero
   fixes f :: nat => real, s :: nat set
   prop real_summable s f --> tendsto_real (%n. if n Mem s then f n else 0) 0 sequentially
 
-theorem real_summable_imp__bounded
+theorem real_summable_imp_bounded
   fixes f :: nat => real, s :: nat set
   prop real_summable s f --> real_bounded (image f s)
 

@@ -45,11 +45,11 @@ class Suc_conv(Conv):
         if t.arg.is_zero():
             return pt.on_rhs(rewr_conv("nat_one_def", sym=True))
         elif t.arg.is_one():
-            return pt.on_rhs(rewr_conv("one_Suc"))
+            return pt.on_rhs(rewr_conv("one_suc"))
         elif is_bit0(t.arg):
-            return pt.on_rhs(rewr_conv("bit0_Suc"))
+            return pt.on_rhs(rewr_conv("bit0_suc"))
         else:
-            return pt.on_rhs(rewr_conv("bit1_Suc"), arg_conv(self))
+            return pt.on_rhs(rewr_conv("bit1_suc"), arg_conv(self))
 
 class add_conv(Conv):
     """Computes the sum of two binary numbers."""

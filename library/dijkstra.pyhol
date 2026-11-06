@@ -64,11 +64,11 @@ def graph_inv :: graph ⇒ dstate ⇒ bool = graph_inv G S ⟷ (length (est S) =
 
 def dijkstra_start_state :: graph ⇒ dstate = dijkstra_start_state G = DState (tabulate (gsize G) (λi. if i = 0 then 0 else weight G 0 i)) (map_constr (λi. i > 0) (λi. weight G 0 i) (gsize G)) [hint_rewrite]
 
-def dijkstra_step_M :: graph ⇒ nat ⇒ dstate ⇒ (nat,nat) mapping = dijkstra_step_M G m S = delete_map m (dstate_heap S) [hint_rewrite]
+def dijkstra_step_m :: graph ⇒ nat ⇒ dstate ⇒ (nat,nat) mapping = dijkstra_step_m G m S = delete_map m (dstate_heap S) [hint_rewrite]
 
-def dijkstra_step_e :: graph ⇒ nat ⇒ dstate ⇒ nat list = dijkstra_step_e G m S = list_update_set (λi. i ∈ keys_of (dijkstra_step_M G m S)) (λi. min (nth (est S) m + weight G m i) (nth (est S) i)) (est S) [hint_rewrite]
+def dijkstra_step_e :: graph ⇒ nat ⇒ dstate ⇒ nat list = dijkstra_step_e G m S = list_update_set (λi. i ∈ keys_of (dijkstra_step_m G m S)) (λi. min (nth (est S) m + weight G m i) (nth (est S) i)) (est S) [hint_rewrite]
 
-def dijkstra_step :: graph ⇒ nat ⇒ dstate ⇒ dstate = dijkstra_step G m S = DState (dijkstra_step_e G m S) (map_update_all (λi. nth (dijkstra_step_e G m S) i) (dijkstra_step_M G m S)) [hint_rewrite]
+def dijkstra_step :: graph ⇒ nat ⇒ dstate ⇒ dstate = dijkstra_step G m S = DState (dijkstra_step_e G m S) (map_update_all (λi. nth (dijkstra_step_e G m S) i) (dijkstra_step_m G m S)) [hint_rewrite]
 
 def is_dijkstra_step :: graph ⇒ dstate ⇒ dstate ⇒ bool = is_dijkstra_step G S S2 ⟷ (∃m. is_heap_min m (dstate_heap S) ∧ S2 = dijkstra_step G m S) [hint_rewrite]
 
@@ -112,19 +112,19 @@ theorem graph_path_join_set
   fixes G :: graph, p :: nat list, q :: nat list
   prop graph_joinable G p q ⟶ graph_path_join G p q ∈ path_set G (hd p) (last q)
 
-theorem is_shortest_pathD1
+theorem is_shortest_path_d1
   fixes G :: graph, m :: nat, n :: nat, p :: nat list
   prop is_shortest_path G m n p ⟶ p ∈ path_set G m n
 
-theorem is_shortest_pathD2
+theorem is_shortest_path_d2
   fixes G :: graph, m :: nat, n :: nat, p :: nat list, q :: nat list
   prop is_shortest_path G m n p ⟶ q ∈ path_set G m n ⟶ path_weight G q ≥ path_weight G p
 
-theorem has_distI
+theorem has_dist_i
   fixes G :: graph, m :: nat, n :: nat, p :: nat list
   prop is_shortest_path G m n p ⟶ has_dist G m n
 
-theorem has_distD
+theorem has_dist_d
   fixes G :: graph, m :: nat, n :: nat
   prop has_dist G m n ⟶ (∃p. is_shortest_path G m n p)
 
@@ -136,7 +136,7 @@ theorem dist_eq
   fixes G :: graph, m :: nat, n :: nat, p :: nat list
   prop is_shortest_path G m n p ⟶ dist G m n = path_weight G p
 
-theorem distD
+theorem dist_d
   fixes G :: graph, m :: nat, n :: nat, p :: nat list
   prop has_dist G m n ⟶ p ∈ path_set G m n ⟶ path_weight G p ≥ dist G m n
 
@@ -156,19 +156,19 @@ theorem path_set_on_mem
   fixes G :: graph, m :: nat, n :: nat, V :: nat set, p :: nat list
   prop p ∈ path_set_on G m n V ⟷ (p ∈ path_set G m n ∧ int_pts p ⊆ V)
 
-theorem is_shortest_path_onD1
+theorem is_shortest_path_on_d1
   fixes G :: graph, m :: nat, n :: nat, p :: nat list, V :: nat set
   prop is_shortest_path_on G m n p V ⟶ p ∈ path_set_on G m n V
 
-theorem is_shortest_path_onD2
+theorem is_shortest_path_on_d2
   fixes G :: graph, m :: nat, n :: nat, p :: nat list, V :: nat set, q :: nat list
   prop is_shortest_path_on G m n p V ⟶ q ∈ path_set_on G m n V ⟶ path_weight G q ≥ path_weight G p
 
-theorem has_dist_onI
+theorem has_dist_on_i
   fixes G :: graph, m :: nat, n :: nat, p :: nat list, V :: nat set
   prop is_shortest_path_on G m n p V ⟶ has_dist_on G m n V
 
-theorem has_dist_onD
+theorem has_dist_on_d
   fixes G :: graph, m :: nat, n :: nat, V :: nat set
   prop has_dist_on G m n V ⟶ (∃p. is_shortest_path_on G m n p V)
 
@@ -176,7 +176,7 @@ theorem dist_on_eq
   fixes G :: graph, m :: nat, n :: nat, p :: nat list, V :: nat set
   prop is_shortest_path_on G m n p V ⟶ dist_on G m n V = path_weight G p
 
-theorem dist_onD
+theorem dist_on_d
   fixes G :: graph, m :: nat, n :: nat, V :: nat set, p :: nat list
   prop has_dist_on G m n V ⟶ p ∈ path_set_on G m n V ⟶ path_weight G p ≥ dist_on G m n V
 
@@ -208,19 +208,19 @@ theorem derive_dist_on
   fixes G :: graph, V :: nat set, m :: nat, V2 :: nat set, n :: nat
   prop known_dists G V ⟶ m ∈ verts G - V ⟶ (∀i. i ∈ verts G - V ⟶ dist_on G 0 i V ≥ dist_on G 0 m V) ⟶ V2 = V ∪ {m} ⟶ n ∈ verts G - V2 ⟶ has_dist_on G 0 n V2 ∧ dist_on G 0 n V2 = min (dist_on G 0 n V) (dist_on G 0 m V + weight G m n)
 
-theorem invE1
+theorem inv_e1
   fixes G :: graph, S :: dstate
   prop graph_inv G S ⟶ length (est S) = gsize G ∧ known_dists G (known_set S) ∧ unknown_set S ⊆ verts G
 
-theorem invE2
+theorem inv_e2
   fixes G :: graph, S :: dstate, i :: nat
   prop graph_inv G S ⟶ i ∈ known_set S ⟶ nth (est S) i = dist G 0 i
 
-theorem invE3
+theorem inv_e3
   fixes G :: graph, S :: dstate, i :: nat
   prop graph_inv G S ⟶ i ∈ verts G ⟶ nth (est S) i = dist_on G 0 i (known_set S)
 
-theorem invE4
+theorem inv_e4
   fixes G :: graph, S :: dstate, i :: nat
   prop graph_inv G S ⟶ i ∈ unknown_set S ⟶ meval (dstate_heap S) i = SomeC (nth (est S) i)
 
@@ -264,14 +264,14 @@ theorem dijkstra_step_preserves_inv
   fixes G :: graph, S :: dstate, m :: nat
   prop graph_inv G S ⟶ is_heap_min m (dstate_heap S) ⟶ graph_inv G (dijkstra_step G m S)
 
-theorem is_dijkstra_stepI
+theorem is_dijkstra_step_i
   fixes G :: graph, S :: dstate, S2 :: dstate, m :: nat
   prop is_heap_min m (dstate_heap S) ⟶ dijkstra_step G m S = S2 ⟶ is_dijkstra_step G S S2
 
-theorem is_dijkstra_stepD1
+theorem is_dijkstra_step_d1
   fixes G :: graph, S :: dstate, S2 :: dstate
   prop graph_inv G S ⟶ is_dijkstra_step G S S2 ⟶ graph_inv G S2
 
-theorem is_dijkstra_stepD2
+theorem is_dijkstra_step_d2
   fixes G :: graph, S :: dstate, S2 :: dstate
   prop graph_inv G S ⟶ is_dijkstra_step G S S2 ⟶ card (unknown_set S2) = card (unknown_set S) - 1

@@ -13,7 +13,7 @@ proof
     #[1] (∃n. abs x = of_nat n) ⟷ (∃n. x = of_nat n) ∨ (∃n. x = -(of_nat n))
   ← rewrite abs_def sym=false goal=1
     #[2] (∃n. (if 0 ≤ x then x else -x) = of_nat n) ⟷ (∃n. x = of_nat n) ∨ (∃n. x = -(of_nat n))
-  ← rule iffI goal=2
+  ← rule iff_i goal=2
     #[3] (∃n. (if 0 ≤ x then x else -x) = of_nat n) ⟶ (∃n. x = of_nat n) ∨ (∃n. x = -(of_nat n))
     #[4] (∃n. x = of_nat n) ∨ (∃n. x = -(of_nat n)) ⟶ (∃n. (if 0 ≤ x then x else -x) = of_nat n)
   ← intro goal=3
@@ -25,15 +25,15 @@ proof
   ← intro goal=7
     #[9] 0 ≤ x
     #[10] (∃n. x = of_nat n) ∨ (∃n. x = -(of_nat n))
-  → rewrite target=fact if_P sym=false goal=10 facts=[5,9]
+  → rewrite target=fact if_p sym=false goal=10 facts=[5,9]
     #[11] ∃n. x = of_nat n
-  ← rule disjI1 goal=10
+  ← rule disj_i1 goal=10
   ← intro goal=8
     #[12] ¬(0 ≤ x)
     #[13] (∃n. x = of_nat n) ∨ (∃n. x = -(of_nat n))
-  → rewrite target=fact if_not_P sym=false goal=13 facts=[5,12]
+  → rewrite target=fact if_not_p sym=false goal=13 facts=[5,12]
     #[14] ∃n. -x = of_nat n
-  ← rule disjI2 goal=13
+  ← rule disj_i2 goal=13
     #[15] ∃n. x = -(of_nat n)
   elim n goal=15 facts=[14]
     #[16] _VAR n
@@ -51,7 +51,7 @@ proof
   ← intro goal=4
     #[24] (∃n. x = of_nat n) ∨ (∃n. x = -(of_nat n))
     #[25] ∃n. (if 0 ≤ x then x else -x) = of_nat n
-  ← rule disjE goal=25 facts=[24]
+  ← rule disj_e goal=25 facts=[24]
     #[26] (∃n. x = of_nat n) ⟶ (∃n. (if 0 ≤ x then x else -x) = of_nat n)
     #[27] (∃n. x = -(of_nat n)) ⟶ (∃n. (if 0 ≤ x then x else -x) = of_nat n)
   ← intro goal=26
@@ -68,7 +68,7 @@ proof
     #[34] (0::real) ≤ of_nat n
   ← rule real_pos goal=34
     #[35] (0::real) ≤ of_nat n
-  ← rewrite if_P sym=false goal=32 facts=[33]
+  ← rewrite if_p sym=false goal=32 facts=[33]
   ← intro goal=27
     #[36] ∃n. x = -(of_nat n)
     #[37] ∃n. (if 0 ≤ x then x else -x) = of_nat n
@@ -90,7 +90,7 @@ proof
   ← rewrite real_neg_neg sym=false goal=45
     #[46] (0::real) ≤ of_nat n
   ← rule real_pos goal=46
-  ← rewrite if_P sym=false goal=43 facts=[44]
+  ← rewrite if_p sym=false goal=43 facts=[44]
     #[47] -x = of_nat n
   ← rewrite source=prev goal=47 facts=[38]
     #[48] --(of_nat n) = of_nat n
@@ -234,26 +234,26 @@ theorem real_floor_lt_refl
 proof
   ← rewrite real_lt_le sym=false goal=0
     #[1] floor x ≤ x ∧ ¬(floor x = x) ⟷ ¬(integer x)
-  ← rule iffI goal=1
+  ← rule iff_i goal=1
     #[2] floor x ≤ x ∧ ¬(floor x = x) ⟶ ¬(integer x)
     #[3] ¬(integer x) ⟶ floor x ≤ x ∧ ¬(floor x = x)
   ← intro goal=2
     #[4] floor x ≤ x ∧ ¬(floor x = x)
     #[5] ¬(integer x)
-  → forward conjD2 goal=5 facts=[4]
+  → forward conj_d2 goal=5 facts=[4]
     #[6] ¬(floor x = x)
   → rewrite target=fact real_floor_eq sym=false goal=5 facts=[6]
   ← intro goal=3
     #[7] ¬(integer x)
     #[8] floor x ≤ x ∧ ¬(floor x = x)
-  ← rule conjI goal=8
+  ← rule conj_i goal=8
     #[9] floor x ≤ x
     #[10] ¬(floor x = x)
   → forward floor param_x=x goal=9
     #[11] integer (floor x) ∧ floor x ≤ x ∧ x < floor x + 1
-  → forward conjD2 goal=9 facts=[11]
+  → forward conj_d2 goal=9 facts=[11]
     #[12] floor x ≤ x ∧ x < floor x + 1
-  ← rule conjD1 goal=9 facts=[12]
+  ← rule conj_d1 goal=9 facts=[12]
     #[13] floor x ≤ x
   ← rewrite real_floor_eq sym=false goal=10
 qed

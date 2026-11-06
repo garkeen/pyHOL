@@ -152,7 +152,7 @@ class MethodTest(unittest.TestCase):
             assms=['A & B'],
             concl='B & A',
             method_name='rule',
-            res=['conjI']
+            res=['conj_i']
         )
 
     def testApplyBackwardStepThms2(self):
@@ -163,7 +163,7 @@ class MethodTest(unittest.TestCase):
             concl='B | A',
             method_name='rule',
             prevs=[0],
-            res=['disjE', 'resolution_right']
+            res=['disj_e', 'resolution_right']
         )
 
     def testApplyBackwardStepThms3(self):
@@ -174,7 +174,7 @@ class MethodTest(unittest.TestCase):
             assms=['A | B'],
             concl='B | A',
             method_name='rule',
-            res=['disjI1', 'disjI2']
+            res=['disj_i1', 'disj_i2']
         )
 
     def testApplyBackwardStepThms4(self):
@@ -183,7 +183,7 @@ class MethodTest(unittest.TestCase):
             'logic_base',
             concl='true',
             method_name='rule',
-            res=['trueI']
+            res=['true_i']
         )
 
     def testApplyBackwardStep(self):
@@ -193,7 +193,7 @@ class MethodTest(unittest.TestCase):
             assms=['A & B'],
             concl='B & A',
             method_name='rule',
-            args={'theorem': 'conjI'},
+            args={'theorem': 'conj_i'},
             gaps=['B', 'A']
         )
 
@@ -205,7 +205,7 @@ class MethodTest(unittest.TestCase):
             assms=['A | B'],
             concl='B | A',
             method_name='rule',
-            args={'theorem': 'disjE'},
+            args={'theorem': 'disj_e'},
             prevs=[0],
             gaps=['A --> B | A', 'B --> B | A']
         )
@@ -218,7 +218,7 @@ class MethodTest(unittest.TestCase):
             assms=['A & B'],
             concl='A',
             method_name='rule',
-            args={'theorem': 'conjD1'},
+            args={'theorem': 'conj_d1'},
             query=['B']
         )
 
@@ -230,7 +230,7 @@ class MethodTest(unittest.TestCase):
             assms=['A & B'],
             concl='A',
             method_name='rule',
-            args={'theorem': 'conjD1', 'param_B': 'B'},
+            args={'theorem': 'conj_d1', 'param_B': 'B'},
             gaps=False
         )
 
@@ -252,7 +252,7 @@ class MethodTest(unittest.TestCase):
             concl='B & A',
             method_name='forward',
             prevs=[0],
-            res=['conjD1', 'conjD2', 'resolution_right', 'weakening'],
+            res=['conj_d1', 'conj_d2', 'resolution_right', 'weakening'],
             mode='fwd_thm'
         )
 
@@ -263,7 +263,7 @@ class MethodTest(unittest.TestCase):
             assms=['A & B'],
             concl='B & A',
             method_name='forward',
-            args={'theorem': 'conjD1'},
+            args={'theorem': 'conj_d1'},
             prevs=[0],
             lines={'1': 'A'}
         )
@@ -275,7 +275,7 @@ class MethodTest(unittest.TestCase):
             assms=['A'],
             concl='A | B',
             method_name='forward',
-            args={'theorem': 'disjI1'},
+            args={'theorem': 'disj_i1'},
             prevs=[0],
             query=['B']
         )
@@ -287,7 +287,7 @@ class MethodTest(unittest.TestCase):
             assms=['A'],
             concl='A | B',
             method_name='forward',
-            args={'theorem': 'disjI1', 'param_B': 'B'},
+            args={'theorem': 'disj_i1', 'param_B': 'B'},
             prevs=[0],
             gaps=False
         )
@@ -441,7 +441,7 @@ class MethodTest(unittest.TestCase):
             assms=['P'],
             concl='(if P then a else b) = b',
             method_name='rewrite',
-            args={'theorem': 'if_P'},
+            args={'theorem': 'if_p'},
             prevs=[0],
             gaps=['a = b']
         )
@@ -453,7 +453,7 @@ class MethodTest(unittest.TestCase):
             assms=['P'],
             concl='(if P then a else b) = a',
             method_name='rewrite',
-            args={'theorem': 'if_P'},
+            args={'theorem': 'if_p'},
             prevs=[0],
             gaps=False
         )
@@ -465,7 +465,7 @@ class MethodTest(unittest.TestCase):
             concl='image f (image g s) = t',
             method_name='rewrite',
             args={'theorem': 'image_combine', 'sym': 'false'},
-            gaps=["image (g O f) s = t"]
+            gaps=["image (f O g) s = t"]
         )
 
     def testRewriteGoal4(self):
@@ -532,7 +532,7 @@ class MethodTest(unittest.TestCase):
             concl='false',
             method_name='rewrite',
             prevs=[0, 1],
-            res=['if_P'],
+            res=['if_p'],
             mode='fact_thm'
         )
 
@@ -545,7 +545,7 @@ class MethodTest(unittest.TestCase):
             method_name='rewrite',
             prevs=[0],
             args={'theorem': 'image_combine', 'sym': 'false', 'target': 'fact'},
-            lines={'1': "image (g O f) s = t"}
+            lines={'1': "image (f O g) s = t"}
         )
 
     def testRewriteFact2(self):
@@ -555,7 +555,7 @@ class MethodTest(unittest.TestCase):
             assms=['(if P then a else b) = c', 'P'],
             concl='false',
             method_name='rewrite',
-            args={'theorem': 'if_P', 'target': 'fact'},
+            args={'theorem': 'if_p', 'target': 'fact'},
             prevs=[0, 1],
             lines={'2': 'a = c'}
         )
@@ -825,7 +825,7 @@ class LineModelTest(unittest.TestCase):
                         [{'method_name': 'intro', 'goal': 0}])
         inner = sps.get_open_goals()[0][0]
         self.assertTrue(sps.apply_method_dict(
-            {'method_name': 'forward', 'theorem': 'conjD1',
+            {'method_name': 'forward', 'theorem': 'conj_d1',
              'goal': inner, 'facts': [1]}))
         self.assertIn('auto_close', self._rules(sps))
 
@@ -956,7 +956,7 @@ class LineModelTest(unittest.TestCase):
         cut_goal = [sid for sid, th in sps.get_open_goals()
                     if str(th.prop) == 'A & B'][0]
         self.assertTrue(sps.apply_method_dict(
-            {'method_name': 'rule', 'theorem': 'conjI', 'goal': cut_goal}))
+            {'method_name': 'rule', 'theorem': 'conj_i', 'goal': cut_goal}))
         lines = {l['id']: l for l in sps._export_proof_lines()}
         closing = [l for l in lines.values() if l['rule'] == 'apply_theorem'][0]
         self.assertEqual(closing['origin'], 'cut')
@@ -971,7 +971,7 @@ class LineModelTest(unittest.TestCase):
                         [{'method_name': 'intro', 'goal': 0}])
         inner = sps.get_open_goals()[0][0]
         self.assertTrue(sps.apply_method_dict(
-            {'method_name': 'forward', 'theorem': 'conjD1',
+            {'method_name': 'forward', 'theorem': 'conj_d1',
              'goal': inner, 'facts': [1]}))
         for l in sps._export_proof_lines():
             if l['rule'] == 'apply_theorem_for':

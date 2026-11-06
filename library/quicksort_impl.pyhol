@@ -2,21 +2,21 @@ theory quicksort_impl
 imports arrays_impl, quicksort
 description "Imperative quicksort over arrays"
 
-fun part1_imp_fuel :: nat ⇒ 'a::linorder array ⇒ nat ⇒ nat ⇒ 'a::linorder ⇒ nat Heap
+fun part1_imp_fuel :: nat ⇒ 'a::linorder array ⇒ nat ⇒ nat ⇒ 'a::linorder ⇒ nat heap_monad
   | part1_imp_fuel 0 a l r p = return r
   | part1_imp_fuel (Suc n) a l r p = (if r ≤ l then return r else bind (array_nth a l) (λv. if v ≤ p then part1_imp_fuel n a (l + 1) r p else bind (swap_imp a l r) (λu. part1_imp_fuel n a l (r - 1) p)))
 
-def part1_imp :: 'a::linorder array ⇒ nat ⇒ nat ⇒ 'a::linorder ⇒ nat Heap = part1_imp a l r p = HeapM (λh. execute (part1_imp_fuel (lim h) a l r p) h) [hint_rewrite]
+def part1_imp :: 'a::linorder array ⇒ nat ⇒ nat ⇒ 'a::linorder ⇒ nat heap_monad = part1_imp a l r p = HeapM (λh. execute (part1_imp_fuel (lim h) a l r p) h) [hint_rewrite]
 
-def partition_imp :: 'a::linorder array ⇒ nat ⇒ nat ⇒ nat Heap = partition_imp a l r = bind (array_nth a r) (λp. bind (part1_imp a l (r - 1) p) (λm. bind (array_nth a m) (λv. bind (return (if v ≤ p then m + 1 else m)) (λm2. bind (swap_imp a m2 r) (λu. return m2))))) [hint_rewrite]
+def partition_imp :: 'a::linorder array ⇒ nat ⇒ nat ⇒ nat heap_monad = partition_imp a l r = bind (array_nth a r) (λp. bind (part1_imp a l (r - 1) p) (λm. bind (array_nth a m) (λv. bind (return (if v ≤ p then m + 1 else m)) (λm2. bind (swap_imp a m2 r) (λu. return m2))))) [hint_rewrite]
 
-fun quicksort_imp_fuel :: nat ⇒ 'a::linorder array ⇒ nat ⇒ nat ⇒ unit Heap
+fun quicksort_imp_fuel :: nat ⇒ 'a::linorder array ⇒ nat ⇒ nat ⇒ unit heap_monad
   | quicksort_imp_fuel 0 a l r = return Unity
   | quicksort_imp_fuel (Suc n) a l r = bind (array_len a) (λlen. if l ≥ r then return Unity else if r < len then bind (partition_imp a l r) (λp. bind (quicksort_imp_fuel n a l (p - 1)) (λu. quicksort_imp_fuel n a (p + 1) r)) else return Unity)
 
-def quicksort_imp :: 'a::linorder array ⇒ nat ⇒ nat ⇒ unit Heap = quicksort_imp a l r = HeapM (λh. execute (quicksort_imp_fuel (lim h) a l r) h) [hint_rewrite]
+def quicksort_imp :: 'a::linorder array ⇒ nat ⇒ nat ⇒ unit heap_monad = quicksort_imp a l r = HeapM (λh. execute (quicksort_imp_fuel (lim h) a l r) h) [hint_rewrite]
 
-def quicksort_all :: 'a::linorder array ⇒ unit Heap = quicksort_all a = bind (array_len a) (λn. if n = 0 then return Unity else quicksort_imp a 0 (n - 1)) [hint_rewrite]
+def quicksort_all :: 'a::linorder array ⇒ unit heap_monad = quicksort_all a = bind (array_len a) (λn. if n = 0 then return Unity else quicksort_imp a 0 (n - 1)) [hint_rewrite]
 
 theorem part1_to_fun
   fixes xs :: 'a::linorder list, l :: nat, r :: nat, p :: 'a::linorder, arr :: 'a::linorder array

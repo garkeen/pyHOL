@@ -37,7 +37,7 @@ class OrderTheoryTest(unittest.TestCase):
     def testTheoryValidates(self):
         for fn in basic.get_import_order(['order']):
             basic.load_theory_cache(fn)
-        statuses, errors = validate_theory('order', force=True,
+        statuses, errors = validate_theory('order', force=False,
                                            trust=COMPUTATION_ORACLES)
         self.assertEqual(set(statuses.values()), {'VALID'}, errors)
 

@@ -25,7 +25,7 @@ class AutoTest(unittest.TestCase):
         test_macro(self, 'logic_base', 'auto',
                    vars={'A': 'bool', 'B': 'bool'},
                    assms=["A --> B", "A"], args="B", res="B")
-        # Backward chaining over hint_backward theorems: iffI closes
+        # Backward chaining over hint_backward theorems: iff_i closes
         # A <--> B from the two implications.
         test_macro(self, 'logic_base', 'auto',
                    vars={'A': 'bool', 'B': 'bool'},
@@ -88,7 +88,7 @@ class AutoTest(unittest.TestCase):
                    args="C", failed=TacticException)
 
     def testConditionalRewrite(self):
-        # Conditional rewrite if_P discharges P from assumptions, then
+        # Conditional rewrite if_p discharges P from assumptions, then
         # the goal closes by reflexivity.
         test_macro(self, 'nat', 'auto',
                    vars={'P': 'bool', 'x': 'nat', 'y': 'nat'},

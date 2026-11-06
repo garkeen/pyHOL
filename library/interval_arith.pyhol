@@ -52,17 +52,17 @@ proof
     #[2] -x ∈ real_closed_interval (-b) (-a)
   ← rewrite in_real_closed_interval sym=false goal=2
     #[3] -b ≤ -x ∧ -x ≤ -a
-  ← rule conjI goal=3
+  ← rule conj_i goal=3
     #[4] -b ≤ -x
     #[5] -x ≤ -a
   ← rewrite real_le_lneg2 sym=false goal=4
     #[6] x ≤ b
   → rewrite target=fact in_real_closed_interval sym=false goal=6 facts=[1]
     #[7] a ≤ x ∧ x ≤ b
-  ← rule conjD2 goal=6 facts=[7]
+  ← rule conj_d2 goal=6 facts=[7]
   ← rewrite real_le_lneg2 sym=false goal=5
     #[8] a ≤ x
-  ← rule conjD1 goal=8 facts=[7]
+  ← rule conj_d1 goal=8 facts=[7]
 qed
 
 theorem neg_interval_open

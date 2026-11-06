@@ -182,7 +182,7 @@ def nat_const_less_eq_proof(goal, pts):
     p = Nat(n.dest_number() - m.dest_number())
     eq = refl(m + p).on_rhs(norm_full()).symmetric()
     goal2 = rewr_conv('less_eq_exist').eval(goal).prop.rhs
-    ex_eq = apply_theorem('exI', eq, concl=goal2)
+    ex_eq = apply_theorem('ex_i', eq, concl=goal2)
     return ex_eq.on_prop(rewr_conv('less_eq_exist', sym=True))
 
 @register_macro('nat_const_less_eq')
@@ -212,7 +212,7 @@ def nat_const_less_proof(goal, pts):
     assert m.dest_number() < n.dest_number()
     less_eq_pt = nat_const_less_eq_proof(m <= n, [])
     ineq_pt = nat_const_ineq_proof(Not(Eq(m, n)), [])
-    return apply_theorem("less_lesseqI", less_eq_pt, ineq_pt)
+    return apply_theorem("less_lesseq_i", less_eq_pt, ineq_pt)
 
 @register_macro('nat_const_less')
 class nat_const_less_macro(Macro):

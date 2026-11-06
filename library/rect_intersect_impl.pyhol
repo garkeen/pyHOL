@@ -2,17 +2,17 @@ theory rect_intersect_impl
 imports rect_intersect, interval_tree_impl, quicksort_impl
 description "Imperative rectangle-intersection sweep"
 
-def rect_inter_init :: nat rectangle list ⇒ nat operation array Heap = rect_inter_init rects = bind (array_of_list (append (ins_ops rects) (del_ops rects))) (λp. bind (quicksort_all p) (λu. return p)) [hint_rewrite]
+def rect_inter_init :: nat rectangle list ⇒ nat operation array heap_monad = rect_inter_init rects = bind (array_of_list (append (ins_ops rects) (del_ops rects))) (λp. bind (quicksort_all p) (λu. return p)) [hint_rewrite]
 
-def rect_inter_next :: nat operation array ⇒ inode ref option ⇒ nat ⇒ inode ref option Heap = rect_inter_next a b k = bind (array_nth a k) (λoper. if is_INS oper then int_tree_insert (IdxInterval (op_int oper) (op_idx oper)) b else return b) [hint_rewrite]
+def rect_inter_next :: nat operation array ⇒ inode ref option ⇒ nat ⇒ inode ref option heap_monad = rect_inter_next a b k = bind (array_nth a k) (λoper. if is_ins oper then int_tree_insert (IdxInterval (op_int oper) (op_idx oper)) b else return b) [hint_rewrite]
 
-fun rect_inter_impl_fuel :: nat ⇒ nat operation array ⇒ inode ref option ⇒ nat ⇒ bool Heap
+fun rect_inter_impl_fuel :: nat ⇒ nat operation array ⇒ inode ref option ⇒ nat ⇒ bool heap_monad
   | rect_inter_impl_fuel 0 a b k = return false
-  | rect_inter_impl_fuel (Suc n) a b k = bind (array_len a) (λlen. if k ≥ len then return false else bind (array_nth a k) (λoper. if is_INS oper then bind (int_tree_search b (op_int oper)) (λoverlap. if overlap then return true else if k = len - 1 then return false else bind (rect_inter_next a b k) (λb2. rect_inter_impl_fuel n a b2 (k + 1))) else if k = len - 1 then return false else bind (rect_inter_next a b k) (λb2. rect_inter_impl_fuel n a b2 (k + 1))))
+  | rect_inter_impl_fuel (Suc n) a b k = bind (array_len a) (λlen. if k ≥ len then return false else bind (array_nth a k) (λoper. if is_ins oper then bind (int_tree_search b (op_int oper)) (λoverlap. if overlap then return true else if k = len - 1 then return false else bind (rect_inter_next a b k) (λb2. rect_inter_impl_fuel n a b2 (k + 1))) else if k = len - 1 then return false else bind (rect_inter_next a b k) (λb2. rect_inter_impl_fuel n a b2 (k + 1))))
 
-def rect_inter_impl :: nat operation array ⇒ inode ref option ⇒ nat ⇒ bool Heap = rect_inter_impl a b k = HeapM (λh. execute (rect_inter_impl_fuel (lim h) a b k) h) [hint_rewrite]
+def rect_inter_impl :: nat operation array ⇒ inode ref option ⇒ nat ⇒ bool heap_monad = rect_inter_impl a b k = HeapM (λh. execute (rect_inter_impl_fuel (lim h) a b k) h) [hint_rewrite]
 
-def rect_inter_all :: nat rectangle list ⇒ bool Heap = rect_inter_all rects = (if rects = [] then return false else bind (rect_inter_init rects) (λa. bind int_tree_empty (λb. rect_inter_impl a b 0))) [hint_rewrite]
+def rect_inter_all :: nat rectangle list ⇒ bool heap_monad = rect_inter_all rects = (if rects = [] then return false else bind (rect_inter_init rects) (λa. bind int_tree_empty (λb. rect_inter_impl a b 0))) [hint_rewrite]
 
 theorem rect_inter_init_rule
   fixes rects :: nat rectangle list, p :: nat operation array
@@ -34,4 +34,4 @@ theorem rect_inter_all_correct
   fixes rects :: nat rectangle list
   prop is_rect_list rects ⟶ hoare_triple emp (rect_inter_all rects) (λr. pure_assn (r = has_rect_overlap rects))
 
-def operation_encode :: 'a::heap operation ⇒ nat = operation_encode oper = pair_encode (to_val (is_INS oper)) (pair_encode (to_val (op_pos oper)) (pair_encode (op_idx oper) (interval_encode (op_int oper)))) [hint_rewrite]
+def operation_encode :: 'a::heap operation ⇒ nat = operation_encode oper = pair_encode (to_val (is_ins oper)) (pair_encode (to_val (op_pos oper)) (pair_encode (op_idx oper) (interval_encode (op_int oper)))) [hint_rewrite]

@@ -4,22 +4,22 @@ description "Parametrized system in GCL encoding."
 
 header "States"
 
-def mutual_I :: nat = mutual_I = 0
-def mutual_T :: nat = mutual_T = 1
-def mutual_C :: nat = mutual_C = 2
-def mutual_E :: nat = mutual_E = 3
+def mutual_i :: nat = mutual_i = 0
+def mutual_t :: nat = mutual_t = 1
+def mutual_c :: nat = mutual_c = 2
+def mutual_e :: nat = mutual_e = 3
 
 header "Transition relation"
 
-inductive mutual_trans :: (varType ⇒ scalarValue) ⇒ (varType ⇒ scalarValue) ⇒ bool
-  | mutual_trans_rule0: s (Para (Ident 0) k) = NatV mutual_I ⟶ mutual_trans s (s)(Para (Ident 0) k := NatV mutual_T)
-  | mutual_trans_rule1: s (Para (Ident 0) k) = NatV mutual_T ∧ s (Ident 1) = BoolV true ⟶ mutual_trans s (s)(Para (Ident 0) k := NatV mutual_C, Ident 1 := BoolV false)
-  | mutual_trans_rule2: s (Para (Ident 0) k) = NatV mutual_C ⟶ mutual_trans s (s)(Para (Ident 0) k := NatV mutual_E)
-  | mutual_trans_rule3: s (Para (Ident 0) k) = NatV mutual_E ⟶ mutual_trans s (s)(Para (Ident 0) k := NatV mutual_I, Ident 1 := BoolV true)
+inductive mutual_trans :: (var_type ⇒ scalar_value) ⇒ (var_type ⇒ scalar_value) ⇒ bool
+  | mutual_trans_rule0: s (Para (Ident 0) k) = NatV mutual_i ⟶ mutual_trans s (s)(Para (Ident 0) k := NatV mutual_t)
+  | mutual_trans_rule1: s (Para (Ident 0) k) = NatV mutual_t ∧ s (Ident 1) = BoolV true ⟶ mutual_trans s (s)(Para (Ident 0) k := NatV mutual_c, Ident 1 := BoolV false)
+  | mutual_trans_rule2: s (Para (Ident 0) k) = NatV mutual_c ⟶ mutual_trans s (s)(Para (Ident 0) k := NatV mutual_e)
+  | mutual_trans_rule3: s (Para (Ident 0) k) = NatV mutual_e ⟶ mutual_trans s (s)(Para (Ident 0) k := NatV mutual_i, Ident 1 := BoolV true)
 
 header "Invariant"
 
-def mutual_inv :: (varType ⇒ scalarValue) ⇒ bool = mutual_inv s ⟷ (∀i. ∀j. ¬(s (Para (Ident 0) i) = NatV mutual_C ∧ s (Para (Ident 0) j) = NatV mutual_C)) ∧ (∀i. ¬(s (Para (Ident 0) i) = NatV mutual_C ∧ s (Ident 1) = BoolV true)) ∧ (∀i. ∀j. ¬(s (Para (Ident 0) i) = NatV mutual_C ∧ s (Para (Ident 0) j) = NatV mutual_E)) ∧ (∀i. ¬(s (Para (Ident 0) i) = NatV mutual_E ∧ s (Ident 1) = BoolV true)) ∧ (∀i. ∀j. ¬(s (Para (Ident 0) i) = NatV mutual_E ∧ s (Para (Ident 0) j) = NatV mutual_E))
+def mutual_inv :: (var_type ⇒ scalar_value) ⇒ bool = mutual_inv s ⟷ (∀i. ∀j. ¬(s (Para (Ident 0) i) = NatV mutual_c ∧ s (Para (Ident 0) j) = NatV mutual_c)) ∧ (∀i. ¬(s (Para (Ident 0) i) = NatV mutual_c ∧ s (Ident 1) = BoolV true)) ∧ (∀i. ∀j. ¬(s (Para (Ident 0) i) = NatV mutual_c ∧ s (Para (Ident 0) j) = NatV mutual_e)) ∧ (∀i. ¬(s (Para (Ident 0) i) = NatV mutual_e ∧ s (Ident 1) = BoolV true)) ∧ (∀i. ∀j. ¬(s (Para (Ident 0) i) = NatV mutual_e ∧ s (Para (Ident 0) j) = NatV mutual_e))
 
 theorem mutual_inv_preserved
   prop (∀s1. ∀s2. mutual_inv s1 ⟶ mutual_trans s1 s2 ⟶ mutual_inv s2)

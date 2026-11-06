@@ -113,7 +113,7 @@ proof
   ← intro goal=0
     #[1] eventually (λx. P x ⟷ Q x) net
     #[2] eventually P net ⟷ eventually Q net
-  ← rule iffI goal=2
+  ← rule iff_i goal=2
     #[3] eventually P net ⟶ eventually Q net
     #[4] eventually Q net ⟶ eventually P net
   ← intro goal=3
@@ -176,7 +176,7 @@ proof
     #[3] ¬(eventually P net)
   → rewrite target=fact not_exists sym=true goal=3 facts=[1]
     #[4] ¬(∃x. P x)
-  → forward conjI goal=3 facts=[4,2]
+  → forward conj_i goal=3 facts=[4,2]
     #[5] ¬(∃x. P x) ∧ ¬(trivial_limit net)
   ← rule contrapositive goal=3 facts=[5]
     #[6] ¬¬(eventually P net) ⟶ ¬(¬(∃x. P x) ∧ ¬(trivial_limit net))
@@ -257,7 +257,7 @@ proof
     #[2] ∃n. P n
   → forward eventually_happens goal=2 facts=[1]
     #[3] trivial_limit sequentially ∨ (∃x. P x)
-  ← rule disjE goal=2 facts=[3]
+  ← rule disj_e goal=2 facts=[3]
     #[4] trivial_limit sequentially ⟶ (∃n. P n)
     #[5] (∃x. P x) ⟶ (∃n. P n)
   ← intro goal=4
@@ -265,7 +265,7 @@ proof
     #[7] ∃n. P n
   → rewrite target=fact double_neg sym=true goal=7 facts=[6]
     #[8] ¬¬(trivial_limit sequentially)
-  ← rule negE_gen goal=7 facts=[8]
+  ← rule neg_e_gen goal=7 facts=[8]
     #[9] ¬(trivial_limit sequentially)
   ← rule trivial_limit_sequentially goal=9
     #[10] ¬(trivial_limit sequentially)
@@ -338,7 +338,7 @@ theorem arch_eventually_abs_inv_offset
   prop eventually (%n. abs (real_inverse (of_nat n + a)) < e) sequentially <--> 0 < e
   [hint_rewrite]
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] eventually (λn. abs (real_inverse (of_nat n + a)) < e) sequentially ⟶ 0 < e
     #[2] 0 < e ⟶ eventually (λn. abs (real_inverse (of_nat n + a)) < e) sequentially
   ← intro goal=1
@@ -346,7 +346,7 @@ proof
     #[4] 0 < e
   → forward eventually_happens goal=4 facts=[3]
     #[5] trivial_limit sequentially ∨ (∃x. abs (real_inverse (of_nat x + a)) < e)
-  ← rule disjE goal=4 facts=[5]
+  ← rule disj_e goal=4 facts=[5]
     #[6] trivial_limit sequentially ⟶ 0 < e
     #[7] (∃x. abs (real_inverse (of_nat x + a)) < e) ⟶ 0 < e
   ← intro goal=6
@@ -376,7 +376,7 @@ proof
   ← rule real_let_trans param_y="real_inverse (of_nat n /2)" goal=21
     #[23] abs (real_inverse (of_nat n + a)) ≤ real_inverse (of_nat n / 2)
     #[24] real_inverse (of_nat n / 2) < e
-  → forward conjD2 goal=23 facts=[22]
+  → forward conj_d2 goal=23 facts=[22]
     #[25] max (2 * abs a) (2 / e) < of_nat n
   → rewrite target=fact real_max_lt sym=false goal=23 facts=[25]
     #[26] 2 * abs a < of_nat n ∧ 2 / e < of_nat n
@@ -408,7 +408,7 @@ theorem arch_eventually_inv_offset
   prop eventually (%n. real_inverse (of_nat n + a) < e) sequentially <--> 0 < e
   [hint_rewrite]
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] eventually (λn. real_inverse (of_nat n + a) < e) sequentially ⟶ 0 < e
     #[2] 0 < e ⟶ eventually (λn. real_inverse (of_nat n + a) < e) sequentially
   → forward arch_eventually_lt param_x="abs a" goal=1
@@ -416,13 +416,13 @@ proof
   ← intro goal=1
     #[4] eventually (λn. real_inverse (of_nat n + a) < e) sequentially
     #[5] 0 < e
-  → forward conjI goal=5 facts=[4,3]
+  → forward conj_i goal=5 facts=[4,3]
     #[6] eventually (λn. real_inverse (of_nat n + a) < e) sequentially ∧ eventually (λn. abs a < of_nat n) sequentially
   → rewrite target=fact eventually_and sym=true goal=5 facts=[6]
     #[7] eventually (λx. real_inverse (of_nat x + a) < e ∧ abs a < of_nat x) sequentially
   → forward eventually_happens goal=5 facts=[7]
     #[8] trivial_limit sequentially ∨ (∃x. real_inverse (of_nat x + a) < e ∧ abs a < of_nat x)
-  ← rule disjE goal=5 facts=[8]
+  ← rule disj_e goal=5 facts=[8]
     #[9] trivial_limit sequentially ⟶ 0 < e
     #[10] (∃x. real_inverse (of_nat x + a) < e ∧ abs a < of_nat x) ⟶ 0 < e
   ← intro goal=9
@@ -639,9 +639,9 @@ proof
     #[9] ∃e. 0 < e ∧ (∀x1. abs (x1 - x) < e ⟶ x1 ∈ s ∩ t)
   → rewrite target=fact member_inter_iff sym=false goal=9 facts=[8]
     #[10] x ∈ s ∧ x ∈ t
-  → forward conjD1 goal=9 facts=[10]
+  → forward conj_d1 goal=9 facts=[10]
     #[11] x ∈ s
-  → forward conjD2 goal=9 facts=[10]
+  → forward conj_d2 goal=9 facts=[10]
     #[12] x ∈ t
   → forward goal=9 facts=[5,11]
     #[13] ∃e. 0 < e ∧ (∀x1. abs (x1 - x) < e ⟶ x1 ∈ s)
@@ -657,9 +657,9 @@ proof
     #[20] ∃e. 0 < e ∧ (∀x1. abs (x1 - x) < e ⟶ x1 ∈ s ∩ t)
   ← rewrite member_inter_iff sym=false goal=20
     #[21] ∃e. 0 < e ∧ (∀x1. abs (x1 - x) < e ⟶ x1 ∈ s ∧ x1 ∈ t)
-  → forward conjD1 goal=21 facts=[16]
+  → forward conj_d1 goal=21 facts=[16]
     #[22] 0 < d1
-  → forward conjD1 goal=21 facts=[19]
+  → forward conj_d1 goal=21 facts=[19]
     #[23] 0 < d2
   → forward real_down2 param_d1=d1 param_d2=d2 goal=21
     #[24] 0 < d1 ⟶ 0 < d2 ⟶ (∃e. 0 < e ∧ e < d1 ∧ e < d2)
@@ -672,35 +672,35 @@ proof
     #[29] ∃e. 0 < e ∧ (∀x1. abs (x1 - x) < e ⟶ x1 ∈ s ∩ t)
   ← inst e goal=28
     #[30] 0 < e ∧ (∀x1. abs (x1 - x) < e ⟶ x1 ∈ s ∧ x1 ∈ t)
-  ← rule conjI goal=30
+  ← rule conj_i goal=30
     #[31] 0 < e
     #[32] ∀x1. abs (x1 - x) < e ⟶ x1 ∈ s ∧ x1 ∈ t
-  ← rule conjD1 goal=31 facts=[27]
+  ← rule conj_d1 goal=31 facts=[27]
     #[33] 0 < e
-  → forward conjD2 goal=32 facts=[16]
+  → forward conj_d2 goal=32 facts=[16]
     #[34] ∀x1. abs (x1 - x) < d1 ⟶ x1 ∈ s
-  → forward conjD2 goal=32 facts=[19]
+  → forward conj_d2 goal=32 facts=[19]
     #[35] ∀x1. abs (x1 - x) < d2 ⟶ x1 ∈ t
   ← intro x1 goal=32
     #[36] _VAR x1
     #[37] abs (x1 - x) < e
     #[38] x1 ∈ s ∧ x1 ∈ t
-  ← rule conjI goal=38
+  ← rule conj_i goal=38
     #[39] x1 ∈ s
     #[40] x1 ∈ t
   ← apply_prev goal=39 facts=[34]
     #[41] abs (x1 - x) < d1
   ← rule real_lt_trans param_y=e goal=41
     #[42] e < d1
-  → forward conjD2 goal=42 facts=[27]
+  → forward conj_d2 goal=42 facts=[27]
     #[43] e < d1 ∧ e < d2
-  ← rule conjD1 goal=42 facts=[43]
+  ← rule conj_d1 goal=42 facts=[43]
     #[44] e < d1
   ← apply_prev goal=40 facts=[35]
     #[45] abs (x1 - x) < d2
   ← rule real_lt_trans param_y=e goal=45
     #[46] e < d2
-  ← rule conjD2 goal=46 facts=[43]
+  ← rule conj_d2 goal=46 facts=[43]
     #[47] e < d2
 qed
 
@@ -721,7 +721,7 @@ proof
     #[6] ∃e. 0 < e ∧ (∀x1. abs (x1 - x) < e ⟶ a < x1)
   ← inst "abs (a - x)" goal=6
     #[7] 0 < abs (a - x) ∧ (∀x1. abs (x1 - x) < abs (a - x) ⟶ a < x1)
-  ← rule conjI goal=7
+  ← rule conj_i goal=7
     #[8] 0 < abs (a - x)
     #[9] ∀x1. abs (x1 - x) < abs (a - x) ⟶ a < x1
   ← z3 goal=8 facts=[5]
@@ -747,7 +747,7 @@ proof
     #[5] 0 < abs (a - x) ∧ (∀x1. abs (x1 - x) < abs (a - x) ⟶ x1 ∈ {x2. x2 < a})
   → rewrite target=fact member_collect sym=false goal=5 facts=[3]
     #[6] x < a
-  ← rule conjI goal=5
+  ← rule conj_i goal=5
     #[7] 0 < abs (a - x)
     #[8] ∀x1. abs (x1 - x) < abs (a - x) ⟶ x1 ∈ {x2. x2 < a}
   ← z3 goal=7 facts=[6]
@@ -788,7 +788,7 @@ theorem real_bounded_pos
 proof
   ← rewrite real_bounded_def sym=false goal=0
     #[1] (∃B. ∀x. x ∈ s ⟶ abs x ≤ B) ⟷ (∃B. 0 < B ∧ (∀x. x ∈ s ⟶ abs x ≤ B))
-  ← rule iffI goal=1
+  ← rule iff_i goal=1
     #[2] (∃B. ∀x. x ∈ s ⟶ abs x ≤ B) ⟶ (∃B. 0 < B ∧ (∀x. x ∈ s ⟶ abs x ≤ B))
     #[3] (∃B. 0 < B ∧ (∀x. x ∈ s ⟶ abs x ≤ B)) ⟶ (∃B. ∀x. x ∈ s ⟶ abs x ≤ B)
   ← intro goal=2
@@ -800,7 +800,7 @@ proof
     #[8] ∃B. 0 < B ∧ (∀x. x ∈ s ⟶ abs x ≤ B)
   ← inst "1+abs B" goal=8
     #[9] 0 < 1 + abs B ∧ (∀x. x ∈ s ⟶ abs x ≤ 1 + abs B)
-  ← rule conjI goal=9
+  ← rule conj_i goal=9
     #[10] 0 < 1 + abs B
     #[11] ∀x. x ∈ s ⟶ abs x ≤ 1 + abs B
   ← z3 goal=10
@@ -819,9 +819,9 @@ proof
   elim B goal=19 facts=[18]
     #[20] 0 < B ∧ (∀x. x ∈ s ⟶ abs x ≤ B)
     #[21] ∃B. ∀x. x ∈ s ⟶ abs x ≤ B
-  → forward conjD2 goal=21 facts=[20]
+  → forward conj_d2 goal=21 facts=[20]
     #[22] ∀x. x ∈ s ⟶ abs x ≤ B
-  ← rule exI goal=21 facts=[22]
+  ← rule ex_i goal=21 facts=[22]
     #[23] ∃B. ∀x. x ∈ s ⟶ abs x ≤ B
 qed
 
@@ -866,7 +866,7 @@ theorem not_real_bounded_univ
   prop ~(real_bounded univ)
   [hint_backward]
 
-def real_compact :: real set ⇒ bool = real_compact s ⟷ (∀K. (∀u. u ∈ K ⟶ real_open u) ⟶ s ⊆ Union K ⟶ (∃K1. K1 ⊆ K ∧ finite K1 ∧ s ⊆ Union K1))
+def real_compact :: real set ⇒ bool = real_compact s ⟷ (∀K. (∀u. u ∈ K ⟶ real_open u) ⟶ s ⊆ big_union K ⟶ (∃K1. K1 ⊆ K ∧ finite K1 ∧ s ⊆ big_union K1))
 
 theorem real_compact_interval
   fixes a :: real, b :: real

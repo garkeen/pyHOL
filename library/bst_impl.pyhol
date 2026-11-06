@@ -23,39 +23,39 @@ fun btree :: ('a,'b) stree ⇒ ('a,'b) bnode ref option ⇒ assn
   | btree STip p = pure_assn (p = None)
   | btree (SNode lt k v rt) p = (if p = None then bot_assn else ex_assn (λlp. ex_assn (λrp. times_assn (sngr_assn (the p) (BNode (to_addr_opt lp) k v (to_addr_opt rp))) (times_assn (btree lt lp) (btree rt rp)))))
 
-def tree_empty :: ('a,'b) bnode ref option Heap = tree_empty = return None [hint_rewrite]
+def tree_empty :: ('a,'b) bnode ref option heap_monad = tree_empty = return None [hint_rewrite]
 
-def tree_is_empty :: ('a,'b) bnode ref option ⇒ bool Heap = tree_is_empty b = return (b = None) [hint_rewrite]
+def tree_is_empty :: ('a,'b) bnode ref option ⇒ bool heap_monad = tree_is_empty b = return (b = None) [hint_rewrite]
 
-def btree_constr :: ('a,'b) bnode ref option ⇒ 'a ⇒ 'b ⇒ ('a,'b) bnode ref option ⇒ ('a,'b) bnode ref option Heap = btree_constr lp k v rp = bind (ref_new (BNode (to_addr_opt lp) k v (to_addr_opt rp))) (λp. return (SomeC p)) [hint_rewrite]
+def btree_constr :: ('a,'b) bnode ref option ⇒ 'a ⇒ 'b ⇒ ('a,'b) bnode ref option ⇒ ('a,'b) bnode ref option heap_monad = btree_constr lp k v rp = bind (ref_new (BNode (to_addr_opt lp) k v (to_addr_opt rp))) (λp. return (SomeC p)) [hint_rewrite]
 
-def btree_set_node :: ('a,'b) bnode ref option ⇒ ('a,'b) bnode ref option ⇒ 'a ⇒ 'b ⇒ ('a,'b) bnode ref option ⇒ ('a,'b) bnode ref option Heap = btree_set_node b l k v r = bind (ref_set_m (the b) (BNode (to_addr_opt l) k v (to_addr_opt r))) (λu. return (SomeC (the b))) [hint_rewrite]
+def btree_set_node :: ('a,'b) bnode ref option ⇒ ('a,'b) bnode ref option ⇒ 'a ⇒ 'b ⇒ ('a,'b) bnode ref option ⇒ ('a,'b) bnode ref option heap_monad = btree_set_node b l k v r = bind (ref_set_m (the b) (BNode (to_addr_opt l) k v (to_addr_opt r))) (λu. return (SomeC (the b))) [hint_rewrite]
 
-fun btree_insert_fuel :: nat ⇒ 'a::ord ⇒ 'b ⇒ ('a,'b) bnode ref option ⇒ ('a,'b) bnode ref option Heap
+fun btree_insert_fuel :: nat ⇒ 'a::ord ⇒ 'b ⇒ ('a,'b) bnode ref option ⇒ ('a,'b) bnode ref option heap_monad
   | btree_insert_fuel 0 k v b = return b
   | btree_insert_fuel (Suc n) k v b = (if b = None then btree_constr None k v None else bind (ref_get_m (the b)) (λt. if k = b_key t then btree_set_node b (from_addr_opt (b_lsub t)) k v (from_addr_opt (b_rsub t)) else if k < b_key t then bind (btree_insert_fuel n k v (from_addr_opt (b_lsub t))) (λq. btree_set_node b q (b_key t) (b_val t) (from_addr_opt (b_rsub t))) else bind (btree_insert_fuel n k v (from_addr_opt (b_rsub t))) (λq. btree_set_node b (from_addr_opt (b_lsub t)) (b_key t) (b_val t) q)))
 
-def btree_insert :: 'a::ord ⇒ 'b ⇒ ('a,'b) bnode ref option ⇒ ('a,'b) bnode ref option Heap = btree_insert k v b = HeapM (λh. execute (btree_insert_fuel (lim h) k v b) h) [hint_rewrite]
+def btree_insert :: 'a::ord ⇒ 'b ⇒ ('a,'b) bnode ref option ⇒ ('a,'b) bnode ref option heap_monad = btree_insert k v b = HeapM (λh. execute (btree_insert_fuel (lim h) k v b) h) [hint_rewrite]
 
-fun btree_search_fuel :: nat ⇒ 'a::ord ⇒ ('a,'b) bnode ref option ⇒ 'b option Heap
+fun btree_search_fuel :: nat ⇒ 'a::ord ⇒ ('a,'b) bnode ref option ⇒ 'b option heap_monad
   | btree_search_fuel 0 k b = return None
   | btree_search_fuel (Suc n) k b = (if b = None then return None else bind (ref_get_m (the b)) (λt. if k = b_key t then return (SomeC (b_val t)) else if k < b_key t then btree_search_fuel n k (from_addr_opt (b_lsub t)) else btree_search_fuel n k (from_addr_opt (b_rsub t))))
 
-def btree_search :: 'a::ord ⇒ ('a,'b) bnode ref option ⇒ 'b option Heap = btree_search k b = HeapM (λh. execute (btree_search_fuel (lim h) k b) h) [hint_rewrite]
+def btree_search :: 'a::ord ⇒ ('a,'b) bnode ref option ⇒ 'b option heap_monad = btree_search k b = HeapM (λh. execute (btree_search_fuel (lim h) k b) h) [hint_rewrite]
 
-fun btree_del_min_fuel :: nat ⇒ ('a,'b) bnode ref option ⇒ (('a × 'b) × ('a,'b) bnode ref option) Heap
+fun btree_del_min_fuel :: nat ⇒ ('a,'b) bnode ref option ⇒ (('a × 'b) × ('a,'b) bnode ref option) heap_monad
   | btree_del_min_fuel 0 b = fail
   | btree_del_min_fuel (Suc n) b = (if b = None then fail else bind (ref_get_m (the b)) (λt. if b_lsub t = None then return ((b_key t, b_val t), from_addr_opt (b_rsub t)) else bind (btree_del_min_fuel n (from_addr_opt (b_lsub t))) (λr. bind (ref_set_m (the b) (BNode (to_addr_opt (snd r)) (b_key t) (b_val t) (b_rsub t))) (λu. return (fst r, SomeC (the b))))))
 
-def btree_del_min :: ('a,'b) bnode ref option ⇒ (('a × 'b) × ('a,'b) bnode ref option) Heap = btree_del_min b = HeapM (λh. execute (btree_del_min_fuel (lim h) b) h) [hint_rewrite]
+def btree_del_min :: ('a,'b) bnode ref option ⇒ (('a × 'b) × ('a,'b) bnode ref option) heap_monad = btree_del_min b = HeapM (λh. execute (btree_del_min_fuel (lim h) b) h) [hint_rewrite]
 
-def btree_del_elt :: ('a,'b) bnode ref option ⇒ ('a,'b) bnode ref option Heap = btree_del_elt b = (if b = None then fail else bind (ref_get_m (the b)) (λt. if b_lsub t = None then return (from_addr_opt (b_rsub t)) else if b_rsub t = None then return (from_addr_opt (b_lsub t)) else bind (btree_del_min (from_addr_opt (b_rsub t))) (λr. bind (ref_set_m (the b) (BNode (b_lsub t) (fst (fst r)) (snd (fst r)) (to_addr_opt (snd r)))) (λu. return (SomeC (the b)))))) [hint_rewrite]
+def btree_del_elt :: ('a,'b) bnode ref option ⇒ ('a,'b) bnode ref option heap_monad = btree_del_elt b = (if b = None then fail else bind (ref_get_m (the b)) (λt. if b_lsub t = None then return (from_addr_opt (b_rsub t)) else if b_rsub t = None then return (from_addr_opt (b_lsub t)) else bind (btree_del_min (from_addr_opt (b_rsub t))) (λr. bind (ref_set_m (the b) (BNode (b_lsub t) (fst (fst r)) (snd (fst r)) (to_addr_opt (snd r)))) (λu. return (SomeC (the b)))))) [hint_rewrite]
 
-fun btree_delete_fuel :: nat ⇒ 'a::ord ⇒ ('a,'b) bnode ref option ⇒ ('a,'b) bnode ref option Heap
+fun btree_delete_fuel :: nat ⇒ 'a::ord ⇒ ('a,'b) bnode ref option ⇒ ('a,'b) bnode ref option heap_monad
   | btree_delete_fuel 0 k b = return b
   | btree_delete_fuel (Suc n) k b = (if b = None then return None else bind (ref_get_m (the b)) (λt. if k = b_key t then btree_del_elt b else if k < b_key t then bind (btree_delete_fuel n k (from_addr_opt (b_lsub t))) (λq. btree_set_node b q (b_key t) (b_val t) (from_addr_opt (b_rsub t))) else bind (btree_delete_fuel n k (from_addr_opt (b_rsub t))) (λq. btree_set_node b (from_addr_opt (b_lsub t)) (b_key t) (b_val t) q)))
 
-def btree_delete :: 'a::ord ⇒ ('a,'b) bnode ref option ⇒ ('a,'b) bnode ref option Heap = btree_delete k b = HeapM (λh. execute (btree_delete_fuel (lim h) k b) h) [hint_rewrite]
+def btree_delete :: 'a::ord ⇒ ('a,'b) bnode ref option ⇒ ('a,'b) bnode ref option heap_monad = btree_delete k b = HeapM (λh. execute (btree_delete_fuel (lim h) k b) h) [hint_rewrite]
 
 def btree_map :: ('a,'b) mapping ⇒ ('a::linorder,'b) bnode ref option ⇒ assn = btree_map M p = ex_assn (λt. times_assn (btree t p) (times_assn (pure_assn (bst_tree_sorted t)) (pure_assn (M = stree_map t)))) [hint_rewrite]
 
@@ -109,11 +109,11 @@ header "Node encoding and assertion laws"
 
 def bst_node_encode :: ('a::heap, 'b::heap) bnode ⇒ nat = bst_node_encode n = pair_encode (to_val (b_lsub n)) (pair_encode (to_val (b_key n)) (pair_encode (to_val (b_val n)) (to_val (b_rsub n)))) [hint_rewrite]
 
-theorem btree_Tip
+theorem btree_tip
   fixes p :: ('a,'b) bnode ref option
   prop entails (btree (STip::('a,'b) stree) p) (pure_assn (p = None))
 
-theorem btree_Node
+theorem btree_node
   fixes lt :: ('a,'b) stree, k :: 'a, v :: 'b, rt :: ('a,'b) stree, p :: ('a,'b) bnode ref option
   prop entails (btree (SNode lt k v rt) p) (ex_assn (λlp. ex_assn (λrp. times_assn (times_assn (sngr_assn (the p) (BNode (to_addr_opt lp) k v (to_addr_opt rp))) (times_assn (btree lt lp) (btree rt rp))) (pure_assn (¬(p = None))))))
 

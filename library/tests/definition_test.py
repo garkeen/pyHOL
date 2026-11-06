@@ -83,9 +83,9 @@ class DefinitionFirstTest(unittest.TestCase):
 
     def testLogicRulesDerived(self):
         basic.load_theory('logic_base')
-        for name in ('trueI', 'negI', 'negE', 'disjI1', 'disjI2',
-                     'falseE', 'conjI', 'conjD1', 'conjD2', 'disjE',
-                     'exI', 'exE', 'the_equality', 'if_P', 'if_not_P',
+        for name in ('true_i', 'neg_i', 'neg_e', 'disj_i1', 'disj_i2',
+                     'false_e', 'conj_i', 'conj_d1', 'conj_d2', 'disj_e',
+                     'ex_i', 'ex_e', 'the_equality', 'if_p', 'if_not_p',
                      'extension'):
             item = _item('logic_base', name)
             self.assertIsNotNone(item, name)

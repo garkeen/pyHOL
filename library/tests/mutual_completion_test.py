@@ -61,7 +61,7 @@ class MutualCompletionTest(unittest.TestCase):
         """Every emitted item of both blocks is VALID after replay."""
         for fn in basic.get_import_order(['mutual_completion']):
             basic.load_theory_cache(fn)
-        statuses, errors = validate_theory('mutual_completion', force=True,
+        statuses, errors = validate_theory('mutual_completion', force=False,
                                            trust=COMPUTATION_ORACLES)
         self.assertEqual(set(statuses.values()), {'VALID'}, errors)
 

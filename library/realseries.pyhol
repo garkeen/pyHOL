@@ -19,17 +19,17 @@ proof
     #[4] trivial_limit net ∨ has_inf ({b. eventually (λx. f x ≤ b) net}) l
   ← rewrite has_limsup_def sym=false goal=3
     #[5] trivial_limit net ∨ has_inf ({b. eventually (λx. g x ≤ b) net}) l
-  ← rule disjE goal=5 facts=[4]
+  ← rule disj_e goal=5 facts=[4]
     #[6] trivial_limit net ⟶ trivial_limit net ∨ has_inf ({b. eventually (λx. g x ≤ b) net}) l
     #[7] has_inf ({b. eventually (λx. f x ≤ b) net}) l ⟶ trivial_limit net ∨ has_inf ({b. eventually (λx. g x ≤ b) net}) l
   ← intro goal=6
     #[8] trivial_limit net
     #[9] trivial_limit net ∨ has_inf ({b. eventually (λx. g x ≤ b) net}) l
-  ← rule disjI1 goal=9
+  ← rule disj_i1 goal=9
   ← intro goal=7
     #[10] has_inf ({b. eventually (λx. f x ≤ b) net}) l
     #[11] trivial_limit net ∨ has_inf ({b. eventually (λx. g x ≤ b) net}) l
-  ← rule disjI2 goal=11
+  ← rule disj_i2 goal=11
     #[12] has_inf ({b. eventually (λx. g x ≤ b) net}) l
   cut "!b. eventually (λx. f x ≤ b) net <--> eventually (λx. g x ≤ b) net" goal=12
     #[13] ∀b. eventually (λx. f x ≤ b) net ⟷ eventually (λx. g x ≤ b) net
@@ -59,13 +59,13 @@ proof
     #[4] eventually (λx. f x < b) net
   → rewrite target=fact has_limsup_def sym=false goal=4 facts=[2]
     #[5] trivial_limit net ∨ has_inf ({b. eventually (λx. f x ≤ b) net}) l
-  ← rule disjE goal=4 facts=[5]
+  ← rule disj_e goal=4 facts=[5]
     #[6] trivial_limit net ⟶ eventually (λx. f x < b) net
     #[7] has_inf ({b1. eventually (λx. f x ≤ b1) net}) l ⟶ eventually (λx. f x < b) net
   ← intro goal=6
     #[8] trivial_limit net
     #[9] eventually (λx. f x < b) net
-  ← rule negE_gen goal=9 facts=[1,8]
+  ← rule neg_e_gen goal=9 facts=[1,8]
     #[10] eventually (λx. f x < b) net
   ← intro goal=7
     #[11] has_inf ({b. eventually (λx. f x ≤ b) net}) l
@@ -78,13 +78,13 @@ proof
     #[15] _VAR c
     #[16] eventually (λx. f x ≤ c) net ∧ c < b
     #[17] eventually (λx. f x < b) net
-  → forward conjD1 goal=17 facts=[16]
+  → forward conj_d1 goal=17 facts=[16]
     #[18] eventually (λx. f x ≤ c) net
   ← rule eventually_mp param_P="(λx. f x ≤ c)" goal=17
     #[19] eventually (λx. f x ≤ c ⟶ f x < b) net
   ← rule always_eventually goal=19
     #[20] ∀x. f x ≤ c ⟶ f x < b
-  → forward conjD2 goal=20 facts=[16]
+  → forward conj_d2 goal=20 facts=[16]
     #[21] c < b
   ← z3 goal=20 facts=[21]
     #[22] ∀x. f x ≤ c ⟶ f x < b
@@ -106,17 +106,17 @@ proof
   ← intro goal=5
     #[6] trivial_limit net
     #[7] trivial_limit net ∨ has_inf ({b. eventually (λx. f x ≤ b) net}) l
-  ← rule disjI1 goal=7
+  ← rule disj_i1 goal=7
   ← rewrite has_limsup_def sym=false goal=4
     #[8] ¬(trivial_limit net) ⟶ trivial_limit net ∨ has_inf ({b. eventually (λx. f x ≤ b) net}) l
   ← intro goal=8
     #[9] ¬(trivial_limit net)
     #[10] trivial_limit net ∨ has_inf ({b. eventually (λx. f x ≤ b) net}) l
-  ← rule disjI2 goal=10
+  ← rule disj_i2 goal=10
     #[11] has_inf ({b. eventually (λx. f x ≤ b) net}) l
   ← rewrite has_inf sym=false goal=11
     #[12] ¬({b. eventually (λx. f x ≤ b) net} = ∅) ∧ (∀x. x ∈ {b. eventually (λx1. f x1 ≤ b) net} ⟶ l ≤ x) ∧ (∀c. l < c ⟶ (∃x. x ∈ {b. eventually (λx1. f x1 ≤ b) net} ∧ x < c))
-  ← rule conjI goal=12
+  ← rule conj_i goal=12
     #[13] ¬({b. eventually (λx. f x ≤ b) net} = ∅)
     #[14] (∀x. x ∈ {b. eventually (λx1. f x1 ≤ b) net} ⟶ l ≤ x) ∧ (∀c. l < c ⟶ (∃x. x ∈ {b. eventually (λx1. f x1 ≤ b) net} ∧ x < c))
   ← rewrite set_equal_iff sym=false goal=13
@@ -129,7 +129,7 @@ proof
     #[18] ∃x. ¬(eventually (λx1. f x1 ≤ x) net ⟷ false)
   ← inst "l +1" goal=18
     #[19] ¬(eventually (λx. f x ≤ l + 1) net ⟷ false)
-  ← rule negI goal=19
+  ← rule neg_i goal=19
     #[20] eventually (λx. f x ≤ l + 1) net ⟷ false ⟶ false
   ← intro goal=20
     #[21] eventually (λx. f x ≤ l + 1) net ⟷ false
@@ -152,7 +152,7 @@ proof
     #[30] ∀x. abs (f x - l) < 1 ⟶ f x ≤ l + 1
   ← z3 goal=30
     #[31] ∀x. abs (f x - l) < 1 ⟶ f x ≤ l + 1
-  ← rule conjI goal=14
+  ← rule conj_i goal=14
     #[32] ∀x. x ∈ {b. eventually (λx1. f x1 ≤ b) net} ⟶ l ≤ x
     #[33] ∀c. l < c ⟶ (∃x. x ∈ {b. eventually (λx1. f x1 ≤ b) net} ∧ x < c)
   ← rewrite member_collect sym=false goal=32
@@ -170,7 +170,7 @@ proof
     #[41] ∃x. eventually (λx1. f x1 ≤ x) net ∧ x < c
   ← inst "(l + c) / 2" goal=41
     #[42] eventually (λx. f x ≤ (l + c) / 2) net ∧ (l + c) / 2 < c
-  ← rule conjI goal=42
+  ← rule conj_i goal=42
     #[43] eventually (λx. f x ≤ (l + c) / 2) net
     #[44] (l + c) / 2 < c
   → rewrite target=fact tendsto_real_def sym=false goal=43 facts=[1]
@@ -200,7 +200,7 @@ proof
     #[2] ∃b. eventually (λx. f x ≤ b) net
   → rewrite target=fact has_limsup_def sym=false goal=2 facts=[1]
     #[3] trivial_limit net ∨ has_inf ({b. eventually (λx. f x ≤ b) net}) l
-  ← rule disjE goal=2 facts=[3]
+  ← rule disj_e goal=2 facts=[3]
     #[4] trivial_limit net ⟶ (∃b. eventually (λx. f x ≤ b) net)
     #[5] has_inf ({b. eventually (λx. f x ≤ b) net}) l ⟶ (∃b. eventually (λx. f x ≤ b) net)
   ← intro goal=4
@@ -214,9 +214,9 @@ proof
     #[10] ∃b. eventually (λx. f x ≤ b) net
   → rewrite target=fact has_inf sym=false goal=10 facts=[9]
     #[11] ¬({b. eventually (λx. f x ≤ b) net} = ∅) ∧ (∀x. x ∈ {b. eventually (λx1. f x1 ≤ b) net} ⟶ l ≤ x) ∧ (∀c. l < c ⟶ (∃x. x ∈ {b. eventually (λx1. f x1 ≤ b) net} ∧ x < c))
-  → forward conjD2 goal=10 facts=[11]
+  → forward conj_d2 goal=10 facts=[11]
     #[12] (∀x. x ∈ {b. eventually (λx1. f x1 ≤ b) net} ⟶ l ≤ x) ∧ (∀c. l < c ⟶ (∃x. x ∈ {b. eventually (λx1. f x1 ≤ b) net} ∧ x < c))
-  → forward conjD2 goal=10 facts=[12]
+  → forward conj_d2 goal=10 facts=[12]
     #[13] ∀c. l < c ⟶ (∃x. x ∈ {b. eventually (λx1. f x1 ≤ b) net} ∧ x < c)
   → inst target=fact l+1 goal=10 facts=[13]
     #[14] l < l + 1 ⟶ (∃x. x ∈ {b. eventually (λx1. f x1 ≤ b) net} ∧ x < l + 1)
@@ -232,9 +232,9 @@ proof
     #[19] _VAR x
     #[20] eventually (λx1. f x1 ≤ x) net ∧ x < l + 1
     #[21] ∃b. eventually (λx. f x ≤ b) net
-  → forward conjD1 goal=21 facts=[20]
+  → forward conj_d1 goal=21 facts=[20]
     #[22] eventually (λx1. f x1 ≤ x) net
-  ← rule exI goal=21 facts=[22]
+  ← rule ex_i goal=21 facts=[22]
     #[23] ∃b. eventually (λx. f x ≤ b) net
 qed
 
@@ -250,13 +250,13 @@ proof
     #[4] ¬(eventually (λx. f x ≤ c) net)
   → rewrite target=fact has_limsup_def sym=false goal=4 facts=[2]
     #[5] trivial_limit net ∨ has_inf ({b. eventually (λx. f x ≤ b) net}) l
-  ← rule disjE goal=4 facts=[5]
+  ← rule disj_e goal=4 facts=[5]
     #[6] trivial_limit net ⟶ ¬(eventually (λx. f x ≤ c) net)
     #[7] has_inf ({b. eventually (λx. f x ≤ b) net}) l ⟶ ¬(eventually (λx. f x ≤ c) net)
   ← intro goal=6
     #[8] trivial_limit net
     #[9] ¬(eventually (λx. f x ≤ c) net)
-  ← rule negE_gen goal=9 facts=[1,8]
+  ← rule neg_e_gen goal=9 facts=[1,8]
     #[10] ¬(eventually (λx. f x ≤ c) net)
   ← intro goal=7
     #[11] has_inf ({b. eventually (λx. f x ≤ b) net}) l
@@ -288,29 +288,29 @@ proof
     #[4] has_limsup f l net ⟷ trivial_limit net ∨ (∀c. l < c ⟶ eventually (λx. f x ≤ c) net) ∧ (∀c. c < l ⟶ ¬(eventually (λx. f x ≤ c) net))
   ← rewrite has_limsup_def sym=false goal=4
     #[5] trivial_limit net ∨ has_inf ({b. eventually (λx. f x ≤ b) net}) l ⟷ trivial_limit net ∨ (∀c. l < c ⟶ eventually (λx. f x ≤ c) net) ∧ (∀c. c < l ⟶ ¬(eventually (λx. f x ≤ c) net))
-  ← rule iffI goal=5
+  ← rule iff_i goal=5
     #[6] trivial_limit net ∨ has_inf ({b. eventually (λx. f x ≤ b) net}) l ⟶ trivial_limit net ∨ (∀c. l < c ⟶ eventually (λx. f x ≤ c) net) ∧ (∀c. c < l ⟶ ¬(eventually (λx. f x ≤ c) net))
     #[7] trivial_limit net ∨ (∀c. l < c ⟶ eventually (λx. f x ≤ c) net) ∧ (∀c. c < l ⟶ ¬(eventually (λx. f x ≤ c) net)) ⟶ trivial_limit net ∨ has_inf ({b. eventually (λx. f x ≤ b) net}) l
   ← intro goal=6
     #[8] trivial_limit net ∨ has_inf ({b. eventually (λx. f x ≤ b) net}) l
     #[9] trivial_limit net ∨ (∀c. l < c ⟶ eventually (λx. f x ≤ c) net) ∧ (∀c. c < l ⟶ ¬(eventually (λx. f x ≤ c) net))
-  ← rule disjI1 goal=9
+  ← rule disj_i1 goal=9
   ← intro goal=7
     #[10] trivial_limit net ∨ (∀c. l < c ⟶ eventually (λx. f x ≤ c) net) ∧ (∀c. c < l ⟶ ¬(eventually (λx. f x ≤ c) net))
     #[11] trivial_limit net ∨ has_inf ({b. eventually (λx. f x ≤ b) net}) l
-  ← rule disjI1 goal=11
+  ← rule disj_i1 goal=11
   ← intro goal=2
     #[12] ¬(trivial_limit net)
     #[13] has_limsup f l net ⟷ trivial_limit net ∨ (∀c. l < c ⟶ eventually (λx. f x ≤ c) net) ∧ (∀c. c < l ⟶ ¬(eventually (λx. f x ≤ c) net))
-  ← rule iffI goal=13
+  ← rule iff_i goal=13
     #[14] has_limsup f l net ⟶ trivial_limit net ∨ (∀c. l < c ⟶ eventually (λx. f x ≤ c) net) ∧ (∀c. c < l ⟶ ¬(eventually (λx. f x ≤ c) net))
     #[15] trivial_limit net ∨ (∀c. l < c ⟶ eventually (λx. f x ≤ c) net) ∧ (∀c. c < l ⟶ ¬(eventually (λx. f x ≤ c) net)) ⟶ has_limsup f l net
   ← intro goal=14
     #[16] has_limsup f l net
     #[17] trivial_limit net ∨ (∀c. l < c ⟶ eventually (λx. f x ≤ c) net) ∧ (∀c. c < l ⟶ ¬(eventually (λx. f x ≤ c) net))
-  ← rule disjI2 goal=17
+  ← rule disj_i2 goal=17
     #[18] (∀c. l < c ⟶ eventually (λx. f x ≤ c) net) ∧ (∀c. c < l ⟶ ¬(eventually (λx. f x ≤ c) net))
-  ← rule conjI goal=18
+  ← rule conj_i goal=18
     #[19] ∀c. l < c ⟶ eventually (λx. f x ≤ c) net
     #[20] ∀c. c < l ⟶ ¬(eventually (λx. f x ≤ c) net)
   ← intro c goal=19
@@ -331,21 +331,21 @@ proof
     #[29] has_limsup f l net
   ← rewrite has_limsup_def sym=false goal=29
     #[30] trivial_limit net ∨ has_inf ({b. eventually (λx. f x ≤ b) net}) l
-  ← rule disjI2 goal=30
+  ← rule disj_i2 goal=30
     #[31] has_inf ({b. eventually (λx. f x ≤ b) net}) l
-  ← rule disjE goal=31 facts=[10]
+  ← rule disj_e goal=31 facts=[10]
     #[32] trivial_limit net ⟶ has_inf ({b. eventually (λx. f x ≤ b) net}) l
     #[33] (∀c. l < c ⟶ eventually (λx. f x ≤ c) net) ∧ (∀c. c < l ⟶ ¬(eventually (λx. f x ≤ c) net)) ⟶ has_inf ({b. eventually (λx. f x ≤ b) net}) l
   ← intro goal=32
     #[34] has_inf ({b. eventually (λx. f x ≤ b) net}) l
-  ← rule negE_gen goal=34 facts=[12,3]
+  ← rule neg_e_gen goal=34 facts=[12,3]
     #[35] has_inf ({b. eventually (λx. f x ≤ b) net}) l
   ← intro goal=33
     #[36] (∀c. l < c ⟶ eventually (λx. f x ≤ c) net) ∧ (∀c. c < l ⟶ ¬(eventually (λx. f x ≤ c) net))
     #[37] has_inf ({b. eventually (λx. f x ≤ b) net}) l
   ← rewrite has_inf sym=false goal=37
     #[38] ¬({b. eventually (λx. f x ≤ b) net} = ∅) ∧ (∀x. x ∈ {b. eventually (λx1. f x1 ≤ b) net} ⟶ l ≤ x) ∧ (∀c. l < c ⟶ (∃x. x ∈ {b. eventually (λx1. f x1 ≤ b) net} ∧ x < c))
-  ← rule conjI goal=38
+  ← rule conj_i goal=38
     #[39] ¬({b. eventually (λx. f x ≤ b) net} = ∅)
     #[40] (∀x. x ∈ {b. eventually (λx1. f x1 ≤ b) net} ⟶ l ≤ x) ∧ (∀c. l < c ⟶ (∃x. x ∈ {b. eventually (λx1. f x1 ≤ b) net} ∧ x < c))
   ← rewrite set_equal_iff sym=false goal=39
@@ -358,11 +358,11 @@ proof
     #[44] ∃x. ¬(eventually (λx1. f x1 ≤ x) net ⟷ false)
   ← inst "l + 1" goal=44
     #[45] ¬(eventually (λx. f x ≤ l + 1) net ⟷ false)
-  → forward conjD1 goal=45 facts=[36]
+  → forward conj_d1 goal=45 facts=[36]
     #[46] ∀c. l < c ⟶ eventually (λx. f x ≤ c) net
-  → forward conjD2 goal=46 facts=[36]
+  → forward conj_d2 goal=46 facts=[36]
     #[47] ∀c. c < l ⟶ ¬(eventually (λx. f x ≤ c) net)
-  ← rule negI goal=45
+  ← rule neg_i goal=45
     #[48] eventually (λx. f x ≤ l + 1) net ⟷ false ⟶ false
   ← intro goal=48
     #[49] eventually (λx. f x ≤ l + 1) net ⟷ false
@@ -375,7 +375,7 @@ proof
     #[53] l < l + 1
   ← z3 goal=53
     #[54] l < l + 1
-  ← rule conjI goal=40
+  ← rule conj_i goal=40
     #[55] ∀x. x ∈ {b. eventually (λx1. f x1 ≤ b) net} ⟶ l ≤ x
     #[56] ∀c. l < c ⟶ (∃x. x ∈ {b. eventually (λx1. f x1 ≤ b) net} ∧ x < c)
   ← rewrite member_collect sym=false goal=55
@@ -398,7 +398,7 @@ proof
     #[65] ∃x. x ∈ {b. eventually (λx1. f x1 ≤ b) net} ∧ x < c
   ← inst "(l+c)/2" goal=65
     #[66] (l + c) / 2 ∈ {b. eventually (λx. f x ≤ b) net} ∧ (l + c) / 2 < c
-  ← rule conjI goal=66
+  ← rule conj_i goal=66
     #[67] (l + c) / 2 ∈ {b. eventually (λx. f x ≤ b) net}
     #[68] (l + c) / 2 < c
   ← rewrite member_collect sym=false goal=67
@@ -415,7 +415,7 @@ theorem limsup_exists
   fixes f :: 'a => real, net :: 'a net
   prop (?l. has_limsup f l net) <--> trivial_limit net | (?b. eventually (%x. f x <= b) net) & (?c. ~(eventually (%x. f x <= c) net))
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] (∃l. has_limsup f l net) ⟶ trivial_limit net ∨ (∃b. eventually (λx. f x ≤ b) net) ∧ (∃c. ¬(eventually (λx. f x ≤ c) net))
     #[2] trivial_limit net ∨ (∃b. eventually (λx. f x ≤ b) net) ∧ (∃c. ¬(eventually (λx. f x ≤ c) net)) ⟶ (∃l. has_limsup f l net)
   ← rewrite has_limsup sym=false goal=1
@@ -427,23 +427,23 @@ proof
     #[6] _VAR l
     #[7] trivial_limit net ∨ (∀c. l < c ⟶ eventually (λx. f x ≤ c) net) ∧ (∀c. c < l ⟶ ¬(eventually (λx. f x ≤ c) net))
     #[8] trivial_limit net ∨ (∃b. eventually (λx. f x ≤ b) net) ∧ (∃c. ¬(eventually (λx. f x ≤ c) net))
-  ← rule disjE goal=8 facts=[7]
+  ← rule disj_e goal=8 facts=[7]
     #[9] trivial_limit net ⟶ trivial_limit net ∨ (∃b. eventually (λx. f x ≤ b) net) ∧ (∃c. ¬(eventually (λx. f x ≤ c) net))
     #[10] (∀c. l < c ⟶ eventually (λx. f x ≤ c) net) ∧ (∀c. c < l ⟶ ¬(eventually (λx. f x ≤ c) net)) ⟶ trivial_limit net ∨ (∃b. eventually (λx. f x ≤ b) net) ∧ (∃c. ¬(eventually (λx. f x ≤ c) net))
   ← intro goal=9
     #[11] trivial_limit net
     #[12] trivial_limit net ∨ (∃b. eventually (λx. f x ≤ b) net) ∧ (∃c. ¬(eventually (λx. f x ≤ c) net))
-  ← rule disjI1 goal=12
+  ← rule disj_i1 goal=12
   ← intro goal=10
     #[13] (∀c. l < c ⟶ eventually (λx. f x ≤ c) net) ∧ (∀c. c < l ⟶ ¬(eventually (λx. f x ≤ c) net))
     #[14] trivial_limit net ∨ (∃b. eventually (λx. f x ≤ b) net) ∧ (∃c. ¬(eventually (λx. f x ≤ c) net))
-  ← rule disjI2 goal=14
+  ← rule disj_i2 goal=14
     #[15] (∃b. eventually (λx. f x ≤ b) net) ∧ (∃c. ¬(eventually (λx. f x ≤ c) net))
-  → forward conjD1 goal=15 facts=[13]
+  → forward conj_d1 goal=15 facts=[13]
     #[16] ∀c. l < c ⟶ eventually (λx. f x ≤ c) net
-  → forward conjD2 goal=15 facts=[13]
+  → forward conj_d2 goal=15 facts=[13]
     #[17] ∀c. c < l ⟶ ¬(eventually (λx. f x ≤ c) net)
-  ← rule conjI goal=15
+  ← rule conj_i goal=15
     #[18] ∃b. eventually (λx. f x ≤ b) net
     #[19] ∃c. ¬(eventually (λx. f x ≤ c) net)
   ← inst l+1 goal=18
@@ -463,29 +463,29 @@ proof
   ← intro goal=26
     #[27] trivial_limit net ∨ (∃b. eventually (λx. f x ≤ b) net) ∧ (∃c. ¬(eventually (λx. f x ≤ c) net))
     #[28] ∃l. trivial_limit net ∨ has_inf ({b. eventually (λx. f x ≤ b) net}) l
-  ← rule disjE goal=28 facts=[27]
+  ← rule disj_e goal=28 facts=[27]
     #[29] trivial_limit net ⟶ (∃l. trivial_limit net ∨ has_inf ({b. eventually (λx. f x ≤ b) net}) l)
     #[30] (∃b. eventually (λx. f x ≤ b) net) ∧ (∃c. ¬(eventually (λx. f x ≤ c) net)) ⟶ (∃l. trivial_limit net ∨ has_inf ({b. eventually (λx. f x ≤ b) net}) l)
   ← intro goal=29
     #[31] ∃l. trivial_limit net ∨ has_inf ({b. eventually (λx. f x ≤ b) net}) l
   ← inst "(0::real)" goal=31
     #[32] trivial_limit net ∨ has_inf ({b. eventually (λx. f x ≤ b) net}) 0
-  ← rule disjI1 goal=32
+  ← rule disj_i1 goal=32
   ← intro goal=30
     #[33] (∃b. eventually (λx. f x ≤ b) net) ∧ (∃c. ¬(eventually (λx. f x ≤ c) net))
     #[34] ∃l. trivial_limit net ∨ has_inf ({b. eventually (λx. f x ≤ b) net}) l
   ← rewrite right_or_exists_thm sym=true goal=34
     #[35] trivial_limit net ∨ (∃l. has_inf ({b. eventually (λx. f x ≤ b) net}) l)
-  ← rule disjI2 goal=35
+  ← rule disj_i2 goal=35
     #[36] ∃l. has_inf ({b. eventually (λx. f x ≤ b) net}) l
   ← rewrite inf_exists sym=false goal=36
     #[37] ¬({b. eventually (λx. f x ≤ b) net} = ∅) ∧ (∃b. ∀x. x ∈ {b1. eventually (λx1. f x1 ≤ b1) net} ⟶ b ≤ x)
-  ← rule conjI goal=37
+  ← rule conj_i goal=37
     #[38] ¬({b. eventually (λx. f x ≤ b) net} = ∅)
     #[39] ∃b. ∀x. x ∈ {b1. eventually (λx1. f x1 ≤ b1) net} ⟶ b ≤ x
-  → forward conjD1 goal=38 facts=[33]
+  → forward conj_d1 goal=38 facts=[33]
     #[40] ∃b. eventually (λx. f x ≤ b) net
-  → forward conjD2 goal=38 facts=[33]
+  → forward conj_d2 goal=38 facts=[33]
     #[41] ∃c. ¬(eventually (λx. f x ≤ c) net)
   ← rewrite set_equal_iff sym=false goal=38
     #[42] ¬(∀x. x ∈ {b. eventually (λx1. f x1 ≤ b) net} ⟷ x ∈ ∅)
@@ -493,7 +493,7 @@ proof
     #[43] ¬(∀x. x ∈ {b. eventually (λx1. f x1 ≤ b) net} ⟷ false)
   ← rewrite member_collect sym=false goal=43
     #[44] ¬(∀x. eventually (λx1. f x1 ≤ x) net ⟷ false)
-  ← rule negI goal=44
+  ← rule neg_i goal=44
     #[45] (∀x. eventually (λx1. f x1 ≤ x) net ⟷ false) ⟶ false
   ← intro goal=45
     #[46] ∀x. eventually (λx1. f x1 ≤ x) net ⟷ false
@@ -553,7 +553,7 @@ proof
     #[6] ¬(m < l)
   ← rewrite real_lt_between sym=false goal=6
     #[7] ¬(∃x. m < x ∧ x < l)
-  ← rule negI goal=7
+  ← rule neg_i goal=7
     #[8] (∃x. m < x ∧ x < l) ⟶ false
   ← intro goal=8
     #[9] ∃x. m < x ∧ x < l
@@ -562,20 +562,20 @@ proof
     #[11] _VAR c
     #[12] m < c ∧ c < l
     #[13] false
-  ← rule negE param_A="eventually (λx. g x < c) net" goal=13
+  ← rule neg_e param_A="eventually (λx. g x < c) net" goal=13
     #[14] ¬(eventually (λx. g x < c) net)
     #[15] eventually (λx. g x < c) net
-  ← rule negI goal=14
+  ← rule neg_i goal=14
     #[16] eventually (λx. g x < c) net ⟶ false
   ← intro goal=16
     #[17] eventually (λx. g x < c) net
     #[18] false
-  ← rule negE param_A="eventually (λx. f x ≤ c) net" goal=18
+  ← rule neg_e param_A="eventually (λx. f x ≤ c) net" goal=18
     #[19] ¬(eventually (λx. f x ≤ c) net)
     #[20] eventually (λx. f x ≤ c) net
   ← rule has_limsup_not_ubound param_l=l goal=19
     #[21] c < l
-  ← rule conjD2 goal=21 facts=[12]
+  ← rule conj_d2 goal=21 facts=[12]
     #[22] c < l
   ← rule eventually_mp param_P="(λx. f x ≤ g x &  g x < c)" goal=20
     #[23] eventually (λx. f x ≤ g x ∧ g x < c ⟶ f x ≤ c) net
@@ -586,10 +586,10 @@ proof
     #[26] ∀x. f x ≤ g x ∧ g x < c ⟶ f x ≤ c
   ← rewrite eventually_and sym=false goal=24
     #[27] eventually (λx. f x ≤ g x) net ∧ eventually (λx. g x < c) net
-  ← rule conjI goal=27
+  ← rule conj_i goal=27
   ← rule has_limsup_eventually_ubound param_l=m goal=15
     #[28] m < c
-  ← rule conjD1 goal=28 facts=[12]
+  ← rule conj_d1 goal=28 facts=[12]
     #[29] m < c
 qed
 
@@ -618,13 +618,13 @@ theorem has_limsup_sequentially
 proof
   ← rewrite has_limsup sym=false goal=0
     #[1] trivial_limit sequentially ∨ (∀c. l < c ⟶ eventually (λx. a x ≤ c) sequentially) ∧ (∀c. c < l ⟶ ¬(eventually (λx. a x ≤ c) sequentially)) ⟷ (∀c. l < c ⟶ (∃N. ∀n. N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ (∀N. ∃n. N ≤ n ∧ c < a n))
-  ← rule iffI goal=1
+  ← rule iff_i goal=1
     #[2] trivial_limit sequentially ∨ (∀c. l < c ⟶ eventually (λx. a x ≤ c) sequentially) ∧ (∀c. c < l ⟶ ¬(eventually (λx. a x ≤ c) sequentially)) ⟶ (∀c. l < c ⟶ (∃N. ∀n. N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ (∀N. ∃n. N ≤ n ∧ c < a n))
     #[3] (∀c. l < c ⟶ (∃N. ∀n. N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ (∀N. ∃n. N ≤ n ∧ c < a n)) ⟶ trivial_limit sequentially ∨ (∀c. l < c ⟶ eventually (λx. a x ≤ c) sequentially) ∧ (∀c. c < l ⟶ ¬(eventually (λx. a x ≤ c) sequentially))
   ← intro goal=2
     #[4] trivial_limit sequentially ∨ (∀c. l < c ⟶ eventually (λx. a x ≤ c) sequentially) ∧ (∀c. c < l ⟶ ¬(eventually (λx. a x ≤ c) sequentially))
     #[5] (∀c. l < c ⟶ (∃N. ∀n. N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ (∀N. ∃n. N ≤ n ∧ c < a n))
-  ← rule disjE goal=5 facts=[4]
+  ← rule disj_e goal=5 facts=[4]
     #[6] trivial_limit sequentially ⟶ (∀c. l < c ⟶ (∃N. ∀n. N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ (∀N. ∃n. N ≤ n ∧ c < a n))
     #[7] (∀c. l < c ⟶ eventually (λx. a x ≤ c) sequentially) ∧ (∀c. c < l ⟶ ¬(eventually (λx. a x ≤ c) sequentially)) ⟶ (∀c. l < c ⟶ (∃N. ∀n. N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ (∀N. ∃n. N ≤ n ∧ c < a n))
   ← intro goal=6
@@ -653,7 +653,7 @@ proof
   ← intro goal=3
     #[21] (∀c. l < c ⟶ (∃N. ∀n. N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ (∀N. ∃n. N ≤ n ∧ c < a n))
     #[22] trivial_limit sequentially ∨ (∀c. l < c ⟶ eventually (λx. a x ≤ c) sequentially) ∧ (∀c. c < l ⟶ ¬(eventually (λx. a x ≤ c) sequentially))
-  ← rule disjI2 goal=22
+  ← rule disj_i2 goal=22
     #[23] (∀c. l < c ⟶ eventually (λx. a x ≤ c) sequentially) ∧ (∀c. c < l ⟶ ¬(eventually (λx. a x ≤ c) sequentially))
   ← rewrite eventually_sequentially sym=false goal=23
     #[24] (∀c. l < c ⟶ (∃N. ∀n. N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ ¬(∃N. ∀n. N ≤ n ⟶ a n ≤ c))
@@ -681,45 +681,45 @@ proof
   ← intro goal=3
     #[5] finite k
     #[6] finite k ∨ (∀c. l < c ⟶ eventually (λx. a x ≤ c) (within sequentially k)) ∧ (∀c. c < l ⟶ ¬(eventually (λx. a x ≤ c) (within sequentially k))) ⟷ finite k ∨ (∀c. l < c ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ c < a n))
-  ← rule iffI goal=6
+  ← rule iff_i goal=6
     #[7] finite k ∨ (∀c. l < c ⟶ eventually (λx. a x ≤ c) (within sequentially k)) ∧ (∀c. c < l ⟶ ¬(eventually (λx. a x ≤ c) (within sequentially k))) ⟶ finite k ∨ (∀c. l < c ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ c < a n))
     #[8] finite k ∨ (∀c. l < c ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ c < a n)) ⟶ finite k ∨ (∀c. l < c ⟶ eventually (λx. a x ≤ c) (within sequentially k)) ∧ (∀c. c < l ⟶ ¬(eventually (λx. a x ≤ c) (within sequentially k)))
   ← intro goal=7
     #[9] finite k ∨ (∀c. l < c ⟶ eventually (λx. a x ≤ c) (within sequentially k)) ∧ (∀c. c < l ⟶ ¬(eventually (λx. a x ≤ c) (within sequentially k)))
     #[10] finite k ∨ (∀c. l < c ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ c < a n))
-  ← rule disjI1 goal=10
+  ← rule disj_i1 goal=10
   ← intro goal=8
     #[11] finite k ∨ (∀c. l < c ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ c < a n))
     #[12] finite k ∨ (∀c. l < c ⟶ eventually (λx. a x ≤ c) (within sequentially k)) ∧ (∀c. c < l ⟶ ¬(eventually (λx. a x ≤ c) (within sequentially k)))
-  ← rule disjI1 goal=12
+  ← rule disj_i1 goal=12
   ← intro goal=4
     #[13] ¬(finite k)
     #[14] finite k ∨ (∀c. l < c ⟶ eventually (λx. a x ≤ c) (within sequentially k)) ∧ (∀c. c < l ⟶ ¬(eventually (λx. a x ≤ c) (within sequentially k))) ⟷ finite k ∨ (∀c. l < c ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ c < a n))
-  ← rule iffI goal=14
+  ← rule iff_i goal=14
     #[15] finite k ∨ (∀c. l < c ⟶ eventually (λx. a x ≤ c) (within sequentially k)) ∧ (∀c. c < l ⟶ ¬(eventually (λx. a x ≤ c) (within sequentially k))) ⟶ finite k ∨ (∀c. l < c ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ c < a n))
     #[16] finite k ∨ (∀c. l < c ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ c < a n)) ⟶ finite k ∨ (∀c. l < c ⟶ eventually (λx. a x ≤ c) (within sequentially k)) ∧ (∀c. c < l ⟶ ¬(eventually (λx. a x ≤ c) (within sequentially k)))
   ← intro goal=15
     #[17] finite k ∨ (∀c. l < c ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ c < a n))
-  ← rule disjI2 goal=17
+  ← rule disj_i2 goal=17
     #[18] (∀c. l < c ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ c < a n))
-  ← rule disjE goal=18 facts=[9]
+  ← rule disj_e goal=18 facts=[9]
     #[19] finite k ⟶ (∀c. l < c ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ c < a n))
     #[20] (∀c. l < c ⟶ eventually (λx. a x ≤ c) (within sequentially k)) ∧ (∀c. c < l ⟶ ¬(eventually (λx. a x ≤ c) (within sequentially k))) ⟶ (∀c. l < c ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ c < a n))
   ← intro goal=19
     #[21] (∀c. l < c ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ c < a n))
-  ← rule negE_gen goal=21 facts=[13,5]
+  ← rule neg_e_gen goal=21 facts=[13,5]
     #[22] (∀c. l < c ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ c < a n))
   ← intro goal=20
     #[23] (∀c. l < c ⟶ eventually (λx. a x ≤ c) (within sequentially k)) ∧ (∀c. c < l ⟶ ¬(eventually (λx. a x ≤ c) (within sequentially k)))
     #[24] (∀c. l < c ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ c < a n))
-  ← rule conjI goal=24
+  ← rule conj_i goal=24
     #[25] ∀c. l < c ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)
     #[26] ∀c. c < l ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ c < a n)
   → rewrite target=fact eventually_sequentially_within sym=false goal=25 facts=[23]
     #[27] (∀c. l < c ⟶ finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ ¬(finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)))
-  → forward conjD1 goal=25 facts=[27]
+  → forward conj_d1 goal=25 facts=[27]
     #[28] ∀c. l < c ⟶ finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)
-  → forward conjD2 goal=25 facts=[27]
+  → forward conj_d2 goal=25 facts=[27]
     #[29] ∀c. c < l ⟶ ¬(finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c))
   ← intro c goal=25
     #[30] _VAR c
@@ -727,12 +727,12 @@ proof
     #[32] ∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c
   → forward goal=32 facts=[28,31]
     #[33] finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)
-  ← rule disjE goal=32 facts=[33]
+  ← rule disj_e goal=32 facts=[33]
     #[34] finite k ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)
     #[35] (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c) ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)
   ← intro goal=34
     #[36] ∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c
-  ← rule negE_gen goal=36 facts=[13,5]
+  ← rule neg_e_gen goal=36 facts=[13,5]
     #[37] ∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c
   ← intro c goal=26
     #[38] c < l
@@ -741,7 +741,7 @@ proof
     #[40] ¬(finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c))
   → rewrite target=fact de_morgan_thm2 sym=false goal=39 facts=[40]
     #[41] ¬(finite k) ∧ ¬(∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)
-  → forward conjD2 goal=39 facts=[41]
+  → forward conj_d2 goal=39 facts=[41]
     #[42] ¬(∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)
   → rewrite target=fact not_exists sym=false goal=39 facts=[42]
     #[43] ∀N. ¬(∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)
@@ -754,37 +754,37 @@ proof
   ← rewrite real_less_def sym=false goal=39
   ← intro goal=16
     #[47] finite k ∨ (∀c. l < c ⟶ eventually (λx. a x ≤ c) (within sequentially k)) ∧ (∀c. c < l ⟶ ¬(eventually (λx. a x ≤ c) (within sequentially k)))
-  ← rule disjI2 goal=47
+  ← rule disj_i2 goal=47
     #[48] (∀c. l < c ⟶ eventually (λx. a x ≤ c) (within sequentially k)) ∧ (∀c. c < l ⟶ ¬(eventually (λx. a x ≤ c) (within sequentially k)))
-  ← rule disjE goal=48 facts=[11]
+  ← rule disj_e goal=48 facts=[11]
     #[49] finite k ⟶ (∀c. l < c ⟶ eventually (λx. a x ≤ c) (within sequentially k)) ∧ (∀c. c < l ⟶ ¬(eventually (λx. a x ≤ c) (within sequentially k)))
     #[50] (∀c. l < c ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ c < a n)) ⟶ (∀c. l < c ⟶ eventually (λx. a x ≤ c) (within sequentially k)) ∧ (∀c. c < l ⟶ ¬(eventually (λx. a x ≤ c) (within sequentially k)))
   ← intro goal=49
     #[51] (∀c. l < c ⟶ eventually (λx. a x ≤ c) (within sequentially k)) ∧ (∀c. c < l ⟶ ¬(eventually (λx. a x ≤ c) (within sequentially k)))
-  ← rule negE_gen goal=51 facts=[13,5]
+  ← rule neg_e_gen goal=51 facts=[13,5]
     #[52] (∀c. l < c ⟶ eventually (λx. a x ≤ c) (within sequentially k)) ∧ (∀c. c < l ⟶ ¬(eventually (λx. a x ≤ c) (within sequentially k)))
   ← intro goal=50
     #[53] (∀c. l < c ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ c < a n))
     #[54] (∀c. l < c ⟶ eventually (λx. a x ≤ c) (within sequentially k)) ∧ (∀c. c < l ⟶ ¬(eventually (λx. a x ≤ c) (within sequentially k)))
   ← rewrite eventually_sequentially_within sym=false goal=54
     #[55] (∀c. l < c ⟶ finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)) ∧ (∀c. c < l ⟶ ¬(finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)))
-  ← rule conjI goal=55
+  ← rule conj_i goal=55
     #[56] ∀c. l < c ⟶ finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)
     #[57] ∀c. c < l ⟶ ¬(finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c))
-  → forward conjD1 goal=56 facts=[53]
+  → forward conj_d1 goal=56 facts=[53]
     #[58] ∀c. l < c ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)
-  → forward conjD2 goal=56 facts=[53]
+  → forward conj_d2 goal=56 facts=[53]
     #[59] ∀c. c < l ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ c < a n)
   ← intro c goal=56
     #[60] finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)
-  ← rule disjI2 goal=60
+  ← rule disj_i2 goal=60
     #[61] ∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c
   ← apply_prev goal=61 facts=[58]
   ← intro c goal=57
     #[62] ¬(finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c))
   ← rewrite de_morgan_thm2 sym=false goal=62
     #[63] ¬(finite k) ∧ ¬(∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)
-  ← rule conjI goal=63
+  ← rule conj_i goal=63
     #[64] ¬(∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)
   ← rewrite not_exists sym=false goal=64
     #[65] ∀N. ¬(∀n. n ∈ k ⟶ N ≤ n ⟶ a n ≤ c)
@@ -830,13 +830,13 @@ proof
   ← intro goal=7
     #[9] trivial_limit net
     #[10] trivial_limit net ∨ (∀c. a * b < c ⟶ eventually (λx. f x * g x ≤ c) net) ∧ (∀c. c < a * b ⟶ ¬(eventually (λx. f x * g x ≤ c) net))
-  ← rule disjI1 goal=10
+  ← rule disj_i1 goal=10
   ← intro goal=8
     #[11] ¬(trivial_limit net)
     #[12] trivial_limit net ∨ (∀c. a * b < c ⟶ eventually (λx. f x * g x ≤ c) net) ∧ (∀c. c < a * b ⟶ ¬(eventually (λx. f x * g x ≤ c) net))
-  ← rule disjI2 goal=12
+  ← rule disj_i2 goal=12
     #[13] (∀c. a * b < c ⟶ eventually (λx. f x * g x ≤ c) net) ∧ (∀c. c < a * b ⟶ ¬(eventually (λx. f x * g x ≤ c) net))
-  ← rule conjI goal=13
+  ← rule conj_i goal=13
     #[14] ∀c. a * b < c ⟶ eventually (λx. f x * g x ≤ c) net
     #[15] ∀c. c < a * b ⟶ ¬(eventually (λx. f x * g x ≤ c) net)
   ← intro c goal=14
@@ -878,12 +878,12 @@ proof
     #[37] eventually (λx. f x * g x ≤ c) net
   ← inst d goal=36
     #[38] 0 < d ∧ (∀x. abs x < d ⟶ (a + x) * (b + x) < c)
-  ← rule conjI goal=38
+  ← rule conj_i goal=38
     #[39] 0 < d
     #[40] ∀x. abs x < d ⟶ (a + x) * (b + x) < c
-  ← rule conjD1 goal=39 facts=[35]
+  ← rule conj_d1 goal=39 facts=[35]
     #[41] 0 < d
-  → forward conjD2 goal=40 facts=[35]
+  → forward conj_d2 goal=40 facts=[35]
     #[42] ∀x1. abs (x1 - 0) < d ⟶ abs ((a + x1) * (b + x1) - (a + 0) * (b + 0)) < c - a * b
   ← intro x goal=40
     #[43] _VAR x
@@ -895,7 +895,7 @@ proof
     #[47] abs ((a + x) * (b + x) - (a + 0) * (b + 0)) < c - a * b
   ← z3 goal=45 facts=[47]
     #[48] (a + x) * (b + x) < c
-  → forward conjD2 goal=37 facts=[38]
+  → forward conj_d2 goal=37 facts=[38]
   → rewrite target=fact tendsto_real_def sym=false goal=37 facts=[2]
     #[49] ∀e. 0 < e ⟶ eventually (λx. abs (g x - b) < e) net
   → inst target=fact d/2 goal=37 facts=[49]
@@ -910,7 +910,7 @@ proof
     #[54] eventually (λx. abs (g x - b) < d / 2 ⟶ f x * g x ≤ c) net
   → rewrite target=fact has_limsup sym=false goal=54 facts=[1]
     #[55] trivial_limit net ∨ (∀c. a < c ⟶ eventually (λx. f x ≤ c) net) ∧ (∀c. c < a ⟶ ¬(eventually (λx. f x ≤ c) net))
-  ← rule disjE goal=54 facts=[55]
+  ← rule disj_e goal=54 facts=[55]
     #[56] trivial_limit net ⟶ eventually (λx. abs (g x - b) < d / 2 ⟶ f x * g x ≤ c) net
     #[57] (∀c1. a < c1 ⟶ eventually (λx. f x ≤ c1) net) ∧ (∀c1. c1 < a ⟶ ¬(eventually (λx. f x ≤ c1) net)) ⟶ eventually (λx. abs (g x - b) < d / 2 ⟶ f x * g x ≤ c) net
   ← intro goal=56
@@ -920,7 +920,7 @@ proof
   ← intro goal=57
     #[60] (∀c. a < c ⟶ eventually (λx. f x ≤ c) net) ∧ (∀c. c < a ⟶ ¬(eventually (λx. f x ≤ c) net))
     #[61] eventually (λx. abs (g x - b) < d / 2 ⟶ f x * g x ≤ c) net
-  → forward conjD1 goal=61 facts=[60]
+  → forward conj_d1 goal=61 facts=[60]
     #[62] ∀c. a < c ⟶ eventually (λx. f x ≤ c) net
   → inst target=fact "a + d/2" goal=61 facts=[62]
     #[63] a < a + d / 2 ⟶ eventually (λx. f x ≤ a + d / 2) net
@@ -932,7 +932,7 @@ proof
     #[66] eventually (λx. f x ≤ a + d / 2) net
   ← rule eventually_mp param_P="(λx. f x ≤ a + d / 2)" goal=61
     #[67] eventually (λx. f x ≤ a + d / 2 ⟶ abs (g x - b) < d / 2 ⟶ f x * g x ≤ c) net
-  → forward conjI goal=67 facts=[3,4]
+  → forward conj_i goal=67 facts=[3,4]
     #[68] eventually (λx. 0 ≤ f x) net ∧ eventually (λx. 0 ≤ g x) net
   → rewrite target=fact eventually_and sym=true goal=67 facts=[68]
     #[69] eventually (λx. 0 ≤ f x ∧ 0 ≤ g x) net
@@ -951,9 +951,9 @@ proof
     #[78] 0 ≤ f x
     #[79] 0 ≤ g x
     #[80] g x ≤ b + d / 2
-  ← rule conjD1 goal=78 facts=[72]
+  ← rule conj_d1 goal=78 facts=[72]
     #[81] 0 ≤ f x
-  ← rule conjD2 goal=79 facts=[72]
+  ← rule conj_d2 goal=79 facts=[72]
     #[82] 0 ≤ g x
   ← z3 goal=80 facts=[74]
     #[83] g x ≤ b + d / 2
@@ -978,12 +978,12 @@ proof
     #[94] c < a * 0
   → rewrite target=fact real_mul_rzero sym=false goal=93 facts=[94]
     #[95] c < 0
-  ← rule negI goal=93
+  ← rule neg_i goal=93
     #[96] eventually (λx. f x * g x ≤ c) net ⟶ false
   ← intro goal=96
     #[97] eventually (λx. f x * g x ≤ c) net
     #[98] false
-  ← rule negE param_A="0<=c" goal=98
+  ← rule neg_e param_A="0<=c" goal=98
     #[99] ¬(0 ≤ c)
     #[100] 0 ≤ c
   ← rewrite real_not_lt sym=true goal=99
@@ -991,9 +991,9 @@ proof
   ← rewrite double_neg sym=false goal=101
   cut "eventually (λx. 0 ≤ c) net" goal=100
     #[102] eventually (λx. 0 ≤ c) net
-  → forward conjI goal=102 facts=[3,4]
+  → forward conj_i goal=102 facts=[3,4]
   → rewrite target=fact eventually_and sym=true goal=102 facts=[68]
-  → forward conjI goal=102 facts=[69,97]
+  → forward conj_i goal=102 facts=[69,97]
     #[103] eventually (λx. 0 ≤ f x ∧ 0 ≤ g x) net ∧ eventually (λx. f x * g x ≤ c) net
   → rewrite target=fact eventually_and sym=true goal=102 facts=[103]
     #[104] eventually (λx. (0 ≤ f x ∧ 0 ≤ g x) ∧ f x * g x ≤ c) net
@@ -1003,26 +1003,26 @@ proof
     #[106] ∀x. (0 ≤ f x ∧ 0 ≤ g x) ∧ f x * g x ≤ c ⟶ 0 ≤ c
   → forward eventually_happens goal=100 facts=[102]
     #[107] trivial_limit net ∨ (∃x::'a. 0 ≤ c)
-  ← rule disjE goal=100 facts=[107]
+  ← rule disj_e goal=100 facts=[107]
     #[108] trivial_limit net ⟶ 0 ≤ c
     #[109] (∃x::'a. 0 ≤ c) ⟶ 0 ≤ c
   ← intro goal=108
     #[110] 0 ≤ c
-  ← rule negE_gen goal=110 facts=[11,9]
+  ← rule neg_e_gen goal=110 facts=[11,9]
     #[111] 0 ≤ c
   ← z3 goal=109
     #[112] (∃x::'a. 0 ≤ c) ⟶ 0 ≤ c
   ← intro goal=91
     #[113] ¬(b = 0)
     #[114] ¬(eventually (λx. f x * g x ≤ c) net)
-  ← rule negI goal=114
+  ← rule neg_i goal=114
     #[115] eventually (λx. f x * g x ≤ c) net ⟶ false
   ← intro goal=115
     #[116] false
-  ← rule negE param_A="0 < b" goal=116
+  ← rule neg_e param_A="0 < b" goal=116
     #[117] ¬(0 < b)
     #[118] 0 < b
-  ← rule negI goal=117
+  ← rule neg_i goal=117
     #[119] 0 < b ⟶ false
   ← intro goal=119
     #[120] 0 < b
@@ -1058,12 +1058,12 @@ proof
     #[136] false
   ← inst d goal=135
     #[137] 0 < d ∧ (∀x. abs x < d ⟶ c < (a + x) * (b + x))
-  ← rule conjI goal=137
+  ← rule conj_i goal=137
     #[138] 0 < d
     #[139] ∀x. abs x < d ⟶ c < (a + x) * (b + x)
-  ← rule conjD1 goal=138 facts=[134]
+  ← rule conj_d1 goal=138 facts=[134]
     #[140] 0 < d
-  → forward conjD2 goal=139 facts=[134]
+  → forward conj_d2 goal=139 facts=[134]
     #[141] ∀x1. abs (x1 - 0) < d ⟶ abs ((a + x1) * (b + x1) - (a + 0) * (b + 0)) < a * b - c
   → rewrite target=fact real_sub_rzero sym=false goal=139 facts=[141]
     #[142] ∀x1. abs x1 < d ⟶ abs ((a + x1) * (b + x1) - (a + 0) * (b + 0)) < a * b - c
@@ -1085,11 +1085,11 @@ proof
     #[151] ¬(trivial_limit net ∨ (∀c. a < c ⟶ eventually (λx. f x ≤ c) net) ∧ (∀c. c < a ⟶ ¬(eventually (λx. f x ≤ c) net)))
   ← rewrite de_morgan_thm2 sym=false goal=151
     #[152] ¬(trivial_limit net) ∧ ¬((∀c. a < c ⟶ eventually (λx. f x ≤ c) net) ∧ (∀c. c < a ⟶ ¬(eventually (λx. f x ≤ c) net)))
-  ← rule conjI goal=152
+  ← rule conj_i goal=152
     #[153] ¬((∀c. a < c ⟶ eventually (λx. f x ≤ c) net) ∧ (∀c. c < a ⟶ ¬(eventually (λx. f x ≤ c) net)))
   ← rewrite de_morgan_thm1 sym=false goal=153
     #[154] ¬(∀c. a < c ⟶ eventually (λx. f x ≤ c) net) ∨ ¬(∀c. c < a ⟶ ¬(eventually (λx. f x ≤ c) net))
-  ← rule disjI2 goal=154
+  ← rule disj_i2 goal=154
     #[155] ¬(∀c. c < a ⟶ ¬(eventually (λx. f x ≤ c) net))
   ← rewrite not_all sym=false goal=155
     #[156] ∃c. ¬(c < a ⟶ ¬(eventually (λx. f x ≤ c) net))
@@ -1097,7 +1097,7 @@ proof
     #[157] ∃c. c < a ∧ ¬¬(eventually (λx. f x ≤ c) net)
   ← inst "a - min b (d1 / 2) / 2" goal=157
     #[158] a - min b (d1 / 2) / 2 < a ∧ ¬¬(eventually (λx. f x ≤ a - min b (d1 / 2) / 2) net)
-  ← rule conjI goal=158
+  ← rule conj_i goal=158
     #[159] a - min b (d1 / 2) / 2 < a
     #[160] ¬¬(eventually (λx. f x ≤ a - min b (d1 / 2) / 2) net)
   ← z3 goal=159 facts=[140,120,147]
@@ -1113,13 +1113,13 @@ proof
     #[165] 0 < min b (d1 / 2) / 2
   → forward goal=162 facts=[163,165]
     #[166] eventually (λx. abs (g x - b) < min b (d1 / 2) / 2) net
-  → forward conjI goal=162 facts=[3,4]
+  → forward conj_i goal=162 facts=[3,4]
   → rewrite target=fact eventually_and sym=true goal=162 facts=[68]
-  → forward conjI goal=162 facts=[69,166]
+  → forward conj_i goal=162 facts=[69,166]
     #[167] eventually (λx. 0 ≤ f x ∧ 0 ≤ g x) net ∧ eventually (λx. abs (g x - b) < min b (d1 / 2) / 2) net
   → rewrite target=fact eventually_and sym=true goal=162 facts=[167]
     #[168] eventually (λx. (0 ≤ f x ∧ 0 ≤ g x) ∧ abs (g x - b) < min b (d1 / 2) / 2) net
-  → forward conjI goal=162 facts=[97,168]
+  → forward conj_i goal=162 facts=[97,168]
     #[169] eventually (λx. f x * g x ≤ c) net ∧ eventually (λx. (0 ≤ f x ∧ 0 ≤ g x) ∧ abs (g x - b) < min b (d1 / 2) / 2) net
   → rewrite target=fact eventually_and sym=true goal=162 facts=[169]
     #[170] eventually (λx. f x * g x ≤ c ∧ (0 ≤ f x ∧ 0 ≤ g x) ∧ abs (g x - b) < min b (d1 / 2) / 2) net
@@ -1128,17 +1128,17 @@ proof
   ← intro x goal=171
     #[172] f x * g x ≤ c ∧ (0 ≤ f x ∧ 0 ≤ g x) ∧ abs (g x - b) < min b (d1 / 2) / 2
     #[173] f x ≤ a - min b (d1 / 2) / 2
-  → forward conjD1 goal=173 facts=[172]
+  → forward conj_d1 goal=173 facts=[172]
     #[174] f x * g x ≤ c
-  → forward conjD2 goal=173 facts=[172]
+  → forward conj_d2 goal=173 facts=[172]
     #[175] (0 ≤ f x ∧ 0 ≤ g x) ∧ abs (g x - b) < min b (d1 / 2) / 2
-  → forward conjD1 goal=173 facts=[175]
+  → forward conj_d1 goal=173 facts=[175]
     #[176] 0 ≤ f x ∧ 0 ≤ g x
-  → forward conjD2 goal=173 facts=[175]
+  → forward conj_d2 goal=173 facts=[175]
     #[177] abs (g x - b) < min b (d1 / 2) / 2
-  → forward conjD1 goal=173 facts=[147]
+  → forward conj_d1 goal=173 facts=[147]
     #[178] 0 < d1
-  → forward conjD2 goal=173 facts=[147]
+  → forward conj_d2 goal=173 facts=[147]
     #[179] ∀x. abs x < d1 ⟶ c < (a + x) * (b + x)
   ← rule real_le_rcancel_imp param_z="b-min b (d1 / 2) / 2" goal=173
     #[180] 0 < b - min b (d1 / 2) / 2
@@ -1151,7 +1151,7 @@ proof
   ← rule real_le_lmul goal=183
     #[185] 0 ≤ f x
     #[186] b - min b (d1 / 2) / 2 ≤ g x
-  ← rule conjD1 goal=185 facts=[176]
+  ← rule conj_d1 goal=185 facts=[176]
     #[187] 0 ≤ f x
   ← z3 goal=186 facts=[177]
     #[188] b - min b (d1 / 2) / 2 ≤ g x
@@ -1224,17 +1224,17 @@ proof
     #[4] trivial_limit net ∨ has_sup ({b. eventually (λx. b ≤ g x) net}) l
   → rewrite target=fact has_liminf_def sym=false goal=4 facts=[2]
     #[5] trivial_limit net ∨ has_sup ({b. eventually (λx. b ≤ f x) net}) l
-  ← rule disjE goal=4 facts=[5]
+  ← rule disj_e goal=4 facts=[5]
     #[6] trivial_limit net ⟶ trivial_limit net ∨ has_sup ({b. eventually (λx. b ≤ g x) net}) l
     #[7] has_sup ({b. eventually (λx. b ≤ f x) net}) l ⟶ trivial_limit net ∨ has_sup ({b. eventually (λx. b ≤ g x) net}) l
   ← intro goal=6
     #[8] trivial_limit net
     #[9] trivial_limit net ∨ has_sup ({b. eventually (λx. b ≤ g x) net}) l
-  ← rule disjI1 goal=9
+  ← rule disj_i1 goal=9
   ← intro goal=7
     #[10] has_sup ({b. eventually (λx. b ≤ f x) net}) l
     #[11] trivial_limit net ∨ has_sup ({b. eventually (λx. b ≤ g x) net}) l
-  ← rule disjI2 goal=11
+  ← rule disj_i2 goal=11
     #[12] has_sup ({b. eventually (λx. b ≤ g x) net}) l
   cut "!b. eventually (λx. b ≤ f x) net <--> eventually (λx. b ≤ g x) net" goal=12
     #[13] ∀b. eventually (λx. b ≤ f x) net ⟷ eventually (λx. b ≤ g x) net
@@ -1264,13 +1264,13 @@ proof
     #[4] eventually (λx. b < f x) net
   → rewrite target=fact has_liminf_def sym=false goal=4 facts=[2]
     #[5] trivial_limit net ∨ has_sup ({b. eventually (λx. b ≤ f x) net}) l
-  ← rule disjE goal=4 facts=[5]
+  ← rule disj_e goal=4 facts=[5]
     #[6] trivial_limit net ⟶ eventually (λx. b < f x) net
     #[7] has_sup ({b1. eventually (λx. b1 ≤ f x) net}) l ⟶ eventually (λx. b < f x) net
   ← intro goal=6
     #[8] trivial_limit net
     #[9] eventually (λx. b < f x) net
-  ← rule negE_gen goal=9 facts=[1,8]
+  ← rule neg_e_gen goal=9 facts=[1,8]
     #[10] eventually (λx. b < f x) net
   ← intro goal=7
     #[11] has_sup ({b. eventually (λx. b ≤ f x) net}) l
@@ -1285,13 +1285,13 @@ proof
     #[16] _VAR c
     #[17] eventually (λx. c ≤ f x) net ∧ b < c
     #[18] eventually (λx. b < f x) net
-  → forward conjD1 goal=18 facts=[17]
+  → forward conj_d1 goal=18 facts=[17]
     #[19] eventually (λx. c ≤ f x) net
   ← rule eventually_mp param_P="(λx. c ≤ f x)" goal=18
     #[20] eventually (λx. c ≤ f x ⟶ b < f x) net
   ← rule always_eventually goal=20
     #[21] ∀x. c ≤ f x ⟶ b < f x
-  → forward conjD2 goal=21 facts=[17]
+  → forward conj_d2 goal=21 facts=[17]
     #[22] b < c
   ← z3 goal=21 facts=[22]
     #[23] ∀x. c ≤ f x ⟶ b < f x
@@ -1313,18 +1313,18 @@ proof
   ← intro goal=4
     #[6] trivial_limit net
     #[7] trivial_limit net ∨ has_sup ({b. eventually (λx. b ≤ f x) net}) l
-  ← rule disjI1 goal=7
+  ← rule disj_i1 goal=7
   ← intro goal=5
     #[8] ¬(trivial_limit net)
     #[9] trivial_limit net ∨ has_sup ({b. eventually (λx. b ≤ f x) net}) l
-  ← rule disjI2 goal=9
+  ← rule disj_i2 goal=9
     #[10] has_sup ({b. eventually (λx. b ≤ f x) net}) l
   ← rewrite has_sup sym=false goal=10
     #[11] ¬({b. eventually (λx. b ≤ f x) net} = ∅) ∧ (∀x. x ∈ {b. eventually (λx1. b ≤ f x1) net} ⟶ x ≤ l) ∧ (∀c. c < l ⟶ (∃x. x ∈ {b. eventually (λx1. b ≤ f x1) net} ∧ c < x))
-  ← rule conjI goal=11
+  ← rule conj_i goal=11
     #[12] ¬({b. eventually (λx. b ≤ f x) net} = ∅)
     #[13] (∀x. x ∈ {b. eventually (λx1. b ≤ f x1) net} ⟶ x ≤ l) ∧ (∀c. c < l ⟶ (∃x. x ∈ {b. eventually (λx1. b ≤ f x1) net} ∧ c < x))
-  ← rule negI goal=12
+  ← rule neg_i goal=12
     #[14] {b. eventually (λx. b ≤ f x) net} = ∅ ⟶ false
   ← rewrite set_equal_iff sym=false goal=14
     #[15] (∀x. x ∈ {b. eventually (λx1. b ≤ f x1) net} ⟷ x ∈ ∅) ⟶ false
@@ -1344,7 +1344,7 @@ proof
     #[23] ¬(l - 1 ∈ {b. eventually (λx. b ≤ f x) net} ⟷ false)
   ← rewrite member_collect sym=false goal=23
     #[24] ¬(eventually (λx. l - 1 ≤ f x) net ⟷ false)
-  ← rule negI goal=24
+  ← rule neg_i goal=24
     #[25] eventually (λx. l - 1 ≤ f x) net ⟷ false ⟶ false
   ← intro goal=25
     #[26] eventually (λx. l - 1 ≤ f x) net ⟷ false
@@ -1367,7 +1367,7 @@ proof
     #[35] ∀x. abs (f x - l) < 1 ⟶ l - 1 ≤ f x
   ← z3 goal=35
     #[36] ∀x. abs (f x - l) < 1 ⟶ l - 1 ≤ f x
-  ← rule conjI goal=13
+  ← rule conj_i goal=13
     #[37] ∀x. x ∈ {b. eventually (λx1. b ≤ f x1) net} ⟶ x ≤ l
     #[38] ∀c. c < l ⟶ (∃x. x ∈ {b. eventually (λx1. b ≤ f x1) net} ∧ c < x)
   ← rewrite member_collect sym=false goal=37
@@ -1385,7 +1385,7 @@ proof
     #[46] (l + c) / 2 ∈ {b. eventually (λx. b ≤ f x) net} ∧ c < (l + c) / 2
   ← rewrite member_collect sym=false goal=46
     #[47] eventually (λx. (l + c) / 2 ≤ f x) net ∧ c < (l + c) / 2
-  ← rule conjI goal=47
+  ← rule conj_i goal=47
     #[48] eventually (λx. (l + c) / 2 ≤ f x) net
     #[49] c < (l + c) / 2
   → rewrite target=fact tendsto_real_def sym=false goal=48 facts=[1]
@@ -1415,7 +1415,7 @@ proof
     #[2] ∃b. eventually (λx. b ≤ f x) net
   → rewrite target=fact has_liminf_def sym=false goal=2 facts=[1]
     #[3] trivial_limit net ∨ has_sup ({b. eventually (λx. b ≤ f x) net}) l
-  ← rule disjE goal=2 facts=[3]
+  ← rule disj_e goal=2 facts=[3]
     #[4] trivial_limit net ⟶ (∃b. eventually (λx. b ≤ f x) net)
     #[5] has_sup ({b. eventually (λx. b ≤ f x) net}) l ⟶ (∃b. eventually (λx. b ≤ f x) net)
   ← intro goal=4
@@ -1431,9 +1431,9 @@ proof
   ← intro goal=10
     #[11] ¬({b. eventually (λx. b ≤ f x) net} = ∅) ∧ (∀x. eventually (λx1. x ≤ f x1) net ⟶ x ≤ l) ∧ (∀c. c < l ⟶ (∃x. eventually (λx1. x ≤ f x1) net ∧ c < x))
     #[12] ∃b. eventually (λx. b ≤ f x) net
-  → forward conjD2 goal=12 facts=[11]
+  → forward conj_d2 goal=12 facts=[11]
     #[13] (∀x. eventually (λx1. x ≤ f x1) net ⟶ x ≤ l) ∧ (∀c. c < l ⟶ (∃x. eventually (λx1. x ≤ f x1) net ∧ c < x))
-  → forward conjD2 goal=12 facts=[13]
+  → forward conj_d2 goal=12 facts=[13]
     #[14] ∀c. c < l ⟶ (∃x. eventually (λx1. x ≤ f x1) net ∧ c < x)
   → inst target=fact l-1 goal=12 facts=[14]
     #[15] l - 1 < l ⟶ (∃x. eventually (λx1. x ≤ f x1) net ∧ l - 1 < x)
@@ -1449,7 +1449,7 @@ proof
     #[21] ∃b. eventually (λx. b ≤ f x) net
   ← inst x goal=21
     #[22] eventually (λx1. x ≤ f x1) net
-  ← rule conjD1 goal=22 facts=[20]
+  ← rule conj_d1 goal=22 facts=[20]
     #[23] eventually (λx1. x ≤ f x1) net
 qed
 
@@ -1465,13 +1465,13 @@ proof
     #[4] ¬(eventually (λx. c ≤ f x) net)
   → rewrite target=fact has_liminf_def sym=false goal=4 facts=[2]
     #[5] trivial_limit net ∨ has_sup ({b. eventually (λx. b ≤ f x) net}) l
-  ← rule disjE goal=4 facts=[5]
+  ← rule disj_e goal=4 facts=[5]
     #[6] trivial_limit net ⟶ ¬(eventually (λx. c ≤ f x) net)
     #[7] has_sup ({b. eventually (λx. b ≤ f x) net}) l ⟶ ¬(eventually (λx. c ≤ f x) net)
   ← intro goal=6
     #[8] trivial_limit net
     #[9] ¬(eventually (λx. c ≤ f x) net)
-  ← rule negE_gen goal=9 facts=[1,8]
+  ← rule neg_e_gen goal=9 facts=[1,8]
     #[10] ¬(eventually (λx. c ≤ f x) net)
   ← intro goal=7
     #[11] has_sup ({b. eventually (λx. b ≤ f x) net}) l
@@ -1503,29 +1503,29 @@ proof
   ← intro goal=3
     #[4] trivial_limit net
     #[5] trivial_limit net ∨ has_sup ({b. eventually (λx. b ≤ f x) net}) l ⟷ trivial_limit net ∨ (∀c. c < l ⟶ eventually (λx. c ≤ f x) net) ∧ (∀c. l < c ⟶ ¬(eventually (λx. c ≤ f x) net))
-  ← rule iffI goal=5
+  ← rule iff_i goal=5
     #[6] trivial_limit net ∨ has_sup ({b. eventually (λx. b ≤ f x) net}) l ⟶ trivial_limit net ∨ (∀c. c < l ⟶ eventually (λx. c ≤ f x) net) ∧ (∀c. l < c ⟶ ¬(eventually (λx. c ≤ f x) net))
     #[7] trivial_limit net ∨ (∀c. c < l ⟶ eventually (λx. c ≤ f x) net) ∧ (∀c. l < c ⟶ ¬(eventually (λx. c ≤ f x) net)) ⟶ trivial_limit net ∨ has_sup ({b. eventually (λx. b ≤ f x) net}) l
   ← intro goal=6
     #[8] trivial_limit net ∨ has_sup ({b. eventually (λx. b ≤ f x) net}) l
     #[9] trivial_limit net ∨ (∀c. c < l ⟶ eventually (λx. c ≤ f x) net) ∧ (∀c. l < c ⟶ ¬(eventually (λx. c ≤ f x) net))
-  ← rule disjI1 goal=9
+  ← rule disj_i1 goal=9
   ← intro goal=7
     #[10] trivial_limit net ∨ (∀c. c < l ⟶ eventually (λx. c ≤ f x) net) ∧ (∀c. l < c ⟶ ¬(eventually (λx. c ≤ f x) net))
     #[11] trivial_limit net ∨ has_sup ({b. eventually (λx. b ≤ f x) net}) l
-  ← rule disjI1 goal=11
+  ← rule disj_i1 goal=11
   ← intro goal=2
     #[12] ¬(trivial_limit net)
     #[13] has_liminf f l net ⟷ trivial_limit net ∨ (∀c. c < l ⟶ eventually (λx. c ≤ f x) net) ∧ (∀c. l < c ⟶ ¬(eventually (λx. c ≤ f x) net))
-  ← rule iffI goal=13
+  ← rule iff_i goal=13
     #[14] has_liminf f l net ⟶ trivial_limit net ∨ (∀c. c < l ⟶ eventually (λx. c ≤ f x) net) ∧ (∀c. l < c ⟶ ¬(eventually (λx. c ≤ f x) net))
     #[15] trivial_limit net ∨ (∀c. c < l ⟶ eventually (λx. c ≤ f x) net) ∧ (∀c. l < c ⟶ ¬(eventually (λx. c ≤ f x) net)) ⟶ has_liminf f l net
   ← intro goal=14
     #[16] has_liminf f l net
     #[17] trivial_limit net ∨ (∀c. c < l ⟶ eventually (λx. c ≤ f x) net) ∧ (∀c. l < c ⟶ ¬(eventually (λx. c ≤ f x) net))
-  ← rule disjI2 goal=17
+  ← rule disj_i2 goal=17
     #[18] (∀c. c < l ⟶ eventually (λx. c ≤ f x) net) ∧ (∀c. l < c ⟶ ¬(eventually (λx. c ≤ f x) net))
-  ← rule conjI goal=18
+  ← rule conj_i goal=18
     #[19] ∀c. c < l ⟶ eventually (λx. c ≤ f x) net
     #[20] ∀c. l < c ⟶ ¬(eventually (λx. c ≤ f x) net)
   ← intro c goal=19
@@ -1544,28 +1544,28 @@ proof
   ← rule has_liminf_not_lbound goal=28 facts=[12,16,27]
   ← intro goal=15
     #[29] has_liminf f l net
-  ← rule disjE goal=29 facts=[10]
+  ← rule disj_e goal=29 facts=[10]
     #[30] trivial_limit net ⟶ has_liminf f l net
     #[31] (∀c. c < l ⟶ eventually (λx. c ≤ f x) net) ∧ (∀c. l < c ⟶ ¬(eventually (λx. c ≤ f x) net)) ⟶ has_liminf f l net
   ← intro goal=30
     #[32] has_liminf f l net
-  ← rule negE_gen goal=32 facts=[12,4]
+  ← rule neg_e_gen goal=32 facts=[12,4]
     #[33] has_liminf f l net
   ← intro goal=31
     #[34] (∀c. c < l ⟶ eventually (λx. c ≤ f x) net) ∧ (∀c. l < c ⟶ ¬(eventually (λx. c ≤ f x) net))
     #[35] has_liminf f l net
   ← rewrite has_liminf_def sym=false goal=35
     #[36] trivial_limit net ∨ has_sup ({b. eventually (λx. b ≤ f x) net}) l
-  ← rule disjI2 goal=36
+  ← rule disj_i2 goal=36
     #[37] has_sup ({b. eventually (λx. b ≤ f x) net}) l
   ← rewrite has_sup sym=false goal=37
     #[38] ¬({b. eventually (λx. b ≤ f x) net} = ∅) ∧ (∀x. x ∈ {b. eventually (λx1. b ≤ f x1) net} ⟶ x ≤ l) ∧ (∀c. c < l ⟶ (∃x. x ∈ {b. eventually (λx1. b ≤ f x1) net} ∧ c < x))
-  ← rule conjI goal=38
+  ← rule conj_i goal=38
     #[39] ¬({b. eventually (λx. b ≤ f x) net} = ∅)
     #[40] (∀x. x ∈ {b. eventually (λx1. b ≤ f x1) net} ⟶ x ≤ l) ∧ (∀c. c < l ⟶ (∃x. x ∈ {b. eventually (λx1. b ≤ f x1) net} ∧ c < x))
-  → forward conjD1 goal=39 facts=[34]
+  → forward conj_d1 goal=39 facts=[34]
     #[41] ∀c. c < l ⟶ eventually (λx. c ≤ f x) net
-  → forward conjD2 goal=39 facts=[34]
+  → forward conj_d2 goal=39 facts=[34]
     #[42] ∀c. l < c ⟶ ¬(eventually (λx. c ≤ f x) net)
   ← rewrite set_equal_iff sym=false goal=39
     #[43] ¬(∀x. x ∈ {b. eventually (λx1. b ≤ f x1) net} ⟷ x ∈ ∅)
@@ -1577,7 +1577,7 @@ proof
     #[46] ∃x. ¬(eventually (λx1. x ≤ f x1) net ⟷ false)
   ← inst l-1 goal=46
     #[47] ¬(eventually (λx. l - 1 ≤ f x) net ⟷ false)
-  ← rule negI goal=47
+  ← rule neg_i goal=47
     #[48] eventually (λx. l - 1 ≤ f x) net ⟷ false ⟶ false
   ← intro goal=48
     #[49] eventually (λx. l - 1 ≤ f x) net ⟷ false
@@ -1590,7 +1590,7 @@ proof
     #[53] l - 1 < l
   ← z3 goal=53
     #[54] l - 1 < l
-  ← rule conjI goal=40
+  ← rule conj_i goal=40
     #[55] ∀x. x ∈ {b. eventually (λx1. b ≤ f x1) net} ⟶ x ≤ l
     #[56] ∀c. c < l ⟶ (∃x. x ∈ {b. eventually (λx1. b ≤ f x1) net} ∧ c < x)
   ← rewrite member_collect sym=false goal=55
@@ -1615,7 +1615,7 @@ proof
     #[67] ∃x. eventually (λx1. x ≤ f x1) net ∧ c < x
   ← inst "(l+c)/2" goal=67
     #[68] eventually (λx. (l + c) / 2 ≤ f x) net ∧ c < (l + c) / 2
-  ← rule conjI goal=68
+  ← rule conj_i goal=68
     #[69] eventually (λx. (l + c) / 2 ≤ f x) net
     #[70] c < (l + c) / 2
   ← apply_prev goal=69 facts=[41]
@@ -1631,7 +1631,7 @@ theorem liminf_exists
   prop (?l. has_liminf f l net) <--> trivial_limit net | (?b. eventually (%x. b <= f x) net) & (?c. ~(eventually (%x. c <= f x) net))
   [hint_rewrite]
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] (∃l. has_liminf f l net) ⟶ trivial_limit net ∨ (∃b. eventually (λx. b ≤ f x) net) ∧ (∃c. ¬(eventually (λx. c ≤ f x) net))
     #[2] trivial_limit net ∨ (∃b. eventually (λx. b ≤ f x) net) ∧ (∃c. ¬(eventually (λx. c ≤ f x) net)) ⟶ (∃l. has_liminf f l net)
   ← rewrite has_liminf sym=false goal=1
@@ -1643,32 +1643,32 @@ proof
     #[6] trivial_limit net
     #[7] ∃l. trivial_limit net ∨ (∀c. c < l ⟶ eventually (λx. c ≤ f x) net) ∧ (∀c. l < c ⟶ ¬(eventually (λx. c ≤ f x) net))
     #[8] trivial_limit net ∨ (∃b. eventually (λx. b ≤ f x) net) ∧ (∃c. ¬(eventually (λx. c ≤ f x) net))
-  ← rule disjI1 goal=8
+  ← rule disj_i1 goal=8
   ← intro goal=5
     #[9] ¬(trivial_limit net)
     #[10] trivial_limit net ∨ (∃b. eventually (λx. b ≤ f x) net) ∧ (∃c. ¬(eventually (λx. c ≤ f x) net))
-  ← rule disjI2 goal=10
+  ← rule disj_i2 goal=10
     #[11] (∃b. eventually (λx. b ≤ f x) net) ∧ (∃c. ¬(eventually (λx. c ≤ f x) net))
   elim l goal=11 facts=[7]
     #[12] _VAR l
     #[13] trivial_limit net ∨ (∀c. c < l ⟶ eventually (λx. c ≤ f x) net) ∧ (∀c. l < c ⟶ ¬(eventually (λx. c ≤ f x) net))
     #[14] (∃b. eventually (λx. b ≤ f x) net) ∧ (∃c. ¬(eventually (λx. c ≤ f x) net))
     #[15] trivial_limit net ∨ (∃b. eventually (λx. b ≤ f x) net) ∧ (∃c. ¬(eventually (λx. c ≤ f x) net))
-  ← rule disjE goal=14 facts=[13]
+  ← rule disj_e goal=14 facts=[13]
     #[16] trivial_limit net ⟶ (∃b. eventually (λx. b ≤ f x) net) ∧ (∃c. ¬(eventually (λx. c ≤ f x) net))
     #[17] (∀c. c < l ⟶ eventually (λx. c ≤ f x) net) ∧ (∀c. l < c ⟶ ¬(eventually (λx. c ≤ f x) net)) ⟶ (∃b. eventually (λx. b ≤ f x) net) ∧ (∃c. ¬(eventually (λx. c ≤ f x) net))
   ← intro goal=16
     #[18] (∃b. eventually (λx. b ≤ f x) net) ∧ (∃c. ¬(eventually (λx. c ≤ f x) net))
-  ← rule negE_gen goal=18 facts=[9,6]
+  ← rule neg_e_gen goal=18 facts=[9,6]
     #[19] (∃b. eventually (λx. b ≤ f x) net) ∧ (∃c. ¬(eventually (λx. c ≤ f x) net))
   ← intro goal=17
     #[20] (∀c. c < l ⟶ eventually (λx. c ≤ f x) net) ∧ (∀c. l < c ⟶ ¬(eventually (λx. c ≤ f x) net))
     #[21] (∃b. eventually (λx. b ≤ f x) net) ∧ (∃c. ¬(eventually (λx. c ≤ f x) net))
-  → forward conjD1 goal=21 facts=[20]
+  → forward conj_d1 goal=21 facts=[20]
     #[22] ∀c. c < l ⟶ eventually (λx. c ≤ f x) net
-  → forward conjD2 goal=21 facts=[20]
+  → forward conj_d2 goal=21 facts=[20]
     #[23] ∀c. l < c ⟶ ¬(eventually (λx. c ≤ f x) net)
-  ← rule conjI goal=21
+  ← rule conj_i goal=21
     #[24] ∃b. eventually (λx. b ≤ f x) net
     #[25] ∃c. ¬(eventually (λx. c ≤ f x) net)
   ← inst l-1 goal=24
@@ -1695,28 +1695,28 @@ proof
     #[37] ∃l. trivial_limit net ∨ has_sup ({b. eventually (λx. b ≤ f x) net}) l
   ← inst "(0::real)" goal=37
     #[38] trivial_limit net ∨ has_sup ({b. eventually (λx. b ≤ f x) net}) 0
-  ← rule disjI1 goal=38
+  ← rule disj_i1 goal=38
   ← intro goal=36
     #[39] ∃l. trivial_limit net ∨ has_sup ({b. eventually (λx. b ≤ f x) net}) l
   ← rewrite right_or_exists_thm sym=true goal=39
     #[40] trivial_limit net ∨ (∃l. has_sup ({b. eventually (λx. b ≤ f x) net}) l)
-  ← rule disjI2 goal=40
+  ← rule disj_i2 goal=40
     #[41] ∃l. has_sup ({b. eventually (λx. b ≤ f x) net}) l
   ← rewrite sup_exists sym=false goal=41
     #[42] ¬({b. eventually (λx. b ≤ f x) net} = ∅) ∧ (∃b. ∀x. x ∈ {b1. eventually (λx1. b1 ≤ f x1) net} ⟶ x ≤ b)
-  ← rule disjE goal=42 facts=[32]
+  ← rule disj_e goal=42 facts=[32]
     #[43] trivial_limit net ⟶ ¬({b. eventually (λx. b ≤ f x) net} = ∅) ∧ (∃b. ∀x. x ∈ {b1. eventually (λx1. b1 ≤ f x1) net} ⟶ x ≤ b)
     #[44] (∃b. eventually (λx. b ≤ f x) net) ∧ (∃c. ¬(eventually (λx. c ≤ f x) net)) ⟶ ¬({b. eventually (λx. b ≤ f x) net} = ∅) ∧ (∃b. ∀x. x ∈ {b1. eventually (λx1. b1 ≤ f x1) net} ⟶ x ≤ b)
   ← intro goal=43
     #[45] ¬({b. eventually (λx. b ≤ f x) net} = ∅) ∧ (∃b. ∀x. x ∈ {b1. eventually (λx1. b1 ≤ f x1) net} ⟶ x ≤ b)
-  ← rule negE_gen goal=45 facts=[9,6]
+  ← rule neg_e_gen goal=45 facts=[9,6]
     #[46] ¬({b. eventually (λx. b ≤ f x) net} = ∅) ∧ (∃b. ∀x. x ∈ {b1. eventually (λx1. b1 ≤ f x1) net} ⟶ x ≤ b)
   ← intro goal=44
     #[47] (∃b. eventually (λx. b ≤ f x) net) ∧ (∃c. ¬(eventually (λx. c ≤ f x) net))
     #[48] ¬({b. eventually (λx. b ≤ f x) net} = ∅) ∧ (∃b. ∀x. x ∈ {b1. eventually (λx1. b1 ≤ f x1) net} ⟶ x ≤ b)
-  → forward conjD1 goal=48 facts=[47]
+  → forward conj_d1 goal=48 facts=[47]
     #[49] ∃b. eventually (λx. b ≤ f x) net
-  → forward conjD2 goal=48 facts=[47]
+  → forward conj_d2 goal=48 facts=[47]
     #[50] ∃c. ¬(eventually (λx. c ≤ f x) net)
   elim b goal=48 facts=[49]
     #[51] _VAR b
@@ -1726,7 +1726,7 @@ proof
     #[54] _VAR c
     #[55] ¬(eventually (λx. c ≤ f x) net)
     #[56] ¬({b. eventually (λx. b ≤ f x) net} = ∅) ∧ (∃b. ∀x. x ∈ {b1. eventually (λx1. b1 ≤ f x1) net} ⟶ x ≤ b)
-  ← rule conjI goal=56
+  ← rule conj_i goal=56
     #[57] ¬({b. eventually (λx. b ≤ f x) net} = ∅)
     #[58] ∃b. ∀x. x ∈ {b1. eventually (λx1. b1 ≤ f x1) net} ⟶ x ≤ b
   ← rewrite set_equal_iff sym=false goal=57
@@ -1739,7 +1739,7 @@ proof
     #[62] ¬(b ∈ {b1. eventually (λx. b1 ≤ f x) net} ⟷ false)
   ← rewrite member_collect sym=false goal=62
     #[63] ¬(eventually (λx. b ≤ f x) net ⟷ false)
-  ← rule negI goal=63
+  ← rule neg_i goal=63
     #[64] eventually (λx. b ≤ f x) net ⟷ false ⟶ false
   ← intro goal=64
     #[65] eventually (λx. b ≤ f x) net ⟷ false
@@ -1790,24 +1790,24 @@ proof
   ← intro c goal=8
     #[9] _VAR c
     #[10] ¬(m < c ∧ c < l)
-  ← rule negI goal=10
+  ← rule neg_i goal=10
     #[11] m < c ∧ c < l ⟶ false
   ← intro goal=11
     #[12] m < c ∧ c < l
     #[13] false
-  ← rule negE param_A="eventually (λx. c < f x) net" goal=13
+  ← rule neg_e param_A="eventually (λx. c < f x) net" goal=13
     #[14] ¬(eventually (λx. c < f x) net)
     #[15] eventually (λx. c < f x) net
-  → forward conjD1 goal=14 facts=[12]
+  → forward conj_d1 goal=14 facts=[12]
     #[16] m < c
-  → forward conjD2 goal=14 facts=[12]
+  → forward conj_d2 goal=14 facts=[12]
     #[17] c < l
-  ← rule negI goal=14
+  ← rule neg_i goal=14
     #[18] eventually (λx. c < f x) net ⟶ false
   ← intro goal=18
     #[19] eventually (λx. c < f x) net
     #[20] false
-  ← rule negE param_A="eventually (λx. c ≤ g x) net" goal=20
+  ← rule neg_e param_A="eventually (λx. c ≤ g x) net" goal=20
     #[21] ¬(eventually (λx. c ≤ g x) net)
     #[22] eventually (λx. c ≤ g x) net
   ← rule has_liminf_not_lbound goal=21 facts=[3,2,16]
@@ -1821,7 +1821,7 @@ proof
     #[27] ∀x. c < f x ∧ f x ≤ g x ⟶ c ≤ g x
   ← rewrite eventually_and sym=false goal=25
     #[28] eventually (λx. c < f x) net ∧ eventually (λx. f x ≤ g x) net
-  ← rule conjI goal=28
+  ← rule conj_i goal=28
   ← rule has_liminf_eventually_lbound goal=15 facts=[3,1,17]
     #[29] eventually (λx. c < f x) net
 qed
@@ -1853,13 +1853,13 @@ proof
     #[1] trivial_limit sequentially ∨ (∀c. c < l ⟶ eventually (λx. c ≤ a x) sequentially) ∧ (∀c. l < c ⟶ ¬(eventually (λx. c ≤ a x) sequentially)) ⟷ (∀c. c < l ⟶ (∃N. ∀n. N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. N ≤ n ∧ a n < c))
   ← rewrite eventually_sequentially sym=false goal=1
     #[2] trivial_limit sequentially ∨ (∀c. c < l ⟶ (∃N. ∀n. N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ ¬(∃N. ∀n. N ≤ n ⟶ c ≤ a n)) ⟷ (∀c. c < l ⟶ (∃N. ∀n. N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. N ≤ n ∧ a n < c))
-  ← rule iffI goal=2
+  ← rule iff_i goal=2
     #[3] trivial_limit sequentially ∨ (∀c. c < l ⟶ (∃N. ∀n. N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ ¬(∃N. ∀n. N ≤ n ⟶ c ≤ a n)) ⟶ (∀c. c < l ⟶ (∃N. ∀n. N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. N ≤ n ∧ a n < c))
     #[4] (∀c. c < l ⟶ (∃N. ∀n. N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. N ≤ n ∧ a n < c)) ⟶ trivial_limit sequentially ∨ (∀c. c < l ⟶ (∃N. ∀n. N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ ¬(∃N. ∀n. N ≤ n ⟶ c ≤ a n))
   ← intro goal=3
     #[5] trivial_limit sequentially ∨ (∀c. c < l ⟶ (∃N. ∀n. N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ ¬(∃N. ∀n. N ≤ n ⟶ c ≤ a n))
     #[6] (∀c. c < l ⟶ (∃N. ∀n. N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. N ≤ n ∧ a n < c))
-  ← rule disjE goal=6 facts=[5]
+  ← rule disj_e goal=6 facts=[5]
     #[7] trivial_limit sequentially ⟶ (∀c. c < l ⟶ (∃N. ∀n. N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. N ≤ n ∧ a n < c))
     #[8] (∀c. c < l ⟶ (∃N. ∀n. N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ ¬(∃N. ∀n. N ≤ n ⟶ c ≤ a n)) ⟶ (∀c. c < l ⟶ (∃N. ∀n. N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. N ≤ n ∧ a n < c))
   ← intro goal=7
@@ -1875,12 +1875,12 @@ proof
   ← intro goal=8
     #[15] (∀c. c < l ⟶ (∃N. ∀n. N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ ¬(∃N. ∀n. N ≤ n ⟶ c ≤ a n))
     #[16] (∀c. c < l ⟶ (∃N. ∀n. N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. N ≤ n ∧ a n < c))
-  ← rule conjI goal=16
+  ← rule conj_i goal=16
     #[17] ∀c. c < l ⟶ (∃N. ∀n. N ≤ n ⟶ c ≤ a n)
     #[18] ∀c. l < c ⟶ (∀N. ∃n. N ≤ n ∧ a n < c)
-  ← rule conjD1 goal=17 facts=[15]
+  ← rule conj_d1 goal=17 facts=[15]
     #[19] ∀c. c < l ⟶ (∃N. ∀n. N ≤ n ⟶ c ≤ a n)
-  → forward conjD2 goal=18 facts=[15]
+  → forward conj_d2 goal=18 facts=[15]
     #[20] ∀c. l < c ⟶ ¬(∃N. ∀n. N ≤ n ⟶ c ≤ a n)
   → rewrite target=fact not_exists sym=false goal=18 facts=[20]
     #[21] ∀c. l < c ⟶ (∀N. ¬(∀n. N ≤ n ⟶ c ≤ a n))
@@ -1895,12 +1895,12 @@ proof
   ← intro goal=4
     #[26] (∀c. c < l ⟶ (∃N. ∀n. N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. N ≤ n ∧ a n < c))
     #[27] trivial_limit sequentially ∨ (∀c. c < l ⟶ (∃N. ∀n. N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ ¬(∃N. ∀n. N ≤ n ⟶ c ≤ a n))
-  ← rule disjI2 goal=27
+  ← rule disj_i2 goal=27
     #[28] (∀c. c < l ⟶ (∃N. ∀n. N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ ¬(∃N. ∀n. N ≤ n ⟶ c ≤ a n))
-  ← rule conjI goal=28
+  ← rule conj_i goal=28
     #[29] ∀c. c < l ⟶ (∃N. ∀n. N ≤ n ⟶ c ≤ a n)
     #[30] ∀c. l < c ⟶ ¬(∃N. ∀n. N ≤ n ⟶ c ≤ a n)
-  ← rule conjD1 goal=29 facts=[26]
+  ← rule conj_d1 goal=29 facts=[26]
   ← rewrite not_exists sym=false goal=30
     #[31] ∀c. l < c ⟶ (∀N. ¬(∀n. N ≤ n ⟶ c ≤ a n))
   ← rewrite not_all sym=false goal=31
@@ -1911,7 +1911,7 @@ proof
     #[34] ∀c. l < c ⟶ (∀N. ∃n. N ≤ n ∧ ¬¬(a n < c))
   ← rewrite double_neg sym=false goal=34
     #[35] ∀c. l < c ⟶ (∀N. ∃n. N ≤ n ∧ a n < c)
-  ← rule conjD2 goal=35 facts=[26]
+  ← rule conj_d2 goal=35 facts=[26]
 qed
 
 theorem has_liminf_sequentially_within
@@ -1925,19 +1925,19 @@ proof
   ← intro goal=1
     #[3] finite k
     #[4] has_liminf a l (within sequentially k) ⟷ finite k ∨ (∀c. c < l ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ a n < c))
-  ← rule iffI goal=4
+  ← rule iff_i goal=4
     #[5] has_liminf a l (within sequentially k) ⟶ finite k ∨ (∀c. c < l ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ a n < c))
     #[6] finite k ∨ (∀c. c < l ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ a n < c)) ⟶ has_liminf a l (within sequentially k)
   ← intro goal=5
     #[7] has_liminf a l (within sequentially k)
     #[8] finite k ∨ (∀c. c < l ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ a n < c))
-  ← rule disjI1 goal=8
+  ← rule disj_i1 goal=8
   ← intro goal=6
     #[9] finite k ∨ (∀c. c < l ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ a n < c))
     #[10] has_liminf a l (within sequentially k)
   ← rewrite has_liminf sym=false goal=10
     #[11] trivial_limit (within sequentially k) ∨ (∀c. c < l ⟶ eventually (λx. c ≤ a x) (within sequentially k)) ∧ (∀c. l < c ⟶ ¬(eventually (λx. c ≤ a x) (within sequentially k)))
-  ← rule disjI1 goal=11
+  ← rule disj_i1 goal=11
     #[12] trivial_limit (within sequentially k)
   ← rewrite trivial_limit_sequentially_within sym=false goal=12
   ← rewrite has_liminf sym=false goal=2
@@ -1949,28 +1949,28 @@ proof
   ← intro goal=15
     #[16] ¬(finite k)
     #[17] finite k ∨ (∀c. c < l ⟶ finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ ¬(finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n))) ⟷ finite k ∨ (∀c. c < l ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ a n < c))
-  ← rule iffI goal=17
+  ← rule iff_i goal=17
     #[18] finite k ∨ (∀c. c < l ⟶ finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ ¬(finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n))) ⟶ finite k ∨ (∀c. c < l ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ a n < c))
     #[19] finite k ∨ (∀c. c < l ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ a n < c)) ⟶ finite k ∨ (∀c. c < l ⟶ finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ ¬(finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)))
   ← intro goal=18
     #[20] finite k ∨ (∀c. c < l ⟶ finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ ¬(finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)))
     #[21] finite k ∨ (∀c. c < l ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ a n < c))
-  ← rule disjI2 goal=21
+  ← rule disj_i2 goal=21
     #[22] (∀c. c < l ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ a n < c))
-  ← rule disjE goal=22 facts=[20]
+  ← rule disj_e goal=22 facts=[20]
     #[23] finite k ⟶ (∀c. c < l ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ a n < c))
     #[24] (∀c. c < l ⟶ finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ ¬(finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n))) ⟶ (∀c. c < l ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ a n < c))
   ← intro goal=23
     #[25] (∀c. c < l ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ a n < c))
-  ← rule negE_gen goal=25 facts=[16,3]
+  ← rule neg_e_gen goal=25 facts=[16,3]
     #[26] (∀c. c < l ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ a n < c))
   ← intro goal=24
     #[27] (∀c. c < l ⟶ finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ ¬(finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)))
     #[28] (∀c. c < l ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ a n < c))
-  ← rule conjI goal=28
+  ← rule conj_i goal=28
     #[29] ∀c. c < l ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)
     #[30] ∀c. l < c ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ a n < c)
-  → forward conjD1 goal=29 facts=[27]
+  → forward conj_d1 goal=29 facts=[27]
     #[31] ∀c. c < l ⟶ finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)
   ← intro c goal=29
     #[32] _VAR c
@@ -1978,14 +1978,14 @@ proof
     #[34] ∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n
   → forward goal=34 facts=[31,33]
     #[35] finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)
-  ← rule disjE goal=34 facts=[35]
+  ← rule disj_e goal=34 facts=[35]
     #[36] finite k ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)
     #[37] (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n) ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)
   ← intro goal=36
     #[38] ∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n
-  ← rule negE_gen goal=38 facts=[16,3]
+  ← rule neg_e_gen goal=38 facts=[16,3]
     #[39] ∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n
-  → forward conjD2 goal=30 facts=[27]
+  → forward conj_d2 goal=30 facts=[27]
     #[40] ∀c. l < c ⟶ ¬(finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n))
   ← intro c goal=30
     #[41] l < c
@@ -1994,7 +1994,7 @@ proof
     #[43] ¬(finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n))
   → rewrite target=fact de_morgan_thm2 sym=false goal=42 facts=[43]
     #[44] ¬(finite k) ∧ ¬(∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)
-  → forward conjD2 goal=42 facts=[44]
+  → forward conj_d2 goal=42 facts=[44]
     #[45] ¬(∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)
   → rewrite target=fact not_exists sym=false goal=42 facts=[45]
     #[46] ∀N. ¬(∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)
@@ -2007,35 +2007,35 @@ proof
   ← rewrite real_less_def sym=false goal=42
   ← intro goal=19
     #[50] finite k ∨ (∀c. c < l ⟶ finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ ¬(finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)))
-  ← rule disjI2 goal=50
+  ← rule disj_i2 goal=50
     #[51] (∀c. c < l ⟶ finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ ¬(finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)))
-  ← rule disjE goal=51 facts=[9]
+  ← rule disj_e goal=51 facts=[9]
     #[52] finite k ⟶ (∀c. c < l ⟶ finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ ¬(finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)))
     #[53] (∀c. c < l ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ a n < c)) ⟶ (∀c. c < l ⟶ finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ ¬(finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)))
   ← intro goal=52
     #[54] (∀c. c < l ⟶ finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ ¬(finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)))
-  ← rule negE_gen goal=54 facts=[16,3]
+  ← rule neg_e_gen goal=54 facts=[16,3]
     #[55] (∀c. c < l ⟶ finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ ¬(finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)))
   ← intro goal=53
     #[56] (∀c. c < l ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ a n < c))
     #[57] (∀c. c < l ⟶ finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)) ∧ (∀c. l < c ⟶ ¬(finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)))
-  ← rule conjI goal=57
+  ← rule conj_i goal=57
     #[58] ∀c. c < l ⟶ finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)
     #[59] ∀c. l < c ⟶ ¬(finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n))
   ← intro c goal=58
     #[60] finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)
-  ← rule disjI2 goal=60
+  ← rule disj_i2 goal=60
     #[61] ∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n
-  → forward conjD1 goal=61 facts=[56]
+  → forward conj_d1 goal=61 facts=[56]
     #[62] ∀c. c < l ⟶ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)
   ← apply_prev goal=61 facts=[62]
   ← intro c goal=59
     #[63] ¬(finite k ∨ (∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n))
   ← rewrite de_morgan_thm2 sym=false goal=63
     #[64] ¬(finite k) ∧ ¬(∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)
-  ← rule conjI goal=64
+  ← rule conj_i goal=64
     #[65] ¬(∃N. ∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)
-  → forward conjD2 goal=65 facts=[56]
+  → forward conj_d2 goal=65 facts=[56]
     #[66] ∀c. l < c ⟶ (∀N. ∃n. n ∈ k ∧ N ≤ n ∧ a n < c)
   ← rewrite not_exists sym=false goal=65
     #[67] ∀N. ¬(∀n. n ∈ k ⟶ N ≤ n ⟶ c ≤ a n)
@@ -2189,7 +2189,7 @@ proof
     #[2] ∀x. x ∈ real_closed_interval (of_nat m - 1) (of_nat n + 1) ⟶ has_real_derivative g (f x) (within (atreal x) (real_closed_interval (of_nat m - 1) (of_nat n + 1)))
     #[3] ∀x. ∀y. of_nat m - 1 ≤ x ⟶ x ≤ y ⟶ y ≤ of_nat n + 1 ⟶ f x ≤ f y
     #[4] g (of_nat n) - g (of_nat m - 1) ≤ sum ({m..n}) (λk. f (of_nat k)) ∧ sum ({m..n}) (λk. f (of_nat k)) ≤ g (of_nat n + 1) - g (of_nat m)
-  ← rule conjI goal=4
+  ← rule conj_i goal=4
     #[5] g (of_nat n) - g (of_nat m - 1) ≤ sum ({m..n}) (λk. f (of_nat k))
     #[6] sum ({m..n}) (λk. f (of_nat k)) ≤ g (of_nat n + 1) - g (of_nat m)
   ← rule real_sum_integral_lbound_increasing goal=5 facts=[1]
@@ -2232,7 +2232,7 @@ proof
     #[28] {p::real. of_nat m ≤ p ∧ p ≤ of_nat n + 1} ⊆ {p. of_nat m - 1 ≤ p ∧ p ≤ of_nat n + 1}
   ← z3 goal=28
     #[29] {p::real. of_nat m ≤ p ∧ p ≤ of_nat n + 1} ⊆ {p. of_nat m - 1 ≤ p ∧ p ≤ of_nat n + 1}
-  ← rule subsetE goal=27 facts=[26]
+  ← rule subset_e goal=27 facts=[26]
   ← rewrite real_closed_interval_def sym=false goal=26
   ← z3 goal=22 facts=[3]
     #[30] ∀x. ∀y. of_nat m ≤ x ⟶ x ≤ y ⟶ y ≤ of_nat n + 1 ⟶ f x ≤ f y
@@ -2248,7 +2248,7 @@ proof
     #[2] ∀x. x ∈ real_closed_interval (of_nat m - 1) (of_nat n + 1) ⟶ has_real_derivative g (f x) (within (atreal x) (real_closed_interval (of_nat m - 1) (of_nat n + 1)))
     #[3] ∀x. ∀y. of_nat m - 1 ≤ x ⟶ x ≤ y ⟶ y ≤ of_nat n + 1 ⟶ f y ≤ f x
     #[4] g (of_nat n + 1) - g (of_nat m) ≤ sum ({m..n}) (λk. f (of_nat k)) ∧ sum ({m..n}) (λk. f (of_nat k)) ≤ g (of_nat n) - g (of_nat m - 1)
-  ← rule conjI goal=4
+  ← rule conj_i goal=4
     #[5] g (of_nat n + 1) - g (of_nat m) ≤ sum ({m..n}) (λk. f (of_nat k))
     #[6] sum ({m..n}) (λk. f (of_nat k)) ≤ g (of_nat n) - g (of_nat m - 1)
   ← rule real_sum_integral_lbound_decreasing goal=5 facts=[1]
@@ -2364,7 +2364,7 @@ theorem is_realinterval_contains_segment_eq
 proof
   ← rewrite is_real_interval_contains_segment goal=0
     #[1] (∀a. ∀b. a ∈ s ⟶ b ∈ s ⟶ closed_real_segment a b ⊆ s) ⟷ (∀a. ∀b. closed_real_segment a b ⊆ s ⟷ a ∈ s ∧ b ∈ s)
-  ← rule iffI goal=1
+  ← rule iff_i goal=1
     #[2] (∀a. ∀b. a ∈ s ⟶ b ∈ s ⟶ closed_real_segment a b ⊆ s) ⟶ (∀a. ∀b. closed_real_segment a b ⊆ s ⟷ a ∈ s ∧ b ∈ s)
     #[3] (∀a. ∀b. closed_real_segment a b ⊆ s ⟷ a ∈ s ∧ b ∈ s) ⟶ (∀a. ∀b. a ∈ s ⟶ b ∈ s ⟶ closed_real_segment a b ⊆ s)
   ← intro goal=2
@@ -2374,20 +2374,20 @@ proof
     #[6] _VAR a
     #[7] _VAR b
     #[8] closed_real_segment a b ⊆ s ⟷ a ∈ s ∧ b ∈ s
-  ← rule iffI goal=8
+  ← rule iff_i goal=8
     #[9] closed_real_segment a b ⊆ s ⟶ a ∈ s ∧ b ∈ s
     #[10] a ∈ s ∧ b ∈ s ⟶ closed_real_segment a b ⊆ s
   ← intro goal=9
     #[11] closed_real_segment a b ⊆ s
     #[12] a ∈ s ∧ b ∈ s
-  ← rule conjI goal=12
+  ← rule conj_i goal=12
     #[13] a ∈ s
     #[14] b ∈ s
-  ← rule subsetE goal=13 facts=[11]
+  ← rule subset_e goal=13 facts=[11]
     #[15] a ∈ closed_real_segment a b
   ← rule ends_in_real_segment1 goal=15
     #[16] a ∈ closed_real_segment a b
-  ← rule subsetE goal=14 facts=[11]
+  ← rule subset_e goal=14 facts=[11]
     #[17] b ∈ closed_real_segment a b
   ← rule ends_in_real_segment2 goal=17
     #[18] b ∈ closed_real_segment a b
@@ -2397,9 +2397,9 @@ proof
   ← apply_prev goal=20 facts=[4]
     #[21] a ∈ s
     #[22] b ∈ s
-  ← rule conjD1 goal=21 facts=[19]
+  ← rule conj_d1 goal=21 facts=[19]
     #[23] a ∈ s
-  ← rule conjD2 goal=22 facts=[19]
+  ← rule conj_d2 goal=22 facts=[19]
     #[24] b ∈ s
   ← intro goal=3
     #[25] ∀a. ∀b. closed_real_segment a b ⊆ s ⟷ a ∈ s ∧ b ∈ s
@@ -2414,7 +2414,7 @@ proof
     #[31] closed_real_segment a b ⊆ s ⟷ a ∈ s ∧ b ∈ s
   ← rewrite source=prev goal=29 facts=[31]
     #[32] a ∈ s ∧ b ∈ s
-  ← rule conjI goal=32
+  ← rule conj_i goal=32
 qed
 
 theorem is_realinterval_contains_segment_imp
@@ -2651,7 +2651,7 @@ theorem real_convex_on_real_inv
   prop s Sub {x. 0 < x} --> real_convex_on real_inverse s
   [hint_backward]
 
-theorem real_convex_on_real_
+theorem real_convex_on_real
   fixes f :: real => real, n :: nat, s :: real set
   prop real_convex_on f s --> is_realinterval s --> (!x. x Mem s --> 0 <= f x) --> real_convex_on (%x. f x ^ n) s
   [hint_backward,hint_backward1]
@@ -2770,8 +2770,8 @@ proof
   ← apply_prev goal=15 facts=[5]
     #[16] x ∈ t
     #[17] y ∈ t
-  ← rule subsetE goal=16 facts=[2]
-  ← rule subsetE goal=17 facts=[2]
+  ← rule subset_e goal=16 facts=[2]
+  ← rule subset_e goal=17 facts=[2]
 qed
 
 theorem real_log_convex_on_eq

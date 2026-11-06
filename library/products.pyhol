@@ -10,7 +10,7 @@ theorem neutral_nat_mul
 proof
   ← rewrite neutral_def sym=false goal=0
     #[1] (THE x::nat. ∀y. x * y = y ∧ y * x = y) = 1
-  → forward theI param_P="(%x::nat. ∀y. x * y = y ∧ y * x = y)" param_a="(1::nat)" goal=1
+  → forward the_i param_P="(%x::nat. ∀y. x * y = y ∧ y * x = y)" param_a="(1::nat)" goal=1
     #[2] (∀y::nat. 1 * y = y ∧ y * 1 = y) ⟶ (∀x::nat. (∀y. x * y = y ∧ y * x = y) ⟶ x = 1) ⟶ (∀y::nat. (THE x. ∀y1. x * y1 = y1 ∧ y1 * x = y1) * y = y ∧ y * (THE x. ∀y1. x * y1 = y1 ∧ y1 * x = y1) = y)
   cut "(∀y::nat. 1 * y = y ∧ y * 1 = y)" goal=1 facts=[2]
     #[3] ∀y::nat. 1 * y = y ∧ y * 1 = y
@@ -31,7 +31,7 @@ theorem monoidal_nat_mul
 proof
   ← rewrite monoidal_def sym=false goal=0
     #[1] (∀x::nat. ∀y. x * y = y * x) ∧ (∀x::nat. ∀y. ∀z. x * (y * z) = x * y * z) ∧ (∀x::nat. neutral times * x = x)
-  ← rule conjI goal=1
+  ← rule conj_i goal=1
     #[2] ∀x::nat. ∀y. x * y = y * x
     #[3] (∀x::nat. ∀y. ∀z. x * (y * z) = x * y * z) ∧ (∀x::nat. neutral times * x = x)
   ← intro x,y goal=2
@@ -39,7 +39,7 @@ proof
     #[5] _VAR y
     #[6] x * y = y * x
   ← rule mult_comm goal=6
-  ← rule conjI goal=3
+  ← rule conj_i goal=3
     #[7] ∀x::nat. ∀y. ∀z. x * (y * z) = x * y * z
     #[8] ∀x::nat. neutral times * x = x
   ← intro x,y,z goal=7
@@ -143,7 +143,7 @@ proof
     #[9] finite ({n + 1..n + p})
   ← rewrite disjoint_natseg sym=false goal=7
     #[10] n < n + 1 ∨ n + p < m ∨ n < m ∨ n + p < n + 1
-  ← rule disjI1 goal=10
+  ← rule disj_i1 goal=10
     #[11] n < n + 1
   ← z3 goal=11
     #[12] n < n + 1
@@ -173,9 +173,9 @@ proof
     #[8] 0 < f x
   → rewrite target=fact member_natseg sym=false goal=8 facts=[7]
     #[9] m ≤ x ∧ x ≤ n
-  → forward conjD1 goal=8 facts=[9]
+  → forward conj_d1 goal=8 facts=[9]
     #[10] m ≤ x
-  → forward conjD2 goal=8 facts=[9]
+  → forward conj_d2 goal=8 facts=[9]
     #[11] x ≤ n
   ← apply_prev goal=8 facts=[1]
 qed
@@ -213,25 +213,25 @@ proof
   ← intro goal=2
     #[4] m = 0
     #[5] nproduct (if m = 0 then {0} else ∅) f = (if m = 0 then f 0 else 1)
-  ← rewrite if_P sym=false goal=5 facts=[4]
+  ← rewrite if_p sym=false goal=5 facts=[4]
     #[6] nproduct ({0}) f = f 0
   ← rewrite nproduct_sing sym=false goal=6
     #[7] nproduct ({0}) f = f 0
   ← intro goal=3
     #[8] ¬(m = 0)
     #[9] nproduct (if m = 0 then {0} else ∅) f = (if m = 0 then f 0 else 1)
-  ← rewrite if_not_P sym=false goal=9 facts=[8]
+  ← rewrite if_not_p sym=false goal=9 facts=[8]
     #[10] nproduct ∅ f = 1
   ← rewrite nproduct_empty sym=false goal=10
     #[11] nproduct ∅ f = 1
 qed
 
-theorem nproduct_Suc_natseg
+theorem nproduct_suc_natseg
   fixes f :: nat => nat, m :: nat, n :: nat
   prop nproduct ({m..Suc n}) f = (if m <= Suc n then nproduct ({m..n}) f * f (Suc n) else nproduct ({m..n}) f)
   [hint_rewrite]
 proof
-  ← rewrite natseg_Suc sym=false goal=0
+  ← rewrite natseg_suc sym=false goal=0
     #[1] nproduct (if m ≤ Suc n then insert (Suc n) ({m..n}) else {m..n}) f = (if m ≤ Suc n then nproduct ({m..n}) f * f (Suc n) else nproduct ({m..n}) f)
   ← cases " m ≤ Suc n" goal=1
     #[2] m ≤ Suc n ⟶ nproduct (if m ≤ Suc n then insert (Suc n) ({m..n}) else {m..n}) f = (if m ≤ Suc n then nproduct ({m..n}) f * f (Suc n) else nproduct ({m..n}) f)
@@ -239,7 +239,7 @@ proof
   ← intro goal=2
     #[4] m ≤ Suc n
     #[5] nproduct (if m ≤ Suc n then insert (Suc n) ({m..n}) else {m..n}) f = (if m ≤ Suc n then nproduct ({m..n}) f * f (Suc n) else nproduct ({m..n}) f)
-  ← rewrite if_P sym=false goal=5 facts=[4]
+  ← rewrite if_p sym=false goal=5 facts=[4]
     #[6] nproduct (insert (Suc n) ({m..n})) f = nproduct ({m..n}) f * f (Suc n)
   cut "finite {m..n}" goal=6
     #[7] finite ({m..n})
@@ -251,17 +251,17 @@ proof
     #[10] ¬(Suc n ∈ {m..n})
   ← rewrite member_natseg sym=false goal=10
     #[11] ¬(m ≤ Suc n ∧ Suc n ≤ n)
-  ← rewrite lesseq_Suc_less sym=false goal=11
+  ← rewrite lesseq_suc_less sym=false goal=11
     #[12] ¬(m ≤ Suc n ∧ n < n)
   ← rewrite de_morgan_thm1 sym=false goal=12
     #[13] ¬(m ≤ Suc n) ∨ ¬(n < n)
-  ← rule disjI2 goal=13
+  ← rule disj_i2 goal=13
     #[14] ¬(n < n)
   ← rewrite not_lt sym=false goal=14
     #[15] n ≤ n
   ← rule less_eq_refl goal=15
     #[16] n ≤ n
-  → rewrite target=fact if_not_P sym=false goal=6 facts=[9,10]
+  → rewrite target=fact if_not_p sym=false goal=6 facts=[9,10]
     #[17] nproduct (insert (Suc n) ({m..n})) f = f (Suc n) * nproduct ({m..n}) f
   ← rewrite source=prev goal=6 facts=[17]
     #[18] f (Suc n) * nproduct ({m..n}) f = nproduct ({m..n}) f * f (Suc n)
@@ -270,7 +270,7 @@ proof
   ← intro goal=3
     #[20] ¬(m ≤ Suc n)
     #[21] nproduct (if m ≤ Suc n then insert (Suc n) ({m..n}) else {m..n}) f = (if m ≤ Suc n then nproduct ({m..n}) f * f (Suc n) else nproduct ({m..n}) f)
-  ← rewrite if_not_P sym=false goal=21 facts=[20]
+  ← rewrite if_not_p sym=false goal=21 facts=[20]
 qed
 
 theorem nproduct_eq
@@ -308,9 +308,9 @@ proof
   ← apply_prev goal=6 facts=[1]
     #[8] m ≤ i
     #[9] i ≤ n
-  ← rule conjD1 goal=8 facts=[7]
+  ← rule conj_d1 goal=8 facts=[7]
     #[10] m ≤ i
-  ← rule conjD2 goal=9 facts=[7]
+  ← rule conj_d2 goal=9 facts=[7]
     #[11] i ≤ n
 qed
 
@@ -349,7 +349,7 @@ proof
     #[4] _VAR x
     #[5] x ∈ s
     #[6] (if x ∈ s then f x else 1) = f x
-  ← rewrite if_P sym=false goal=6 facts=[5]
+  ← rewrite if_p sym=false goal=6 facts=[5]
     #[7] (if x ∈ s then f x else 1) = f x
 qed
 
@@ -394,9 +394,9 @@ proof
   ← apply_prev goal=8 facts=[1]
     #[10] m ≤ i
     #[11] i ≤ n
-  ← rule conjD1 goal=10 facts=[9]
+  ← rule conj_d1 goal=10 facts=[9]
     #[12] m ≤ i
-  ← rule conjD2 goal=11 facts=[9]
+  ← rule conj_d2 goal=11 facts=[9]
     #[13] i ≤ n
 qed
 
@@ -439,9 +439,9 @@ proof
     #[8] i ≤ n
   → rewrite target=fact member_natseg sym=false goal=7 facts=[5]
     #[9] m ≤ i ∧ i ≤ n
-  ← rule conjD1 goal=7 facts=[9]
+  ← rule conj_d1 goal=7 facts=[9]
     #[10] m ≤ i
-  ← rule conjD2 goal=8 facts=[9]
+  ← rule conj_d2 goal=8 facts=[9]
     #[11] i ≤ n
 qed
 
@@ -547,7 +547,7 @@ proof
     #[12] P (f x)
   ← apply_prev goal=12 facts=[3]
     #[13] x ∈ s
-  ← rule conjD1 goal=13 facts=[11]
+  ← rule conj_d1 goal=13 facts=[11]
     #[14] x ∈ s
 qed
 
@@ -660,11 +660,11 @@ proof
     #[10] ¬(m + 1 ≤ m ∧ m ≤ n)
   ← rewrite de_morgan_thm1 sym=false goal=10
     #[11] ¬(m + 1 ≤ m) ∨ ¬(m ≤ n)
-  ← rule disjI1 goal=11
+  ← rule disj_i1 goal=11
     #[12] ¬(m + 1 ≤ m)
   ← z3 goal=12
     #[13] ¬(m + 1 ≤ m)
-  → rewrite target=fact if_not_P sym=false goal=4 facts=[8,9]
+  → rewrite target=fact if_not_p sym=false goal=4 facts=[8,9]
 qed
 
 theorem nproduct_clauses_right
@@ -767,7 +767,7 @@ proof
     #[5] _VAR n
     #[6] nproduct ({1..n}) (λm. m) = fact n
     #[7] nproduct ({1..Suc n}) (λm. m) = fact (Suc n)
-  ← rewrite nproduct_Suc_natseg sym=false goal=7
+  ← rewrite nproduct_suc_natseg sym=false goal=7
     #[8] (if 1 ≤ Suc n then nproduct ({1..n}) (λm. m) * Suc n else nproduct ({1..n}) (λm. m)) = fact (Suc n)
   cut "1 ≤ Suc n" goal=8
     #[9] 1 ≤ Suc n
@@ -777,7 +777,7 @@ proof
     #[11] ¬(0 = Suc n)
   ← rule nat_zero_Suc_neq goal=11
     #[12] ¬(0 = Suc n)
-  ← rewrite if_P sym=false goal=8 facts=[9]
+  ← rewrite if_p sym=false goal=8 facts=[9]
     #[13] nproduct ({1..n}) (λm. m) * Suc n = fact (Suc n)
   ← rewrite source=prev goal=13 facts=[6]
     #[14] fact n * Suc n = fact (Suc n)
@@ -809,7 +809,7 @@ theorem neutral_int_mul
 proof
   ← rewrite neutral_def sym=false goal=0
     #[1] (THE x::int. ∀y. x * y = y ∧ y * x = y) = 1
-  → forward theI param_P="(%x::int. ∀y. x * y = y ∧ y * x = y)" param_a="(1::int)" goal=1
+  → forward the_i param_P="(%x::int. ∀y. x * y = y ∧ y * x = y)" param_a="(1::int)" goal=1
     #[2] (∀y::int. 1 * y = y ∧ y * 1 = y) ⟶ (∀x::int. (∀y. x * y = y ∧ y * x = y) ⟶ x = 1) ⟶ (∀y::int. (THE x. ∀y1. x * y1 = y1 ∧ y1 * x = y1) * y = y ∧ y * (THE x. ∀y1. x * y1 = y1 ∧ y1 * x = y1) = y)
   cut "(∀y::int. 1 * y = y ∧ y * 1 = y)" goal=1
     #[3] ∀y::int. 1 * y = y ∧ y * 1 = y
@@ -830,11 +830,11 @@ theorem monoidal_int_mul
 proof
   ← rewrite monoidal_def sym=false goal=0
     #[1] (∀x::int. ∀y. x * y = y * x) ∧ (∀x::int. ∀y. ∀z. x * (y * z) = x * y * z) ∧ (∀x::int. neutral times * x = x)
-  ← rule conjI goal=1
+  ← rule conj_i goal=1
     #[2] ∀x::int. ∀y. x * y = y * x
     #[3] (∀x::int. ∀y. ∀z. x * (y * z) = x * y * z) ∧ (∀x::int. neutral times * x = x)
   ← z3 goal=2
-  ← rule conjI goal=3
+  ← rule conj_i goal=3
     #[4] ∀x::int. ∀y. ∀z. x * (y * z) = x * y * z
     #[5] ∀x::int. neutral times * x = x
   ← z3 goal=4

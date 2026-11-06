@@ -33,10 +33,10 @@ def union(T):
     return Const("union", TFun(setT(T), setT(T), setT(T)))
 
 def Inter(T):
-    return Const("Inter", TFun(setT(setT(T)), setT(T)))
+    return Const("big_inter", TFun(setT(setT(T)), setT(T)))
 
 def Union(T):
-    return Const("Union", TFun(setT(setT(T)), setT(T)))
+    return Const("big_union", TFun(setT(setT(T)), setT(T)))
 
 def mk_mem(x, A):
     return mem(x.get_type())(x, A)

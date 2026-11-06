@@ -225,18 +225,18 @@ proof
     #[1] ¬(x ∈ ∅) ⟷ true
   ← rewrite member_empty_simp sym=false goal=1
     #[2] ¬false ⟷ true
-  ← rule iffI goal=2
+  ← rule iff_i goal=2
     #[3] ¬false ⟶ true
     #[4] true ⟶ ¬false
   ← intro goal=3
     #[5] ¬false
     #[6] true
-  ← rule trueI goal=6
+  ← rule true_i goal=6
     #[7] true
   ← intro goal=4
     #[8] true
     #[9] ¬false
-  ← rule negI goal=9
+  ← rule neg_i goal=9
     #[10] false ⟶ false
 qed
 
@@ -244,7 +244,7 @@ theorem not_member_cons
   fixes x :: 'a, y :: 'a, ys :: 'a list
   prop ~(x Mem set (y # ys)) <--> ~(x = y) & ~(x Mem set ys)
 proof
-  ← rule iffI goal=0
+  ← rule iff_i goal=0
     #[1] ¬(x ∈ set (y # ys)) ⟶ ¬(x = y) ∧ ¬(x ∈ set ys)
     #[2] ¬(x = y) ∧ ¬(x ∈ set ys) ⟶ ¬(x ∈ set (y # ys))
   ← intro goal=1
@@ -325,7 +325,7 @@ theorem mem_set_cons_self
 proof
   ← rewrite member_set_cons sym=false goal=0
     #[1] x = x | x Mem set xs
-  ← rule disjI1 goal=1
+  ← rule disj_i1 goal=1
     #[2] x = x
   ← refl goal=2
 qed
@@ -339,7 +339,7 @@ proof
     #[2] z Mem set (x # xs)
   ← rewrite member_set_cons sym=false goal=2
     #[3] z = x | z Mem set xs
-  ← rule disjI2 goal=3
+  ← rule disj_i2 goal=3
 qed
 
 theorem member_set_append_left
@@ -350,7 +350,7 @@ proof
     #[1] x Mem set xs
     #[2] x Mem set (xs @ ys)
   ← rewrite member_set_append sym=false goal=2
-  ← rule disjI1 goal=3
+  ← rule disj_i1 goal=3
 qed
 
 theorem member_set_append_right
@@ -361,7 +361,7 @@ proof
     #[1] x Mem set ys
     #[2] x Mem set (xs @ ys)
   ← rewrite member_set_append sym=false goal=2
-  ← rule disjI2 goal=3
+  ← rule disj_i2 goal=3
 qed
 
 header "Prefix and suffix"
@@ -401,7 +401,7 @@ proof
     #[6] y = x
   → rewrite member_empty_simp target=fact goal=6 facts=[5]
     #[7] false
-  ← rule falseE goal=6 facts=[7]
+  ← rule false_e goal=6 facts=[7]
   ← intro n1 goal=2
     #[8] _VAR n1
     #[9] y Mem set (repeat x n1) --> y = x
@@ -413,7 +413,7 @@ proof
     #[13] y Mem insert x (set (repeat x n1))
   → rewrite member_insert target=fact goal=11 facts=[13]
     #[14] y = x | y Mem set (repeat x n1)
-  ← rule disjE goal=11 facts=[14]
+  ← rule disj_e goal=11 facts=[14]
     #[15] y = x --> y = x
 qed
 
@@ -436,7 +436,7 @@ proof
     #[7] ([]::'a list) = []
   ← refl goal=7
     #[8] ([]::'a list) = []
-  ← rewrite if_P goal=6 facts=[8]
+  ← rewrite if_p goal=6 facts=[8]
 qed
 
 theorem take_cons
@@ -451,7 +451,7 @@ proof
   ← rule ineq_sym goal=2
     #[3] ~([] = x # xs)
   ← rule list_nil_cons_neq goal=3
-  ← rewrite if_not_P goal=1 facts=[2]
+  ← rewrite if_not_p goal=1 facts=[2]
     #[4] hd (x # xs) # take n (tl (x # xs)) = x # take n xs
   ← rewrite hd_def_1 goal=4
     #[5] x # take n (tl (x # xs)) = x # take n xs
@@ -477,7 +477,7 @@ proof
     #[7] ([]::'a list) = []
   ← refl goal=7
     #[8] ([]::'a list) = []
-  ← rewrite if_P goal=6 facts=[8]
+  ← rewrite if_p goal=6 facts=[8]
 qed
 
 theorem drop_cons
@@ -492,7 +492,7 @@ proof
   ← rule ineq_sym goal=2
     #[3] ~([] = x # xs)
   ← rule list_nil_cons_neq goal=3
-  ← rewrite if_not_P goal=1 facts=[2]
+  ← rewrite if_not_p goal=1 facts=[2]
     #[4] drop n (tl (x # xs)) = drop n xs
   ← rewrite tl_def_1 goal=4
 qed
@@ -574,13 +574,13 @@ proof
   ← rewrite last_def_1 sym=false goal=3
   cut "([]::'a list) = []" goal=4
   ← refl goal=5
-  ← rewrite if_P goal=4 facts=[5]
+  ← rewrite if_p goal=4 facts=[5]
   ← intro x1,xs goal=2
   ← rewrite append_def_2 sym=false goal=9
   ← rewrite last_def_1 sym=false goal=10
   cut "~(xs @ [x] = [])" goal=11
   → forward append_singleton_neq_nil param_x=x param_xs=xs goal=12
-  ← rewrite if_not_P goal=11 facts=[13]
+  ← rewrite if_not_p goal=11 facts=[13]
 qed
 
 theorem butlast_append
@@ -593,13 +593,13 @@ proof
   ← rewrite butlast_def_2 sym=false goal=3
   cut "([]::'a list) = []" goal=4
   ← refl goal=5
-  ← rewrite if_P goal=4 facts=[5]
+  ← rewrite if_p goal=4 facts=[5]
   ← intro x1,xs goal=2
   ← rewrite append_def_2 sym=false goal=9
   ← rewrite butlast_def_2 sym=false goal=10
   cut "~(xs @ [x] = [])" goal=11
   → forward append_singleton_neq_nil param_x=x param_xs=xs goal=12
-  ← rewrite if_not_P goal=11 facts=[13]
+  ← rewrite if_not_p goal=11 facts=[13]
   ← rewrite source=prev goal=14 facts=[8]
 qed
 
@@ -759,7 +759,7 @@ proof
   ← rewrite length_def_1 goal=7
   ← rewrite nat_less_def_1 goal=9
   ← intro goal=10
-  ← rule falseE goal=12 facts=[11]
+  ← rule false_e goal=12 facts=[11]
   ← intro u,v goal=8
   ← rewrite append_def_2 goal=17
   ← rewrite nth_cons_zero goal=18
@@ -770,13 +770,13 @@ proof
   ← type_cases zs goal=26
   ← rewrite length_def_1 goal=27
   ← rewrite nat_less_def_1 goal=29
-  accept falseE goal=30
+  accept false_e goal=30
   ← intro u,v goal=28
   ← rewrite append_def_2 goal=33
   ← rewrite nth_cons_suc goal=34
   → rewrite length_def_2 target=fact goal=35 facts=[32]
-  → rewrite less_Suc_lesseq target=fact goal=35 facts=[36]
-  → rewrite lesseq_Suc_less target=fact goal=35 facts=[37]
+  → rewrite less_suc_lesseq target=fact goal=35 facts=[36]
+  → rewrite lesseq_suc_less target=fact goal=35 facts=[37]
   ← inst v goal=35 facts=[21]
   → forward goal=35 facts=[39,38]
   ← apply_prev goal=35 facts=[40]
@@ -793,13 +793,13 @@ proof
   ← type_cases xs goal=6
   ← rewrite length_def_1 goal=7
   ← rewrite nat_less_def_1 goal=9
-  accept falseE goal=10
+  accept false_e goal=10
   ← intro u,vv goal=8
   ← rewrite list_update_def_1 goal=15
   cut "~(u # vv = [])" goal=16
   ← rule ineq_sym goal=17
   ← rule list_nil_cons_neq goal=18
-  ← rewrite if_not_P goal=16 facts=[17]
+  ← rewrite if_not_p goal=16 facts=[17]
   ← rewrite nth_cons_zero goal=20
   ← apply_prev goal=5 facts=[6,4]
   ← intro n goal=2
@@ -808,19 +808,19 @@ proof
   ← type_cases xs goal=27
   ← rewrite length_def_1 goal=28
   ← rewrite nat_less_def_1 goal=30
-  accept falseE goal=31
+  accept false_e goal=31
   ← intro u,vv goal=29
   ← rewrite list_update_def_2 goal=34
   cut "~(u # vv = [])" goal=35
   ← rule ineq_sym goal=36
   ← rule list_nil_cons_neq goal=37
-  ← rewrite if_not_P goal=35 facts=[36]
+  ← rewrite if_not_p goal=35 facts=[36]
   ← rewrite hd_def_1 goal=38
   ← rewrite tl_def_1 goal=39
   ← rewrite nth_cons_suc goal=40
   → rewrite length_def_2 target=fact goal=41 facts=[33]
-  → rewrite less_Suc_lesseq target=fact goal=41 facts=[42]
-  → rewrite lesseq_Suc_less target=fact goal=41 facts=[43]
+  → rewrite less_suc_lesseq target=fact goal=41 facts=[42]
+  → rewrite lesseq_suc_less target=fact goal=41 facts=[43]
   ← inst vv goal=41 facts=[23]
   → forward goal=41 facts=[45,44]
   ← apply_prev goal=41 facts=[46]
@@ -836,10 +836,10 @@ proof
   ← refl goal=1
   ← type_cases i goal=0
   ← rewrite list_update_def_1 goal=2
-  ← rewrite if_P goal=4 facts=[1]
+  ← rewrite if_p goal=4 facts=[1]
   ← intro n goal=3
   ← rewrite list_update_def_2 goal=6
-  ← rewrite if_P goal=7 facts=[1]
+  ← rewrite if_p goal=7 facts=[1]
 qed
 
 theorem list_update_zero
@@ -852,7 +852,7 @@ proof
   ← rule list_nil_cons_neq goal=2
   ← rewrite list_update_def_1 goal=0
   ← rewrite tl_def_1 goal=3
-  ← rewrite if_not_P goal=4 facts=[1]
+  ← rewrite if_not_p goal=4 facts=[1]
 qed
 
 theorem list_update_cons
@@ -864,7 +864,7 @@ proof
   ← rule ineq_sym goal=1
   ← rule list_nil_cons_neq goal=2
   ← rewrite list_update_def_2 goal=0
-  ← rewrite if_not_P goal=3 facts=[1]
+  ← rewrite if_not_p goal=3 facts=[1]
   ← rewrite hd_def_1 goal=4
   ← rewrite tl_def_1 goal=5
 qed
@@ -927,7 +927,7 @@ proof
   ← type_cases xs goal=6
   ← rewrite length_def_1 goal=7
   ← rewrite nat_less_def_1 goal=9
-  accept falseE goal=10
+  accept false_e goal=10
   ← intro u,vv goal=8
   ← apply_prev goal=5 facts=[6,4]
   ← rewrite map_def_2 goal=15
@@ -938,13 +938,13 @@ proof
   ← type_cases xs goal=23
   ← rewrite length_def_1 goal=24
   ← rewrite nat_less_def_1 goal=26
-  accept falseE goal=27
+  accept false_e goal=27
   ← intro u,vv goal=25
   ← rewrite map_def_2 goal=30
   ← rewrite nth_cons_suc goal=31
   → rewrite length_def_2 target=fact goal=32 facts=[29]
-  → rewrite less_Suc_lesseq target=fact goal=32 facts=[33]
-  → rewrite lesseq_Suc_less target=fact goal=32 facts=[34]
+  → rewrite less_suc_lesseq target=fact goal=32 facts=[33]
+  → rewrite lesseq_suc_less target=fact goal=32 facts=[34]
   ← inst vv goal=32 facts=[19]
   → forward goal=32 facts=[36,35]
   ← apply_prev goal=32 facts=[37]
@@ -965,15 +965,15 @@ proof
   cases "P x" goal=8
   ← intro goal=9
   ← rewrite filter_def_2 goal=12
-  ← rewrite if_P goal=13 facts=[11]
+  ← rewrite if_p goal=13 facts=[11]
   ← rewrite length_def_2 goal=14
   ← rewrite le_suc goal=15
   ← intro goal=10
   ← rewrite filter_def_2 goal=17
-  ← rewrite if_not_P goal=18 facts=[16]
+  ← rewrite if_not_p goal=18 facts=[16]
   ← rewrite length_def_2 goal=19
   ← rewrite nat_less_eq_def_2 goal=20
-  ← rule disjI2 goal=21
+  ← rule disj_i2 goal=21
 qed
 
 header "Length of take"
@@ -993,14 +993,14 @@ proof
   ← type_cases xs goal=11
   cut "([]::'a list) = []" goal=12
   ← refl goal=14
-  ← rewrite if_P goal=12 facts=[15]
+  ← rewrite if_p goal=12 facts=[15]
   ← rewrite length_def_1 goal=16
   ← rule lesseq_zero goal=17
   ← intro u,vv goal=13
   cut "~(u # vv = [])" goal=21
   ← rule ineq_sym goal=22
   ← rule list_nil_cons_neq goal=23
-  ← rewrite if_not_P goal=21 facts=[22]
+  ← rewrite if_not_p goal=21 facts=[22]
   ← rewrite tl_def_1 goal=25
   ← rewrite length_def_2 goal=26
   ← rewrite le_suc goal=27
@@ -1030,7 +1030,7 @@ proof
   ← rule list_nil_cons_neq goal=27
   ← rewrite take_def_2 goal=25
   ← rewrite tl_def_1 goal=29
-  ← rewrite if_not_P goal=30 facts=[26]
+  ← rewrite if_not_p goal=30 facts=[26]
   ← rewrite length_def_2 goal=31
   → rewrite length_def_2 target=fact goal=32 facts=[24]
   → rewrite le_suc target=fact goal=32 facts=[33]
@@ -1062,7 +1062,7 @@ proof
   ← rule ineq_sym goal=26
   ← rule list_nil_cons_neq goal=27
   ← rewrite drop_def_2 goal=25
-  ← rewrite if_not_P goal=29 facts=[26]
+  ← rewrite if_not_p goal=29 facts=[26]
   ← rewrite length_def_2 goal=30
   ← rewrite nat_minus_suc goal=31
   ← rewrite tl_def_1 goal=32

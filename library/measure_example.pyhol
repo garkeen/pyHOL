@@ -17,7 +17,7 @@ fun sample_wfgen :: nat ⇒ nat ⇒ nat
 
 -- Not structural: the call is two constructors down, so the subterm
 -- relation does not apply and the measure has to cover the gap.  The cell
--- is `n <= Suc n` after the peel (`less_Suc_lesseq` then `le_suc_right`).
+-- is `n <= Suc n` after the peel (`less_suc_lesseq` then `le_suc_right`).
 
 fun dbl :: nat ⇒ nat
   | dbl 0 = 0
@@ -49,7 +49,7 @@ fun lexnat :: nat ⇒ nat ⇒ nat
 -- subterm relation is never consulted for them.  The size function's own
 -- recursion is the one that is: its relation is the datatype's subterm
 -- relation, a disjunction over the recursive arguments, so its first call
--- reaches its disjunct with `disjI1` and each later one with a `disjI2`
+-- reaches its disjunct with `disj_i1` and each later one with a `disj_i2`
 -- per level of the right-nested chain.
 
 datatype tri3 =
@@ -96,7 +96,7 @@ theorem ex_drop_dec
   fixes n :: nat
   prop n < Suc (Suc n)
 proof
-  ← rewrite less_Suc_lesseq goal=0
+  ← rewrite less_suc_lesseq goal=0
   ← rule le_suc_right goal=1
   ← rule lesseq_refl goal=2
 qed

@@ -2,7 +2,7 @@ theory connectivity_impl
 imports union_find_impl, connectivity
 description "Imperative construction of the connected relation and connectivity tests"
 
-fun connected_rel_imp :: nat ⇒ (nat × nat) list ⇒ nat ⇒ uf Heap
+fun connected_rel_imp :: nat ⇒ (nat × nat) list ⇒ nat ⇒ uf heap_monad
   | connected_rel_imp n es 0 = uf_init n
   | connected_rel_imp n es (Suc k) = bind (connected_rel_imp n es k) (λp. uf_union p (fst (nth es k)) (snd (nth es k)))
 

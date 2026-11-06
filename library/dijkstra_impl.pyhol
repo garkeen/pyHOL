@@ -14,35 +14,35 @@ fun heap_pq :: dijkstra_state ⇒ nat indexed_pqueue
 fun dstate_assn :: dstate ⇒ dijkstra_state ⇒ assn
   | dstate_assn (DState e M) (Dijkstra_State a pq) = times_assn (snga_assn a e) (idx_pqueue_map M (length e) pq)
 
-fun dstate_pq_init :: graph ⇒ nat ⇒ nat indexed_pqueue Heap
+fun dstate_pq_init :: graph ⇒ nat ⇒ nat indexed_pqueue heap_monad
   | dstate_pq_init G 0 = idx_pqueue_empty (gsize G)
   | dstate_pq_init G (Suc k) = bind (dstate_pq_init G k) (λp. if k > 0 then update_idx_pqueue k (weight G 0 k) p else return p)
 
-def dstate_init :: graph ⇒ dijkstra_state Heap = dstate_init G = bind (array_of_list (tabulate (gsize G) (λi. if i = 0 then 0 else weight G 0 i))) (λa. bind (dstate_pq_init G (gsize G)) (λpq. return (Dijkstra_State a pq))) [hint_rewrite]
+def dstate_init :: graph ⇒ dijkstra_state heap_monad = dstate_init G = bind (array_of_list (tabulate (gsize G) (λi. if i = 0 then 0 else weight G 0 i))) (λa. bind (dstate_pq_init G (gsize G)) (λpq. return (Dijkstra_State a pq))) [hint_rewrite]
 
-fun dstate_update_est_fuel :: nat ⇒ graph ⇒ nat ⇒ nat ⇒ nat indexed_pqueue ⇒ nat array ⇒ nat array Heap
+fun dstate_update_est_fuel :: nat ⇒ graph ⇒ nat ⇒ nat ⇒ nat indexed_pqueue ⇒ nat array ⇒ nat array heap_monad
   | dstate_update_est_fuel 0 G m k pq a = return a
   | dstate_update_est_fuel (Suc n) G m k pq a = bind (has_key_idx_pqueue k pq) (λb. if b then bind (array_nth a k) (λek. bind (array_nth a m) (λem. bind (dstate_update_est_fuel n G m k pq a) (λa2. bind (array_upd a2 k (min (em + weight G m k) ek)) (λu. return a2)))) else dstate_update_est_fuel n G m k pq a)
 
-def dstate_update_est :: graph ⇒ nat ⇒ nat ⇒ nat indexed_pqueue ⇒ nat array ⇒ nat array Heap = dstate_update_est G m k pq a = HeapM (λh. execute (dstate_update_est_fuel (lim h) G m k pq a) h) [hint_rewrite]
+def dstate_update_est :: graph ⇒ nat ⇒ nat ⇒ nat indexed_pqueue ⇒ nat array ⇒ nat array heap_monad = dstate_update_est G m k pq a = HeapM (λh. execute (dstate_update_est_fuel (lim h) G m k pq a) h) [hint_rewrite]
 
-fun dstate_update_heap_fuel :: nat ⇒ graph ⇒ nat ⇒ nat ⇒ nat array ⇒ nat indexed_pqueue ⇒ nat indexed_pqueue Heap
+fun dstate_update_heap_fuel :: nat ⇒ graph ⇒ nat ⇒ nat ⇒ nat array ⇒ nat indexed_pqueue ⇒ nat indexed_pqueue heap_monad
   | dstate_update_heap_fuel 0 G m k a pq = return pq
   | dstate_update_heap_fuel (Suc n) G m k a pq = bind (has_key_idx_pqueue k pq) (λb. if b then bind (array_nth a k) (λek. bind (dstate_update_heap_fuel n G m k a pq) (λpq2. update_idx_pqueue k ek pq2)) else dstate_update_heap_fuel n G m k a pq)
 
-def dstate_update_heap :: graph ⇒ nat ⇒ nat ⇒ nat array ⇒ nat indexed_pqueue ⇒ nat indexed_pqueue Heap = dstate_update_heap G m k a pq = HeapM (λh. execute (dstate_update_heap_fuel (lim h) G m k a pq) h) [hint_rewrite]
+def dstate_update_heap :: graph ⇒ nat ⇒ nat ⇒ nat array ⇒ nat indexed_pqueue ⇒ nat indexed_pqueue heap_monad = dstate_update_heap G m k a pq = HeapM (λh. execute (dstate_update_heap_fuel (lim h) G m k a pq) h) [hint_rewrite]
 
-def dijkstra_extract_min :: dijkstra_state ⇒ ((nat × nat) × dijkstra_state) Heap = dijkstra_extract_min s = bind (idx_pqueue_pop (heap_pq s)) (λr. return (fst r, s)) [hint_rewrite]
+def dijkstra_extract_min :: dijkstra_state ⇒ ((nat × nat) × dijkstra_state) heap_monad = dijkstra_extract_min s = bind (idx_pqueue_pop (heap_pq s)) (λr. return (fst r, s)) [hint_rewrite]
 
-def dijkstra_step_impl :: graph ⇒ dijkstra_state ⇒ dijkstra_state Heap = dijkstra_step_impl G s = bind (dijkstra_extract_min s) (λr. return (snd r)) [hint_rewrite]
+def dijkstra_step_impl :: graph ⇒ dijkstra_state ⇒ dijkstra_state heap_monad = dijkstra_step_impl G s = bind (dijkstra_extract_min s) (λr. return (snd r)) [hint_rewrite]
 
-fun dijkstra_loop_fuel :: nat ⇒ graph ⇒ dijkstra_state ⇒ nat ⇒ dijkstra_state Heap
+fun dijkstra_loop_fuel :: nat ⇒ graph ⇒ dijkstra_state ⇒ nat ⇒ dijkstra_state heap_monad
   | dijkstra_loop_fuel 0 G s k = return s
   | dijkstra_loop_fuel (Suc n) G s k = (if k = 0 then return s else bind (dijkstra_step_impl G s) (λst2. dijkstra_loop_fuel n G st2 (k - 1)))
 
-def dijkstra_loop :: graph ⇒ nat ⇒ dijkstra_state ⇒ dijkstra_state Heap = dijkstra_loop G k s = HeapM (λh. execute (dijkstra_loop_fuel (lim h) G s k) h) [hint_rewrite]
+def dijkstra_loop :: graph ⇒ nat ⇒ dijkstra_state ⇒ dijkstra_state heap_monad = dijkstra_loop G k s = HeapM (λh. execute (dijkstra_loop_fuel (lim h) G s k) h) [hint_rewrite]
 
-def dijkstra :: graph ⇒ dijkstra_state Heap = dijkstra G = bind (dstate_init G) (λs. dijkstra_loop G (gsize G) s) [hint_rewrite]
+def dijkstra :: graph ⇒ dijkstra_state heap_monad = dijkstra G = bind (dstate_init G) (λs. dijkstra_loop G (gsize G) s) [hint_rewrite]
 
 theorem dstate_pq_init_to_fun
   fixes G :: graph, k :: nat

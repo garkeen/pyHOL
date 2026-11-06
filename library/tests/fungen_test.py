@@ -30,7 +30,7 @@ from core import basic
 # The recursive definitions of nat.pyhol, projections included.
 EXPANDED = ['plus', 'times', 'power', 'Sigma', 'less_eq', 'less', 'minus',
             'even', 'odd', 'fact']
-# Empty since the datatype's own projections were derived: their destructor
+# empty since the datatype's own projections were derived: their destructor
 # would be the very function being defined (`Pre (Suc n) = n`,
 # `fst (Pair a b) = a`), which is why the emitter uses the generated one of
 # the same position instead (`nat_Suc_1`, `list_cons_2`, `prod_Pair_1`,
@@ -45,7 +45,7 @@ LIST_STILL_AXIOMATIZED = []
 DERIVED_PROJECTIONS = [('nat', 'Pre'), ('list', 'hd'), ('list', 'tl'),
                        ('prod', 'fst'), ('prod', 'snd'), ('option', 'the')]
 # Definitions whose recursion is not on a datatype's subterm relation: the
-# four projections from `scalarValue` recurse nowhere, so their relation is
+# four projections from `scalar_value` recurse nowhere, so their relation is
 # the empty one, and `tsum`/`tleaf` are the three-constructor samples of
 # wfrec_example (the chain of tests, with a test that carries variables in
 # the middle and no recursion at all in `tleaf`).
@@ -659,7 +659,7 @@ class FunGenLibraryTest(unittest.TestCase):
     def test_nonstructural_definitions_are_derived(self):
         """Definitions whose relation is not a subterm relation.
 
-        `scalarValue` has no recursive constructor at all, so no subterm
+        `scalar_value` has no recursive constructor at all, so no subterm
         relation over it exists; `tleaf` matches on three constructors
         without recursing.  Both expand with the empty relation, whose
         well-foundedness is `wf_false`, and `tsum` recurses over the third

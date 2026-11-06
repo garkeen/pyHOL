@@ -1307,7 +1307,7 @@ class StrictSimplexMacro(Macro):
     def get_proof_term(self, args, prevs=None):
         def traverse_A(pt):
             if is_conj(pt.prop):
-                return traverse_A(apply_theorem('conjD1', pt)) + traverse_A(apply_theorem('conjD2', pt))
+                return traverse_A(apply_theorem('conj_d1', pt)) + traverse_A(apply_theorem('conj_d2', pt))
             else:
                 return [pt]
         # first determine whether there are strict comparisons in args
@@ -1345,14 +1345,14 @@ class StrictSimplexMacro(Macro):
         # A & .. & C ⊢ false
         pt_conj_false = functools.reduce(lambda x, y: x.implies_elim(y), pt_conjs, pt_implies_hyps_result)
         # ⊢ ¬(A & ... & C)
-        pt_neg_conj = apply_theorem("negE", apply_theorem('negI', pt_conj_false.implies_intr(pt_conj_false.hyps[0])), ProofTerm.assume(greater(RealType)(var, Real(0))))
+        pt_neg_conj = apply_theorem("neg_e", apply_theorem('neg_i', pt_conj_false.implies_intr(pt_conj_false.hyps[0])), ProofTerm.assume(greater(RealType)(var, Real(0))))
         # construct ⊢ ∀ t. ¬(s_1' ∧ s_2' ∧ ...), then get ⊢ ¬∃t. (s_1' ∧ s_2' ∧ ...) 
-        pt_not_exists = apply_theorem("negI", pt_neg_conj.implies_intr(And(*ordered_comparisons))).implies_intr(var > 0).forall_intr(var).on_prop(rewr_conv('forall_exists'), top_conv(rewr_conv("not_imp"), top_conv(rewr_conv("double_neg"))))
+        pt_not_exists = apply_theorem("neg_i", pt_neg_conj.implies_intr(And(*ordered_comparisons))).implies_intr(var > 0).forall_intr(var).on_prop(rewr_conv('forall_exists'), top_conv(rewr_conv("not_imp"), top_conv(rewr_conv("double_neg"))))
         # tableau ⊢ false
-        pt_0 = apply_theorem('negE', pt_not_exists, pt_conj_exists)
+        pt_0 = apply_theorem('neg_e', pt_not_exists, pt_conj_exists)
         # ⊢ tableau --> false
         pt_1 = functools.reduce(lambda x, y: x.implies_intr(y), pt_0.hyps, pt_0)
-        # pt_1 = apply_theorem('negI', pt_0.implies_intr(pt_0.hyps[0]))
+        # pt_1 = apply_theorem('neg_i', pt_0.implies_intr(pt_0.hyps[0]))
         # substitution
         pt_eqs = [ProofTerm.assume(Eq(key, value)) for key, value in subst_vars.items()]
         pt_2 = functools.reduce(lambda x, y: x.on_prop(top_conv(replace_conv(y))), pt_eqs, pt_1)

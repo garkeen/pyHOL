@@ -58,7 +58,7 @@ class MeasureTest(unittest.TestCase):
         # The measure's defining equation first, then the projection, then
         # the comparison itself.
         self.assertEqual(c.steps,
-                         ['m1_def', 'fst_def_1', 'less_Suc_lesseq'])
+                         ['m1_def', 'fst_def_1', 'less_suc_lesseq'])
         self.assertEqual(c.closing.kind, 'rule')
         self.assertEqual(c.closing.theorem, 'lesseq_refl')
         self.assertFalse(c.beta)
@@ -84,7 +84,7 @@ class MeasureTest(unittest.TestCase):
         c = measure.cell(m, call, lhs, fungen._destructor_maps([NatType], 0),
                          {}, m.tables())
         self.assertEqual(c.kind, 'lt')
-        self.assertEqual(c.steps, ['dbl_m1_def', 'less_Suc_lesseq'])
+        self.assertEqual(c.steps, ['dbl_m1_def', 'less_suc_lesseq'])
         self.assertEqual(c.closing.kind, 'cut')
         self.assertEqual(c.closing.theorem, 'le_suc_right')
         # The sub-comparison is what is left once the `Suc` is off.

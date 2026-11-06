@@ -14,23 +14,23 @@ fun ipq_idx :: 'a indexed_pqueue ⇒ nat option array
 fun idx_pqueue :: (((nat × 'a) list) × nat) × nat option list ⇒ 'a indexed_pqueue ⇒ assn
   | idx_pqueue (p, m) (Indexed_PQueue pq idx) = times_assn (dyn_array (fst p) pq) (snga_assn idx m)
 
-def idx_pqueue_empty :: nat ⇒ 'a indexed_pqueue Heap = idx_pqueue_empty k = bind dyn_array_new (λpq. bind (array_new k None) (λidx. return (Indexed_PQueue pq idx))) [hint_rewrite]
+def idx_pqueue_empty :: nat ⇒ 'a indexed_pqueue heap_monad = idx_pqueue_empty k = bind dyn_array_new (λpq. bind (array_new k None) (λidx. return (Indexed_PQueue pq idx))) [hint_rewrite]
 
-def idx_pqueue_nth :: 'a indexed_pqueue ⇒ nat ⇒ (nat × 'a) Heap = idx_pqueue_nth p i = array_nth_d (ipq_pq p) i [hint_rewrite]
+def idx_pqueue_nth :: 'a indexed_pqueue ⇒ nat ⇒ (nat × 'a) heap_monad = idx_pqueue_nth p i = array_nth_d (ipq_pq p) i [hint_rewrite]
 
-def idx_nth :: 'a indexed_pqueue ⇒ nat ⇒ nat option Heap = idx_nth p i = array_nth (ipq_idx p) i [hint_rewrite]
+def idx_nth :: 'a indexed_pqueue ⇒ nat ⇒ nat option heap_monad = idx_nth p i = array_nth (ipq_idx p) i [hint_rewrite]
 
-def idx_pqueue_length :: 'a indexed_pqueue ⇒ nat Heap = idx_pqueue_length p = array_length (ipq_pq p) [hint_rewrite]
+def idx_pqueue_length :: 'a indexed_pqueue ⇒ nat heap_monad = idx_pqueue_length p = array_length (ipq_pq p) [hint_rewrite]
 
-def idx_pqueue_swap :: 'a indexed_pqueue ⇒ nat ⇒ nat ⇒ unit Heap = idx_pqueue_swap p i j = bind (array_nth_d (ipq_pq p) i) (λpi. bind (array_nth_d (ipq_pq p) j) (λpj. bind (array_upd (ipq_idx p) (fst pi) (SomeC j)) (λu. bind (array_upd (ipq_idx p) (fst pj) (SomeC i)) (λv. array_swap_d (ipq_pq p) i j)))) [hint_rewrite]
+def idx_pqueue_swap :: 'a indexed_pqueue ⇒ nat ⇒ nat ⇒ unit heap_monad = idx_pqueue_swap p i j = bind (array_nth_d (ipq_pq p) i) (λpi. bind (array_nth_d (ipq_pq p) j) (λpj. bind (array_upd (ipq_idx p) (fst pi) (SomeC j)) (λu. bind (array_upd (ipq_idx p) (fst pj) (SomeC i)) (λv. array_swap_d (ipq_pq p) i j)))) [hint_rewrite]
 
-def idx_pqueue_push :: nat ⇒ 'a ⇒ 'a indexed_pqueue ⇒ 'a indexed_pqueue Heap = idx_pqueue_push k v p = bind (array_length (ipq_pq p)) (λlen. bind (push_array (k, v) (ipq_pq p)) (λd. bind (array_upd (ipq_idx p) k (SomeC len)) (λu. return (Indexed_PQueue d (ipq_idx p))))) [hint_rewrite]
+def idx_pqueue_push :: nat ⇒ 'a ⇒ 'a indexed_pqueue ⇒ 'a indexed_pqueue heap_monad = idx_pqueue_push k v p = bind (array_length (ipq_pq p)) (λlen. bind (push_array (k, v) (ipq_pq p)) (λd. bind (array_upd (ipq_idx p) k (SomeC len)) (λu. return (Indexed_PQueue d (ipq_idx p))))) [hint_rewrite]
 
-def idx_pqueue_pop :: 'a indexed_pqueue ⇒ ((nat × 'a) × 'a indexed_pqueue) Heap = idx_pqueue_pop p = bind (pop_array (ipq_pq p)) (λx. bind (array_upd (ipq_idx p) (fst (fst x)) None) (λu. return (fst x, Indexed_PQueue (snd x) (ipq_idx p)))) [hint_rewrite]
+def idx_pqueue_pop :: 'a indexed_pqueue ⇒ ((nat × 'a) × 'a indexed_pqueue) heap_monad = idx_pqueue_pop p = bind (pop_array (ipq_pq p)) (λx. bind (array_upd (ipq_idx p) (fst (fst x)) None) (λu. return (fst x, Indexed_PQueue (snd x) (ipq_idx p)))) [hint_rewrite]
 
-def has_key_idx_pqueue :: nat ⇒ 'a indexed_pqueue ⇒ bool Heap = has_key_idx_pqueue k p = bind (array_nth (ipq_idx p) k) (λi. return (¬(i = None))) [hint_rewrite]
+def has_key_idx_pqueue :: nat ⇒ 'a indexed_pqueue ⇒ bool heap_monad = has_key_idx_pqueue k p = bind (array_nth (ipq_idx p) k) (λi. return (¬(i = None))) [hint_rewrite]
 
-def update_idx_pqueue :: nat ⇒ 'a ⇒ 'a indexed_pqueue ⇒ 'a indexed_pqueue Heap = update_idx_pqueue k v p = bind (array_nth (ipq_idx p) k) (λi. if i = None then idx_pqueue_push k v p else bind (array_nth_d (ipq_pq p) (the i)) (λold. bind (array_upd_d (ipq_pq p) (the i) (k, v)) (λu. return (Indexed_PQueue (ipq_pq p) (ipq_idx p))))) [hint_rewrite]
+def update_idx_pqueue :: nat ⇒ 'a ⇒ 'a indexed_pqueue ⇒ 'a indexed_pqueue heap_monad = update_idx_pqueue k v p = bind (array_nth (ipq_idx p) k) (λi. if i = None then idx_pqueue_push k v p else bind (array_nth_d (ipq_pq p) (the i)) (λold. bind (array_upd_d (ipq_pq p) (the i) (k, v)) (λu. return (Indexed_PQueue (ipq_pq p) (ipq_idx p))))) [hint_rewrite]
 
 def idx_pqueue_map :: (nat,'a) mapping ⇒ nat ⇒ 'a indexed_pqueue ⇒ assn = idx_pqueue_map M n p = ex_assn (λxs. times_assn (idx_pqueue ((fst xs, n), snd xs) p) (pure_assn (snd xs = tabulate n (λi. if i ∈ keys_of M then SomeC i else None)))) [hint_rewrite]
 
@@ -72,25 +72,25 @@ theorem update_idx_pqueue_rule
 
 header "Array update and bubbling"
 
-def idx_pqueue_array_upd :: nat ⇒ 'a ⇒ 'a dynamic_array ⇒ unit Heap = idx_pqueue_array_upd i x d = array_upd_d d i x [hint_rewrite]
+def idx_pqueue_array_upd :: nat ⇒ 'a ⇒ 'a dynamic_array ⇒ unit heap_monad = idx_pqueue_array_upd i x d = array_upd_d d i x [hint_rewrite]
 
-fun idx_bubble_down_heap_fuel :: nat ⇒ 'a::linorder indexed_pqueue ⇒ nat ⇒ unit Heap
+fun idx_bubble_down_heap_fuel :: nat ⇒ 'a::linorder indexed_pqueue ⇒ nat ⇒ unit heap_monad
   | idx_bubble_down_heap_fuel 0 a k = return Unity
   | idx_bubble_down_heap_fuel (Suc n) a k = bind (idx_pqueue_length a) (λlen. if s2 k < len then bind (idx_pqueue_nth a k) (λvk. bind (idx_pqueue_nth a (s1 k)) (λvs1k. bind (idx_pqueue_nth a (s2 k)) (λvs2k. if snd vs1k ≤ snd vs2k then (if snd vk > snd vs1k then bind (idx_pqueue_swap a k (s1 k)) (λu. idx_bubble_down_heap_fuel n a (s1 k)) else return Unity) else (if snd vk > snd vs2k then bind (idx_pqueue_swap a k (s2 k)) (λu. idx_bubble_down_heap_fuel n a (s2 k)) else return Unity)))) else if s1 k < len then bind (idx_pqueue_nth a k) (λvk. bind (idx_pqueue_nth a (s1 k)) (λvs1k. if snd vk > snd vs1k then bind (idx_pqueue_swap a k (s1 k)) (λu. idx_bubble_down_heap_fuel n a (s1 k)) else return Unity)) else return Unity)
 
-def idx_bubble_down :: 'a::linorder indexed_pqueue ⇒ nat ⇒ unit Heap = idx_bubble_down a k = HeapM (λh. execute (idx_bubble_down_heap_fuel (lim h) a k) h) [hint_rewrite]
+def idx_bubble_down :: 'a::linorder indexed_pqueue ⇒ nat ⇒ unit heap_monad = idx_bubble_down a k = HeapM (λh. execute (idx_bubble_down_heap_fuel (lim h) a k) h) [hint_rewrite]
 
-fun idx_bubble_up_heap_fuel :: nat ⇒ 'a::linorder indexed_pqueue ⇒ nat ⇒ unit Heap
+fun idx_bubble_up_heap_fuel :: nat ⇒ 'a::linorder indexed_pqueue ⇒ nat ⇒ unit heap_monad
   | idx_bubble_up_heap_fuel 0 a k = return Unity
   | idx_bubble_up_heap_fuel (Suc n) a k = (if k = 0 then return Unity else bind (idx_pqueue_length a) (λlen. if k < len then bind (idx_pqueue_nth a k) (λvk. bind (idx_pqueue_nth a (par k)) (λvpk. if snd vk < snd vpk then bind (idx_pqueue_swap a k (par k)) (λu. idx_bubble_up_heap_fuel n a (par k)) else return Unity)) else return Unity))
 
-def idx_bubble_up :: 'a::linorder indexed_pqueue ⇒ nat ⇒ unit Heap = idx_bubble_up a k = HeapM (λh. execute (idx_bubble_up_heap_fuel (lim h) a k) h) [hint_rewrite]
+def idx_bubble_up :: 'a::linorder indexed_pqueue ⇒ nat ⇒ unit heap_monad = idx_bubble_up a k = HeapM (λh. execute (idx_bubble_up_heap_fuel (lim h) a k) h) [hint_rewrite]
 
 header "Main heap operations"
 
-def delete_min_idx_pqueue :: 'a::linorder indexed_pqueue ⇒ ((nat × 'a) × 'a indexed_pqueue) Heap = delete_min_idx_pqueue p = bind (idx_pqueue_length p) (λlen. if len = 0 then fail else bind (idx_pqueue_swap p 0 (len - 1)) (λu. bind (idx_pqueue_pop p) (λr. bind (idx_bubble_down (snd r) 0) (λv. return r)))) [hint_rewrite]
+def delete_min_idx_pqueue :: 'a::linorder indexed_pqueue ⇒ ((nat × 'a) × 'a indexed_pqueue) heap_monad = delete_min_idx_pqueue p = bind (idx_pqueue_length p) (λlen. if len = 0 then fail else bind (idx_pqueue_swap p 0 (len - 1)) (λu. bind (idx_pqueue_pop p) (λr. bind (idx_bubble_down (snd r) 0) (λv. return r)))) [hint_rewrite]
 
-def insert_idx_pqueue :: nat ⇒ 'a::linorder ⇒ 'a indexed_pqueue ⇒ 'a indexed_pqueue Heap = insert_idx_pqueue k v p = bind (idx_pqueue_push k v p) (λp2. bind (idx_pqueue_length p2) (λlen. bind (idx_bubble_up p2 (len - 1)) (λu. return p2))) [hint_rewrite]
+def insert_idx_pqueue :: nat ⇒ 'a::linorder ⇒ 'a indexed_pqueue ⇒ 'a indexed_pqueue heap_monad = insert_idx_pqueue k v p = bind (idx_pqueue_push k v p) (λp2. bind (idx_pqueue_length p2) (λlen. bind (idx_bubble_up p2 (len - 1)) (λu. return p2))) [hint_rewrite]
 
 header "Rules for the heap operations"
 

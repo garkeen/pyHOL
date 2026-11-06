@@ -3,4 +3,4 @@
 
 from core.method import register_macro_method
 
-register_macro_method('prove_avalI', limit='avalI_times')
+register_macro_method('prove_avalI', limit='aval_i_times')

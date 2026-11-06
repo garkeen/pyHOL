@@ -21,18 +21,18 @@ def avalI_proof_th(s, t):
     def helper(t):
         if t.head == N:
             n, = t.args
-            return apply_theorem("avalI_const", concl=avalI(s, N(n), n))
+            return apply_theorem("aval_i_const", concl=avalI(s, N(n), n))
         elif t.head == V:
             x, = t.args
-            pt = apply_theorem("avalI_var", concl=avalI(s, V(x), s(x)))
+            pt = apply_theorem("aval_i_var", concl=avalI(s, V(x), s(x)))
             return pt.on_arg(fun_upd_eval_conv())
         elif t.head == Plus:
             a1, a2 = t.args
-            pt = apply_theorem("avalI_plus", helper(a1), helper(a2))
+            pt = apply_theorem("aval_i_plus", helper(a1), helper(a2))
             return pt.on_arg(nat.nat_conv())
         elif t.head == Times:
             a1, a2 = t.args
-            pt = apply_theorem("avalI_times", helper(a1), helper(a2))
+            pt = apply_theorem("aval_i_times", helper(a1), helper(a2))
             return pt.on_arg(nat.nat_conv())
     return helper(t)
 
@@ -66,7 +66,7 @@ class prove_avalI_macro(Macro):
     def __init__(self):
         self.level = 10
         self.sig = Term
-        self.limit = 'avalI_times'
+        self.limit = 'aval_i_times'
 
     def can_eval(self, goal):
         assert isinstance(goal, Term), "prove_avalI_macro"

@@ -46,7 +46,7 @@ proof
     #[5] !y. y Mem set xs --> x < y
   → rewrite strict_sorted_def_2 sym=false target=fact goal=5 facts=[4]
     #[6] (!y. y Mem set xs --> x < y) & strict_sorted xs
-  → forward conjD1 goal=5 facts=[6]
+  → forward conj_d1 goal=5 facts=[6]
     #[7] !y. y Mem set xs --> x < y
 qed
 
@@ -62,11 +62,11 @@ proof
     #[5] strict_sorted xs
   → rewrite strict_sorted_def_2 sym=false target=fact goal=5 facts=[4]
     #[6] (!y. y Mem set xs --> x < y) & strict_sorted xs
-  → forward conjD2 goal=5 facts=[6]
+  → forward conj_d2 goal=5 facts=[6]
     #[7] strict_sorted xs
 qed
 
-theorem strict_sorted_appendI
+theorem strict_sorted_append_i
   fixes xs :: 'a::linorder list, ys :: 'a::linorder list
   prop strict_sorted xs ∧ strict_sorted ys ∧ (∀a. a ∈ set xs ⟶ (∀b. b ∈ set ys ⟶ a < b)) ⟶ strict_sorted (xs @ ys)
 proof
@@ -81,9 +81,9 @@ proof
     #[7] strict_sorted ([] @ ys)
   ← rewrite append_def_1 goal=7
     #[8] strict_sorted ys
-  → forward conjD2 goal=8 facts=[6]
+  → forward conj_d2 goal=8 facts=[6]
     #[9] strict_sorted ys & (!a. a Mem set [] --> (!b. b Mem set ys --> a < b))
-  ← rule conjD1 goal=8 facts=[9]
+  ← rule conj_d1 goal=8 facts=[9]
     #[10] strict_sorted ys
   ← intro x,xs goal=2
     #[11] _VAR x
@@ -91,13 +91,13 @@ proof
     #[13] linorder (less_eq::'a => 'a => bool) --> linorder_lt (less::'a => 'a => bool) --> linorder_lt_le (less_eq::'a => 'a => bool) less --> strict_sorted xs & strict_sorted ys & (!a. a Mem set xs --> (!b. b Mem set ys --> a < b)) --> strict_sorted (xs @ ys)
     #[14] strict_sorted (x # xs) & strict_sorted ys & (!a. a Mem set (x # xs) --> (!b. b Mem set ys --> a < b))
     #[15] strict_sorted ((x # xs) @ ys)
-  → forward conjD1 goal=15 facts=[14]
+  → forward conj_d1 goal=15 facts=[14]
     #[16] strict_sorted (x # xs)
-  → forward conjD2 goal=15 facts=[14]
+  → forward conj_d2 goal=15 facts=[14]
     #[17] strict_sorted ys & (!a. a Mem set (x # xs) --> (!b. b Mem set ys --> a < b))
-  → forward conjD1 goal=15 facts=[17]
+  → forward conj_d1 goal=15 facts=[17]
     #[18] strict_sorted ys
-  → forward conjD2 goal=15 facts=[17]
+  → forward conj_d2 goal=15 facts=[17]
     #[19] !a. a Mem set (x # xs) --> (!b. b Mem set ys --> a < b)
   → forward strict_sorted_cons_head param_x=x param_xs=xs goal=15 facts=[3,4,5,16]
     #[20] !y. y Mem set xs --> x < y
@@ -127,9 +127,9 @@ proof
     #[34] !b. b Mem set ys --> a < b
   ← rule all_mem_elim goal=31 facts=[34,30]
     #[35] a < b
-  → forward conjI goal=15 facts=[18,25]
+  → forward conj_i goal=15 facts=[18,25]
     #[36] strict_sorted ys & (!a. a Mem set xs --> (!b. b Mem set ys --> a < b))
-  → forward conjI goal=15 facts=[21,36]
+  → forward conj_i goal=15 facts=[21,36]
     #[37] strict_sorted xs & strict_sorted ys & (!a. a Mem set xs --> (!b. b Mem set ys --> a < b))
   → forward goal=15 facts=[13,3]
     #[38] linorder_lt (less::'a => 'a => bool) --> linorder_lt_le (less_eq::'a => 'a => bool) less --> strict_sorted xs & strict_sorted ys & (!a. a Mem set xs --> (!b. b Mem set ys --> a < b)) --> strict_sorted (xs @ ys)
@@ -141,7 +141,7 @@ proof
     #[41] strict_sorted (x # xs @ ys)
   ← rewrite strict_sorted_def_2 sym=false goal=41
     #[42] (!y. y Mem set (xs @ ys) --> x < y) & strict_sorted (xs @ ys)
-  ← rule conjI goal=42
+  ← rule conj_i goal=42
     #[43] !y. y Mem set (xs @ ys) --> x < y
     #[44] strict_sorted (xs @ ys)
   ← apply_prev goal=44 facts=[40,37]
@@ -170,7 +170,7 @@ proof
     #[58] x < y
 qed
 
-theorem strict_sorted_appendE1
+theorem strict_sorted_append_e1
   fixes xs :: 'a::linorder list, ys :: 'a::linorder list
   prop strict_sorted (xs @ ys) ⟶ strict_sorted xs ∧ strict_sorted ys
 proof
@@ -183,12 +183,12 @@ proof
     #[5] linorder_lt_le (less_eq::'a => 'a => bool) less
     #[6] strict_sorted ([] @ ys)
     #[7] strict_sorted ([]::'a list) & strict_sorted ys
-  ← rule conjI goal=7
+  ← rule conj_i goal=7
     #[8] strict_sorted ([]::'a list)
     #[9] strict_sorted ys
   ← rewrite strict_sorted_def_1 goal=8
     #[10] true
-  ← rule trueI goal=10
+  ← rule true_i goal=10
     #[11] true
   ← rewrite append_def_1 sym=true goal=9
   ← intro x,xs goal=2
@@ -201,7 +201,7 @@ proof
     #[17] strict_sorted (x # xs @ ys)
   → rewrite strict_sorted_def_2 sym=false target=fact goal=16 facts=[17]
     #[18] (!y. y Mem set (xs @ ys) --> x < y) & strict_sorted (xs @ ys)
-  → forward conjD1 goal=16 facts=[18]
+  → forward conj_d1 goal=16 facts=[18]
     #[19] !y. y Mem set (xs @ ys) --> x < y
   → forward goal=16 facts=[14,3]
     #[20] linorder_lt (less::'a => 'a => bool) --> linorder_lt_le (less_eq::'a => 'a => bool) less --> strict_sorted (xs @ ys) --> strict_sorted xs & strict_sorted ys
@@ -209,19 +209,19 @@ proof
     #[21] linorder_lt_le (less_eq::'a => 'a => bool) less --> strict_sorted (xs @ ys) --> strict_sorted xs & strict_sorted ys
   → forward goal=16 facts=[21,5]
     #[22] strict_sorted (xs @ ys) --> strict_sorted xs & strict_sorted ys
-  → forward conjD2 goal=16 facts=[18]
+  → forward conj_d2 goal=16 facts=[18]
     #[23] strict_sorted (xs @ ys)
   → forward goal=16 facts=[22,23]
     #[24] strict_sorted xs & strict_sorted ys
-  → forward conjD1 goal=16 facts=[24]
+  → forward conj_d1 goal=16 facts=[24]
     #[25] strict_sorted xs
-  → forward conjD2 goal=16 facts=[24]
+  → forward conj_d2 goal=16 facts=[24]
     #[26] strict_sorted ys
-  ← rule conjI goal=16
+  ← rule conj_i goal=16
     #[27] strict_sorted (x # xs)
   ← rewrite strict_sorted_def_2 sym=false goal=27
     #[28] (!y. y Mem set xs --> x < y) & strict_sorted xs
-  ← rule conjI goal=28
+  ← rule conj_i goal=28
     #[29] !y. y Mem set xs --> x < y
   ← intro y goal=29
     #[30] _VAR y
@@ -255,7 +255,7 @@ proof
     #[6] strict_sorted (x # xs @ ys)
   → rewrite strict_sorted_def_2 sym=false target=fact goal=5 facts=[6]
     #[7] (!y. y Mem set (xs @ ys) --> x < y) & strict_sorted (xs @ ys)
-  → forward conjD1 goal=5 facts=[7]
+  → forward conj_d1 goal=5 facts=[7]
     #[8] !y. y Mem set (xs @ ys) --> x < y
 qed
 
@@ -273,11 +273,11 @@ proof
     #[6] strict_sorted (x # xs @ ys)
   → rewrite strict_sorted_def_2 sym=false target=fact goal=5 facts=[6]
     #[7] (!y. y Mem set (xs @ ys) --> x < y) & strict_sorted (xs @ ys)
-  → forward conjD2 goal=5 facts=[7]
+  → forward conj_d2 goal=5 facts=[7]
     #[8] strict_sorted (xs @ ys)
 qed
 
-theorem strict_sorted_appendE2
+theorem strict_sorted_append_e2
   fixes xs :: 'a::linorder list, ys :: 'a::linorder list, x :: 'a
   prop strict_sorted (xs @ ys) ⟶ x ∈ set xs ⟶ (∀y. y ∈ set ys ⟶ x < y)
 proof
@@ -295,7 +295,7 @@ proof
     #[9] x Mem {}
   → rewrite member_empty_simp sym=false target=fact goal=8 facts=[9]
     #[10] false
-  ← rule falseE goal=8 facts=[10]
+  ← rule false_e goal=8 facts=[10]
     #[11] !y. y Mem set ys --> x < y
   ← intro x1,xs goal=2
     #[12] _VAR x1
@@ -364,7 +364,7 @@ proof
     #[12] distinct (x # xs)
   ← rewrite distinct_def_1 goal=7
     #[13] true
-  ← rule trueI goal=13
+  ← rule true_i goal=13
     #[14] true
   ← rewrite distinct_def_2 sym=false goal=12
     #[15] ~(x Mem set xs) & distinct xs
@@ -378,11 +378,11 @@ proof
     #[19] ~(x < x)
   → forward goal=15 facts=[18,4,5]
     #[20] strict_sorted xs --> distinct xs
-  ← rule conjI goal=15
+  ← rule conj_i goal=15
     #[21] ~(x Mem set xs)
     #[22] distinct xs
   ← apply_prev goal=22 facts=[20,17]
-  ← rule negI goal=21
+  ← rule neg_i goal=21
     #[23] x Mem set xs --> false
   ← intro goal=23
     #[24] x Mem set xs
@@ -391,7 +391,7 @@ proof
     #[26] x Mem set xs --> x < x
   → forward goal=25 facts=[26,24]
     #[27] x < x
-  ← rule negE_gen goal=25 facts=[19,27]
+  ← rule neg_e_gen goal=25 facts=[19,27]
     #[28] false
 qed
 
@@ -432,7 +432,7 @@ proof
   ← intro goal=11
     #[13] x = x1
     #[14] set (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs) = {x} Un set (x1 # xs)
-  ← rewrite if_P goal=14 facts=[13]
+  ← rewrite if_p goal=14 facts=[13]
     #[15] set (x1 # xs) = {x} Un set (x1 # xs)
   ← rewrite source=prev goal=15 facts=[13]
     #[16] set (x1 # xs) = {x1} Un set (x1 # xs)
@@ -453,9 +453,9 @@ proof
   ← intro goal=23
     #[25] x < x1
     #[26] set (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs) = {x} Un set (x1 # xs)
-  ← rewrite if_not_P goal=26 facts=[21]
+  ← rewrite if_not_p goal=26 facts=[21]
     #[27] set (if x < x1 then x # x1 # xs else x1 # ordered_insert x xs) = {x} Un set (x1 # xs)
-  ← rewrite if_P goal=27 facts=[25]
+  ← rewrite if_p goal=27 facts=[25]
     #[28] set (x # x1 # xs) = {x} Un set (x1 # xs)
   ← rewrite set_def_2 goal=28
     #[29] insert x (set (x1 # xs)) = {x} Un insert x1 (set xs)
@@ -470,9 +470,9 @@ proof
     #[34] set (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs) = {x} Un set (x1 # xs)
   ← rewrite set_def_2 goal=34
     #[35] set (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs) = {x} Un insert x1 (set xs)
-  ← rewrite if_not_P goal=35 facts=[21]
+  ← rewrite if_not_p goal=35 facts=[21]
     #[36] set (if x < x1 then x # x1 # xs else x1 # ordered_insert x xs) = {x} Un insert x1 (set xs)
-  ← rewrite if_not_P goal=36 facts=[33]
+  ← rewrite if_not_p goal=36 facts=[33]
     #[37] set (x1 # ordered_insert x xs) = {x} Un insert x1 (set xs)
   ← rewrite set_def_2 goal=37
     #[38] insert x1 (set (ordered_insert x xs)) = {x} Un insert x1 (set xs)
@@ -505,7 +505,7 @@ proof
     #[8] strict_sorted [x]
   ← rewrite strict_sorted_def_2 sym=false goal=8
     #[9] (!y. y Mem set [] --> x < y) & strict_sorted ([]::'a list)
-  ← rule conjI goal=9
+  ← rule conj_i goal=9
     #[10] !y. y Mem set [] --> x < y
   ← rewrite set_def_1 goal=10
     #[11] !y. y Mem {} --> x < y
@@ -515,7 +515,7 @@ proof
     #[13] _VAR y
     #[14] false
     #[15] x < y
-  ← rule falseE goal=15 facts=[14]
+  ← rule false_e goal=15 facts=[14]
     #[16] x < y
   ← intro x1,xs goal=2
     #[17] _VAR x1
@@ -541,7 +541,7 @@ proof
   ← intro goal=28
     #[30] x = x1
     #[31] strict_sorted (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs)
-  ← rewrite if_P goal=31 facts=[30]
+  ← rewrite if_p goal=31 facts=[30]
   ← intro goal=29
     #[32] ~(x = x1)
     #[33] strict_sorted (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs)
@@ -551,13 +551,13 @@ proof
   ← intro goal=34
     #[36] x < x1
     #[37] strict_sorted (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs)
-  ← rewrite if_not_P goal=37 facts=[32]
+  ← rewrite if_not_p goal=37 facts=[32]
     #[38] strict_sorted (if x < x1 then x # x1 # xs else x1 # ordered_insert x xs)
-  ← rewrite if_P goal=38 facts=[36]
+  ← rewrite if_p goal=38 facts=[36]
     #[39] strict_sorted (x # x1 # xs)
   ← rewrite strict_sorted_def_2 sym=false goal=39
     #[40] (!y. y Mem set (x1 # xs) --> x < y) & strict_sorted (x1 # xs)
-  ← rule conjI goal=40
+  ← rule conj_i goal=40
     #[41] !y. y Mem set (x1 # xs) --> x < y
   ← rewrite member_set_cons sym=false goal=41
     #[42] !y. y = x1 | y Mem set xs --> x < y
@@ -585,13 +585,13 @@ proof
   ← intro goal=35
     #[55] ~(x < x1)
     #[56] strict_sorted (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs)
-  ← rewrite if_not_P goal=56 facts=[32]
+  ← rewrite if_not_p goal=56 facts=[32]
     #[57] strict_sorted (if x < x1 then x # x1 # xs else x1 # ordered_insert x xs)
-  ← rewrite if_not_P goal=57 facts=[55]
+  ← rewrite if_not_p goal=57 facts=[55]
     #[58] strict_sorted (x1 # ordered_insert x xs)
   ← rewrite strict_sorted_def_2 sym=false goal=58
     #[59] (!y. y Mem set (ordered_insert x xs) --> x1 < y) & strict_sorted (ordered_insert x xs)
-  ← rule conjI goal=59
+  ← rule conj_i goal=59
     #[60] !y. y Mem set (ordered_insert x xs) --> x1 < y
     #[61] strict_sorted (ordered_insert x xs)
   ← apply_prev goal=61 facts=[27,24]
@@ -665,7 +665,7 @@ proof
   ← intro goal=11
     #[13] y = x
     #[14] z Mem set (if y = x then remove_elt_list x ys else y # remove_elt_list x ys) <--> z Mem set (y # ys) & ~(z = x)
-  ← rewrite if_P goal=14 facts=[13]
+  ← rewrite if_p goal=14 facts=[13]
     #[15] z Mem set (remove_elt_list x ys) <--> z Mem set (y # ys) & ~(z = x)
   ← rewrite source=prev goal=15 facts=[13]
     #[16] z Mem set (remove_elt_list x ys) <--> z Mem set (x # ys) & ~(z = x)
@@ -703,7 +703,7 @@ proof
   ← intro goal=12
     #[34] ~(y = x)
     #[35] z Mem set (if y = x then remove_elt_list x ys else y # remove_elt_list x ys) <--> z Mem set (y # ys) & ~(z = x)
-  ← rewrite if_not_P goal=35 facts=[34]
+  ← rewrite if_not_p goal=35 facts=[34]
     #[36] z Mem set (y # remove_elt_list x ys) <--> z Mem set (y # ys) & ~(z = x)
   ← rewrite member_set_cons sym=false goal=36
     #[37] z = y | z Mem set (remove_elt_list x ys) <--> (z = y | z Mem set ys) & ~(z = x)
@@ -796,18 +796,18 @@ proof
   ← intro goal=19
     #[21] y = x
     #[22] strict_sorted (if y = x then remove_elt_list x ys else y # remove_elt_list x ys)
-  ← rewrite if_P goal=22 facts=[21]
+  ← rewrite if_p goal=22 facts=[21]
     #[23] strict_sorted (remove_elt_list x ys)
   ← apply_prev goal=23 facts=[18,15]
     #[24] strict_sorted (remove_elt_list x ys)
   ← intro goal=20
     #[25] ~(y = x)
     #[26] strict_sorted (if y = x then remove_elt_list x ys else y # remove_elt_list x ys)
-  ← rewrite if_not_P goal=26 facts=[25]
+  ← rewrite if_not_p goal=26 facts=[25]
     #[27] strict_sorted (y # remove_elt_list x ys)
   ← rewrite strict_sorted_def_2 sym=false goal=27
     #[28] (!y1. y1 Mem set (remove_elt_list x ys) --> y < y1) & strict_sorted (remove_elt_list x ys)
-  ← rule conjI goal=28
+  ← rule conj_i goal=28
     #[29] !y1. y1 Mem set (remove_elt_list x ys) --> y < y1
     #[30] strict_sorted (remove_elt_list x ys)
   ← apply_prev goal=30 facts=[18,15]
@@ -821,7 +821,7 @@ proof
     #[34] _VAR z
     #[35] z Mem set ys & ~(z Mem {x})
     #[36] y < z
-  → forward conjD1 goal=36 facts=[35]
+  → forward conj_d1 goal=36 facts=[35]
     #[37] z Mem set ys
   ← rule all_mem_elim goal=36 facts=[14,37]
     #[38] y < z
@@ -851,13 +851,13 @@ proof
     #[12] ~(x = y | x Mem set ys)
   → rewrite de_morgan_thm2 sym=false target=fact goal=11 facts=[12]
     #[13] ~(x = y) & ~(x Mem set ys)
-  → forward conjD1 goal=11 facts=[13]
+  → forward conj_d1 goal=11 facts=[13]
     #[14] ~(x = y)
-  → forward conjD2 goal=11 facts=[13]
+  → forward conj_d2 goal=11 facts=[13]
     #[15] ~(x Mem set ys)
   → rewrite eq_sym_eq sym=false target=fact goal=11 facts=[14]
     #[16] ~(y = x)
-  ← rewrite if_not_P goal=11 facts=[16]
+  ← rewrite if_not_p goal=11 facts=[16]
     #[17] y # remove_elt_list x ys = y # ys
   → forward goal=17 facts=[8,15]
     #[18] remove_elt_list x ys = ys
@@ -889,7 +889,7 @@ proof
     #[5] !y. y Mem set xs --> x <= y
   → rewrite sorted_def_2 sym=false target=fact goal=5 facts=[4]
     #[6] (!y. y Mem set xs --> x <= y) & sorted xs
-  → forward conjD1 goal=5 facts=[6]
+  → forward conj_d1 goal=5 facts=[6]
     #[7] !y. y Mem set xs --> x <= y
 qed
 
@@ -905,11 +905,11 @@ proof
     #[5] sorted xs
   → rewrite sorted_def_2 sym=false target=fact goal=5 facts=[4]
     #[6] (!y. y Mem set xs --> x <= y) & sorted xs
-  → forward conjD2 goal=5 facts=[6]
+  → forward conj_d2 goal=5 facts=[6]
     #[7] sorted xs
 qed
 
-theorem sorted_appendI
+theorem sorted_append_i
   fixes xs :: 'a::linorder list, ys :: 'a::linorder list
   prop sorted xs ∧ sorted ys ∧ (∀a. a ∈ set xs ⟶ (∀b. b ∈ set ys ⟶ a ≤ b)) ⟶ sorted (xs @ ys)
 proof
@@ -924,9 +924,9 @@ proof
     #[7] sorted ([] @ ys)
   ← rewrite append_def_1 goal=7
     #[8] sorted ys
-  → forward conjD2 goal=8 facts=[6]
+  → forward conj_d2 goal=8 facts=[6]
     #[9] sorted ys & (!a. a Mem set [] --> (!b. b Mem set ys --> a <= b))
-  ← rule conjD1 goal=8 facts=[9]
+  ← rule conj_d1 goal=8 facts=[9]
     #[10] sorted ys
   ← intro x,xs goal=2
     #[11] _VAR x
@@ -934,13 +934,13 @@ proof
     #[13] linorder (less_eq::'a => 'a => bool) --> linorder_lt (less::'a => 'a => bool) --> linorder_lt_le (less_eq::'a => 'a => bool) less --> sorted xs & sorted ys & (!a. a Mem set xs --> (!b. b Mem set ys --> a <= b)) --> sorted (xs @ ys)
     #[14] sorted (x # xs) & sorted ys & (!a. a Mem set (x # xs) --> (!b. b Mem set ys --> a <= b))
     #[15] sorted ((x # xs) @ ys)
-  → forward conjD1 goal=15 facts=[14]
+  → forward conj_d1 goal=15 facts=[14]
     #[16] sorted (x # xs)
-  → forward conjD2 goal=15 facts=[14]
+  → forward conj_d2 goal=15 facts=[14]
     #[17] sorted ys & (!a. a Mem set (x # xs) --> (!b. b Mem set ys --> a <= b))
-  → forward conjD1 goal=15 facts=[17]
+  → forward conj_d1 goal=15 facts=[17]
     #[18] sorted ys
-  → forward conjD2 goal=15 facts=[17]
+  → forward conj_d2 goal=15 facts=[17]
     #[19] !a. a Mem set (x # xs) --> (!b. b Mem set ys --> a <= b)
   → forward sorted_cons_head param_x=x param_xs=xs goal=15 facts=[3,4,5,16]
     #[20] !y. y Mem set xs --> x <= y
@@ -970,9 +970,9 @@ proof
     #[34] !b. b Mem set ys --> a <= b
   ← rule all_mem_elim goal=31 facts=[34,30]
     #[35] a <= b
-  → forward conjI goal=15 facts=[18,25]
+  → forward conj_i goal=15 facts=[18,25]
     #[36] sorted ys & (!a. a Mem set xs --> (!b. b Mem set ys --> a <= b))
-  → forward conjI goal=15 facts=[21,36]
+  → forward conj_i goal=15 facts=[21,36]
     #[37] sorted xs & sorted ys & (!a. a Mem set xs --> (!b. b Mem set ys --> a <= b))
   → forward goal=15 facts=[13,3]
     #[38] linorder_lt (less::'a => 'a => bool) --> linorder_lt_le (less_eq::'a => 'a => bool) less --> sorted xs & sorted ys & (!a. a Mem set xs --> (!b. b Mem set ys --> a <= b)) --> sorted (xs @ ys)
@@ -984,7 +984,7 @@ proof
     #[41] sorted (x # xs @ ys)
   ← rewrite sorted_def_2 sym=false goal=41
     #[42] (!y. y Mem set (xs @ ys) --> x <= y) & sorted (xs @ ys)
-  ← rule conjI goal=42
+  ← rule conj_i goal=42
     #[43] !y. y Mem set (xs @ ys) --> x <= y
     #[44] sorted (xs @ ys)
   ← apply_prev goal=44 facts=[40,37]
@@ -1013,7 +1013,7 @@ proof
     #[58] x <= y
 qed
 
-theorem sorted_appendE1
+theorem sorted_append_e1
   fixes xs :: 'a::linorder list, ys :: 'a::linorder list
   prop sorted (xs @ ys) ⟶ sorted xs ∧ sorted ys
 proof
@@ -1026,12 +1026,12 @@ proof
     #[5] linorder_lt_le (less_eq::'a => 'a => bool) less
     #[6] sorted ([] @ ys)
     #[7] sorted ([]::'a list) & sorted ys
-  ← rule conjI goal=7
+  ← rule conj_i goal=7
     #[8] sorted ([]::'a list)
     #[9] sorted ys
   ← rewrite sorted_def_1 goal=8
     #[10] true
-  ← rule trueI goal=10
+  ← rule true_i goal=10
     #[11] true
   ← rewrite append_def_1 sym=true goal=9
   ← intro x,xs goal=2
@@ -1044,7 +1044,7 @@ proof
     #[17] sorted (x # xs @ ys)
   → rewrite sorted_def_2 sym=false target=fact goal=16 facts=[17]
     #[18] (!y. y Mem set (xs @ ys) --> x <= y) & sorted (xs @ ys)
-  → forward conjD1 goal=16 facts=[18]
+  → forward conj_d1 goal=16 facts=[18]
     #[19] !y. y Mem set (xs @ ys) --> x <= y
   → forward goal=16 facts=[14,3]
     #[20] linorder_lt (less::'a => 'a => bool) --> linorder_lt_le (less_eq::'a => 'a => bool) less --> sorted (xs @ ys) --> sorted xs & sorted ys
@@ -1052,19 +1052,19 @@ proof
     #[21] linorder_lt_le (less_eq::'a => 'a => bool) less --> sorted (xs @ ys) --> sorted xs & sorted ys
   → forward goal=16 facts=[21,5]
     #[22] sorted (xs @ ys) --> sorted xs & sorted ys
-  → forward conjD2 goal=16 facts=[18]
+  → forward conj_d2 goal=16 facts=[18]
     #[23] sorted (xs @ ys)
   → forward goal=16 facts=[22,23]
     #[24] sorted xs & sorted ys
-  → forward conjD1 goal=16 facts=[24]
+  → forward conj_d1 goal=16 facts=[24]
     #[25] sorted xs
-  → forward conjD2 goal=16 facts=[24]
+  → forward conj_d2 goal=16 facts=[24]
     #[26] sorted ys
-  ← rule conjI goal=16
+  ← rule conj_i goal=16
     #[27] sorted (x # xs)
   ← rewrite sorted_def_2 sym=false goal=27
     #[28] (!y. y Mem set xs --> x <= y) & sorted xs
-  ← rule conjI goal=28
+  ← rule conj_i goal=28
     #[29] !y. y Mem set xs --> x <= y
   ← intro y goal=29
     #[30] _VAR y

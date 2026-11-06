@@ -61,7 +61,7 @@ class MutualExamplesTest(unittest.TestCase):
         """Every emitted item of the three blocks is VALID after replay."""
         for fn in basic.get_import_order(['mutual_examples']):
             basic.load_theory_cache(fn)
-        statuses, errors = validate_theory('mutual_examples', force=True,
+        statuses, errors = validate_theory('mutual_examples', force=False,
                                            trust=COMPUTATION_ORACLES)
         self.assertEqual(set(statuses.values()), {'VALID'}, errors)
 

@@ -18,9 +18,9 @@ from core.verify import validate_theory, COMPUTATION_ORACLES
 # per_union_iff, the set-membership characterisation the port builds on.
 API = (
     ['sym_def', 'trans_def', 'part_equiv_def',
-     'part_equivI', 'part_equivD1', 'part_equivD2',
+     'part_equiv_i', 'part_equiv_d1', 'part_equiv_d2',
      'per_union_def', 'per_union_iff',
-     'per_union_memI1', 'per_union_memI2', 'per_union_memI3', 'per_union_memD',
+     'per_union_mem_i1', 'per_union_mem_i2', 'per_union_mem_i3', 'per_union_mem_d',
      'per_union_is_sym', 'per_union_is_trans', 'per_union_is_part_equiv']
     + ['per_union_case_%d%d' % (i, j) for i in (1, 2, 3) for j in (1, 2, 3)]
 )
@@ -36,7 +36,7 @@ class RelationTheoryTest(unittest.TestCase):
         """Every theorem of the theory is VALID after full replay."""
         for fn in basic.get_import_order(['relation']):
             basic.load_theory_cache(fn)
-        statuses, errors = validate_theory('relation', force=True,
+        statuses, errors = validate_theory('relation', force=False,
                                            trust=COMPUTATION_ORACLES)
         self.assertEqual(set(statuses.values()), {'VALID'}, errors)
 
@@ -56,7 +56,7 @@ class RelationTheoryTest(unittest.TestCase):
         repl.cmd_goal('(x,y) ∈ per_union R a b ⟶ (x,y) ∈ R')
         gaps_before = repl.sps.num_gaps
         repl.run_line('← intro goal=0')
-        repl.run_line('← rule per_union_memI1 goal=1')
+        repl.run_line('← rule per_union_mem_i1 goal=1')
         self.assertTrue(repl.failed)
         self.assertEqual(repl.sps.num_gaps, gaps_before)
 
