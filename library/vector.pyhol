@@ -1,8 +1,11 @@
 theory vector
 imports list, nat, sums
-description "Fixed-length vectors represented by lists, with the length invariant explicit"
+description "Fixed-length vectors represented by lists; the length invariant is the external predicate is_vector"
 
 typeabbrev vector 'a = 'a list
+
+-- The abbreviation is transparent, so the length invariant is the external
+-- predicate `is_vector`; no operation below carries a proof of it.
 
 def is_vector :: nat ⇒ 'a vector ⇒ bool = is_vector n xs ⟷ length xs = n [hint_rewrite]
 

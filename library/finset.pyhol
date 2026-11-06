@@ -1,8 +1,11 @@
 theory finset
 imports set, sums
-description "Finite sets as sets carrying their finiteness invariant, with the usual operations"
+description "Finite sets as sets with an external finiteness predicate and the usual operations"
 
 typeabbrev finset 'a = 'a set
+
+-- The abbreviation is transparent, so the invariant is the external
+-- predicate `is_finset`; no operation below carries a proof of it.
 
 def is_finset :: 'a set ⇒ bool = is_finset A ⟷ finite A [hint_rewrite]
 

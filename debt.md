@@ -452,9 +452,9 @@ python -m repl.client --port 8854 --stdin < steps.txt
 - `topology` 只为 `bij_on` 引入 `cardinal`；`bij_on` 应放到 `function`/
   `relation` 层，避免一般拓扑依赖基数理论。
 - `sep_examples` 作为 umbrella 导入全部 A6；命名修复后可作为“A6 完整可加载”的证据。
-- `typeabbrev` 的 invariant 描述不成立：`finset` 的 description 说
-  “carrying their finiteness invariant”，但 `typeabbrev finset = set`；
-  `vector` 同理。要么改成带不变量字段/商类型，要么把描述改成“外部谓词”。
+- `typeabbrev` 的 invariant 仍是外部的：`finset`/`vector` 的描述已改为
+  “外部谓词”，操作本身不携带 `finite`/`length` 证明；要真正闭合需要
+  子类型/商类型机制。
 
 ### 10.7 机制使用
 
