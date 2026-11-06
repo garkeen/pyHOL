@@ -47,7 +47,7 @@ F 和 D 不是第三、第四条债务轴：F 是"能不能写"的机制前提�
 | 轨道 | 机制 | 内容覆盖 | 验证 |
 |---|---|---|---|
 | **L** | 基础逻辑/集合/序/数系/列表/良基可用；`int`/`rat`/`real` 已用 quotient，`topology`/`net` 已 typeabbrev | 97 个 `.pyhol`；4,752 条 theorem/axiom；7 条显式 axiom；891 个 z3 步分布在 23 个文件；重复层与手写命名已清，剩余项见 §2.4、§10 | 新理论可加载；尚无全库独立重放快照 |
-| **A** | A5/A6 的模块和声明名已铺开；堆模型、分离逻辑、各实例已有定义 | A5 14 个 Functional 模块、A6 16 个 Imperative 模块；A6 语义占位已修，剩余结构性问题见 §10.3 | 尚未逐文件 `validate_one`；A5/A6 定理均未证 |
+| **A** | A5/A6 的模块和声明名已铺开；堆模型、分离逻辑、各实例已有定义 | A5 14 个 Functional 模块、A6 16 个 Imperative 模块；A6 语义占位已全部修完 | 尚未逐文件 `validate_one`；A5/A6 定理均未证 |
 | **F** | F7 部分；F8/F9 未实现 | 互递归样本、单函数样本与测试已存在 | 样本需按 §8 重放复核 |
 | **D** | §5.1–5.3 的特判、静默失败、死代码清单 | 见 §5 | 修复后每项需回归测试 |
 
@@ -112,7 +112,7 @@ HOL 库还有大量未证/公理/z3 步，A5/A6 的证明债仍未清。
 | **L-P1** | 决定 `integral`/`realintegral`、`filter`/`metric`、`topology`/`metric` 的 canonical 归属 | 每个概念只剩一套 API |
 | **L-P2** | 补 `list`/`multiset` 引理 | 定义 + 基本引理 + 测试 |
 | **L-P3** | 剩余代数/欧氏环律；`heap` 类的 `heap_encode` 实例律 | 类实例可被泛型定理使用 |
-| **L-P4** | 生成名与后缀规则统一（§10.5、§10.6） | 无跨理论同名冲突，无未定义类实例 |
+| **L-P4** | 生成名与后缀规则统一（§10.4、§10.5） | 无跨理论同名冲突，无未定义类实例 |
 
 **L 的总验收**：基础理论（逻辑、集合、序、数系、列表）不再有"因为缺引理"
 而留下的 z3 步；所有公理要么消掉，要么在文档里写清为什么必须保留；每次
@@ -140,7 +140,7 @@ auto2 的 `HOL/Program_Verification/` 共 **30 个 `.thy`、941 个声明**：
 | 阶段 | 内容 | 状态 |
 |---|---|---|
 | **A5** | Functional 领域库：`Mapping_Str`、`Union_Find`、`Interval`、`Arrays_Ex`、`Indexed_PQueue`、Quicksort… | 证明未做；声明名已铺开，语义/重名见 §10 |
-| **A6** | Imperative：堆模型 + 分离逻辑基座 + 12 个实例 | **语义占位已修**：红黑树插入/旋转/平衡、区间树 tmax/搜索/删除、优先队列 update、Dijkstra、矩形 DEL；`rbtree_impl` 的删除与 `btree_bal_l/r`/`btree_combine` 仍是整树读改写（语义正确、非原地，见 §10.3）。全部定理语句未证 |
+| **A6** | Imperative：堆模型 + 分离逻辑基座 + 12 个实例 | **语义占位已全部修完**：红黑树插入/旋转/平衡/删除（含 `combine`/`bal_l`/`bal_r`）、区间树 tmax/搜索/删除、优先队列 update、Dijkstra、矩形 DEL 均为指针级实现。全部定理语句未证 |
 
 
 ### 3.3 已知实现差异
@@ -255,11 +255,10 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 1. **补机制**：`heap_encode` 实例律证明；`THE`/`SOME` 的前置条件。
 2. **决定并列分支归属**：`integral`/`realintegral`、`filter`/`metric`、
    `topology`/`metric`。
-3. **`rbtree_impl` 删除原地化**，或登记为性能债。
-4. **补 F7/F8/F9**：`fun_cases`、`partial_function`、`size_change`。
-5. **清 7 条公理与 891 个 z3 步**：先降级 `natseg`/`set_equal_iff`/`sub_abs`，
+3. **补 F7/F8/F9**：`fun_cases`、`partial_function`、`size_change`。
+4. **清 7 条公理与 891 个 z3 步**：先降级 `natseg`/`set_equal_iff`/`sub_abs`，
    再处理基础库的 z3。
-6. **最后处理 2,545 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
+5. **最后处理 2,545 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
 
 ## 7. 总验收
 
@@ -363,13 +362,13 @@ python -m repl.client --port 8854 --stdin < steps.txt
 
 ### 10.1 规模与分层
 
-当前 `library/` 共 **97 个 `.pyhol`**，静态抽取到约 **5,778 条声明**：
+当前 `library/` 共 **97 个 `.pyhol`**，静态抽取到约 **5,780 条声明**：
 
 | 类别 | 数量 |
 |---|---:|
 | `theorem` | 4,752 |
 | `def` | 659 |
-| `fun` | 270 |
+| `fun` | 272 |
 | `datatype` | 44 |
 | `typeabbrev` | 12 |
 | `const` | 14 |
@@ -397,13 +396,7 @@ python -m repl.client --port 8854 --stdin < steps.txt
 这个分层目前只存在于 import 关系中，目录仍是扁平的 `library/`。因此“数学库”、
 “auto2 功能层”、“auto2 命令式层”、“示例/测试”会共享一个全局命名空间。
 
-### 10.3 P0：定义与目标语义不一致（剩余）
-
-- `rbtree_impl` 的 `btree_bal_l`/`btree_bal_r`/`btree_combine` 与 `rbt_del_imp`/
-  `rbt_delete` 仍用 `read_rbtree`/`write_rbtree` 整树读改写；结果等于函数式
-  `rbt_del`，但不是原地删除，复杂度 O(n)。
-
-### 10.4 P1：语义重复/并行实现（剩余）
+### 10.3 P1：语义重复/并行实现（剩余）
 
 | 簇 | 文件 | 判断 |
 |---|---|---|
@@ -413,7 +406,7 @@ python -m repl.client --port 8854 --stdin < steps.txt
 | 拓扑 | `topology` / `metric` | 一般拓扑未接管 `metric` 的 `real_open`/`real_closed`/`real_compact` |
 | 记录/积 | `prod` / `record` | `record` 是两字段派生层，未与 `prod` 统一 |
 
-### 10.5 P1：命名规范（剩余）
+### 10.4 P1：命名规范（剩余）
 
 - 手写声明的 snake_case 已由 `library/tests/naming_test.py` 静态约束。
 - 生成名规则尚未统一：`<c>_H`/`<c>_rel`/`<c>_m1`/`<c>_def_<n>`/`<c>_cases`
@@ -422,7 +415,7 @@ python -m repl.client --port 8854 --stdin < steps.txt
 - 类型/项命名空间仍有个别重叠：`heap`（class/datatype/函数）、
   `idx_pqueue`（typeabbrev/断言函数）、`sum_closed`（def/定理）。
 
-### 10.6 P1：划分与遗留
+### 10.5 P1：划分与遗留
 
 - 无导入环（`get_import_order` 可完成）；问题不是循环，而是**并列分支**。
 - 无 importer 的文件：`filter`、`topology`、`record` 暂时没有消费者；
@@ -435,7 +428,7 @@ python -m repl.client --port 8854 --stdin < steps.txt
   `relation` 层，避免一般拓扑依赖基数理论。
 - `sep_examples` 作为 umbrella 导入全部 A6；命名修复后可作为“A6 完整可加载”的证据。
 
-### 10.7 机制使用
+### 10.6 机制使用
 
 - **7 条公理**：`classical`、`eta_conversion`、`some_AX` 是 HOL 地基；
   `natseg_clauses_le_1`、`natseg_clauses_lt_1` 是 `{m..n}` 的定义方程，
@@ -458,12 +451,11 @@ python -m repl.client --port 8854 --stdin < steps.txt
   和动态数组填充用 `undefined`。这些是“总函数 + 任意值”的定义方式，不是公理，
   但需要存在/唯一性定理和前置条件，否则规格会空洞。
 
-### 10.8 清理顺序
+### 10.7 清理顺序
 
 1. **补机制**：`heap_encode` 实例律证明；`THE`/`SOME` 的存在唯一性前置条件。
 2. **决定并列分支的归属**：`integral`/`realintegral`、`filter`/`metric`、
    `topology`/`metric`。
-3. **把 `rbtree_impl` 删除改成原地实现**，或明确登记为性能债。
-4. **清 7 条公理与 891 个 z3 步**：先把 `natseg`/`set_equal_iff`/`sub_abs`
+3. **清 7 条公理与 891 个 z3 步**：先把 `natseg`/`set_equal_iff`/`sub_abs`
    降为 theorem，再处理基础库的 z3。
-5. **最后处理 2,545 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
+4. **最后处理 2,545 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
