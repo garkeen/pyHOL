@@ -402,26 +402,15 @@ def load_theory_cache(filename):
             items share the parent block's `_src`, so editing the `fun`
             block invalidates the group whole.
 
-            Definitions outside what the generator supports keep the
-            current axiomatization: their equations show up as AXIOM in the
-            status table.  Set PYHOL_FUNGEN_DEBUG to see the exception.
+            Definitions the generator declines keep the current
+            axiomatization: their equations show up as AXIOM in the status
+            table.  A generator exception is not turned into axioms -- it
+            propagates.
             """
             for item in group:
                 if item.get('ty') == 'def.ind':
                     from core import fungen
-                    try:
-                        derived = fungen.expand_item(item, declared)
-                    except Exception:
-                        if os.environ.get('PYHOL_FUNGEN_DEBUG'):
-                            raise
-                        if fungen._has_clauses(item):
-                            # A definition that carries a relation or a
-                            # measure has no axioms to fall back on, and the
-                            # structural check that makes axioms consistent
-                            # is not being asked: the failure is the answer,
-                            # not a reason to approve anything.
-                            raise
-                        derived = None
+                    derived = fungen.expand_item(item, declared)
                     if derived is not None:
                         for derived_item in derived:
                             derived_item['_src'] = item.get('_src')
