@@ -1,0 +1,53 @@
+theory union_find_impl
+imports sep_logic, union_find
+description "Imperative union-find over representative and size arrays"
+
+typeabbrev uf = nat array × nat array
+
+def is_uf :: nat ⇒ (nat × nat) set ⇒ uf ⇒ assn = is_uf n R u = Assn (λh. ∃l. ∃szl. array_get (heapOf h) (snd u) = l ∧ array_get (heapOf h) (fst u) = szl ∧ ufa_invar l ∧ ufa_alpha l = R ∧ length l = n ∧ length szl = n ∧ addrOf h = {addr_of_array (snd u), addr_of_array (fst u)}) [hint_rewrite]
+
+def uf_init :: nat ⇒ uf Heap = uf_init n = bind (array_of_list (tabulate n (λi. i))) (λl. bind (array_new n 1) (λszl. return (szl, l))) [hint_rewrite]
+
+fun uf_rep_of_fuel :: nat ⇒ nat array ⇒ nat ⇒ nat Heap
+  | uf_rep_of_fuel 0 p i = return i
+  | uf_rep_of_fuel (Suc n) p i = bind (array_nth p i) (λx. if x = i then return i else uf_rep_of_fuel n p x)
+
+def uf_rep_of :: nat array ⇒ nat ⇒ nat Heap = uf_rep_of p i = HeapM (λh. execute (uf_rep_of_fuel (lim h) p i) h) [hint_rewrite]
+
+fun uf_compress_fuel :: nat ⇒ nat ⇒ nat ⇒ nat array ⇒ unit Heap
+  | uf_compress_fuel 0 i ci p = return Unity
+  | uf_compress_fuel (Suc n) i ci p = (if i = ci then return Unity else bind (array_nth p i) (λni. bind (uf_compress_fuel n ni ci p) (λu. array_upd p i ci)))
+
+def uf_compress :: nat ⇒ nat ⇒ nat array ⇒ unit Heap = uf_compress i ci p = HeapM (λh. execute (uf_compress_fuel (lim h) i ci p) h) [hint_rewrite]
+
+def uf_rep_of_c :: nat array ⇒ nat ⇒ nat Heap = uf_rep_of_c p i = bind (uf_rep_of p i) (λci. bind (uf_compress i ci p) (λu. return ci)) [hint_rewrite]
+
+def uf_cmp :: uf ⇒ nat ⇒ nat ⇒ bool Heap = uf_cmp u i j = bind (array_len (snd u)) (λn. if i ≥ n ∨ j ≥ n then return false else bind (uf_rep_of_c (snd u) i) (λci. bind (uf_rep_of_c (snd u) j) (λcj. return (ci = cj)))) [hint_rewrite]
+
+def uf_union_after :: uf ⇒ nat ⇒ nat ⇒ nat ⇒ nat ⇒ uf Heap = uf_union_after u i j ci cj = (if ci = cj then return u else bind (array_nth (fst u) ci) (λsi. bind (array_nth (fst u) cj) (λsj. if si < sj then bind (array_upd (snd u) ci cj) (λu1. bind (array_upd (fst u) cj (si + sj)) (λu2. return u)) else bind (array_upd (snd u) cj ci) (λu1. bind (array_upd (fst u) ci (si + sj)) (λu2. return u))))) [hint_rewrite]
+
+def uf_union :: uf ⇒ nat ⇒ nat ⇒ uf Heap = uf_union u i j = bind (uf_rep_of (snd u) i) (λci. bind (uf_rep_of (snd u) j) (λcj. uf_union_after u i j ci cj)) [hint_rewrite]
+
+theorem uf_init_rule
+  fixes n :: nat
+  prop hoare_triple emp (uf_init n) (is_uf n (uf_init_rel n))
+
+theorem uf_rep_of_rule
+  fixes l :: nat list, p :: nat array, i :: nat
+  prop ufa_invar l ⟶ i < length l ⟶ hoare_triple (snga_assn p l) (uf_rep_of p i) (λr. times_assn (snga_assn p l) (pure_assn (r = rep_of l i)))
+
+theorem uf_compress_rule
+  fixes l :: nat list, p :: nat array, i :: nat
+  prop ufa_invar l ⟶ i < length l ⟶ hoare_triple (snga_assn p l) (uf_compress i (rep_of l i) p) (λu. snga_assn p l)
+
+theorem uf_rep_of_c_rule
+  fixes l :: nat list, p :: nat array, i :: nat
+  prop ufa_invar l ⟶ i < length l ⟶ hoare_triple (snga_assn p l) (uf_rep_of_c p i) (λr. times_assn (snga_assn p l) (pure_assn (r = rep_of l i)))
+
+theorem uf_cmp_rule
+  fixes n :: nat, R :: (nat × nat) set, u :: uf, i :: nat, j :: nat
+  prop hoare_triple (is_uf n R u) (uf_cmp u i j) (λr. times_assn (is_uf n R u) (pure_assn (r ⟷ (i, j) ∈ R)))
+
+theorem uf_union_rule
+  fixes n :: nat, R :: (nat × nat) set, u :: uf, i :: nat, j :: nat
+  prop i < n ⟶ j < n ⟶ hoare_triple (is_uf n R u) (uf_union u i j) (is_uf n (per_union R i j))

@@ -1,0 +1,19 @@
+theory connectivity_impl
+imports union_find_impl, connectivity
+description "Imperative construction of the connected relation and connectivity tests"
+
+fun connected_rel_imp :: nat ⇒ (nat × nat) list ⇒ nat ⇒ uf Heap
+  | connected_rel_imp n es 0 = uf_init n
+  | connected_rel_imp n es (Suc k) = bind (connected_rel_imp n es k) (λp. uf_union p (fst (nth es k)) (snd (nth es k)))
+
+theorem connected_rel_imp_to_fun
+  fixes n :: nat, es :: (nat × nat) list, k :: nat
+  prop is_valid_graph n (set es) ⟶ k ≤ length es ⟶ hoare_triple emp (connected_rel_imp n es k) (is_uf n (connected_rel_ind n es k))
+
+theorem connected_rel_imp_correct
+  fixes n :: nat, es :: (nat × nat) list
+  prop is_valid_graph n (set es) ⟶ hoare_triple emp (connected_rel_imp n es (length es)) (is_uf n (connected_rel n (set es)))
+
+theorem uf_cmp_correct
+  fixes n :: nat, S :: (nat × nat) set, p :: uf, i :: nat, j :: nat
+  prop hoare_triple (is_uf n (connected_rel n S) p) (uf_cmp p i j) (λr. times_assn (is_uf n (connected_rel n S) p) (pure_assn (r ⟷ has_path n S i j)))

@@ -1,0 +1,11 @@
+theory sep_logic_base
+imports sep_logic
+description "Base entry point for the separation-logic setup (the ML matcher is not ported)"
+
+theorem sep_base_entails_refl
+  fixes P :: assn
+  prop entails P P
+
+theorem sep_base_star_emp
+  fixes P :: assn
+  prop times_assn P emp = P

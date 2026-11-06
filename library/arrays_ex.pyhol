@@ -1,0 +1,99 @@
+theory arrays_ex
+imports list, list_more, nat
+description "Functional array operations: swap, reverse, copy, sublists and bulk update"
+
+fun rev_nth_aux :: nat ⇒ 'a list ⇒ nat ⇒ 'a
+  | rev_nth_aux 0 xs n = nth xs n
+  | rev_nth_aux (Suc k) xs n = rev_nth_aux k xs n
+
+theorem rev_nth
+  fixes xs :: 'a list, n :: nat
+  prop n < length xs ⟶ nth (rev xs) n = nth xs (length xs - 1 - n)
+
+fun rev_swap_fuel :: nat ⇒ 'a list ⇒ nat ⇒ nat ⇒ 'a list
+  | rev_swap_fuel 0 xs i j = xs
+  | rev_swap_fuel (Suc k) xs i j = (if i < j then rev_swap_fuel k (list_swap xs i j) (i + 1) (j - 1) else xs)
+
+def rev_swap :: 'a list ⇒ nat ⇒ nat ⇒ 'a list = rev_swap xs i j = rev_swap_fuel (j - i) xs i j [hint_rewrite]
+
+theorem rev_swap_length
+  fixes xs :: 'a list, i :: nat, j :: nat
+  prop j < length xs ⟶ length (rev_swap xs i j) = length xs
+
+theorem rev_swap_eval
+  fixes xs :: 'a list, i :: nat, j :: nat, k :: nat
+  prop j < length xs ⟶ nth (rev_swap xs i j) k = (if k < i then nth xs k else if k > j then nth xs k else nth xs (j - (k - i)))
+
+theorem rev_swap_is_rev
+  fixes xs :: 'a list
+  prop length xs ≥ 1 ⟶ rev_swap xs 0 (length xs - 1) = rev xs
+
+fun array_copy :: 'a list ⇒ 'a list ⇒ nat ⇒ 'a list
+  | array_copy xs xs2 0 = xs2
+  | array_copy xs xs2 (Suc n) = list_update (array_copy xs xs2 n) n (nth xs n)
+
+theorem array_copy_length
+  fixes xs :: 'a list, xs2 :: 'a list, n :: nat
+  prop n ≤ length xs ⟶ n ≤ length xs2 ⟶ length (array_copy xs xs2 n) = length xs2
+
+theorem array_copy_ind
+  fixes xs :: 'a list, xs2 :: 'a list, n :: nat, k :: nat
+  prop n ≤ length xs ⟶ n ≤ length xs2 ⟶ k < n ⟶ nth (array_copy xs xs2 n) k = nth xs k
+
+theorem array_copy_correct
+  fixes xs :: 'a list, xs2 :: 'a list, n :: nat
+  prop n ≤ length xs ⟶ n ≤ length xs2 ⟶ take n (array_copy xs xs2 n) = take n xs
+
+def list_update_set :: (nat ⇒ bool) ⇒ (nat ⇒ 'a) ⇒ 'a list ⇒ 'a list = list_update_set S f xs = tabulate (length xs) (λi. if S i then f i else nth xs i) [hint_rewrite]
+
+theorem list_update_set_length
+  fixes S :: nat ⇒ bool, f :: nat ⇒ 'a, xs :: 'a list
+  prop length (list_update_set S f xs) = length xs
+
+theorem list_update_set_nth
+  fixes S :: nat ⇒ bool, f :: nat ⇒ 'a, xs :: 'a list, i :: nat
+  prop i < length xs ⟶ nth (list_update_set S f xs) i = (if S i then f i else nth xs i)
+
+fun list_update_set_impl :: (nat ⇒ bool) ⇒ (nat ⇒ 'a) ⇒ 'a list ⇒ nat ⇒ 'a list
+  | list_update_set_impl S f xs 0 = xs
+  | list_update_set_impl S f xs (Suc k) = (if S k then list_update (list_update_set_impl S f xs k) k (f k) else list_update_set_impl S f xs k)
+
+theorem list_update_set_impl_ind
+  fixes S :: nat ⇒ bool, f :: nat ⇒ 'a, xs :: 'a list, n :: nat, i :: nat
+  prop n ≤ length xs ⟶ nth (list_update_set_impl S f xs n) i = (if i < n then if S i then f i else nth xs i else nth xs i)
+
+theorem list_update_set_impl_correct
+  fixes S :: nat ⇒ bool, f :: nat ⇒ 'a, xs :: 'a list
+  prop list_update_set_impl S f xs (length xs) = list_update_set S f xs
+
+theorem sublist_nil
+  fixes l :: nat, r :: nat, xs :: 'a list
+  prop r ≤ length xs ⟶ r ≤ l ⟶ sublist l r xs = []
+
+theorem sublist_drop
+  fixes l :: nat, r :: nat, n :: nat, xs :: 'a list
+  prop sublist l r (drop n xs) = sublist (l + n) (r + n) xs
+
+theorem sublist_single
+  fixes l :: nat, xs :: 'a list
+  prop l + 1 ≤ length xs ⟶ sublist l (l + 1) xs = [nth xs l]
+
+theorem sublist_append
+  fixes l :: nat, m :: nat, r :: nat, xs :: 'a list
+  prop l ≤ m ⟶ m ≤ r ⟶ r ≤ length xs ⟶ append (sublist l m xs) (sublist m r xs) = sublist l r xs
+
+theorem sublist_Cons
+  fixes l :: nat, r :: nat, xs :: 'a list
+  prop r ≤ length xs ⟶ l < r ⟶ nth xs l # sublist (l + 1) r xs = sublist l r xs
+
+theorem sublist_equalityI
+  fixes i :: nat, j :: nat, xs :: 'a list, ys :: 'a list
+  prop i ≤ j ⟶ j ≤ length xs ⟶ length xs = length ys ⟶ (∀k. i ≤ k ⟶ k < j ⟶ nth xs k = nth ys k) ⟶ sublist i j xs = sublist i j ys
+
+theorem set_sublist
+  fixes j :: nat, xs :: 'a list, x :: 'a, i :: nat
+  prop j ≤ length xs ⟶ x ∈ set (sublist i j xs) ⟶ (∃k. i ≤ k ∧ k < j ∧ x = nth xs k)
+
+theorem list_take_sublist_drop_eq
+  fixes l :: nat, r :: nat, xs :: 'a list
+  prop l ≤ r ⟶ r ≤ length xs ⟶ append (take l xs) (append (sublist l r xs) (drop r xs)) = xs

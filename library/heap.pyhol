@@ -1,0 +1,114 @@
+theory heap
+imports nat, option, list, prod, either, string
+description "Typed heap monad: address space, reference and array cells, and a nat encoding for stored values"
+
+header "Encoding of stored values"
+
+const to_val :: 'a ⇒ nat overloaded
+
+const from_val :: nat ⇒ 'a overloaded
+
+def heap_encode :: ('a ⇒ nat) ⇒ (nat ⇒ 'a) ⇒ bool = heap_encode to of ⟷ (∀x. of (to x) = x) [hint_rewrite]
+
+class heap = heap_encode (to_val :: 'a ⇒ nat, from_val :: nat ⇒ 'a)
+
+def pair_encode :: nat ⇒ nat ⇒ nat = pair_encode m n = (m + n) * (m + n + 1) DIV 2 + m [hint_rewrite]
+
+def pair_decode :: nat ⇒ nat × nat = pair_decode k = THE p. pair_encode (fst p) (snd p) = k [hint_rewrite]
+
+def to_val :: nat ⇒ nat = to_val n = n
+
+def from_val :: nat ⇒ nat = from_val n = n
+
+def to_val :: bool ⇒ nat = to_val b = (if b then 1 else 0)
+
+def from_val :: nat ⇒ bool = from_val n = (if n = 0 then false else true)
+
+datatype unit =
+  | Unity :: unit
+
+def to_val :: unit ⇒ nat = to_val u = 0
+
+def from_val :: nat ⇒ unit = from_val n = Unity
+
+def to_val :: 'a option ⇒ nat = to_val x = (if x = None then 0 else Suc (to_val (the x)))
+
+def from_val :: nat ⇒ 'a option = from_val n = (if n = 0 then None else SomeC (from_val (n - 1)))
+
+def to_val :: 'a list ⇒ nat = to_val xs = (if xs = [] then 0 else Suc (pair_encode (to_val (hd xs)) (to_val (tl xs))))
+
+def from_val :: nat ⇒ 'a list = from_val n = (if n = 0 then [] else from_val (fst (pair_decode (n - 1))) # from_val (snd (pair_decode (n - 1))))
+
+def to_val :: ('a × 'b) ⇒ nat = to_val p = pair_encode (to_val (fst p)) (to_val (snd p))
+
+def from_val :: nat ⇒ 'a × 'b = from_val n = Pair (from_val (fst (pair_decode n))) (from_val (snd (pair_decode n)))
+
+header "Heap state"
+
+datatype ref 'a =
+  | Ref (addr_of_ref_field :: nat) :: 'a ref
+
+fun addr_of_ref :: 'a ref ⇒ nat
+  | addr_of_ref (Ref n) = n
+
+datatype array 'a =
+  | Array (addr_of_array_field :: nat) :: 'a array
+
+fun addr_of_array :: 'a array ⇒ nat
+  | addr_of_array (Array n) = n
+
+datatype heap =
+  | Heap (lim_field :: nat) (refs_field :: (nat ⇒ nat)) (arrays_field :: (nat ⇒ nat list)) :: heap
+
+fun lim :: heap ⇒ nat
+  | lim (Heap l r a) = l
+
+fun refs :: heap ⇒ nat ⇒ nat
+  | refs (Heap l r a) = r
+
+fun arrays :: heap ⇒ nat ⇒ nat list
+  | arrays (Heap l r a) = a
+
+def ref_get :: heap ⇒ 'a ref ⇒ 'a = ref_get h r = from_val (refs h (addr_of_ref r)) [hint_rewrite]
+
+def ref_set :: 'a ref ⇒ 'a ⇒ heap ⇒ heap = ref_set r x h = Heap (lim h) (λa. if a = addr_of_ref r then to_val x else refs h a) (arrays h) [hint_rewrite]
+
+def array_get :: heap ⇒ 'a array ⇒ 'a list = array_get h a = map from_val (arrays h (addr_of_array a)) [hint_rewrite]
+
+def array_set :: 'a array ⇒ 'a list ⇒ heap ⇒ heap = array_set a xs h = Heap (lim h) (refs h) (λb. if b = addr_of_array a then map to_val xs else arrays h b) [hint_rewrite]
+
+def alloc_ref :: 'a ⇒ heap ⇒ ('a ref × heap) = alloc_ref x h = (Ref (lim h), Heap (lim h + 1) (λa. if a = lim h then to_val x else refs h a) (arrays h)) [hint_rewrite]
+
+def alloc_array :: 'a list ⇒ heap ⇒ ('a array × heap) = alloc_array xs h = (Array (lim h), Heap (lim h + 1) (refs h) (λb. if b = lim h then map to_val xs else arrays h b)) [hint_rewrite]
+
+header "Heap monad"
+
+datatype Heap 'a =
+  | HeapM (execute :: (heap ⇒ ('a × heap) option)) :: 'a Heap
+
+fun execute :: 'a Heap ⇒ heap ⇒ ('a × heap) option
+  | execute (HeapM f) = f
+
+def return :: 'a ⇒ 'a Heap = return x = HeapM (λh. SomeC (x, h)) [hint_rewrite]
+
+def fail :: 'a Heap = fail = HeapM (λh. None) [hint_rewrite]
+
+def option_bind :: 'a option ⇒ ('a ⇒ 'b option) ⇒ 'b option = option_bind o f = (if o = None then None else f (the o)) [hint_rewrite]
+
+def bind :: 'a Heap ⇒ ('a ⇒ 'b Heap) ⇒ 'b Heap = bind c f = HeapM (λh. option_bind (execute c h) (λp. execute (f (fst p)) (snd p))) [hint_rewrite]
+
+def ref_new :: 'a ⇒ 'a ref Heap = ref_new x = HeapM (λh. SomeC (alloc_ref x h)) [hint_rewrite]
+
+def ref_get_m :: 'a ref ⇒ 'a Heap = ref_get_m r = HeapM (λh. SomeC (ref_get h r, h)) [hint_rewrite]
+
+def ref_set_m :: 'a ref ⇒ 'a ⇒ unit Heap = ref_set_m r x = HeapM (λh. SomeC (Unity, ref_set r x h)) [hint_rewrite]
+
+def array_new :: nat ⇒ 'a ⇒ 'a array Heap = array_new n x = HeapM (λh. SomeC (alloc_array (repeat x n) h)) [hint_rewrite]
+
+def array_of_list :: 'a list ⇒ 'a array Heap = array_of_list xs = HeapM (λh. SomeC (alloc_array xs h)) [hint_rewrite]
+
+def array_len :: 'a array ⇒ nat Heap = array_len a = HeapM (λh. SomeC (length (arrays h (addr_of_array a)), h)) [hint_rewrite]
+
+def array_nth :: 'a array ⇒ nat ⇒ 'a Heap = array_nth a i = HeapM (λh. SomeC (nth (array_get h a) i, h)) [hint_rewrite]
+
+def array_upd :: 'a array ⇒ nat ⇒ 'a ⇒ unit Heap = array_upd a i x = HeapM (λh. SomeC (Unity, array_set a (list_update (array_get h a) i x) h)) [hint_rewrite]

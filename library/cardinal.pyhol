@@ -1,0 +1,115 @@
+theory cardinal
+imports set, nat
+description "Cardinal comparison of sets, countable and uncountable sets, Schroeder-Bernstein"
+
+def inj_on :: ('a ⇒ 'b) ⇒ 'a set ⇒ bool = inj_on f A ⟷ (∀x. x ∈ A ⟶ (∀y. y ∈ A ⟶ f x = f y ⟶ x = y)) [hint_rewrite]
+
+def surj_on :: ('a ⇒ 'b) ⇒ 'a set ⇒ 'b set ⇒ bool = surj_on f A B ⟷ (∀y. y ∈ B ⟶ (∃x. x ∈ A ∧ f x = y)) [hint_rewrite]
+
+def bij_on :: ('a ⇒ 'b) ⇒ 'a set ⇒ 'b set ⇒ bool = bij_on f A B ⟷ inj_on f A ∧ surj_on f A B [hint_rewrite]
+
+def card_eq :: 'a set ⇒ 'b set ⇒ bool = card_eq A B ⟷ (∃f. bij_on f A B) [hint_rewrite]
+
+def card_le :: 'a set ⇒ 'b set ⇒ bool = card_le A B ⟷ (∃f. inj_on f A ∧ image f A ⊆ B) [hint_rewrite]
+
+def card_lt :: 'a set ⇒ 'b set ⇒ bool = card_lt A B ⟷ card_le A B ∧ ¬card_eq A B [hint_rewrite]
+
+def denumerable :: 'a set ⇒ bool = denumerable A ⟷ card_eq A (univ::nat set) [hint_rewrite]
+
+def finite_card :: 'a set ⇒ bool = finite_card A ⟷ finite A [hint_rewrite]
+
+def countable_set :: 'a set ⇒ bool = countable_set A ⟷ (∃f. surj_on f (univ::nat set) A) [hint_rewrite]
+
+theorem card_eq_refl
+  fixes A :: 'a set
+  prop card_eq A A
+
+theorem card_eq_sym
+  fixes A :: 'a set, B :: 'b set
+  prop card_eq A B ⟶ card_eq B A
+
+theorem card_eq_trans
+  fixes A :: 'a set, B :: 'b set, C :: 'c set
+  prop card_eq A B ⟶ card_eq B C ⟶ card_eq A C
+
+theorem card_le_refl
+  fixes A :: 'a set
+  prop card_le A A
+
+theorem card_le_trans
+  fixes A :: 'a set, B :: 'b set, C :: 'c set
+  prop card_le A B ⟶ card_le B C ⟶ card_le A C
+
+theorem card_le_antisym
+  fixes A :: 'a set, B :: 'b set
+  prop card_le A B ⟶ card_le B A ⟶ card_eq A B
+
+theorem schroeder_bernstein
+  fixes A :: 'a set, B :: 'b set
+  prop card_le A B ⟶ card_le B A ⟶ card_eq A B
+
+theorem cantor_theorem
+  fixes A :: 'a set
+  prop ¬card_eq A (univ::('a set) set)
+
+theorem cantor_power_set
+  fixes A :: 'a set
+  prop card_lt A {B. B ⊆ A}
+
+theorem nat_infinite
+  prop ¬finite (univ::nat set)
+
+theorem countable_nat
+  prop countable_set (univ::nat set)
+
+theorem countable_subset
+  fixes A :: 'a set, B :: 'a set
+  prop countable_set B ⟶ A ⊆ B ⟶ countable_set A
+
+theorem countable_image
+  fixes f :: 'a ⇒ 'b, A :: 'a set
+  prop countable_set A ⟶ countable_set (image f A)
+
+theorem countable_union
+  fixes A :: 'a set, B :: 'a set
+  prop countable_set A ⟶ countable_set B ⟶ countable_set (A ∪ B)
+
+theorem countable_product
+  fixes A :: 'a set, B :: 'b set
+  prop countable_set A ⟶ countable_set B ⟶ countable_set {p. fst p ∈ A ∧ snd p ∈ B}
+
+theorem countable_finite
+  fixes A :: 'a set
+  prop finite A ⟶ countable_set A
+
+theorem denumerable_countable
+  fixes A :: 'a set
+  prop denumerable A ⟶ countable_set A
+
+theorem denumerable_infinite
+  fixes A :: 'a set
+  prop denumerable A ⟶ ¬finite A
+
+theorem card_eq_iff_le
+  fixes A :: 'a set, B :: 'b set
+  prop card_eq A B ⟷ card_le A B ∧ card_le B A
+
+theorem card_le_total
+  fixes A :: 'a set, B :: 'b set
+  prop card_le A B ∨ card_le B A
+
+theorem card_lt_irrefl
+  fixes A :: 'a set
+  prop ¬card_lt A A
+
+theorem card_lt_trans
+  fixes A :: 'a set, B :: 'b set, C :: 'c set
+  prop card_lt A B ⟶ card_lt B C ⟶ card_lt A C
+
+theorem finite_card_le_nat
+  fixes A :: 'a set
+  prop finite A ⟶ card_le A (univ::nat set)
+
+theorem infinite_nat_subset
+  fixes A :: 'a set
+  prop ¬finite A ⟶ card_le (univ::nat set) A

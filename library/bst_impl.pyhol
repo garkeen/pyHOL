@@ -1,0 +1,106 @@
+theory bst_impl
+imports sep_logic, bst, linked_list
+description "Imperative binary search trees: node assertion, insertion, deletion and search"
+
+datatype bnode 'a 'b =
+  | BNode (b_lsub_field :: nat option) (b_key_field :: 'a) (b_val_field :: 'b) (b_rsub_field :: nat option) :: ('a,'b) bnode
+
+fun b_lsub :: ('a,'b) bnode ⇒ nat option
+  | b_lsub (BNode l k v r) = l
+
+fun b_key :: ('a,'b) bnode ⇒ 'a
+  | b_key (BNode l k v r) = k
+
+fun b_val :: ('a,'b) bnode ⇒ 'b
+  | b_val (BNode l k v r) = v
+
+fun b_rsub :: ('a,'b) bnode ⇒ nat option
+  | b_rsub (BNode l k v r) = r
+
+typeabbrev btree 'a 'b = ('a,'b) bnode ref option
+
+fun btree :: ('a,'b) stree ⇒ ('a,'b) bnode ref option ⇒ assn
+  | btree STip p = pure_assn (p = None)
+  | btree (SNode lt k v rt) p = (if p = None then bot_assn else ex_assn (λlp. ex_assn (λrp. times_assn (sngr_assn (the p) (BNode (to_addr_opt lp) k v (to_addr_opt rp))) (times_assn (btree lt lp) (btree rt rp)))))
+
+def tree_empty :: ('a,'b) bnode ref option Heap = tree_empty = return None [hint_rewrite]
+
+def tree_is_empty :: ('a,'b) bnode ref option ⇒ bool Heap = tree_is_empty b = return (b = None) [hint_rewrite]
+
+def btree_constr :: ('a,'b) bnode ref option ⇒ 'a ⇒ 'b ⇒ ('a,'b) bnode ref option ⇒ ('a,'b) bnode ref option Heap = btree_constr lp k v rp = bind (ref_new (BNode (to_addr_opt lp) k v (to_addr_opt rp))) (λp. return (SomeC p)) [hint_rewrite]
+
+def btree_set_node :: ('a,'b) bnode ref option ⇒ ('a,'b) bnode ref option ⇒ 'a ⇒ 'b ⇒ ('a,'b) bnode ref option ⇒ ('a,'b) bnode ref option Heap = btree_set_node b l k v r = bind (ref_set_m (the b) (BNode (to_addr_opt l) k v (to_addr_opt r))) (λu. return (SomeC (the b))) [hint_rewrite]
+
+fun btree_insert_fuel :: nat ⇒ 'a::ord ⇒ 'b ⇒ ('a,'b) bnode ref option ⇒ ('a,'b) bnode ref option Heap
+  | btree_insert_fuel 0 k v b = return b
+  | btree_insert_fuel (Suc n) k v b = (if b = None then btree_constr None k v None else bind (ref_get_m (the b)) (λt. if k = b_key t then btree_set_node b (from_addr_opt (b_lsub t)) k v (from_addr_opt (b_rsub t)) else if k < b_key t then bind (btree_insert_fuel n k v (from_addr_opt (b_lsub t))) (λq. btree_set_node b q (b_key t) (b_val t) (from_addr_opt (b_rsub t))) else bind (btree_insert_fuel n k v (from_addr_opt (b_rsub t))) (λq. btree_set_node b (from_addr_opt (b_lsub t)) (b_key t) (b_val t) q)))
+
+def btree_insert :: 'a::ord ⇒ 'b ⇒ ('a,'b) bnode ref option ⇒ ('a,'b) bnode ref option Heap = btree_insert k v b = HeapM (λh. execute (btree_insert_fuel (lim h) k v b) h) [hint_rewrite]
+
+fun btree_search_fuel :: nat ⇒ 'a::ord ⇒ ('a,'b) bnode ref option ⇒ 'b option Heap
+  | btree_search_fuel 0 k b = return None
+  | btree_search_fuel (Suc n) k b = (if b = None then return None else bind (ref_get_m (the b)) (λt. if k = b_key t then return (SomeC (b_val t)) else if k < b_key t then btree_search_fuel n k (from_addr_opt (b_lsub t)) else btree_search_fuel n k (from_addr_opt (b_rsub t))))
+
+def btree_search :: 'a::ord ⇒ ('a,'b) bnode ref option ⇒ 'b option Heap = btree_search k b = HeapM (λh. execute (btree_search_fuel (lim h) k b) h) [hint_rewrite]
+
+fun btree_del_min_fuel :: nat ⇒ ('a,'b) bnode ref option ⇒ (('a × 'b) × ('a,'b) bnode ref option) Heap
+  | btree_del_min_fuel 0 b = fail
+  | btree_del_min_fuel (Suc n) b = (if b = None then fail else bind (ref_get_m (the b)) (λt. if b_lsub t = None then return ((b_key t, b_val t), from_addr_opt (b_rsub t)) else bind (btree_del_min_fuel n (from_addr_opt (b_lsub t))) (λr. bind (ref_set_m (the b) (BNode (to_addr_opt (snd r)) (b_key t) (b_val t) (b_rsub t))) (λu. return (fst r, SomeC (the b))))))
+
+def btree_del_min :: ('a,'b) bnode ref option ⇒ (('a × 'b) × ('a,'b) bnode ref option) Heap = btree_del_min b = HeapM (λh. execute (btree_del_min_fuel (lim h) b) h) [hint_rewrite]
+
+def btree_del_elt :: ('a,'b) bnode ref option ⇒ ('a,'b) bnode ref option Heap = btree_del_elt b = (if b = None then fail else bind (ref_get_m (the b)) (λt. if b_lsub t = None then return (from_addr_opt (b_rsub t)) else if b_rsub t = None then return (from_addr_opt (b_lsub t)) else bind (btree_del_min (from_addr_opt (b_rsub t))) (λr. bind (ref_set_m (the b) (BNode (b_lsub t) (fst (fst r)) (snd (fst r)) (to_addr_opt (snd r)))) (λu. return (SomeC (the b)))))) [hint_rewrite]
+
+fun btree_delete_fuel :: nat ⇒ 'a::ord ⇒ ('a,'b) bnode ref option ⇒ ('a,'b) bnode ref option Heap
+  | btree_delete_fuel 0 k b = return b
+  | btree_delete_fuel (Suc n) k b = (if b = None then return None else bind (ref_get_m (the b)) (λt. if k = b_key t then btree_del_elt b else if k < b_key t then bind (btree_delete_fuel n k (from_addr_opt (b_lsub t))) (λq. btree_set_node b q (b_key t) (b_val t) (from_addr_opt (b_rsub t))) else bind (btree_delete_fuel n k (from_addr_opt (b_rsub t))) (λq. btree_set_node b (from_addr_opt (b_lsub t)) (b_key t) (b_val t) q)))
+
+def btree_delete :: 'a::ord ⇒ ('a,'b) bnode ref option ⇒ ('a,'b) bnode ref option Heap = btree_delete k b = HeapM (λh. execute (btree_delete_fuel (lim h) k b) h) [hint_rewrite]
+
+def btree_map :: ('a,'b) map ⇒ ('a::linorder,'b) bnode ref option ⇒ assn = btree_map M p = ex_assn (λt. times_assn (btree t p) (times_assn (pure_assn (tree_sorted t)) (pure_assn (M = stree_map t)))) [hint_rewrite]
+
+theorem tree_empty_rule
+  prop hoare_triple emp tree_empty (λp. btree (STip::('a,'b) stree) p)
+
+theorem tree_is_empty_rule
+  fixes t :: ('a,'b) stree, b :: ('a,'b) bnode ref option
+  prop hoare_triple (btree t b) (tree_is_empty b) (λr. times_assn (btree t b) (pure_assn (r = (t = STip))))
+
+theorem btree_constr_rule
+  fixes lt :: ('a,'b) stree, rt :: ('a,'b) stree, lp :: ('a,'b) bnode ref option, rp :: ('a,'b) bnode ref option, k :: 'a, v :: 'b
+  prop hoare_triple (times_assn (btree lt lp) (btree rt rp)) (btree_constr lp k v rp) (btree (SNode lt k v rt))
+
+theorem btree_insert_to_fun
+  fixes t :: ('a::linorder,'b) stree, b :: ('a::linorder,'b) bnode ref option, k :: 'a, v :: 'b
+  prop hoare_triple (btree t b) (btree_insert k v b) (btree (tree_insert k v t))
+
+theorem btree_del_min_to_fun
+  fixes t :: ('a::linorder,'b) stree, b :: ('a::linorder,'b) bnode ref option
+  prop hoare_triple (times_assn (btree t b) (pure_assn (¬(b = None)))) (btree_del_min b) (λr. times_assn (btree (snd (del_min t)) (snd r)) (pure_assn (fst r = fst (del_min t))))
+
+theorem btree_del_elt_to_fun
+  fixes lt :: ('a::linorder,'b) stree, x :: 'a, v :: 'b, rt :: ('a::linorder,'b) stree, b :: ('a::linorder,'b) bnode ref option
+  prop hoare_triple (btree (SNode lt x v rt) b) (btree_del_elt b) (btree (delete_elt_tree (SNode lt x v rt)))
+
+theorem btree_delete_to_fun
+  fixes t :: ('a::linorder,'b) stree, b :: ('a::linorder,'b) bnode ref option, x :: 'a
+  prop hoare_triple (btree t b) (btree_delete x b) (btree (tree_delete x t))
+
+theorem btree_search_correct
+  fixes t :: ('a::linorder,'b) stree, b :: ('a::linorder,'b) bnode ref option, x :: 'a
+  prop hoare_triple (times_assn (btree t b) (pure_assn (tree_sorted t))) (btree_search x b) (λr. times_assn (btree t b) (pure_assn (r = tree_search t x)))
+
+theorem btree_empty_rule_map
+  prop hoare_triple emp tree_empty (λp. btree_map (empty_map::('a::linorder,'b) map) p)
+
+theorem btree_insert_rule_map
+  fixes M :: ('a::linorder,'b) map, b :: ('a::linorder,'b) bnode ref option, k :: 'a, v :: 'b
+  prop hoare_triple (btree_map M b) (btree_insert k v b) (btree_map (update_map M k v))
+
+theorem btree_delete_rule_map
+  fixes M :: ('a::linorder,'b) map, b :: ('a::linorder,'b) bnode ref option, x :: 'a
+  prop hoare_triple (btree_map M b) (btree_delete x b) (btree_map (delete_map x M))
+
+theorem btree_search_rule_map
+  fixes M :: ('a::linorder,'b) map, b :: ('a::linorder,'b) bnode ref option, x :: 'a
+  prop hoare_triple (btree_map M b) (btree_search x b) (λr. times_assn (btree_map M b) (pure_assn (r = meval M x)))

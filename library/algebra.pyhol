@@ -1,0 +1,129 @@
+theory algebra
+imports set, order
+description "Abstract groups, rings and fields as predicates over carriers and operations"
+
+header "Groups"
+
+def is_group :: 'a set ⇒ ('a ⇒ 'a ⇒ 'a) ⇒ 'a ⇒ ('a ⇒ 'a) ⇒ bool = is_group G mul e inv ⟷ (∀x. x ∈ G ⟶ (∀y. y ∈ G ⟶ mul x y ∈ G)) ∧ (∀x. x ∈ G ⟶ (∀y. y ∈ G ⟶ (∀z. z ∈ G ⟶ mul (mul x y) z = mul x (mul y z)))) ∧ e ∈ G ∧ (∀x. x ∈ G ⟶ mul e x = x ∧ mul x e = x) ∧ (∀x. x ∈ G ⟶ inv x ∈ G ∧ mul x (inv x) = e ∧ mul (inv x) x = e) [hint_rewrite]
+
+def is_comm_group :: 'a set ⇒ ('a ⇒ 'a ⇒ 'a) ⇒ 'a ⇒ ('a ⇒ 'a) ⇒ bool = is_comm_group G mul e inv ⟷ is_group G mul e inv ∧ (∀x. x ∈ G ⟶ (∀y. y ∈ G ⟶ mul x y = mul y x)) [hint_rewrite]
+
+def subgroup :: 'a set ⇒ ('a ⇒ 'a ⇒ 'a) ⇒ 'a ⇒ ('a ⇒ 'a) ⇒ 'a set ⇒ bool = subgroup G mul e inv H ⟷ H ⊆ G ∧ is_group H mul e inv [hint_rewrite]
+
+def group_hom :: 'a set ⇒ ('a ⇒ 'a ⇒ 'a) ⇒ 'b set ⇒ ('b ⇒ 'b ⇒ 'b) ⇒ ('a ⇒ 'b) ⇒ bool = group_hom G mul H mul2 f ⟷ (∀x. x ∈ G ⟶ (∀y. y ∈ G ⟶ f (mul x y) = mul2 (f x) (f y))) [hint_rewrite]
+
+header "Rings and fields"
+
+def is_ring :: 'a set ⇒ ('a ⇒ 'a ⇒ 'a) ⇒ ('a ⇒ 'a ⇒ 'a) ⇒ 'a ⇒ 'a ⇒ ('a ⇒ 'a) ⇒ bool = is_ring R add mul z o gneg ⟷ (∀x. x ∈ R ⟶ (∀y. y ∈ R ⟶ add x y ∈ R ∧ mul x y ∈ R)) ∧ is_comm_group R add z gneg ∧ (∀x. x ∈ R ⟶ (∀y. y ∈ R ⟶ (∀z1. z1 ∈ R ⟶ mul (mul x y) z1 = mul x (mul y z1)))) ∧ o ∈ R ∧ (∀x. x ∈ R ⟶ mul o x = x ∧ mul x o = x) ∧ (∀x. x ∈ R ⟶ (∀y. y ∈ R ⟶ (∀z1. z1 ∈ R ⟶ mul x (add y z1) = add (mul x y) (mul x z1) ∧ mul (add y z1) x = add (mul y x) (mul z1 x)))) [hint_rewrite]
+
+def is_field :: 'a set ⇒ ('a ⇒ 'a ⇒ 'a) ⇒ ('a ⇒ 'a ⇒ 'a) ⇒ 'a ⇒ 'a ⇒ ('a ⇒ 'a) ⇒ ('a ⇒ 'a) ⇒ bool = is_field F add mul z o gneg inv ⟷ is_ring F add mul z o gneg ∧ (∀x. x ∈ F ⟶ (∀y. y ∈ F ⟶ mul x y = mul y x)) ∧ ¬(o = z) ∧ (∀x. x ∈ F ⟶ ¬(x = z) ⟶ inv x ∈ F ∧ mul x (inv x) = o ∧ mul (inv x) x = o) [hint_rewrite]
+
+def is_integral_domain :: 'a set ⇒ ('a ⇒ 'a ⇒ 'a) ⇒ ('a ⇒ 'a ⇒ 'a) ⇒ 'a ⇒ 'a ⇒ ('a ⇒ 'a) ⇒ bool = is_integral_domain R add mul z o gneg ⟷ is_ring R add mul z o gneg ∧ (∀x. x ∈ R ⟶ (∀y. y ∈ R ⟶ mul x y = mul y x)) ∧ (∀x. x ∈ R ⟶ (∀y. y ∈ R ⟶ mul x y = z ⟶ x = z ∨ y = z)) [hint_rewrite]
+
+header "Group laws"
+
+theorem group_closed
+  fixes G :: 'a set, mul :: 'a ⇒ 'a ⇒ 'a, e :: 'a, inv :: 'a ⇒ 'a, x :: 'a, y :: 'a
+  prop is_group G mul e inv ⟶ x ∈ G ⟶ y ∈ G ⟶ mul x y ∈ G
+
+theorem group_assoc
+  fixes G :: 'a set, mul :: 'a ⇒ 'a ⇒ 'a, e :: 'a, inv :: 'a ⇒ 'a, x :: 'a, y :: 'a, z :: 'a
+  prop is_group G mul e inv ⟶ x ∈ G ⟶ y ∈ G ⟶ z ∈ G ⟶ mul (mul x y) z = mul x (mul y z)
+
+theorem group_left_id
+  fixes G :: 'a set, mul :: 'a ⇒ 'a ⇒ 'a, e :: 'a, inv :: 'a ⇒ 'a, x :: 'a
+  prop is_group G mul e inv ⟶ x ∈ G ⟶ mul e x = x
+
+theorem group_right_id
+  fixes G :: 'a set, mul :: 'a ⇒ 'a ⇒ 'a, e :: 'a, inv :: 'a ⇒ 'a, x :: 'a
+  prop is_group G mul e inv ⟶ x ∈ G ⟶ mul x e = x
+
+theorem group_left_inv
+  fixes G :: 'a set, mul :: 'a ⇒ 'a ⇒ 'a, e :: 'a, inv :: 'a ⇒ 'a, x :: 'a
+  prop is_group G mul e inv ⟶ x ∈ G ⟶ mul (inv x) x = e
+
+theorem group_right_inv
+  fixes G :: 'a set, mul :: 'a ⇒ 'a ⇒ 'a, e :: 'a, inv :: 'a ⇒ 'a, x :: 'a
+  prop is_group G mul e inv ⟶ x ∈ G ⟶ mul x (inv x) = e
+
+theorem group_inv_inv
+  fixes G :: 'a set, mul :: 'a ⇒ 'a ⇒ 'a, e :: 'a, inv :: 'a ⇒ 'a, x :: 'a
+  prop is_group G mul e inv ⟶ x ∈ G ⟶ inv (inv x) = x
+
+theorem group_inv_mul
+  fixes G :: 'a set, mul :: 'a ⇒ 'a ⇒ 'a, e :: 'a, inv :: 'a ⇒ 'a, x :: 'a, y :: 'a
+  prop is_group G mul e inv ⟶ x ∈ G ⟶ y ∈ G ⟶ inv (mul x y) = mul (inv y) (inv x)
+
+theorem group_cancel_left
+  fixes G :: 'a set, mul :: 'a ⇒ 'a ⇒ 'a, e :: 'a, inv :: 'a ⇒ 'a, x :: 'a, y :: 'a, z :: 'a
+  prop is_group G mul e inv ⟶ x ∈ G ⟶ y ∈ G ⟶ z ∈ G ⟶ (mul x y = mul x z ⟷ y = z)
+
+theorem subgroup_refl
+  fixes G :: 'a set, mul :: 'a ⇒ 'a ⇒ 'a, e :: 'a, inv :: 'a ⇒ 'a
+  prop is_group G mul e inv ⟶ subgroup G mul e inv G
+
+theorem subgroup_trans
+  fixes G :: 'a set, mul :: 'a ⇒ 'a ⇒ 'a, e :: 'a, inv :: 'a ⇒ 'a, H :: 'a set, K :: 'a set
+  prop subgroup G mul e inv H ⟶ subgroup H mul e inv K ⟶ subgroup G mul e inv K
+
+theorem group_hom_id
+  fixes G :: 'a set, mul :: 'a ⇒ 'a ⇒ 'a, e :: 'a, inv :: 'a ⇒ 'a, H :: 'b set, mul2 :: 'b ⇒ 'b ⇒ 'b, e2 :: 'b, inv2 :: 'b ⇒ 'b, f :: 'a ⇒ 'b
+  prop is_group G mul e inv ⟶ is_group H mul2 e2 inv2 ⟶ group_hom G mul H mul2 f ⟶ f e = e2
+
+header "Ring and field laws"
+
+theorem ring_add_assoc
+  fixes R :: 'a set, add :: 'a ⇒ 'a ⇒ 'a, mul :: 'a ⇒ 'a ⇒ 'a, z :: 'a, o :: 'a, gneg :: 'a ⇒ 'a, x :: 'a, y :: 'a, z1 :: 'a
+  prop is_ring R add mul z o gneg ⟶ x ∈ R ⟶ y ∈ R ⟶ z1 ∈ R ⟶ add (add x y) z1 = add x (add y z1)
+
+theorem ring_add_comm
+  fixes R :: 'a set, add :: 'a ⇒ 'a ⇒ 'a, mul :: 'a ⇒ 'a ⇒ 'a, z :: 'a, o :: 'a, gneg :: 'a ⇒ 'a, x :: 'a, y :: 'a
+  prop is_ring R add mul z o gneg ⟶ x ∈ R ⟶ y ∈ R ⟶ add x y = add y x
+
+theorem ring_add_zero
+  fixes R :: 'a set, add :: 'a ⇒ 'a ⇒ 'a, mul :: 'a ⇒ 'a ⇒ 'a, z :: 'a, o :: 'a, gneg :: 'a ⇒ 'a, x :: 'a
+  prop is_ring R add mul z o gneg ⟶ x ∈ R ⟶ add x z = x
+
+theorem ring_add_neg
+  fixes R :: 'a set, add :: 'a ⇒ 'a ⇒ 'a, mul :: 'a ⇒ 'a ⇒ 'a, z :: 'a, o :: 'a, gneg :: 'a ⇒ 'a, x :: 'a
+  prop is_ring R add mul z o gneg ⟶ x ∈ R ⟶ add x (gneg x) = z
+
+theorem ring_mul_assoc
+  fixes R :: 'a set, add :: 'a ⇒ 'a ⇒ 'a, mul :: 'a ⇒ 'a ⇒ 'a, z :: 'a, o :: 'a, gneg :: 'a ⇒ 'a, x :: 'a, y :: 'a, z1 :: 'a
+  prop is_ring R add mul z o gneg ⟶ x ∈ R ⟶ y ∈ R ⟶ z1 ∈ R ⟶ mul (mul x y) z1 = mul x (mul y z1)
+
+theorem ring_mul_one
+  fixes R :: 'a set, add :: 'a ⇒ 'a ⇒ 'a, mul :: 'a ⇒ 'a ⇒ 'a, z :: 'a, o :: 'a, gneg :: 'a ⇒ 'a, x :: 'a
+  prop is_ring R add mul z o gneg ⟶ x ∈ R ⟶ mul o x = x
+
+theorem ring_distrib_left
+  fixes R :: 'a set, add :: 'a ⇒ 'a ⇒ 'a, mul :: 'a ⇒ 'a ⇒ 'a, z :: 'a, o :: 'a, gneg :: 'a ⇒ 'a, x :: 'a, y :: 'a, z1 :: 'a
+  prop is_ring R add mul z o gneg ⟶ x ∈ R ⟶ y ∈ R ⟶ z1 ∈ R ⟶ mul x (add y z1) = add (mul x y) (mul x z1)
+
+theorem ring_distrib_right
+  fixes R :: 'a set, add :: 'a ⇒ 'a ⇒ 'a, mul :: 'a ⇒ 'a ⇒ 'a, z :: 'a, o :: 'a, gneg :: 'a ⇒ 'a, x :: 'a, y :: 'a, z1 :: 'a
+  prop is_ring R add mul z o gneg ⟶ x ∈ R ⟶ y ∈ R ⟶ z1 ∈ R ⟶ mul (add x y) z1 = add (mul x z1) (mul y z1)
+
+theorem ring_mul_zero
+  fixes R :: 'a set, add :: 'a ⇒ 'a ⇒ 'a, mul :: 'a ⇒ 'a ⇒ 'a, z :: 'a, o :: 'a, gneg :: 'a ⇒ 'a, x :: 'a
+  prop is_ring R add mul z o gneg ⟶ x ∈ R ⟶ mul x z = z
+
+theorem field_nonzero_mul
+  fixes F :: 'a set, add :: 'a ⇒ 'a ⇒ 'a, mul :: 'a ⇒ 'a ⇒ 'a, z :: 'a, o :: 'a, gneg :: 'a ⇒ 'a, inv :: 'a ⇒ 'a, x :: 'a
+  prop is_field F add mul z o gneg inv ⟶ x ∈ F ⟶ ¬(x = z) ⟶ mul x (inv x) = o
+
+theorem field_mul_comm
+  fixes F :: 'a set, add :: 'a ⇒ 'a ⇒ 'a, mul :: 'a ⇒ 'a ⇒ 'a, z :: 'a, o :: 'a, gneg :: 'a ⇒ 'a, inv :: 'a ⇒ 'a, x :: 'a, y :: 'a
+  prop is_field F add mul z o gneg inv ⟶ x ∈ F ⟶ y ∈ F ⟶ mul x y = mul y x
+
+theorem field_inv_inv
+  fixes F :: 'a set, add :: 'a ⇒ 'a ⇒ 'a, mul :: 'a ⇒ 'a ⇒ 'a, z :: 'a, o :: 'a, gneg :: 'a ⇒ 'a, inv :: 'a ⇒ 'a, x :: 'a
+  prop is_field F add mul z o gneg inv ⟶ x ∈ F ⟶ ¬(x = z) ⟶ inv (inv x) = x
+
+theorem field_mul_cancel
+  fixes F :: 'a set, add :: 'a ⇒ 'a ⇒ 'a, mul :: 'a ⇒ 'a ⇒ 'a, z :: 'a, o :: 'a, gneg :: 'a ⇒ 'a, inv :: 'a ⇒ 'a, x :: 'a, y :: 'a, z1 :: 'a
+  prop is_field F add mul z o gneg inv ⟶ x ∈ F ⟶ y ∈ F ⟶ z1 ∈ F ⟶ ¬(x = z) ⟶ (mul x y = mul x z1 ⟷ y = z1)
+
+theorem integral_domain_no_zero_divisors
+  fixes R :: 'a set, add :: 'a ⇒ 'a ⇒ 'a, mul :: 'a ⇒ 'a ⇒ 'a, z :: 'a, o :: 'a, gneg :: 'a ⇒ 'a, x :: 'a, y :: 'a
+  prop is_integral_domain R add mul z o gneg ⟶ x ∈ R ⟶ y ∈ R ⟶ mul x y = z ⟶ x = z ∨ y = z

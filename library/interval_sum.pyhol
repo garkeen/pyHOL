@@ -1,0 +1,61 @@
+theory interval_sum
+imports sums, nat, products
+description "Finite sums over natural-number intervals"
+
+def sum_between :: nat ⇒ nat ⇒ (nat ⇒ nat) ⇒ nat = sum_between l r f = nsum {i. l ≤ i ∧ i < r} f [hint_rewrite]
+
+def sum_closed :: nat ⇒ nat ⇒ (nat ⇒ nat) ⇒ nat = sum_closed l r f = nsum {i. l ≤ i ∧ i ≤ r} f [hint_rewrite]
+
+def prod_between :: nat ⇒ nat ⇒ (nat ⇒ nat) ⇒ nat = prod_between l r f = nproduct {i. l ≤ i ∧ i < r} f [hint_rewrite]
+
+theorem sum_between_empty
+  fixes l :: nat, r :: nat, f :: nat ⇒ nat
+  prop r ≤ l ⟶ sum_between l r f = 0
+
+theorem sum_between_zero
+  fixes n :: nat, f :: nat ⇒ nat
+  prop sum_between n n f = 0
+
+theorem sum_between_one
+  fixes n :: nat, f :: nat ⇒ nat
+  prop sum_between n (Suc n) f = f n
+
+theorem sum_between_succ
+  fixes l :: nat, r :: nat, f :: nat ⇒ nat
+  prop l ≤ r ⟶ sum_between l (Suc r) f = sum_between l r f + f r
+
+theorem sum_between_shift
+  fixes l :: nat, r :: nat, f :: nat ⇒ nat, k :: nat
+  prop sum_between (l + k) (r + k) f = sum_between l r (λi. f (i + k))
+
+theorem sum_between_split
+  fixes l :: nat, m :: nat, r :: nat, f :: nat ⇒ nat
+  prop l ≤ m ⟶ m ≤ r ⟶ sum_between l r f = sum_between l m f + sum_between m r f
+
+theorem sum_between_cong
+  fixes l :: nat, r :: nat, f :: nat ⇒ nat, g :: nat ⇒ nat
+  prop (∀i. l ≤ i ⟶ i < r ⟶ f i = g i) ⟶ sum_between l r f = sum_between l r g
+
+theorem sum_between_add
+  fixes l :: nat, r :: nat, f :: nat ⇒ nat, g :: nat ⇒ nat
+  prop sum_between l r (λi. f i + g i) = sum_between l r f + sum_between l r g
+
+theorem sum_between_const
+  fixes l :: nat, r :: nat, c :: nat
+  prop l ≤ r ⟶ sum_between l r (λi. c) = (r - l) * c
+
+theorem sum_between_le
+  fixes l :: nat, r :: nat, f :: nat ⇒ nat, c :: nat
+  prop (∀i. l ≤ i ⟶ i < r ⟶ f i ≤ c) ⟶ sum_between l r f ≤ (r - l) * c
+
+theorem sum_closed_empty
+  fixes l :: nat, f :: nat ⇒ nat
+  prop l < 0 ⟶ sum_closed l 0 f = 0
+
+theorem sum_closed_succ
+  fixes l :: nat, r :: nat, f :: nat ⇒ nat
+  prop l ≤ r ⟶ sum_closed l (Suc r) f = sum_closed l r f + f (Suc r)
+
+theorem sum_closed_eq_between
+  fixes l :: nat, r :: nat, f :: nat ⇒ nat
+  prop l ≤ r ⟶ sum_closed l r f = sum_between l (Suc r) f

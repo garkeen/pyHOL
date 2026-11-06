@@ -1,0 +1,137 @@
+theory bst
+imports mapping_str, lists_ex, list_more
+description "Functional binary search trees: traversal, sortedness, rotations, insertion, deletion and search"
+
+datatype stree 'a 'b =
+  | STip :: ('a,'b) stree
+  | SNode (lsub :: ('a,'b) stree) (key :: 'a) (nval :: 'b) (rsub :: ('a,'b) stree) :: ('a,'b) stree
+
+fun in_traverse :: ('a,'b) stree ⇒ 'a list
+  | in_traverse STip = []
+  | in_traverse (SNode l k v r) = append (in_traverse l) (k # in_traverse r)
+
+fun tree_set :: ('a,'b) stree ⇒ 'a set
+  | tree_set STip = {}
+  | tree_set (SNode l k v r) = insert k (tree_set l ∪ tree_set r)
+
+fun in_traverse_pairs :: ('a,'b) stree ⇒ ('a × 'b) list
+  | in_traverse_pairs STip = []
+  | in_traverse_pairs (SNode l k v r) = append (in_traverse_pairs l) ((k, v) # in_traverse_pairs r)
+
+def stree_map :: ('a,'b) stree ⇒ ('a,'b) map = stree_map t = map_of_alist (in_traverse_pairs t) [hint_rewrite]
+
+fun lsub :: ('a,'b) stree ⇒ ('a,'b) stree
+  | lsub (SNode l k v r) = l
+
+fun key :: ('a,'b) stree ⇒ 'a
+  | key (SNode l k v r) = k
+
+fun nval :: ('a,'b) stree ⇒ 'b
+  | nval (SNode l k v r) = v
+
+fun rsub :: ('a,'b) stree ⇒ ('a,'b) stree
+  | rsub (SNode l k v r) = r
+
+fun tree_sorted :: ('a::linorder,'b) stree ⇒ bool
+  | tree_sorted STip = true
+  | tree_sorted (SNode l k v r) = ((∀x. x ∈ tree_set l ⟶ x < k) ∧ (∀x. x ∈ tree_set r ⟶ k < x) ∧ tree_sorted l ∧ tree_sorted r)
+
+def rotateL :: ('a,'b) stree ⇒ ('a,'b) stree = rotateL t = (if t = STip then t else if rsub t = STip then t else SNode (SNode (lsub t) (key t) (nval t) (lsub (rsub t))) (key (rsub t)) (nval (rsub t)) (rsub (rsub t))) [hint_rewrite]
+
+def rotateR :: ('a,'b) stree ⇒ ('a,'b) stree = rotateR t = (if t = STip then t else if lsub t = STip then t else SNode (lsub (lsub t)) (key (lsub t)) (nval (lsub t)) (SNode (rsub (lsub t)) (key t) (nval t) (rsub t))) [hint_rewrite]
+
+fun tree_insert :: 'a::ord ⇒ 'b ⇒ ('a,'b) stree ⇒ ('a,'b) stree
+  | tree_insert x v STip = SNode STip x v STip
+  | tree_insert x v (SNode l y w r) = (if x = y then SNode l x v r else if x < y then SNode (tree_insert x v l) y w r else SNode l y w (tree_insert x v r))
+
+fun del_min :: ('a,'b) stree ⇒ ('a × 'b) × ('a,'b) stree
+  | del_min STip = undefined
+  | del_min (SNode lt x v rt) = (if lt = STip then ((x, v), rt) else (fst (del_min lt), SNode (snd (del_min lt)) x v rt))
+
+fun delete_elt_tree :: ('a,'b) stree ⇒ ('a,'b) stree
+  | delete_elt_tree STip = undefined
+  | delete_elt_tree (SNode lt x v rt) = (if lt = STip then rt else if rt = STip then lt else SNode lt (fst (fst (del_min rt))) (snd (fst (del_min rt))) (snd (del_min rt)))
+
+fun tree_delete :: 'a::ord ⇒ ('a,'b) stree ⇒ ('a,'b) stree
+  | tree_delete x STip = STip
+  | tree_delete x (SNode l y w r) = (if x = y then delete_elt_tree (SNode l y w r) else if x < y then SNode (tree_delete x l) y w r else SNode l y w (tree_delete x r))
+
+fun tree_search :: ('a::ord,'b) stree ⇒ 'a ⇒ 'b option
+  | tree_search STip x = None
+  | tree_search (SNode l k v r) x = (if x = k then SomeC v else if x < k then tree_search l x else tree_search r x)
+
+theorem in_traverse_fst
+  fixes t :: ('a,'b) stree
+  prop map fst (in_traverse_pairs t) = in_traverse t
+
+theorem tree_sorted_lr
+  fixes l :: ('a::linorder,'b) stree, k :: 'a, v :: 'b, r :: ('a::linorder,'b) stree
+  prop tree_sorted (SNode l k v r) ⟶ tree_sorted l ∧ tree_sorted r
+
+theorem inorder_preserve_set
+  fixes t :: ('a,'b) stree
+  prop tree_set t = set (in_traverse t)
+
+theorem inorder_pairs_sorted
+  fixes t :: ('a::linorder,'b) stree
+  prop tree_sorted t ⟷ strict_sorted (map fst (in_traverse_pairs t))
+
+theorem rotateL_in_trav
+  fixes t :: ('a,'b) stree
+  prop in_traverse (rotateL t) = in_traverse t
+
+theorem rotateR_in_trav
+  fixes t :: ('a,'b) stree
+  prop in_traverse (rotateR t) = in_traverse t
+
+theorem rotateL_sorted
+  fixes t :: ('a::linorder,'b) stree
+  prop tree_sorted t ⟶ tree_sorted (rotateL t)
+
+theorem rotateR_sorted
+  fixes t :: ('a::linorder,'b) stree
+  prop tree_sorted t ⟶ tree_sorted (rotateR t)
+
+theorem insert_in_traverse_pairs
+  fixes x :: 'a::linorder, v :: 'b, t :: ('a::linorder,'b) stree
+  prop tree_sorted t ⟶ in_traverse_pairs (tree_insert x v t) = ordered_insert_pairs x v (in_traverse_pairs t)
+
+theorem insert_sorted
+  fixes x :: 'a::linorder, v :: 'b, t :: ('a::linorder,'b) stree
+  prop tree_sorted t ⟶ tree_sorted (tree_insert x v t)
+
+theorem insert_on_map
+  fixes x :: 'a::linorder, v :: 'b, t :: ('a::linorder,'b) stree
+  prop tree_sorted t ⟶ stree_map (tree_insert x v t) = update_map (stree_map t) x v
+
+theorem delete_min_del_hd_pairs
+  fixes t :: ('a,'b) stree
+  prop ¬(t = STip) ⟶ fst (del_min t) # in_traverse_pairs (snd (del_min t)) = in_traverse_pairs t
+
+theorem delete_elt_in_traverse_pairs
+  fixes lt :: ('a,'b) stree, x :: 'a, v :: 'b, rt :: ('a,'b) stree
+  prop in_traverse_pairs (delete_elt_tree (SNode lt x v rt)) = append (in_traverse_pairs lt) (in_traverse_pairs rt)
+
+theorem tree_delete_in_traverse_pairs
+  fixes x :: 'a::linorder, t :: ('a::linorder,'b) stree
+  prop tree_sorted t ⟶ in_traverse_pairs (tree_delete x t) = remove_elt_pairs x (in_traverse_pairs t)
+
+theorem tree_delete_sorted
+  fixes x :: 'a::linorder, t :: ('a::linorder,'b) stree
+  prop tree_sorted t ⟶ tree_sorted (tree_delete x t)
+
+theorem tree_delete_map
+  fixes x :: 'a::linorder, t :: ('a::linorder,'b) stree
+  prop tree_sorted t ⟶ stree_map (tree_delete x t) = delete_map x (stree_map t)
+
+theorem tree_search_correct
+  fixes t :: ('a::linorder,'b) stree, x :: 'a
+  prop tree_sorted t ⟶ tree_search t x = meval (stree_map t) x
+
+theorem tree_insert_search
+  fixes x :: 'a::linorder, v :: 'b, t :: ('a::linorder,'b) stree
+  prop tree_sorted t ⟶ tree_search (tree_insert x v t) x = SomeC v
+
+theorem tree_delete_search
+  fixes x :: 'a::linorder, y :: 'a::linorder, t :: ('a::linorder,'b) stree
+  prop tree_sorted t ⟶ ¬(x = y) ⟶ tree_search (tree_delete x t) y = tree_search t y

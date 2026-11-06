@@ -1,0 +1,98 @@
+theory vector
+imports list, nat, sums
+description "Fixed-length vectors represented by lists, with the length invariant explicit"
+
+typeabbrev vector 'a = 'a list
+
+def is_vector :: nat ⇒ 'a vector ⇒ bool = is_vector n xs ⟷ length xs = n [hint_rewrite]
+
+def vec_empty :: 'a vector = vec_empty = [] [hint_rewrite]
+
+def vec_single :: 'a ⇒ 'a vector = vec_single x = [x] [hint_rewrite]
+
+def vec_nth :: 'a vector ⇒ nat ⇒ 'a = vec_nth xs i = nth xs i [hint_rewrite]
+
+def vec_update :: 'a vector ⇒ nat ⇒ 'a ⇒ 'a vector = vec_update xs i x = list_update xs i x [hint_rewrite]
+
+def vec_append :: 'a vector ⇒ 'a vector ⇒ 'a vector = vec_append xs ys = xs @ ys [hint_rewrite]
+
+def vec_map :: ('a ⇒ 'b) ⇒ 'a vector ⇒ 'b vector = vec_map f xs = map f xs [hint_rewrite]
+
+def vec_take :: nat ⇒ 'a vector ⇒ 'a vector = vec_take n xs = take n xs [hint_rewrite]
+
+def vec_drop :: nat ⇒ 'a vector ⇒ 'a vector = vec_drop n xs = drop n xs [hint_rewrite]
+
+def vec_sub :: nat ⇒ nat ⇒ 'a vector ⇒ 'a vector = vec_sub l r xs = sublist l r xs [hint_rewrite]
+
+def vec_rev :: 'a vector ⇒ 'a vector = vec_rev xs = rev xs [hint_rewrite]
+
+def vec_zip :: 'a vector ⇒ 'b vector ⇒ ('a × 'b) vector = vec_zip xs ys = zip xs ys [hint_rewrite]
+
+def vec_concat :: 'a vector vector ⇒ 'a vector = vec_concat xss = concat xss [hint_rewrite]
+
+theorem vec_empty_length
+  prop length ([]::'a vector) = 0
+
+theorem vec_single_length
+  fixes x :: 'a
+  prop length [x] = 1
+
+theorem vec_append_length
+  fixes xs :: 'a vector, ys :: 'a vector
+  prop length (vec_append xs ys) = length xs + length ys
+
+theorem vec_nth_append_lt
+  fixes xs :: 'a vector, ys :: 'a vector, i :: nat
+  prop i < length xs ⟶ vec_nth (vec_append xs ys) i = vec_nth xs i
+
+theorem vec_nth_append_ge
+  fixes xs :: 'a vector, ys :: 'a vector, i :: nat
+  prop length xs ≤ i ⟶ i < length xs + length ys ⟶ vec_nth (vec_append xs ys) i = vec_nth ys (i - length xs)
+
+theorem vec_update_length
+  fixes xs :: 'a vector, i :: nat, x :: 'a
+  prop length (vec_update xs i x) = length xs
+
+theorem vec_update_nth_same
+  fixes xs :: 'a vector, i :: nat, x :: 'a
+  prop i < length xs ⟶ vec_nth (vec_update xs i x) i = x
+
+theorem vec_update_nth_diff
+  fixes xs :: 'a vector, i :: nat, j :: nat, x :: 'a
+  prop i < length xs ⟶ j < length xs ⟶ ¬(i = j) ⟶ vec_nth (vec_update xs i x) j = vec_nth xs j
+
+theorem vec_map_length
+  fixes f :: 'a ⇒ 'b, xs :: 'a vector
+  prop length (vec_map f xs) = length xs
+
+theorem vec_map_nth
+  fixes f :: 'a ⇒ 'b, xs :: 'a vector, i :: nat
+  prop i < length xs ⟶ vec_nth (vec_map f xs) i = f (vec_nth xs i)
+
+theorem vec_take_length
+  fixes n :: nat, xs :: 'a vector
+  prop length (vec_take n xs) = min n (length xs)
+
+theorem vec_drop_length
+  fixes n :: nat, xs :: 'a vector
+  prop length (vec_drop n xs) = length xs - n
+
+theorem vec_rev_length
+  fixes xs :: 'a vector
+  prop length (vec_rev xs) = length xs
+
+theorem vec_rev_nth
+  fixes xs :: 'a vector, i :: nat
+  prop i < length xs ⟶ vec_nth (vec_rev xs) i = vec_nth xs (length xs - 1 - i)
+
+theorem vec_zip_length
+  fixes xs :: 'a vector, ys :: 'b vector
+  prop length (vec_zip xs ys) = min (length xs) (length ys)
+
+theorem vec_concat_length
+  fixes xss :: 'a vector vector
+  prop length (vec_concat xss) = nsum {i. i < length xss} (λi. length (vec_nth xss i))
+
+theorem vec_sub_length
+  fixes l :: nat, r :: nat, xs :: 'a vector
+  prop r ≤ length xs ⟶ length (vec_sub l r xs) = r - l

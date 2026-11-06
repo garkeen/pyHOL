@@ -1,0 +1,101 @@
+theory union_find
+imports relation, list, list_more
+description "Union-find over a representative array: rep_of, invariants, union and compression"
+
+fun rep_of_fuel :: nat ⇒ nat list ⇒ nat ⇒ nat
+  | rep_of_fuel 0 l i = i
+  | rep_of_fuel (Suc n) l i = (if nth l i = i then i else rep_of_fuel n l (nth l i))
+
+def rep_of :: nat list ⇒ nat ⇒ nat = rep_of l i = rep_of_fuel (length l) l i [hint_rewrite]
+
+def rep_of_dom :: nat list ⇒ nat ⇒ bool = rep_of_dom l i ⟷ i < length l [hint_rewrite]
+
+def ufa_invar :: nat list ⇒ bool = ufa_invar l ⟷ (∀i. i < length l ⟶ rep_of_dom l i ∧ nth l i < length l) [hint_rewrite]
+
+def ufa_alpha :: nat list ⇒ (nat × nat) set = ufa_alpha l = {p. fst p < length l ∧ snd p < length l ∧ rep_of l (fst p) = rep_of l (snd p)} [hint_rewrite]
+
+def uf_init_rel :: nat ⇒ (nat × nat) set = uf_init_rel n = ufa_alpha (tabulate n (λi. i)) [hint_rewrite]
+
+def ufa_union :: nat list ⇒ nat ⇒ nat ⇒ nat list = ufa_union l x y = list_update l (rep_of l x) (rep_of l y) [hint_rewrite]
+
+def ufa_compress :: nat list ⇒ nat ⇒ nat list = ufa_compress l x = list_update l x (rep_of l x) [hint_rewrite]
+
+theorem ufa_invarD
+  fixes l :: nat list, i :: nat
+  prop ufa_invar l ⟶ i < length l ⟶ rep_of_dom l i ∧ nth l i < length l
+
+theorem rep_of_id
+  fixes l :: nat list, i :: nat
+  prop ufa_invar l ⟶ i < length l ⟶ nth l i = i ⟶ rep_of l i = i
+
+theorem rep_of_iff
+  fixes l :: nat list, i :: nat
+  prop ufa_invar l ⟶ i < length l ⟶ rep_of l i = (if nth l i = i then i else rep_of l (nth l i))
+
+theorem rep_of_min
+  fixes l :: nat list, i :: nat
+  prop ufa_invar l ⟶ i < length l ⟶ nth l (rep_of l i) = rep_of l i
+
+theorem rep_of_induct
+  fixes l :: nat list, i :: nat, P :: nat list ⇒ nat ⇒ bool
+  prop ufa_invar l ∧ i < length l ⟶ (∀i. i < length l ⟶ nth l i = i ⟶ P l i) ⟶ (∀i. i < length l ⟶ ¬(nth l i = i) ⟶ P l (nth l i) ⟶ P l i) ⟶ P l i
+
+theorem rep_of_bound
+  fixes l :: nat list, i :: nat
+  prop ufa_invar l ⟶ i < length l ⟶ rep_of l i < length l
+
+theorem rep_of_idem
+  fixes l :: nat list, i :: nat
+  prop ufa_invar l ⟶ i < length l ⟶ rep_of l (rep_of l i) = rep_of l i
+
+theorem rep_of_idx
+  fixes l :: nat list, i :: nat
+  prop ufa_invar l ⟶ i < length l ⟶ rep_of l (nth l i) = rep_of l i
+
+theorem ufa_alpha_memI
+  fixes l :: nat list, x :: nat, y :: nat
+  prop x < length l ⟶ y < length l ⟶ rep_of l x = rep_of l y ⟶ (x, y) ∈ ufa_alpha l
+
+theorem ufa_alpha_memD
+  fixes l :: nat list, x :: nat, y :: nat
+  prop (x, y) ∈ ufa_alpha l ⟶ x < length l ∧ y < length l ∧ rep_of l x = rep_of l y
+
+theorem ufa_alpha_equiv
+  fixes l :: nat list
+  prop part_equiv (ufa_alpha l)
+
+theorem ufa_alpha_refl
+  fixes l :: nat list, i :: nat
+  prop (i, i) ∈ ufa_alpha l ⟷ i < length l
+
+theorem ufa_init_invar
+  fixes n :: nat
+  prop ufa_invar (tabulate n (λi. i))
+
+theorem ufa_init_correct
+  fixes n :: nat, x :: nat, y :: nat
+  prop (x, y) ∈ uf_init_rel n ⟷ (x = y ∧ x < n)
+
+theorem ufa_union_invar
+  fixes l :: nat list, x :: nat, y :: nat, l2 :: nat list
+  prop ufa_invar l ⟶ x < length l ⟶ y < length l ⟶ l2 = ufa_union l x y ⟶ ufa_invar l2
+
+theorem ufa_union_aux
+  fixes l :: nat list, x :: nat, y :: nat, l2 :: nat list, i :: nat
+  prop ufa_invar l ⟶ x < length l ⟶ y < length l ⟶ l2 = ufa_union l x y ⟶ i < length l2 ⟶ rep_of l2 i = (if rep_of l i = rep_of l x then rep_of l y else rep_of l i)
+
+theorem ufa_union_correct
+  fixes l :: nat list, x :: nat, y :: nat, l2 :: nat list
+  prop ufa_invar l ⟶ x < length l ⟶ y < length l ⟶ l2 = ufa_union l x y ⟶ ufa_alpha l2 = per_union (ufa_alpha l) x y
+
+theorem ufa_compress_invar
+  fixes l :: nat list, x :: nat, l2 :: nat list
+  prop ufa_invar l ⟶ x < length l ⟶ l2 = ufa_compress l x ⟶ ufa_invar l2
+
+theorem ufa_compress_aux
+  fixes l :: nat list, x :: nat, l2 :: nat list, i :: nat
+  prop ufa_invar l ⟶ x < length l ⟶ l2 = ufa_compress l x ⟶ i < length l2 ⟶ rep_of l2 i = rep_of l i
+
+theorem ufa_compress_correct
+  fixes l :: nat list, x :: nat
+  prop ufa_invar l ⟶ x < length l ⟶ ufa_alpha (ufa_compress l x) = ufa_alpha l

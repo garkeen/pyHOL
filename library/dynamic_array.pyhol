@@ -1,0 +1,110 @@
+theory dynamic_array
+imports arrays_impl
+description "Imperative dynamic arrays"
+
+datatype dynamic_array 'a =
+  | Dyn_Array (alen_field :: nat) (aref_field :: 'a array) :: 'a dynamic_array
+
+fun alen :: 'a dynamic_array ⇒ nat
+  | alen (Dyn_Array m a) = m
+
+fun aref :: 'a dynamic_array ⇒ 'a array
+  | aref (Dyn_Array m a) = a
+
+fun dyn_array_raw :: ('a list × nat) ⇒ 'a dynamic_array ⇒ assn
+  | dyn_array_raw (xs, n) (Dyn_Array m a) = times_assn (snga_assn a xs) (pure_assn (m = n))
+
+def dyn_array_new :: 'a dynamic_array Heap = dyn_array_new = bind (array_new 5 (undefined::'a)) (λp. return (Dyn_Array 0 p)) [hint_rewrite]
+
+def double_length_fun :: 'a list × nat ⇒ 'a list × nat = double_length_fun p = (array_copy (fst p) (repeat (undefined::'a) (2 * snd p + 1)) (snd p), snd p) [hint_rewrite]
+
+def double_length :: 'a dynamic_array ⇒ 'a dynamic_array Heap = double_length d = bind (array_len (aref d)) (λam. bind (array_new (2 * am + 1) (undefined::'a)) (λp. bind (array_copy_imp (aref d) p am) (λu. return (Dyn_Array am p)))) [hint_rewrite]
+
+def push_array_basic_fun :: 'a ⇒ 'a list × nat ⇒ 'a list × nat = push_array_basic_fun x p = (list_update (fst p) (snd p) x, snd p + 1) [hint_rewrite]
+
+def push_array_basic :: 'a ⇒ 'a dynamic_array ⇒ 'a dynamic_array Heap = push_array_basic x d = bind (array_upd (aref d) (alen d) x) (λu. return (Dyn_Array (alen d + 1) (aref d))) [hint_rewrite]
+
+def array_length :: 'a dynamic_array ⇒ nat Heap = array_length d = return (alen d) [hint_rewrite]
+
+def array_max :: 'a dynamic_array ⇒ nat Heap = array_max d = array_len (aref d) [hint_rewrite]
+
+def array_nth_d :: 'a dynamic_array ⇒ nat ⇒ 'a Heap = array_nth_d d i = array_nth (aref d) i [hint_rewrite]
+
+def array_upd_d :: 'a dynamic_array ⇒ nat ⇒ 'a ⇒ unit Heap = array_upd_d d i x = array_upd (aref d) i x [hint_rewrite]
+
+def push_array_fun :: 'a ⇒ 'a list × nat ⇒ 'a list × nat = push_array_fun x p = (if snd p < length (fst p) then push_array_basic_fun x p else push_array_basic_fun x (double_length_fun p)) [hint_rewrite]
+
+def push_array :: 'a ⇒ 'a dynamic_array ⇒ 'a dynamic_array Heap = push_array x d = bind (array_max d) (λm. bind (array_length d) (λl. if l < m then push_array_basic x d else bind (double_length d) (λu. push_array_basic x u))) [hint_rewrite]
+
+def pop_array :: 'a dynamic_array ⇒ ('a × 'a dynamic_array) Heap = pop_array d = bind (array_nth_d d (alen d - 1)) (λx. return (x, Dyn_Array (alen d - 1) (aref d))) [hint_rewrite]
+
+fun abs_array :: 'a list × nat ⇒ 'a list
+  | abs_array p = take (snd p) (fst p)
+
+def dyn_array :: 'a list ⇒ 'a dynamic_array ⇒ assn = dyn_array xs a = ex_assn (λp. times_assn (dyn_array_raw p a) (times_assn (pure_assn (xs = abs_array p)) (pure_assn (snd p ≤ length (fst p))))) [hint_rewrite]
+
+def array_swap_d :: 'a dynamic_array ⇒ nat ⇒ nat ⇒ unit Heap = array_swap_d d i j = bind (array_nth_d d i) (λx. bind (array_nth_d d j) (λy. bind (array_upd_d d i y) (λu. array_upd_d d j x))) [hint_rewrite]
+
+theorem dyn_array_new_rule
+  fixes p :: 'a dynamic_array
+  prop hoare_triple emp dyn_array_new (dyn_array_raw (repeat (undefined::'a) 5, 0))
+
+theorem double_length_rule
+  fixes xs :: 'a list, n :: nat, p :: 'a dynamic_array
+  prop length xs = n ⟶ hoare_triple (dyn_array_raw (xs, n) p) (double_length p) (dyn_array_raw (double_length_fun (xs, n)))
+
+theorem push_array_basic_rule
+  fixes x :: 'a, xs :: 'a list, n :: nat, p :: 'a dynamic_array
+  prop n < length xs ⟶ hoare_triple (dyn_array_raw (xs, n) p) (push_array_basic x p) (dyn_array_raw (push_array_basic_fun x (xs, n)))
+
+theorem array_length_rule
+  fixes xs :: 'a list, n :: nat, p :: 'a dynamic_array
+  prop hoare_triple (dyn_array_raw (xs, n) p) (array_length p) (λr. times_assn (dyn_array_raw (xs, n) p) (pure_assn (r = n)))
+
+theorem array_max_rule
+  fixes xs :: 'a list, n :: nat, p :: 'a dynamic_array
+  prop hoare_triple (dyn_array_raw (xs, n) p) (array_max p) (λr. times_assn (dyn_array_raw (xs, n) p) (pure_assn (r = length xs)))
+
+theorem array_nth_rule
+  fixes xs :: 'a list, n :: nat, p :: 'a dynamic_array, i :: nat
+  prop i < n ⟶ n ≤ length xs ⟶ hoare_triple (dyn_array_raw (xs, n) p) (array_nth_d p i) (λr. times_assn (dyn_array_raw (xs, n) p) (pure_assn (r = nth xs i)))
+
+theorem array_upd_rule
+  fixes xs :: 'a list, n :: nat, p :: 'a dynamic_array, i :: nat, x :: 'a
+  prop i < n ⟶ n ≤ length xs ⟶ hoare_triple (dyn_array_raw (xs, n) p) (array_upd_d p i x) (λu. dyn_array_raw (list_update xs i x, n) p)
+
+theorem push_array_rule
+  fixes xs :: 'a list, n :: nat, p :: 'a dynamic_array, x :: 'a
+  prop n ≤ length xs ⟶ hoare_triple (dyn_array_raw (xs, n) p) (push_array x p) (dyn_array_raw (push_array_fun x (xs, n)))
+
+theorem pop_array_rule
+  fixes xs :: 'a list, n :: nat, p :: 'a dynamic_array
+  prop n > 0 ⟶ n ≤ length xs ⟶ hoare_triple (dyn_array_raw (xs, n) p) (pop_array p) (λr. times_assn (dyn_array_raw (xs, n - 1) (snd r)) (pure_assn (fst r = nth xs (n - 1))))
+
+theorem dyn_array_new_rule2
+  fixes p :: 'a dynamic_array
+  prop hoare_triple emp dyn_array_new (λp. dyn_array ([]::'a list) p)
+
+theorem array_length_rule2
+  fixes xs :: 'a list, p :: 'a dynamic_array
+  prop hoare_triple (dyn_array xs p) (array_length p) (λr. times_assn (dyn_array xs p) (pure_assn (r = length xs)))
+
+theorem array_nth_rule2
+  fixes xs :: 'a list, p :: 'a dynamic_array, i :: nat
+  prop i < length xs ⟶ hoare_triple (dyn_array xs p) (array_nth_d p i) (λr. times_assn (dyn_array xs p) (pure_assn (r = nth xs i)))
+
+theorem array_upd_rule2
+  fixes xs :: 'a list, p :: 'a dynamic_array, i :: nat, x :: 'a
+  prop i < length xs ⟶ hoare_triple (dyn_array xs p) (array_upd_d p i x) (λu. dyn_array (list_update xs i x) p)
+
+theorem push_array_rule2
+  fixes xs :: 'a list, p :: 'a dynamic_array, x :: 'a
+  prop hoare_triple (dyn_array xs p) (push_array x p) (dyn_array (append xs [x]))
+
+theorem pop_array_rule2
+  fixes xs :: 'a list, p :: 'a dynamic_array
+  prop ¬(xs = []) ⟶ hoare_triple (dyn_array xs p) (pop_array p) (λr. times_assn (dyn_array (butlast xs) (snd r)) (pure_assn (fst r = last xs)))
+
+theorem array_swap_rule
+  fixes xs :: 'a list, p :: 'a dynamic_array, i :: nat, j :: nat
+  prop i < length xs ⟶ j < length xs ⟶ hoare_triple (dyn_array xs p) (array_swap_d p i j) (λu. dyn_array (list_swap xs i j) p)

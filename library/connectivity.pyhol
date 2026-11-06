@@ -1,0 +1,97 @@
+theory connectivity
+imports union_find, list, relation
+description "Connectivity of an undirected graph, and its union-find computation"
+
+fun is_path :: nat ⇒ (nat × nat) set ⇒ nat list ⇒ bool
+  | is_path n S [] = false
+  | is_path n S (x # xs) = (if xs = [] then x < n else ((x, hd xs) ∈ S ∨ (hd xs, x) ∈ S) ∧ is_path n S xs)
+
+def has_path :: nat ⇒ (nat × nat) set ⇒ nat ⇒ nat ⇒ bool = has_path n S i j ⟷ (∃p. is_path n S p ∧ hd p = i ∧ last p = j) [hint_rewrite]
+
+def joinable :: nat list ⇒ nat list ⇒ bool = joinable p q ⟷ last p = hd q [hint_rewrite]
+
+def path_join :: nat list ⇒ nat list ⇒ nat list = path_join p q = append p (tl q) [hint_rewrite]
+
+def is_valid_graph :: nat ⇒ (nat × nat) set ⇒ bool = is_valid_graph n S ⟷ (∀p. p ∈ S ⟶ fst p < n ∧ snd p < n) [hint_rewrite]
+
+def connected_rel :: nat ⇒ (nat × nat) set ⇒ (nat × nat) set = connected_rel n S = {p. has_path n S (fst p) (snd p)} [hint_rewrite]
+
+fun connected_rel_ind :: nat ⇒ (nat × nat) list ⇒ nat ⇒ (nat × nat) set
+  | connected_rel_ind n es 0 = uf_init_rel n
+  | connected_rel_ind n es (Suc k) = per_union (connected_rel_ind n es k) (fst (nth es k)) (snd (nth es k))
+
+theorem is_path_nonempty
+  fixes n :: nat, S :: (nat × nat) set, p :: nat list
+  prop is_path n S p ⟶ ¬(p = [])
+
+theorem nonempty_is_not_path
+  fixes n :: nat, S :: (nat × nat) set
+  prop ¬is_path n S []
+
+theorem is_path_extend
+  fixes n :: nat, S :: (nat × nat) set, T :: (nat × nat) set, p :: nat list
+  prop is_path n S p ⟶ S ⊆ T ⟶ is_path n T p
+
+theorem has_path_extend
+  fixes n :: nat, S :: (nat × nat) set, T :: (nat × nat) set, i :: nat, j :: nat
+  prop has_path n S i j ⟶ S ⊆ T ⟶ has_path n T i j
+
+theorem path_join_hd
+  fixes p :: nat list, q :: nat list
+  prop ¬(p = []) ⟶ hd (path_join p q) = hd p
+
+theorem path_join_last
+  fixes p :: nat list, q :: nat list
+  prop joinable p q ⟶ ¬(q = []) ⟶ last (path_join p q) = last q
+
+theorem path_join_is_path
+  fixes n :: nat, S :: (nat × nat) set, p :: nat list, q :: nat list
+  prop joinable p q ⟶ is_path n S p ⟶ is_path n S q ⟶ is_path n S (path_join p q)
+
+theorem has_path_trans
+  fixes n :: nat, S :: (nat × nat) set, i :: nat, j :: nat, k :: nat
+  prop has_path n S i j ⟶ has_path n S j k ⟶ has_path n S i k
+
+theorem has_path_single1
+  fixes n :: nat, S :: (nat × nat) set, a :: nat, b :: nat
+  prop is_valid_graph n S ⟶ (a, b) ∈ S ⟶ has_path n S a b
+
+theorem has_path_single2
+  fixes n :: nat, S :: (nat × nat) set, a :: nat, b :: nat
+  prop is_valid_graph n S ⟶ (a, b) ∈ S ⟶ has_path n S b a
+
+theorem has_path_refl
+  fixes n :: nat, S :: (nat × nat) set, a :: nat
+  prop is_valid_graph n S ⟶ a < n ⟶ has_path n S a a
+
+theorem connected_rel_iff
+  fixes n :: nat, S :: (nat × nat) set, a :: nat, b :: nat
+  prop (a, b) ∈ connected_rel n S ⟷ has_path n S a b
+
+theorem connected_rel_trans
+  fixes n :: nat, S :: (nat × nat) set
+  prop trans (connected_rel n S)
+
+theorem connected_rel_refl
+  fixes n :: nat, S :: (nat × nat) set, a :: nat
+  prop is_valid_graph n S ⟶ a < n ⟶ (a, a) ∈ connected_rel n S
+
+theorem is_path_per_union
+  fixes n :: nat, S :: (nat × nat) set, a :: nat, b :: nat, i :: nat, j :: nat
+  prop is_valid_graph n (S ∪ {(a, b)}) ⟶ (has_path n (S ∪ {(a, b)}) i j ⟷ (i, j) ∈ per_union (connected_rel n S) a b)
+
+theorem connected_rel_union
+  fixes n :: nat, S :: (nat × nat) set, a :: nat, b :: nat
+  prop is_valid_graph n (S ∪ {(a, b)}) ⟶ connected_rel n (S ∪ {(a, b)}) = per_union (connected_rel n S) a b
+
+theorem connected_rel_init
+  fixes n :: nat
+  prop connected_rel n {} = uf_init_rel n
+
+theorem connected_rel_ind_rule
+  fixes n :: nat, es :: (nat × nat) list, k :: nat
+  prop is_valid_graph n (set es) ⟶ k ≤ length es ⟶ connected_rel_ind n es k = connected_rel n (set (take k es))
+
+theorem connected_rel_ind_compute
+  fixes n :: nat, es :: (nat × nat) list
+  prop is_valid_graph n (set es) ⟶ connected_rel_ind n es (length es) = connected_rel n (set es)

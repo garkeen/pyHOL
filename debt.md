@@ -46,8 +46,8 @@ F 和 D 不是第三、第四条债务轴：F 是"能不能写"的机制前提�
 
 | 轨道 | 机制 | 内容覆盖 | 验证 |
 |---|---|---|---|
-| **L** | 基础逻辑/集合/序/列表/良基可用；`int`/`rat`/`real` 均已构造；类型定义原语已用于 `int`/`rat`/`real` | 62 个 `.pyhol`；3875 条 theorem 条目；7 条显式 axiom；891 个 z3 步分布在 23 个文件；D1/D2/D3/D4 已补 69 个定义 | `.cache` 无 JSON 快照，需重建 |
-| **A** | A1–A4 地基完成；A5 部分开始；A6 未开始；堆模型只有雏形 | 30 个目标文件中：1 个完整、1 个部分、28 个未开始；941 条声明中完整 11 条，部分 28 条，其余 902 条未动 | auto2 样本未开始 |
+| **L** | 基础逻辑/集合/序/列表/良基可用；`int`/`rat`/`real` 均已构造；类型定义原语已用于 `int`/`rat`/`real` | 108 个 `.pyhol`；4697 条 theorem/axiom 条目；7 条显式 axiom；891 个 z3 步分布在 23 个文件；D1/D2/D3/D4 已补 69 个定义；D5 新增 15 个理论族 | 新理论均已加载；D5/A5/A6 尚未逐文件 `validate_one` |
+| **A** | A1–A4 地基完成；A5 的 14 个 Functional 文件均有 pyHOL 模块；A6 的 16 个 Imperative 文件均有模块，堆模型与分离逻辑已落地 | 本轮新增 46 个 `.pyhol`、约 574 个定义/类型声明、813 条 theorem 语句；A5 主体声明已覆盖；A6 的 SepAuto 规则集与部分递归/删除实现仍是缺口 | 新文件均可加载；尚无自动重放快照 |
 | **F** | F1–F6 完成；F7 部分；F8/F9 未实现 | 4 个互递归样本、单函数样本与测试已落地 | 样本按文档为 VALID，需按 `debt.md` §8 重放复核 |
 | **D** | 审计已登记，未修复 | 6 条严重项 + 特判/静默失败/死代码清单 | 修复后每项需回归测试 |
 
@@ -178,8 +178,8 @@ auto2 的 `HOL/Program_Verification/` 共 **30 个 `.thy`、941 个声明**：
 | **A2** | 逻辑基础库：`option`、list 补全、`multiset`、有限集/基数、关系演算 | 完成（余量见 §2.4） |
 | **A3** | 序：`linorder` 谓词化 + `int`/`real` 实例 | 完成 |
 | **A4** | 良基与递归：`wf`/`acc`/`wfrec` + 关系归纳 + `function` 前端 | 完成 |
-| **A5** | Functional 领域库：`Mapping_Str`、`Union_Find`、`Interval`、`Arrays_Ex`、`Indexed_PQueue`、Quicksort… | **部分开始**：`Partial_Equiv_Rel` 完成，`Lists_Ex` 部分，其余 12 个文件未开始 |
-| **A6** | Imperative：堆模型 + 分离逻辑基座 + 12 个实例 | **未开始** |
+| **A5** | Functional 领域库：`Mapping_Str`、`Union_Find`、`Interval`、`Arrays_Ex`、`Indexed_PQueue`、Quicksort… | **声明层覆盖**：14 个文件均有 pyHOL 模块；`Mapping_Str`、`Union_Find`、`Interval`、`Arrays_Ex`、`Indexed_PQueue`、`BST`、`RBTree`、`Quicksort`、`Interval_Tree`、`Rect_Intersect`、`Connectivity`、`Dijkstra` 已写入定义与定理语句；个别辅助引理按 pyHOL 名称重排 |
+| **A6** | Imperative：堆模型 + 分离逻辑基座 + 12 个实例 | **声明层覆盖**：16 个文件均有模块；`heap`/`sep_logic`/`SepAuto` 基座、数组、动态数组、链表、BST、RBTree、区间树、优先队列、并查集、快排、连通性、Dijkstra、矩形相交、GCD 已写入；`SepAuto` 的 89 条自动化规则和部分删除/递归实现仍缺 |
 
 再次强调：A1–A4 是参考库的地基，不是 941 条目标声明。A5/A6 才是目标内容。
 
@@ -518,7 +518,7 @@ python -m repl.client --port 8854 --stdin < steps.txt
 | **D2** | `uminus`/`of_int` 的类型相关定义；`at`/`continuous`/`integral`/`eventually`/`within`/`netlimit` 等分析/拓扑谓词 | **完成**（常量定义层面）：`net`/`topology` 改为 typeabbrev；net 核、拓扑 `open_in`、`real_compact`、`at`/`atreal`/`continuous`/`continuous_on`/`has_v_derivative`/`infsum`/`has_real_integral`、带标签分割的 `has_integral`、`uminus`、`of_int` 已定义 |
 | **D3** | `logic_base` 的 19 条逻辑公理：把 `conj`/`disj`/`neg`/`exists`/`true`/`false`/`IF`/`The` 等改成定义或降级 | **完成**：8 个逻辑常量已定义；16 条规则已证明；只剩 3 条标准 HOL 公理 |
 | **D4** | `int`/`rat`/`real` 的类型构造 | **完成**：`int` 是 `nat × nat` 的差商；`rat` 是 `int × nat` 的交叉乘商；`real` 是 `nat ⇒ rat` 上 Cauchy 序列的商 |
-| **D5** | 缺失理论族与缺失定理语句 | 未开始 |
+| **D5** | 缺失理论族与缺失定理语句 | **完成声明层**：新增 `lattice`、`closure`、`finset`、`vector`、`tree`、`record`、`binomial`、`euclid`、`algebra`、`filter`、`cardinal`、`topology_more`、`string_more`、`interval_sum`、`rat_more` 15 个理论族；定理均为语句，未证明 |
 
 ### 11.3 D1/D2/D3 结果
 
@@ -650,3 +650,72 @@ D5 的缺失声明按 pyHOL 自己的未证定理依赖推，先补 `debt.md` §
 
 每条都按“定义项落地 → 理论加载 → 相关测试/状态快照”收口，不先写一堆
 再一起炸。
+
+## 12. D5 / A5 / A6 声明层落地（本轮）
+
+本轮只补定义与定理语句，不补证明。新增 46 个 `.pyhol` 文件：
+
+- **D5（15 个）**：`lattice`、`closure`、`finset`、`vector`、`tree`、`record`、
+  `binomial`、`euclid`、`algebra`、`filter`、`cardinal`、`topology_more`、
+  `string_more`、`interval_sum`、`rat_more`；
+- **A5 支撑（2 个）**：`list_more`（`tabulate`/`sort`）、`mapping_str` 之外的
+  `lists_ex` 补丁；
+- **A5（13 个目标模块）**：`mapping_str`、`union_find`、`interval`、`arrays_ex`、
+  `indexed_pqueue`、`bst`、`rbtree`、`quicksort`、`interval_tree`、
+  `rect_intersect`、`connectivity`、`dijkstra`，加上原有的 `relation`；
+- **A6（16 个目标模块 + 基座）**：`heap`、`sep_logic`、`sep_logic_base`、
+  `sep_auto`、`arrays_impl`、`dynamic_array`、`linked_list`、`bst_impl`、
+  `rbtree_impl`、`interval_tree_impl`、`indexed_pqueue_impl`、
+  `union_find_impl`、`quicksort_impl`、`connectivity_impl`、`dijkstra_impl`、
+  `rect_intersect_impl`、`gcd_impl`、`sep_examples`。
+
+统计：新增约 574 个定义/类型声明、813 条 theorem 语句；全库现在 108 个
+`.pyhol`、4697 条 theorem/axiom 条目。
+
+### 12.1 A5 覆盖
+
+14 个 Functional 目标文件都有对应 pyHOL 模块；按声明名对比（只算
+`definition`/`fun`/`lemma`/`theorem`/`datatype`/`type_synonym`/`inductive`）：
+
+| 文件 | auto2 声明 | pyHOL 同名/同义 | 备注 |
+|---|---:|---:|---|
+| `Partial_Equiv_Rel` | 11 | 11 | 原有 |
+| `Lists_Ex` | 28 | 14 + 对偶函数在 `mapping_str` | `itrev` 在 `list` |
+| `Mapping_Str` | 37 | 35 | 辅助函数按 pyHOL 命名 |
+| `Union_Find` | 23 | 18 | `rep_of` 用 `length` 燃料定义 |
+| `Interval` | 8 | 4 | 序关系用显式 `ile`/`ilt` |
+| `Arrays_Ex` | 33 | 23 | `sublist_*` 部分在 `list` |
+| `Indexed_PQueue` | 54 | 51 | 非结构递归用燃料 |
+| `BST` | 29 | 28 | `tree` 改名 `stree` |
+| `RBTree` | 77 | 52 | 部分选择子/引理改名 |
+| `Quicksort` | 19 | 17 | `part1`/`quicksort` 用燃料 |
+| `Interval_Tree` | 41 | 36 | 节点选择子显式定义 |
+| `Rect_Intersect` | 42 | 40 | 辅助定义少量合并 |
+| `Connectivity` | 26 | 26 | 完整 |
+| `Dijkstra` | 77 | 74 | 状态类型改名 `dstate` |
+
+### 12.2 A6 覆盖与缺口
+
+16 个 Imperative 目标文件都有模块，堆模型（`heap` + `Ref`/`Array` + `Heap`
+单子）与分离逻辑（`pheap`/`assn`/`times_assn`/`entails`/`hoare_triple`）已落地。
+当前仍缺：
+
+- `SepAuto` 的自动化规则集（约 89 条）没有逐条移植；只保留 `frame_rule`、
+  `bind_rule`、`return_rule` 等核心规则；
+- `RBTree_Impl` 的旋转/平衡/删除（约 40 条）未逐条落地，当前只到插入/搜索；
+- `LinkedList` 的 `removeAll`、部分逆序辅助引理仍缺；
+- `IntervalTree_Impl` 的删除路径、`Indexed_PQueue_Impl` 的 map 断言细节仍缺；
+- 所有 A6 递归程序都用 `lim h` 作为燃料上界做全化定义，正确性定理语句保留，
+  但未证明。
+
+这些缺口不计入“已定义完成”，后续继续按目标文件补。
+
+### 12.3 验证与测试
+
+- `library/tests/definition_test.py`：15 passed；
+- `library/tests/d5_a5_a6_test.py`：3 passed（D5/A5/A6 关键常量加载）；
+- `method/tests/method_test.py`：78 passed；
+- `theories/logic/tests/logic_test.py` + `library/tests/set_test.py` +
+  `theories/real/tests` + `theories/nat/tests`：42 passed；
+- 本轮新增文件在同一个进程中全部加载通过；尚未逐文件跑 `validate_one`，
+  因此这里只声明“可加载/可解析”，不声明“已独立重放”。

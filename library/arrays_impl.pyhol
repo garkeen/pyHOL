@@ -1,0 +1,31 @@
+theory arrays_impl
+imports sep_logic, arrays_ex
+description "Imperative array copy, swap and reverse, with their Hoare triples"
+
+fun array_copy_imp :: 'a array ⇒ 'a array ⇒ nat ⇒ unit Heap
+  | array_copy_imp a b 0 = return Unity
+  | array_copy_imp a b (Suc n) = bind (array_copy_imp a b n) (λu. bind (array_nth a n) (λx. bind (array_upd b n x) (λv. return Unity)))
+
+def swap_imp :: 'a array ⇒ nat ⇒ nat ⇒ unit Heap = swap_imp a i j = bind (array_nth a i) (λx. bind (array_nth a j) (λy. bind (array_upd a i y) (λu. bind (array_upd a j x) (λv. return Unity)))) [hint_rewrite]
+
+fun rev_imp_fuel :: nat ⇒ 'a array ⇒ nat ⇒ nat ⇒ unit Heap
+  | rev_imp_fuel 0 a i j = return Unity
+  | rev_imp_fuel (Suc n) a i j = (if i < j then bind (swap_imp a i j) (λu. rev_imp_fuel n a (i + 1) (j - 1)) else return Unity)
+
+def rev_imp :: 'a array ⇒ nat ⇒ nat ⇒ unit Heap = rev_imp a i j = HeapM (λh. execute (rev_imp_fuel (lim h) a i j) h) [hint_rewrite]
+
+theorem array_copy_rule
+  fixes a :: 'a array, b :: 'a array, as :: 'a list, bs :: 'a list, n :: nat
+  prop n ≤ length as ⟶ n ≤ length bs ⟶ hoare_triple (times_assn (snga_assn a as) (snga_assn b bs)) (array_copy_imp a b n) (λu. times_assn (snga_assn a as) (snga_assn b (array_copy as bs n)))
+
+theorem swap_rule
+  fixes a :: 'a array, i :: nat, j :: nat, xs :: 'a list
+  prop i < length xs ⟶ j < length xs ⟶ hoare_triple (snga_assn a xs) (swap_imp a i j) (λu. snga_assn a (list_swap xs i j))
+
+theorem rev_to_fun
+  fixes a :: 'a array, i :: nat, j :: nat, xs :: 'a list
+  prop j < length xs ⟶ hoare_triple (snga_assn a xs) (rev_imp a i j) (λu. snga_assn a (rev_swap xs i j))
+
+theorem rev_is_rev
+  fixes a :: 'a array, xs :: 'a list
+  prop ¬(xs = []) ⟶ hoare_triple (snga_assn a xs) (rev_imp a 0 (length xs - 1)) (λu. snga_assn a (rev xs))

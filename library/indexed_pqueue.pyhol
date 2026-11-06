@@ -1,0 +1,229 @@
+theory indexed_pqueue
+imports arrays_ex, mapping_str, multiset
+description "Indexed priority queues: heap property, bubble-up/down, and the functional operations"
+
+fun s1 :: nat ⇒ nat
+  | s1 m = 2 * m + 1
+
+fun s2 :: nat ⇒ nat
+  | s2 m = 2 * m + 2
+
+fun par :: nat ⇒ nat
+  | par m = (m - 1) DIV 2
+
+inductive eq_pred :: nat ⇒ nat ⇒ bool
+  | eq_pred_refl: eq_pred n n
+  | eq_pred_s1: eq_pred n m ⟶ eq_pred n (s1 m)
+  | eq_pred_s2: eq_pred n m ⟶ eq_pred n (s2 m)
+
+def is_heap :: ('a × 'b::linorder) list ⇒ bool = is_heap xs ⟷ (∀i. ∀j. eq_pred i j ⟶ j < length xs ⟶ snd (nth xs i) ≤ snd (nth xs j)) [hint_rewrite]
+
+def is_heap_partial1 :: ('a × 'b::linorder) list ⇒ nat ⇒ bool = is_heap_partial1 xs k ⟷ (∀i. ∀j. eq_pred i j ⟶ ¬(i = k) ⟶ j < length xs ⟶ snd (nth xs i) ≤ snd (nth xs j)) [hint_rewrite]
+
+def is_heap_partial2 :: ('a × 'b::linorder) list ⇒ nat ⇒ bool = is_heap_partial2 xs k ⟷ (∀i. ∀j. eq_pred i j ⟶ j < length xs ⟶ ¬(j = k) ⟶ snd (nth xs i) ≤ snd (nth xs j)) [hint_rewrite]
+
+typeabbrev idx_pqueue 'a = ((nat × 'a) list, nat option list) prod
+
+def index_of_pqueue :: 'a idx_pqueue ⇒ bool = index_of_pqueue x ⟷ (∀i. i < length (fst x) ⟶ fst (nth (fst x) i) < length (snd x) ∧ nth (snd x) (fst (nth (fst x) i)) = SomeC i) ∧ (∀i. ∀k. k < length (snd x) ⟶ nth (snd x) k = SomeC i ⟶ i < length (fst x) ∧ fst (nth (fst x) i) = k) [hint_rewrite]
+
+def idx_pqueue_swap_fun :: 'a idx_pqueue ⇒ nat ⇒ nat ⇒ 'a idx_pqueue = idx_pqueue_swap_fun x i j = (list_swap (fst x) i j, list_update (list_update (snd x) (fst (nth (fst x) i)) (SomeC j)) (fst (nth (fst x) j)) (SomeC i)) [hint_rewrite]
+
+def idx_pqueue_push_fun :: nat ⇒ 'a ⇒ 'a idx_pqueue ⇒ 'a idx_pqueue = idx_pqueue_push_fun k v x = (append (fst x) [(k, v)], list_update (snd x) k (SomeC (length (fst x)))) [hint_rewrite]
+
+def idx_pqueue_pop_fun :: 'a idx_pqueue ⇒ 'a idx_pqueue = idx_pqueue_pop_fun x = (butlast (fst x), list_update (snd x) (fst (last (fst x))) None) [hint_rewrite]
+
+fun idx_bubble_down_fuel :: nat ⇒ 'a::linorder idx_pqueue ⇒ nat ⇒ 'a idx_pqueue
+  | idx_bubble_down_fuel 0 x k = x
+  | idx_bubble_down_fuel (Suc n) x k = (if s2 k < length (fst x) then (if snd (nth (fst x) (s1 k)) ≤ snd (nth (fst x) (s2 k)) then (if snd (nth (fst x) k) > snd (nth (fst x) (s1 k)) then idx_bubble_down_fuel n (idx_pqueue_swap_fun x k (s1 k)) (s1 k) else x) else (if snd (nth (fst x) k) > snd (nth (fst x) (s2 k)) then idx_bubble_down_fuel n (idx_pqueue_swap_fun x k (s2 k)) (s2 k) else x)) else (if s1 k < length (fst x) then (if snd (nth (fst x) k) > snd (nth (fst x) (s1 k)) then idx_bubble_down_fuel n (idx_pqueue_swap_fun x k (s1 k)) (s1 k) else x) else x))
+
+def idx_bubble_down_fun :: 'a::linorder idx_pqueue ⇒ nat ⇒ 'a idx_pqueue = idx_bubble_down_fun x k = idx_bubble_down_fuel (length (fst x) - k) x k [hint_rewrite]
+
+fun idx_bubble_up_fuel :: nat ⇒ 'a::linorder idx_pqueue ⇒ nat ⇒ 'a idx_pqueue
+  | idx_bubble_up_fuel 0 x k = x
+  | idx_bubble_up_fuel (Suc n) x k = (if k = 0 then x else if k < length (fst x) then (if snd (nth (fst x) k) < snd (nth (fst x) (par k)) then idx_bubble_up_fuel n (idx_pqueue_swap_fun x k (par k)) (par k) else x) else x)
+
+def idx_bubble_up_fun :: 'a::linorder idx_pqueue ⇒ nat ⇒ 'a idx_pqueue = idx_bubble_up_fun x k = idx_bubble_up_fuel k x k [hint_rewrite]
+
+def idx_pqueue_swap0 :: 'a idx_pqueue ⇒ 'a idx_pqueue = idx_pqueue_swap0 x = idx_pqueue_swap_fun x 0 (length (fst x) - 1) [hint_rewrite]
+
+def delete_min_idx_pqueue_fun :: 'a::linorder idx_pqueue ⇒ (nat × 'a) × 'a idx_pqueue = delete_min_idx_pqueue_fun x = (last (fst (idx_pqueue_swap0 x)), idx_bubble_down_fun (idx_pqueue_pop_fun (idx_pqueue_swap0 x)) 0) [hint_rewrite]
+
+def insert_idx_pqueue_fun :: nat ⇒ 'a::linorder ⇒ 'a idx_pqueue ⇒ 'a idx_pqueue = insert_idx_pqueue_fun k v x = idx_bubble_up_fun (idx_pqueue_push_fun k v x) (length (fst (idx_pqueue_push_fun k v x)) - 1) [hint_rewrite]
+
+def update_idx_pqueue_fun :: nat ⇒ 'a::linorder ⇒ 'a idx_pqueue ⇒ 'a idx_pqueue = update_idx_pqueue_fun k v x = (if nth (snd x) k = None then insert_idx_pqueue_fun k v x else (if snd (nth (fst x) (the (nth (snd x) k))) ≤ v then idx_bubble_down_fun (list_update (fst x) (the (nth (snd x) k)) (k, v), snd x) (the (nth (snd x) k)) else idx_bubble_up_fun (list_update (fst x) (the (nth (snd x) k)) (k, v), snd x) (the (nth (snd x) k)))) [hint_rewrite]
+
+theorem s_inj1
+  fixes m :: nat, m2 :: nat
+  prop s1 m = s1 m2 ⟶ m = m2
+
+theorem s_inj2
+  fixes m :: nat, m2 :: nat
+  prop s2 m = s2 m2 ⟶ m = m2
+
+theorem s_neq
+  fixes m :: nat, m2 :: nat
+  prop ¬(s1 m = s2 m2)
+
+theorem s1_gt
+  fixes m :: nat
+  prop s1 m > m
+
+theorem s2_gt
+  fixes m :: nat
+  prop s2 m > m
+
+theorem s2_gt_s1
+  fixes m :: nat
+  prop s2 m > s1 m
+
+theorem eq_pred_parent1
+  fixes i :: nat, k :: nat
+  prop eq_pred i (s1 k) ⟶ ¬(i = s1 k) ⟶ eq_pred i k
+
+theorem eq_pred_parent2
+  fixes i :: nat, k :: nat
+  prop eq_pred i (s2 k) ⟶ ¬(i = s2 k) ⟶ eq_pred i k
+
+theorem eq_pred_all_cases
+  fixes i :: nat, j :: nat
+  prop eq_pred i j ⟶ eq_pred (s1 i) j ∨ eq_pred (s2 i) j ∨ j = i ∨ j = s1 i ∨ j = s2 i
+
+theorem eq_pred_le
+  fixes i :: nat, j :: nat
+  prop eq_pred i j ⟶ i ≤ j
+
+theorem is_heapD
+  fixes xs :: ('a × 'b::linorder) list, i :: nat, j :: nat
+  prop is_heap xs ⟶ j < length xs ⟶ eq_pred i j ⟶ snd (nth xs i) ≤ snd (nth xs j)
+
+theorem bubble_down1
+  fixes xs :: ('a × 'b::linorder) list, k :: nat
+  prop s1 k < length xs ⟶ is_heap_partial1 xs k ⟶ snd (nth xs k) > snd (nth xs (s1 k)) ⟶ snd (nth xs (s1 k)) ≤ snd (nth xs (s2 k)) ⟶ is_heap_partial1 (list_swap xs k (s1 k)) (s1 k)
+
+theorem bubble_down2
+  fixes xs :: ('a × 'b::linorder) list, k :: nat
+  prop s1 k < length xs ⟶ is_heap_partial1 xs k ⟶ snd (nth xs k) > snd (nth xs (s1 k)) ⟶ s2 k ≥ length xs ⟶ is_heap_partial1 (list_swap xs k (s1 k)) (s1 k)
+
+theorem bubble_down3
+  fixes xs :: ('a × 'b::linorder) list, xs2 :: ('a × 'b::linorder) list, k :: nat
+  prop s2 k < length xs ⟶ is_heap_partial1 xs k ⟶ snd (nth xs (s1 k)) > snd (nth xs (s2 k)) ⟶ snd (nth xs k) > snd (nth xs (s2 k)) ⟶ xs2 = list_swap xs k (s2 k) ⟶ is_heap_partial1 xs2 (s2 k)
+
+theorem ps_inverse1
+  fixes k :: nat
+  prop par (s1 k) = k
+
+theorem ps_inverse2
+  fixes k :: nat
+  prop par (s2 k) = k
+
+theorem p_basic
+  fixes m :: nat
+  prop ¬(m = 0) ⟶ par m < m
+
+theorem p_cases
+  fixes m :: nat
+  prop ¬(m = 0) ⟶ m = s1 (par m) ∨ m = s2 (par m)
+
+theorem eq_pred_p_next
+  fixes i :: nat, j :: nat
+  prop ¬(i = 0) ⟶ eq_pred i j ⟶ eq_pred (par i) j
+
+theorem heap_implies_hd_min
+  fixes xs :: ('a × 'b::linorder) list, i :: nat
+  prop is_heap xs ⟶ i < length xs ⟶ ¬(xs = []) ⟶ snd (hd xs) ≤ snd (nth xs i)
+
+theorem bubble_up1
+  fixes xs :: ('a × 'b::linorder) list, k :: nat
+  prop k < length xs ⟶ is_heap_partial2 xs k ⟶ snd (nth xs k) < snd (nth xs (par k)) ⟶ ¬(k = 0) ⟶ is_heap_partial2 (list_swap xs k (par k)) (par k)
+
+theorem bubble_up2
+  fixes xs :: ('a × 'b::linorder) list, k :: nat
+  prop k < length xs ⟶ is_heap_partial2 xs k ⟶ snd (nth xs k) ≥ snd (nth xs (par k)) ⟶ ¬(k = 0) ⟶ is_heap xs
+
+theorem index_of_pqueueD1
+  fixes xs :: (nat × 'a) list, m :: nat option list, i :: nat
+  prop i < length xs ⟶ index_of_pqueue (xs, m) ⟶ fst (nth xs i) < length m ∧ nth m (fst (nth xs i)) = SomeC i
+
+theorem index_of_pqueueD2
+  fixes xs :: (nat × 'a) list, m :: nat option list, k :: nat, i :: nat
+  prop k < length m ⟶ index_of_pqueue (xs, m) ⟶ nth m k = SomeC i ⟶ i < length xs ∧ fst (nth xs i) = k
+
+theorem index_of_pqueueD3
+  fixes xs :: (nat × 'a) list, m :: nat option list, p :: nat × 'a
+  prop index_of_pqueue (xs, m) ⟶ p ∈ set xs ⟶ fst p < length m
+
+theorem has_index_unique_key
+  fixes xs :: (nat × 'a) list, m :: nat option list
+  prop index_of_pqueue (xs, m) ⟶ unique_keys_set (set xs)
+
+theorem has_index_keys_of
+  fixes xs :: (nat × 'a) list, m :: nat option list, k :: nat
+  prop index_of_pqueue (xs, m) ⟶ has_key_alist xs k ⟷ (k < length m ∧ ¬(nth m k = None))
+
+theorem has_index_distinct
+  fixes xs :: (nat × 'a) list, m :: nat option list
+  prop index_of_pqueue (xs, m) ⟶ distinct xs
+
+theorem index_of_pqueue_swap
+  fixes xs :: (nat × 'a) list, m :: nat option list, i :: nat, j :: nat
+  prop i < length xs ⟶ j < length xs ⟶ index_of_pqueue (xs, m) ⟶ index_of_pqueue (idx_pqueue_swap_fun (xs, m) i j)
+
+theorem fst_idx_pqueue_swap
+  fixes xs :: (nat × 'a) list, m :: nat option list, i :: nat, j :: nat
+  prop fst (idx_pqueue_swap_fun (xs, m) i j) = list_swap xs i j
+
+theorem snd_idx_pqueue_swap
+  fixes xs :: (nat × 'a) list, m :: nat option list, i :: nat, j :: nat
+  prop length (snd (idx_pqueue_swap_fun (xs, m) i j)) = length m
+
+theorem idx_pqueue_push_correct
+  fixes xs :: (nat × 'a) list, m :: nat option list, k :: nat, v :: 'a, r :: 'a idx_pqueue
+  prop index_of_pqueue (xs, m) ⟶ k < length m ⟶ ¬has_key_alist xs k ⟶ r = idx_pqueue_push_fun k v (xs, m) ⟶ index_of_pqueue r ∧ fst r = append xs [(k, v)] ∧ length (snd r) = length m
+
+theorem idx_pqueue_pop_correct
+  fixes xs :: (nat × 'a) list, m :: nat option list, r :: 'a idx_pqueue
+  prop index_of_pqueue (xs, m) ⟶ ¬(xs = []) ⟶ r = idx_pqueue_pop_fun (xs, m) ⟶ index_of_pqueue r ∧ fst r = butlast xs ∧ length (snd r) = length m
+
+theorem idx_bubble_down_fun_correct
+  fixes x :: 'a::linorder idx_pqueue, r :: 'a::linorder idx_pqueue, k :: nat
+  prop r = idx_bubble_down_fun x k ⟶ is_heap_partial1 (fst x) k ⟶ is_heap (fst r) ∧ mset (fst r) = mset (fst x) ∧ length (snd r) = length (snd x)
+
+theorem idx_bubble_down_fun_correct2
+  fixes x :: 'a::linorder idx_pqueue, k :: nat
+  prop index_of_pqueue x ⟶ index_of_pqueue (idx_bubble_down_fun x k)
+
+theorem idx_bubble_up_fun_correct
+  fixes x :: 'a::linorder idx_pqueue, r :: 'a::linorder idx_pqueue, k :: nat
+  prop r = idx_bubble_up_fun x k ⟶ is_heap_partial2 (fst x) k ⟶ is_heap (fst r) ∧ mset (fst r) = mset (fst x) ∧ length (snd r) = length (snd x)
+
+theorem idx_bubble_up_fun_correct2
+  fixes x :: 'a::linorder idx_pqueue, k :: nat
+  prop index_of_pqueue x ⟶ index_of_pqueue (idx_bubble_up_fun x k)
+
+theorem delete_min_idx_pqueue_correct
+  fixes xs :: (nat × 'a::linorder) list, m :: nat option list, res :: (nat × 'a) × 'a idx_pqueue
+  prop index_of_pqueue (xs, m) ⟶ ¬(xs = []) ⟶ res = delete_min_idx_pqueue_fun (xs, m) ⟶ index_of_pqueue (snd res)
+
+theorem hd_last_swap_eval_last
+  fixes xs :: nat list
+  prop ¬(xs = []) ⟶ last (list_swap xs 0 (length xs - 1)) = hd xs
+
+theorem delete_min_idx_pqueue_correct2
+  fixes xs :: (nat × 'a::linorder) list, m :: nat option list, res :: (nat × 'a) × 'a idx_pqueue
+  prop is_heap xs ⟶ ¬(xs = []) ⟶ res = delete_min_idx_pqueue_fun (xs, m) ⟶ index_of_pqueue (xs, m) ⟶ is_heap (fst (snd res)) ∧ fst res = hd xs ∧ length (snd (snd res)) = length m ∧ map_of_alist (fst (snd res)) = delete_map (fst (fst res)) (map_of_alist xs)
+
+theorem insert_idx_pqueue_correct
+  fixes xs :: (nat × 'a::linorder) list, m :: nat option list, k :: nat, v :: 'a
+  prop index_of_pqueue (xs, m) ⟶ k < length m ⟶ ¬has_key_alist xs k ⟶ index_of_pqueue (insert_idx_pqueue_fun k v (xs, m))
+
+theorem insert_idx_pqueue_correct2
+  fixes xs :: (nat × 'a::linorder) list, m :: nat option list, k :: nat, v :: 'a, r :: 'a idx_pqueue
+  prop index_of_pqueue (xs, m) ⟶ is_heap xs ⟶ k < length m ⟶ ¬has_key_alist xs k ⟶ r = insert_idx_pqueue_fun k v (xs, m) ⟶ is_heap (fst r) ∧ length (snd r) = length m ∧ map_of_alist (fst r) = update_map (map_of_alist xs) k v
+
+theorem update_idx_pqueue_correct
+  fixes xs :: (nat × 'a::linorder) list, m :: nat option list, k :: nat, v :: 'a
+  prop index_of_pqueue (xs, m) ⟶ k < length m ⟶ index_of_pqueue (update_idx_pqueue_fun k v (xs, m))
+
+theorem update_idx_pqueue_correct2
+  fixes xs :: (nat × 'a::linorder) list, m :: nat option list, k :: nat, v :: 'a, r :: 'a idx_pqueue
+  prop index_of_pqueue (xs, m) ⟶ is_heap xs ⟶ k < length m ⟶ r = update_idx_pqueue_fun k v (xs, m) ⟶ is_heap (fst r) ∧ length (snd r) = length m ∧ map_of_alist (fst r) = update_map (map_of_alist xs) k v

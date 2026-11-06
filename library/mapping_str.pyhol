@@ -1,0 +1,209 @@
+theory mapping_str
+imports option, list, set, lists_ex
+description "Functional mappings with an explicit evaluation operator, as used by the auto2 data-structure development"
+
+datatype map 'a 'b =
+  | Map (map_fn :: ('a ⇒ 'b option)) :: ('a,'b) map
+
+fun meval :: ('a,'b) map ⇒ 'a ⇒ 'b option
+  | meval (Map f) x = f x
+
+def empty_map :: ('a,'b) map = empty_map = Map (λx. None) [hint_rewrite]
+
+def update_map :: ('a,'b) map ⇒ 'a ⇒ 'b ⇒ ('a,'b) map = update_map M k v = Map (λx. if x = k then SomeC v else meval M x) [hint_rewrite]
+
+def delete_map :: 'a ⇒ ('a,'b) map ⇒ ('a,'b) map = delete_map k M = Map (λx. if x = k then None else meval M x) [hint_rewrite]
+
+def has_key_alist :: ('a × 'b) list ⇒ 'a ⇒ bool = has_key_alist xs a ⟷ (∃p. p ∈ set xs ∧ fst p = a) [hint_rewrite]
+
+fun map_of_alist :: ('a × 'b) list ⇒ ('a,'b) map
+  | map_of_alist [] = empty_map
+  | map_of_alist (x # xs) = update_map (map_of_alist xs) (fst x) (snd x)
+
+def unique_keys_set :: ('a × 'b) set ⇒ bool = unique_keys_set S ⟷ (∀i. ∀x. ∀y. (i, x) ∈ S ⟶ (i, y) ∈ S ⟶ x = y) [hint_rewrite]
+
+def map_of_aset :: ('a × 'b) set ⇒ ('a,'b) map = map_of_aset S = Map (λa. if ∃b. (a, b) ∈ S then SomeC (THE b. (a, b) ∈ S) else None) [hint_rewrite]
+
+def keys_of :: ('a,'b) map ⇒ 'a set = keys_of M = {x. ¬(meval M x = None)} [hint_rewrite]
+
+def is_heap_min :: 'a ⇒ ('a,'b) map ⇒ bool = is_heap_min x M ⟷ x ∈ keys_of M ∧ (∀k. k ∈ keys_of M ⟶ (THE v. meval M x = SomeC v) ≤ (THE v. meval M k = SomeC v)) [hint_rewrite]
+
+fun map_constr :: (nat ⇒ bool) ⇒ (nat ⇒ 'a) ⇒ nat ⇒ (nat,'a) map
+  | map_constr S f 0 = empty_map
+  | map_constr S f (Suc k) = (if S k then update_map (map_constr S f k) k (f k) else map_constr S f k)
+
+def map_update_all :: (nat ⇒ 'a) ⇒ (nat,'a) map ⇒ (nat,'a) map = map_update_all f M = Map (λi. if i ∈ keys_of M then SomeC (f i) else meval M i) [hint_rewrite]
+
+fun map_update_all_impl :: (nat ⇒ 'a) ⇒ (nat,'a) map ⇒ nat ⇒ (nat,'a) map
+  | map_update_all_impl f M 0 = M
+  | map_update_all_impl f M (Suc k) = (if k ∈ keys_of M then update_map (map_update_all_impl f M k) k (f k) else map_update_all_impl f M k)
+
+theorem meval_ext
+  fixes M :: ('a,'b) map, N :: ('a,'b) map
+  prop (∀x. meval M x = meval N x) ⟶ M = N
+
+theorem meval_empty
+  fixes x :: 'a
+  prop meval (empty_map::('a,'b) map) x = None
+
+theorem meval_update_same
+  fixes M :: ('a,'b) map, k :: 'a, v :: 'b
+  prop meval (update_map M k v) k = SomeC v
+
+theorem meval_update_diff
+  fixes M :: ('a,'b) map, k :: 'a, x :: 'a, v :: 'b
+  prop ¬(x = k) ⟶ meval (update_map M k v) x = meval M x
+
+theorem meval_delete_same
+  fixes M :: ('a,'b) map, k :: 'a
+  prop meval (delete_map k M) k = None
+
+theorem meval_delete_diff
+  fixes M :: ('a,'b) map, k :: 'a, x :: 'a
+  prop ¬(x = k) ⟶ meval (delete_map k M) x = meval M x
+
+theorem map_of_alist_nil
+  fixes ys :: ('a × 'b) list, x :: 'a
+  prop has_key_alist ys x ⟷ ¬(meval (map_of_alist ys) x = None)
+
+theorem map_of_alist_some
+  fixes xs :: ('a × 'b) list, k :: 'a, v :: 'b
+  prop meval (map_of_alist xs) k = SomeC v ⟶ (k, v) ∈ set xs
+
+theorem unique_keys_setD
+  fixes S :: ('a × 'b) set, i :: 'a, x :: 'b, y :: 'b
+  prop unique_keys_set S ⟶ (i, x) ∈ S ⟶ (i, y) ∈ S ⟶ x = y
+
+theorem map_of_asetI1
+  fixes S :: ('a × 'b) set, a :: 'a, b :: 'b
+  prop unique_keys_set S ⟶ (a, b) ∈ S ⟶ meval (map_of_aset S) a = SomeC b
+
+theorem map_of_asetI2
+  fixes S :: ('a × 'b) set, a :: 'a
+  prop (∀b. ¬((a, b) ∈ S)) ⟶ meval (map_of_aset S) a = None
+
+theorem map_of_asetD1
+  fixes S :: ('a × 'b) set, a :: 'a
+  prop meval (map_of_aset S) a = None ⟶ (∀b. ¬((a, b) ∈ S))
+
+theorem map_of_asetD2
+  fixes S :: ('a × 'b) set, a :: 'a, b :: 'b
+  prop unique_keys_set S ⟶ meval (map_of_aset S) a = SomeC b ⟶ (a, b) ∈ S
+
+theorem map_of_aset_insert
+  fixes S :: ('a × 'b) set, k :: 'a, v :: 'b
+  prop unique_keys_set (S ∪ {(k, v)}) ⟶ map_of_aset (S ∪ {(k, v)}) = update_map (map_of_aset S) k v
+
+theorem map_of_alist_to_aset
+  fixes xs :: ('a × 'b) list
+  prop unique_keys_set (set xs) ⟶ map_of_aset (set xs) = map_of_alist xs
+
+theorem map_of_aset_delete
+  fixes S :: ('a × 'b) set, k :: 'a, v :: 'b
+  prop unique_keys_set S ⟶ (k, v) ∈ S ⟶ map_of_aset (S - {(k, v)}) = delete_map k (map_of_aset S)
+
+theorem map_of_aset_update
+  fixes S :: ('a × 'b) set, k :: 'a, v :: 'b, v2 :: 'b
+  prop unique_keys_set S ⟶ (k, v) ∈ S ⟶ map_of_aset (S - {(k, v)} ∪ {(k, v2)}) = update_map (map_of_aset S) k v2
+
+theorem map_of_alist_delete
+  fixes xs :: ('a × 'b) list, xs2 :: ('a × 'b) list, x :: 'a × 'b
+  prop set xs2 = set xs - {x} ⟶ unique_keys_set (set xs) ⟶ x ∈ set xs ⟶ map_of_alist xs2 = delete_map (fst x) (map_of_alist xs)
+
+theorem map_of_alist_insert
+  fixes xs :: ('a × 'b) list, xs2 :: ('a × 'b) list, x :: 'a × 'b
+  prop set xs2 = set xs ∪ {x} ⟶ unique_keys_set (set xs2) ⟶ map_of_alist xs2 = update_map (map_of_alist xs) (fst x) (snd x)
+
+theorem keys_of_iff
+  fixes M :: ('a,'b) map, x :: 'a
+  prop x ∈ keys_of M ⟷ ¬(meval M x = None)
+
+theorem keys_of_empty
+  prop keys_of (empty_map::('a,'b) map) = {}
+
+theorem keys_of_update
+  fixes M :: ('a,'b) map, k :: 'a, v :: 'b
+  prop keys_of (update_map M k v) = insert k (keys_of M)
+
+theorem keys_of_delete
+  fixes M :: ('a,'b) map, k :: 'a
+  prop keys_of (delete_map k M) = keys_of M - {k}
+
+theorem keys_of_map_constr
+  fixes S :: nat ⇒ bool, f :: nat ⇒ 'a, n :: nat, i :: nat
+  prop i ∈ keys_of (map_constr S f n) ⟷ (S i ∧ i < n)
+
+theorem map_constr_eval
+  fixes S :: nat ⇒ bool, f :: nat ⇒ 'a, n :: nat, i :: nat
+  prop meval (map_constr S f n) i = (if i < n then if S i then SomeC (f i) else None else None)
+
+theorem map_update_all_impl_ind
+  fixes f :: nat ⇒ 'a, M :: (nat,'a) map, n :: nat, i :: nat
+  prop meval (map_update_all_impl f M n) i = (if i < n then if i ∈ keys_of M then SomeC (f i) else None else meval M i)
+
+theorem map_update_all_impl_correct
+  fixes f :: nat ⇒ 'a, M :: (nat,'a) map, n :: nat
+  prop (∀i. i ∈ keys_of M ⟶ i < n) ⟶ map_update_all_impl f M n = map_update_all f M
+
+theorem keys_of_map_update_all
+  fixes f :: nat ⇒ 'a, M :: (nat,'a) map
+  prop keys_of (map_update_all f M) = keys_of M
+
+theorem is_heap_minI
+  fixes x :: 'a, M :: ('a,'b) map
+  prop x ∈ keys_of M ⟶ (∀k. k ∈ keys_of M ⟶ (THE v. meval M x = SomeC v) ≤ (THE v. meval M k = SomeC v)) ⟶ is_heap_min x M
+
+theorem is_heap_minD
+  fixes x :: 'a, M :: ('a,'b) map, k :: 'a
+  prop is_heap_min x M ⟶ k ∈ keys_of M ⟶ (THE v. meval M x = SomeC v) ≤ (THE v. meval M k = SomeC v)
+
+
+header "Ordered lists of pairs"
+
+fun ordered_insert_pairs :: 'a::linorder ⇒ 'b ⇒ ('a × 'b) list ⇒ ('a × 'b) list
+  | ordered_insert_pairs x v [] = [(x, v)]
+  | ordered_insert_pairs x v (y # ys) = (if x = fst y then (x, v) # ys else if x < fst y then (x, v) # (y # ys) else y # ordered_insert_pairs x v ys)
+
+fun remove_elt_pairs :: 'a ⇒ ('a × 'b) list ⇒ ('a × 'b) list
+  | remove_elt_pairs x [] = []
+  | remove_elt_pairs x (y # ys) = (if fst y = x then ys else y # remove_elt_pairs x ys)
+
+theorem ordered_insert_pairs_map
+  fixes x :: 'a::linorder, v :: 'b, ys :: ('a × 'b) list
+  prop map_of_alist (ordered_insert_pairs x v ys) = update_map (map_of_alist ys) x v
+
+theorem ordered_insert_pairs_set
+  fixes x :: 'a::linorder, v :: 'b, ys :: ('a × 'b) list
+  prop set (map fst (ordered_insert_pairs x v ys)) = insert x (set (map fst ys))
+
+theorem ordered_insert_pairs_sorted
+  fixes x :: 'a::linorder, v :: 'b, ys :: ('a × 'b) list
+  prop strict_sorted (map fst ys) ⟶ strict_sorted (map fst (ordered_insert_pairs x v ys))
+
+theorem ordered_insert_pairs_binary
+  fixes x :: 'a::linorder, v :: 'b, xs :: ('a × 'b) list, a :: 'a × 'b, ys :: ('a × 'b) list
+  prop strict_sorted (map fst (append xs (a # ys))) ⟶ ordered_insert_pairs x v (append xs (a # ys)) = (if x < fst a then append (ordered_insert_pairs x v xs) (a # ys) else if x > fst a then append xs (a # ordered_insert_pairs x v ys) else append xs ((x, v) # ys))
+
+theorem remove_elt_pairs_map
+  fixes x :: 'a, ys :: ('a × 'b) list
+  prop strict_sorted (map fst ys) ⟶ map_of_alist (remove_elt_pairs x ys) = delete_map x (map_of_alist ys)
+
+theorem remove_elt_pairs_on_set
+  fixes x :: 'a, ys :: ('a × 'b) list
+  prop strict_sorted (map fst ys) ⟶ set (map fst (remove_elt_pairs x ys)) = set (map fst ys) - {x}
+
+theorem remove_elt_pairs_sorted
+  fixes x :: 'a::linorder, ys :: ('a × 'b) list
+  prop strict_sorted (map fst ys) ⟶ strict_sorted (map fst (remove_elt_pairs x ys))
+
+theorem remove_elt_pairs_idem
+  fixes x :: 'a, ys :: ('a × 'b) list
+  prop ¬(x ∈ set (map fst ys)) ⟶ remove_elt_pairs x ys = ys
+
+theorem remove_elt_pairs_binary
+  fixes x :: 'a::linorder, xs :: ('a × 'b) list, a :: 'a × 'b, ys :: ('a × 'b) list
+  prop strict_sorted (map fst (append xs (a # ys))) ⟶ remove_elt_pairs x (append xs (a # ys)) = (if x < fst a then append (remove_elt_pairs x xs) (a # ys) else if x > fst a then append xs (a # remove_elt_pairs x ys) else append xs ys)
+
+theorem map_of_alist_binary
+  fixes xs :: ('a × 'b) list, a :: 'a × 'b, ys :: ('a × 'b) list, x :: 'a
+  prop strict_sorted (map fst (append xs (a # ys))) ⟶ meval (map_of_alist (append xs (a # ys))) x = (if x < fst a then meval (map_of_alist xs) x else if x > fst a then meval (map_of_alist ys) x else SomeC (snd a))

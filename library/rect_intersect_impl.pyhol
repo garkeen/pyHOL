@@ -1,0 +1,35 @@
+theory rect_intersect_impl
+imports rect_intersect, interval_tree_impl, quicksort_impl
+description "Imperative rectangle-intersection sweep"
+
+def rect_inter_init :: nat rectangle list ⇒ nat operation array Heap = rect_inter_init rects = bind (array_of_list (append (ins_ops rects) (del_ops rects))) (λp. bind (quicksort_all p) (λu. return p)) [hint_rewrite]
+
+def rect_inter_next :: nat operation array ⇒ inode ref option ⇒ nat ⇒ inode ref option Heap = rect_inter_next a b k = bind (array_nth a k) (λoper. if is_INS oper then int_tree_insert (IdxInterval (op_int oper) (op_idx oper)) b else return b) [hint_rewrite]
+
+fun rect_inter_impl_fuel :: nat ⇒ nat operation array ⇒ inode ref option ⇒ nat ⇒ bool Heap
+  | rect_inter_impl_fuel 0 a b k = return false
+  | rect_inter_impl_fuel (Suc n) a b k = bind (array_len a) (λlen. if k ≥ len then return false else bind (array_nth a k) (λoper. if is_INS oper then bind (int_tree_search b (op_int oper)) (λoverlap. if overlap then return true else if k = len - 1 then return false else bind (rect_inter_next a b k) (λb2. rect_inter_impl_fuel n a b2 (k + 1))) else if k = len - 1 then return false else bind (rect_inter_next a b k) (λb2. rect_inter_impl_fuel n a b2 (k + 1))))
+
+def rect_inter_impl :: nat operation array ⇒ inode ref option ⇒ nat ⇒ bool Heap = rect_inter_impl a b k = HeapM (λh. execute (rect_inter_impl_fuel (lim h) a b k) h) [hint_rewrite]
+
+def rect_inter_all :: nat rectangle list ⇒ bool Heap = rect_inter_all rects = (if rects = [] then return false else bind (rect_inter_init rects) (λa. bind int_tree_empty (λb. rect_inter_impl a b 0))) [hint_rewrite]
+
+theorem rect_inter_init_rule
+  fixes rects :: nat rectangle list, p :: nat operation array
+  prop hoare_triple emp (rect_inter_init rects) (λp. snga_assn p (all_ops rects))
+
+theorem op_int_is_interval
+  fixes rects :: nat rectangle list, ops :: nat operation list, k :: nat
+  prop is_rect_list rects ⟶ ops = all_ops rects ⟶ k < length ops ⟶ is_interval (op_int (nth ops k))
+
+theorem rect_inter_next_rule
+  fixes rects :: nat rectangle list, a :: nat operation array, S :: nat idx_interval set, b :: inode ref option, k :: nat
+  prop is_rect_list rects ⟶ k < length (all_ops rects) ⟶ hoare_triple (times_assn (snga_assn a (all_ops rects)) (int_tree_of_set S b)) (rect_inter_next a b k) (λr. times_assn (snga_assn a (all_ops rects)) (int_tree_of_set (apply_ops_k_next rects S k) r))
+
+theorem rect_inter_to_fun_ind
+  fixes rects :: nat rectangle list, a :: nat operation array, S :: nat idx_interval set, b :: inode ref option, k :: nat
+  prop is_rect_list rects ⟶ k < length (all_ops rects) ⟶ hoare_triple (times_assn (snga_assn a (all_ops rects)) (int_tree_of_set S b)) (rect_inter_impl a b k) (λr. times_assn (snga_assn a (all_ops rects)) (pure_assn (r ⟷ rect_inter rects S k)))
+
+theorem rect_inter_all_correct
+  fixes rects :: nat rectangle list
+  prop is_rect_list rects ⟶ hoare_triple emp (rect_inter_all rects) (λr. pure_assn (r = has_rect_overlap rects))

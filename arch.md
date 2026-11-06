@@ -182,8 +182,10 @@
 
 ### 4.8 library/ 与 imperative/
 
-- `library/`：62 个 `.pyhol` 理论，按 `imports` 组成 DAG；`basic.load_metadata()`
-  扫描、拓扑排序、逐条加载。
+- `library/`：108 个 `.pyhol` 理论，按 `imports` 组成 DAG；`basic.load_metadata()`
+  扫描、拓扑排序、逐条加载。除基础库外，当前包含 D5 的格/闭包/有限集/树/代数/
+  Filter/基数等理论族，以及 A5/A6 的 `mapping_str`、`bst`、`rbtree`、`heap`、
+  `sep_logic`、`arrays_impl`、`linked_list` 等程序验证模块。
 - `imperative/`：`.imp` 语言的解析/编译、Hoare 逻辑与 VCG，是独立垂直切片；
   `vcg` 方法注册到 method 层。
 

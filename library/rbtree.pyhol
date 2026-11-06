@@ -1,0 +1,288 @@
+theory rbtree
+imports bst, mapping_str, list_more
+description "Functional red-black trees: invariants, insertion, deletion and search"
+
+datatype color =
+  | R :: color
+  | B :: color
+
+datatype rbt 'a 'b =
+  | Leaf :: ('a,'b) rbt
+  | Node (lsub_field :: ('a,'b) rbt) (cl_field :: color) (key_field :: 'a) (val_field :: 'b) (rsub_field :: ('a,'b) rbt) :: ('a,'b) rbt
+
+fun rbt_lsub :: ('a,'b) rbt ⇒ ('a,'b) rbt
+  | rbt_lsub Leaf = Leaf
+  | rbt_lsub (Node l c k v r) = l
+
+fun rbt_cl :: ('a,'b) rbt ⇒ color
+  | rbt_cl Leaf = B
+  | rbt_cl (Node l c k v r) = c
+
+fun rbt_key :: ('a,'b) rbt ⇒ 'a
+  | rbt_key (Node l c k v r) = k
+
+fun rbt_val :: ('a,'b) rbt ⇒ 'b
+  | rbt_val (Node l c k v r) = v
+
+fun rbt_rsub :: ('a,'b) rbt ⇒ ('a,'b) rbt
+  | rbt_rsub Leaf = Leaf
+  | rbt_rsub (Node l c k v r) = r
+
+fun rbt_count :: ('a,'b) rbt ⇒ nat
+  | rbt_count Leaf = 0
+  | rbt_count (Node l c k v r) = rbt_count l + 1 + rbt_count r
+
+fun black_depth :: ('a,'b) rbt ⇒ nat
+  | black_depth Leaf = 0
+  | black_depth (Node l R k v r) = black_depth l
+  | black_depth (Node l B k v r) = black_depth l + 1
+
+fun cl_inv :: ('a,'b) rbt ⇒ bool
+  | cl_inv Leaf = true
+  | cl_inv (Node l R k v r) = (cl_inv l ∧ cl_inv r ∧ rbt_cl l = B ∧ rbt_cl r = B)
+  | cl_inv (Node l B k v r) = (cl_inv l ∧ cl_inv r)
+
+fun bd_inv :: ('a,'b) rbt ⇒ bool
+  | bd_inv Leaf = true
+  | bd_inv (Node l c k v r) = (bd_inv l ∧ bd_inv r ∧ black_depth l = black_depth r)
+
+def is_rbt :: ('a,'b) rbt ⇒ bool = is_rbt t ⟷ (cl_inv t ∧ bd_inv t) [hint_rewrite]
+
+fun min_depth :: ('a,'b) rbt ⇒ nat
+  | min_depth Leaf = 0
+  | min_depth (Node l c k v r) = min (min_depth l) (min_depth r) + 1
+
+fun max_depth :: ('a,'b) rbt ⇒ nat
+  | max_depth Leaf = 0
+  | max_depth (Node l c k v r) = max (max_depth l) (max_depth r) + 1
+
+fun cl_inv2 :: ('a,'b) rbt ⇒ bool
+  | cl_inv2 Leaf = true
+  | cl_inv2 (Node l c k v r) = (cl_inv l ∧ cl_inv r)
+
+fun rbt_in_traverse :: ('a,'b) rbt ⇒ 'a list
+  | rbt_in_traverse Leaf = []
+  | rbt_in_traverse (Node l c k v r) = append (rbt_in_traverse l) (k # rbt_in_traverse r)
+
+fun rbt_set :: ('a,'b) rbt ⇒ 'a set
+  | rbt_set Leaf = {}
+  | rbt_set (Node l c k v r) = insert k (rbt_set l ∪ rbt_set r)
+
+fun rbt_in_traverse_pairs :: ('a,'b) rbt ⇒ ('a × 'b) list
+  | rbt_in_traverse_pairs Leaf = []
+  | rbt_in_traverse_pairs (Node l c k v r) = append (rbt_in_traverse_pairs l) ((k, v) # rbt_in_traverse_pairs r)
+
+def rbt_map :: ('a,'b) rbt ⇒ ('a,'b) map = rbt_map t = map_of_alist (rbt_in_traverse_pairs t) [hint_rewrite]
+
+fun rbt_sorted :: ('a::linorder,'b) rbt ⇒ bool
+  | rbt_sorted Leaf = true
+  | rbt_sorted (Node l c k v r) = ((∀x. x ∈ rbt_set l ⟶ x < k) ∧ (∀x. x ∈ rbt_set r ⟶ k < x) ∧ rbt_sorted l ∧ rbt_sorted r)
+
+def balanceR :: ('a,'b) rbt ⇒ 'a ⇒ 'b ⇒ ('a,'b) rbt ⇒ ('a,'b) rbt = balanceR l k v r = (if rbt_cl r = R then (if rbt_cl (rbt_lsub r) = R then Node (Node l B k v (rbt_lsub (rbt_lsub r))) R (rbt_key (rbt_lsub r)) (rbt_val (rbt_lsub r)) (Node (rbt_rsub (rbt_lsub r)) B (rbt_key r) (rbt_val r) (rbt_rsub r)) else if rbt_cl (rbt_rsub r) = R then Node (Node l B k v (rbt_lsub r)) R (rbt_key r) (rbt_val r) (Node (rbt_lsub (rbt_rsub r)) B (rbt_key (rbt_rsub r)) (rbt_val (rbt_rsub r)) (rbt_rsub (rbt_rsub r))) else Node l B k v r) else Node l B k v r) [hint_rewrite]
+
+def balance :: ('a,'b) rbt ⇒ 'a ⇒ 'b ⇒ ('a,'b) rbt ⇒ ('a,'b) rbt = balance l k v r = (if rbt_cl l = R then (if rbt_cl (rbt_lsub l) = R then Node (Node (rbt_lsub (rbt_lsub l)) B (rbt_key (rbt_lsub l)) (rbt_val (rbt_lsub l)) (rbt_rsub (rbt_lsub l))) R (rbt_key l) (rbt_val l) (Node (rbt_rsub l) B k v r) else if rbt_cl (rbt_rsub l) = R then Node (Node (rbt_lsub l) B (rbt_key l) (rbt_val l) (rbt_lsub (rbt_rsub l))) R (rbt_key (rbt_rsub l)) (rbt_val (rbt_rsub l)) (Node (rbt_rsub (rbt_rsub l)) B k v r) else balanceR l k v r) else balanceR l k v r) [hint_rewrite]
+
+fun rbt_ins :: 'a::ord ⇒ 'b ⇒ ('a,'b) rbt ⇒ ('a,'b) rbt
+  | rbt_ins x v Leaf = Node Leaf R x v Leaf
+  | rbt_ins x v (Node l c y w r) = (if c = B then (if x = y then Node l B x v r else if x < y then balance (rbt_ins x v l) y w r else balance l y w (rbt_ins x v r)) else (if x = y then Node l R x v r else if x < y then Node (rbt_ins x v l) R y w r else Node l R y w (rbt_ins x v r)))
+
+fun paint :: color ⇒ ('a,'b) rbt ⇒ ('a,'b) rbt
+  | paint c Leaf = Leaf
+  | paint c (Node l c2 k v r) = Node l c k v r
+
+def rbt_insert :: 'a::ord ⇒ 'b ⇒ ('a,'b) rbt ⇒ ('a,'b) rbt = rbt_insert x v t = paint B (rbt_ins x v t) [hint_rewrite]
+
+fun rbt_search :: ('a::ord,'b) rbt ⇒ 'a ⇒ 'b option
+  | rbt_search Leaf x = None
+  | rbt_search (Node l c y w r) x = (if x = y then SomeC w else if x < y then rbt_search l x else rbt_search r x)
+
+def balL :: ('a,'b) rbt ⇒ 'a ⇒ 'b ⇒ ('a,'b) rbt ⇒ ('a,'b) rbt = balL l k v r = (if rbt_cl l = R then Node (Node (rbt_lsub l) B (rbt_key l) (rbt_val l) (rbt_rsub l)) R k v r else if r = Leaf then Node l R k v r else if rbt_cl r = B then balance l k v (Node (rbt_lsub r) R (rbt_key r) (rbt_val r) (rbt_rsub r)) else if rbt_lsub r = Leaf then Node l R k v r else if rbt_cl (rbt_lsub r) = B then Node (Node l B k v (rbt_lsub (rbt_lsub r))) R (rbt_key (rbt_lsub r)) (rbt_val (rbt_lsub r)) (balance (rbt_rsub (rbt_lsub r)) (rbt_key r) (rbt_val r) (paint R (rbt_rsub r))) else Node l R k v r) [hint_rewrite]
+
+def balR :: ('a,'b) rbt ⇒ 'a ⇒ 'b ⇒ ('a,'b) rbt ⇒ ('a,'b) rbt = balR l k v r = (if rbt_cl r = R then Node l R k v (Node (rbt_lsub r) B (rbt_key r) (rbt_val r) (rbt_rsub r)) else if l = Leaf then Node l R k v r else if rbt_cl l = B then balance (Node (rbt_lsub l) R (rbt_key l) (rbt_val l) (rbt_rsub l)) k v r else if rbt_rsub l = Leaf then Node l R k v r else if rbt_cl (rbt_rsub l) = B then Node (balance (paint R (rbt_lsub l)) (rbt_key l) (rbt_val l) (rbt_lsub (rbt_rsub l))) R (rbt_key (rbt_rsub l)) (rbt_val (rbt_rsub l)) (Node (rbt_rsub (rbt_rsub l)) B k v r) else Node l R k v r) [hint_rewrite]
+
+fun combine_fuel :: nat ⇒ ('a,'b) rbt ⇒ ('a,'b) rbt ⇒ ('a,'b) rbt
+  | combine_fuel 0 t1 t2 = t1
+  | combine_fuel (Suc n) Leaf t2 = t2
+  | combine_fuel (Suc n) (Node l1 c1 k1 v1 r1) t2 = (if t2 = Leaf then Node l1 c1 k1 v1 r1 else if c1 = R then (if rbt_cl t2 = R then (if rbt_cl (combine_fuel n r1 (rbt_lsub t2)) = R then Node (Node l1 R k1 v1 (rbt_lsub (combine_fuel n r1 (rbt_lsub t2)))) R (rbt_key (combine_fuel n r1 (rbt_lsub t2))) (rbt_val (combine_fuel n r1 (rbt_lsub t2))) (Node (rbt_rsub (combine_fuel n r1 (rbt_lsub t2))) R (rbt_key t2) (rbt_val t2) (rbt_rsub t2)) else Node l1 R k1 v1 (Node (combine_fuel n r1 (rbt_lsub t2)) R (rbt_key t2) (rbt_val t2) (rbt_rsub t2))) else Node l1 R k1 v1 (combine_fuel n r1 t2)) else (if rbt_cl t2 = B then balL l1 k1 v1 (combine_fuel n r1 t2) else Node (combine_fuel n (Node l1 c1 k1 v1 r1) (rbt_lsub t2)) R (rbt_key t2) (rbt_val t2) (rbt_rsub t2)))
+
+def combine :: ('a,'b) rbt ⇒ ('a,'b) rbt ⇒ ('a,'b) rbt = combine t1 t2 = combine_fuel (rbt_count t1 + rbt_count t2) t1 t2 [hint_rewrite]
+
+fun rbt_del :: 'a::linorder ⇒ ('a,'b) rbt ⇒ ('a,'b) rbt
+  | rbt_del x Leaf = Leaf
+  | rbt_del x (Node l c k v r) = (if x = k then combine l r else if x < k then (if l = Leaf then Node Leaf R k v r else if rbt_cl l = B then balL (rbt_del x l) k v r else Node (rbt_del x l) R k v r) else (if r = Leaf then Node l R k v Leaf else if rbt_cl r = B then balR l k v (rbt_del x r) else Node l R k v (rbt_del x r)))
+
+theorem cl_invI
+  fixes l :: ('a,'b) rbt, r :: ('a,'b) rbt, k :: 'a, v :: 'b
+  prop cl_inv l ⟶ cl_inv r ⟶ cl_inv (Node l B k v r)
+
+theorem bd_invI
+  fixes l :: ('a,'b) rbt, r :: ('a,'b) rbt, c :: color, k :: 'a, v :: 'b
+  prop bd_inv l ⟶ bd_inv r ⟶ black_depth l = black_depth r ⟶ bd_inv (Node l c k v r)
+
+theorem is_rbt_rec
+  fixes l :: ('a,'b) rbt, c :: color, k :: 'a, v :: 'b, r :: ('a,'b) rbt
+  prop is_rbt (Node l c k v r) ⟶ is_rbt l ∧ is_rbt r
+
+theorem rbt_balanced
+  fixes t :: ('a,'b) rbt
+  prop is_rbt t ⟶ max_depth t ≤ 2 * min_depth t + 1
+
+theorem cl_inv2B
+  fixes t :: ('a,'b) rbt
+  prop cl_inv2 t ⟶ rbt_cl t = B ⟶ cl_inv t
+
+theorem cl_inv2R
+  fixes l :: ('a,'b) rbt, r :: ('a,'b) rbt, k :: 'a, v :: 'b
+  prop cl_inv2 (Node l R k v r) ⟶ rbt_cl l = B ⟶ rbt_cl r = B ⟶ cl_inv (Node l R k v r)
+
+theorem cl_inv_to_cl_inv2
+  fixes t :: ('a,'b) rbt
+  prop cl_inv t ⟶ cl_inv2 t
+
+theorem cl_inv2I
+  fixes l :: ('a,'b) rbt, r :: ('a,'b) rbt, c :: color, k :: 'a, v :: 'b
+  prop cl_inv l ⟶ cl_inv r ⟶ cl_inv2 (Node l c k v r)
+
+theorem rbt_in_traverse_fst
+  fixes t :: ('a,'b) rbt
+  prop map fst (rbt_in_traverse_pairs t) = rbt_in_traverse t
+
+theorem rbt_sorted_lr
+  fixes l :: ('a::linorder,'b) rbt, c :: color, k :: 'a, v :: 'b, r :: ('a::linorder,'b) rbt
+  prop rbt_sorted (Node l c k v r) ⟶ rbt_sorted l ∧ rbt_sorted r
+
+theorem rbt_inorder_preserve_set
+  fixes t :: ('a,'b) rbt
+  prop rbt_set t = set (rbt_in_traverse t)
+
+theorem rbt_inorder_sorted
+  fixes t :: ('a::linorder,'b) rbt
+  prop rbt_sorted t ⟷ strict_sorted (map fst (rbt_in_traverse_pairs t))
+
+theorem balance_non_Leaf
+  fixes l :: ('a,'b) rbt, k :: 'a, v :: 'b, r :: ('a,'b) rbt
+  prop ¬(balance l k v r = Leaf)
+
+theorem balance_bdinv
+  fixes l :: ('a,'b) rbt, k :: 'a, v :: 'b, r :: ('a,'b) rbt
+  prop bd_inv l ⟶ bd_inv r ⟶ black_depth l = black_depth r ⟶ bd_inv (balance l k v r)
+
+theorem balance_bd
+  fixes l :: ('a,'b) rbt, k :: 'a, v :: 'b, r :: ('a,'b) rbt
+  prop bd_inv l ⟶ bd_inv r ⟶ black_depth l = black_depth r ⟶ black_depth (balance l k v r) = black_depth l + 1
+
+theorem balance_cl1
+  fixes l :: ('a,'b) rbt, k :: 'a, v :: 'b, r :: ('a,'b) rbt
+  prop cl_inv2 l ⟶ cl_inv r ⟶ cl_inv (balance l k v r)
+
+theorem balance_cl2
+  fixes l :: ('a,'b) rbt, k :: 'a, v :: 'b, r :: ('a,'b) rbt
+  prop cl_inv l ⟶ cl_inv2 r ⟶ cl_inv (balance l k v r)
+
+theorem balanceR_inorder_pairs
+  fixes l :: ('a,'b) rbt, k :: 'a, v :: 'b, r :: ('a,'b) rbt
+  prop rbt_in_traverse_pairs (balanceR l k v r) = append (rbt_in_traverse_pairs l) ((k, v) # rbt_in_traverse_pairs r)
+
+theorem balance_inorder_pairs
+  fixes l :: ('a,'b) rbt, k :: 'a, v :: 'b, r :: ('a,'b) rbt
+  prop rbt_in_traverse_pairs (balance l k v r) = append (rbt_in_traverse_pairs l) ((k, v) # rbt_in_traverse_pairs r)
+
+theorem rbt_ins_non_Leaf
+  fixes x :: 'a::ord, v :: 'b, t :: ('a,'b) rbt
+  prop ¬(rbt_ins x v t = Leaf)
+
+theorem cl_inv_ins
+  fixes x :: 'a::ord, v :: 'b, t :: ('a,'b) rbt
+  prop cl_inv t ⟶ cl_inv2 (rbt_ins x v t)
+
+theorem bd_inv_ins
+  fixes x :: 'a::ord, v :: 'b, t :: ('a,'b) rbt
+  prop bd_inv t ⟶ bd_inv (rbt_ins x v t) ∧ black_depth t = black_depth (rbt_ins x v t)
+
+theorem rbt_ins_inorder_pairs
+  fixes x :: 'a::linorder, v :: 'b, t :: ('a::linorder,'b) rbt
+  prop rbt_sorted t ⟶ rbt_in_traverse_pairs (rbt_ins x v t) = ordered_insert_pairs x v (rbt_in_traverse_pairs t)
+
+theorem paint_cl_inv2
+  fixes c :: color, t :: ('a,'b) rbt
+  prop cl_inv2 t ⟶ cl_inv2 (paint c t)
+
+theorem paint_bd_inv
+  fixes c :: color, t :: ('a,'b) rbt
+  prop bd_inv t ⟶ bd_inv (paint c t)
+
+theorem paint_bd
+  fixes t :: ('a,'b) rbt
+  prop bd_inv t ⟶ ¬(t = Leaf) ⟶ rbt_cl t = B ⟶ black_depth (paint R t) = black_depth t - 1
+
+theorem paint_in_traverse_pairs
+  fixes c :: color, t :: ('a,'b) rbt
+  prop rbt_in_traverse_pairs (paint c t) = rbt_in_traverse_pairs t
+
+theorem insert_is_rbt
+  fixes x :: 'a::ord, v :: 'b, t :: ('a,'b) rbt
+  prop is_rbt t ⟶ is_rbt (rbt_insert x v t)
+
+theorem rbt_insert_sorted
+  fixes x :: 'a::linorder, v :: 'b, t :: ('a::linorder,'b) rbt
+  prop rbt_sorted t ⟶ rbt_sorted (rbt_insert x v t)
+
+theorem insert_rbt_map
+  fixes x :: 'a::linorder, v :: 'b, t :: ('a::linorder,'b) rbt
+  prop rbt_sorted t ⟶ rbt_map (rbt_insert x v t) = update_map (rbt_map t) x v
+
+theorem rbt_search_correct
+  fixes t :: ('a::linorder,'b) rbt, x :: 'a
+  prop rbt_sorted t ⟶ rbt_search t x = meval (rbt_map t) x
+
+theorem balL_bd
+  fixes l :: ('a,'b) rbt, k :: 'a, v :: 'b, r :: ('a,'b) rbt
+  prop bd_inv l ⟶ bd_inv r ⟶ rbt_cl r = B ⟶ black_depth l + 1 = black_depth r ⟶ bd_inv (balL l k v r) ∧ black_depth (balL l k v r) = black_depth l + 1
+
+theorem balL_cl
+  fixes l :: ('a,'b) rbt, k :: 'a, v :: 'b, r :: ('a,'b) rbt
+  prop cl_inv2 l ⟶ cl_inv r ⟶ rbt_cl r = B ⟶ cl_inv (balL l k v r)
+
+theorem balL_in_traverse_pairs
+  fixes l :: ('a,'b) rbt, k :: 'a, v :: 'b, r :: ('a,'b) rbt
+  prop rbt_in_traverse_pairs (balL l k v r) = append (rbt_in_traverse_pairs l) ((k, v) # rbt_in_traverse_pairs r)
+
+theorem balR_bd
+  fixes l :: ('a,'b) rbt, k :: 'a, v :: 'b, r :: ('a,'b) rbt
+  prop bd_inv l ⟶ bd_inv r ⟶ cl_inv l ⟶ black_depth l = black_depth r + 1 ⟶ bd_inv (balR l k v r) ∧ black_depth (balR l k v r) = black_depth l
+
+theorem balR_cl
+  fixes l :: ('a,'b) rbt, k :: 'a, v :: 'b, r :: ('a,'b) rbt
+  prop cl_inv l ⟶ cl_inv2 r ⟶ rbt_cl l = B ⟶ cl_inv (balR l k v r)
+
+theorem balR_in_traverse_pairs
+  fixes l :: ('a,'b) rbt, k :: 'a, v :: 'b, r :: ('a,'b) rbt
+  prop rbt_in_traverse_pairs (balR l k v r) = append (rbt_in_traverse_pairs l) ((k, v) # rbt_in_traverse_pairs r)
+
+theorem combine_bd
+  fixes lt :: ('a,'b) rbt, rt :: ('a,'b) rbt
+  prop bd_inv lt ⟶ bd_inv rt ⟶ black_depth lt = black_depth rt ⟶ bd_inv (combine lt rt) ∧ black_depth (combine lt rt) = black_depth lt
+
+theorem combine_cl
+  fixes lt :: ('a,'b) rbt, rt :: ('a,'b) rbt
+  prop cl_inv lt ⟶ cl_inv rt ⟶ (rbt_cl lt = B ⟶ rbt_cl rt = B ⟶ cl_inv (combine lt rt)) ∧ cl_inv2 (combine lt rt)
+
+theorem combine_in_traverse_pairs
+  fixes lt :: ('a,'b) rbt, rt :: ('a,'b) rbt
+  prop rbt_in_traverse_pairs (combine lt rt) = append (rbt_in_traverse_pairs lt) (rbt_in_traverse_pairs rt)
+
+theorem rbt_delete_is_rbt
+  fixes x :: 'a::linorder, t :: ('a::linorder,'b) rbt
+  prop is_rbt t ⟶ is_rbt (rbt_del x t)
+
+theorem rbt_delete_sorted
+  fixes x :: 'a::linorder, t :: ('a::linorder,'b) rbt
+  prop rbt_sorted t ⟶ rbt_sorted (rbt_del x t)
+
+theorem rbt_delete_map
+  fixes x :: 'a::linorder, t :: ('a::linorder,'b) rbt
+  prop rbt_sorted t ⟶ rbt_map (rbt_del x t) = delete_map x (rbt_map t)
+
+theorem rbt_delete_in_traverse_pairs
+  fixes x :: 'a::linorder, t :: ('a::linorder,'b) rbt
+  prop rbt_sorted t ⟶ rbt_in_traverse_pairs (rbt_del x t) = remove_elt_pairs x (rbt_in_traverse_pairs t)

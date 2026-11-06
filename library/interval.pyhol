@@ -1,0 +1,113 @@
+theory interval
+imports list, order, set
+description "Intervals and indexed intervals, with the order inherited lexicographically"
+
+datatype interval 'a =
+  | Interval (low_field :: 'a) (high_field :: 'a) :: 'a interval
+
+fun low :: 'a interval ⇒ 'a
+  | low (Interval l h) = l
+
+fun high :: 'a interval ⇒ 'a
+  | high (Interval l h) = h
+
+def ile :: 'a::linorder interval ⇒ 'a::linorder interval ⇒ bool = ile x y ⟷ (low x < low y ∨ (low x = low y ∧ high x ≤ high y)) [hint_rewrite]
+
+def ilt :: 'a::linorder interval ⇒ 'a::linorder interval ⇒ bool = ilt x y ⟷ (low x < low y ∨ (low x = low y ∧ high x < high y)) [hint_rewrite]
+
+def is_interval :: 'a::linorder interval ⇒ bool = is_interval it ⟷ low it ≤ high it [hint_rewrite]
+
+datatype idx_interval 'a =
+  | IdxInterval (ival_field :: 'a interval) (iidx :: nat) :: 'a idx_interval
+
+fun ival :: 'a idx_interval ⇒ 'a interval
+  | ival (IdxInterval i n) = i
+
+fun iidx :: 'a idx_interval ⇒ nat
+  | iidx (IdxInterval i n) = n
+
+def iile :: 'a::linorder idx_interval ⇒ 'a::linorder idx_interval ⇒ bool = iile x y ⟷ (ilt (ival x) (ival y) ∨ (ival x = ival y ∧ iidx x ≤ iidx y)) [hint_rewrite]
+
+def iilt :: 'a::linorder idx_interval ⇒ 'a::linorder idx_interval ⇒ bool = iilt x y ⟷ (ilt (ival x) (ival y) ∨ (ival x = ival y ∧ iidx x < iidx y)) [hint_rewrite]
+
+def is_overlap :: 'a::linorder interval ⇒ 'a::linorder interval ⇒ bool = is_overlap x y ⟷ (high x ≥ low y ∧ high y ≥ low x) [hint_rewrite]
+
+def has_overlap :: 'a::linorder idx_interval set ⇒ 'a::linorder interval ⇒ bool = has_overlap xs y ⟷ (∃x. x ∈ xs ∧ is_overlap (ival x) y) [hint_rewrite]
+
+def interval_contains :: 'a::linorder interval ⇒ 'a::linorder ⇒ bool = interval_contains it x ⟷ (low it ≤ x ∧ x ≤ high it) [hint_rewrite]
+
+def interval_disjoint :: 'a::linorder interval ⇒ 'a::linorder interval ⇒ bool = interval_disjoint x y ⟷ ¬is_overlap x y [hint_rewrite]
+
+def interval_union :: 'a::linorder interval ⇒ 'a::linorder interval ⇒ 'a::linorder interval = interval_union x y = Interval (min (low x) (low y)) (max (high x) (high y)) [hint_rewrite]
+
+theorem interval_le_refl
+  fixes x :: 'a::linorder interval
+  prop ile x x
+
+theorem interval_le_trans
+  fixes x :: 'a::linorder interval, y :: 'a::linorder interval, z :: 'a::linorder interval
+  prop ile x y ⟶ ile y z ⟶ ile x z
+
+theorem interval_le_antisym
+  fixes x :: 'a::linorder interval, y :: 'a::linorder interval
+  prop ile x y ⟶ ile y x ⟶ x = y
+
+theorem interval_le_total
+  fixes x :: 'a::linorder interval, y :: 'a::linorder interval
+  prop ile x y ∨ ile y x
+
+theorem interval_lt_le
+  fixes x :: 'a::linorder interval, y :: 'a::linorder interval
+  prop ilt x y ⟷ ile x y ∧ ¬ile y x
+
+theorem idx_interval_le_refl
+  fixes x :: 'a::linorder idx_interval
+  prop iile x x
+
+theorem idx_interval_le_trans
+  fixes x :: 'a::linorder idx_interval, y :: 'a::linorder idx_interval, z :: 'a::linorder idx_interval
+  prop iile x y ⟶ iile y z ⟶ iile x z
+
+theorem idx_interval_le_antisym
+  fixes x :: 'a::linorder idx_interval, y :: 'a::linorder idx_interval
+  prop iile x y ⟶ iile y x ⟶ x = y
+
+theorem idx_interval_le_total
+  fixes x :: 'a::linorder idx_interval, y :: 'a::linorder idx_interval
+  prop iile x y ∨ iile y x
+
+theorem idx_interval_lt_le
+  fixes x :: 'a::linorder idx_interval, y :: 'a::linorder idx_interval
+  prop iilt x y ⟷ iile x y ∧ ¬iile y x
+
+theorem interval_less_to_le_low
+  fixes a :: 'a::linorder idx_interval, b :: 'a::linorder idx_interval
+  prop iilt a b ⟶ low (ival a) ≤ low (ival b)
+
+theorem is_overlap_comm
+  fixes x :: 'a::linorder interval, y :: 'a::linorder interval
+  prop is_overlap x y ⟷ is_overlap y x
+
+theorem is_overlap_refl
+  fixes x :: 'a::linorder interval
+  prop is_interval x ⟶ is_overlap x x
+
+theorem overlap_contains
+  fixes x :: 'a::linorder interval, y :: 'a::linorder interval, z :: 'a::linorder
+  prop is_overlap x y ⟶ interval_contains x z ⟶ ¬interval_contains y z ∨ is_overlap x y
+
+theorem has_overlap_mem
+  fixes xs :: 'a::linorder idx_interval set, y :: 'a::linorder interval, x :: 'a::linorder idx_interval
+  prop has_overlap xs y ⟶ x ∈ xs ⟶ is_overlap (ival x) y ∨ has_overlap (xs - {x}) y
+
+theorem interval_union_contains_left
+  fixes x :: 'a::linorder interval, y :: 'a::linorder interval, z :: 'a::linorder
+  prop interval_contains x z ⟶ interval_contains (interval_union x y) z
+
+theorem interval_union_contains_right
+  fixes x :: 'a::linorder interval, y :: 'a::linorder interval, z :: 'a::linorder
+  prop interval_contains y z ⟶ interval_contains (interval_union x y) z
+
+theorem interval_union_is_interval
+  fixes x :: 'a::linorder interval, y :: 'a::linorder interval
+  prop is_interval x ⟶ is_interval y ⟶ is_interval (interval_union x y)

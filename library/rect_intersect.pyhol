@@ -1,0 +1,178 @@
+theory rect_intersect
+imports interval_tree, list_more, multiset
+description "Rectangle intersection by a sweep over insert/delete operations"
+
+datatype rectangle 'a =
+  | Rectangle (xint_field :: 'a interval) (yint_field :: 'a interval) :: 'a rectangle
+
+fun xint :: 'a rectangle ⇒ 'a interval
+  | xint (Rectangle x y) = x
+
+fun yint :: 'a rectangle ⇒ 'a interval
+  | yint (Rectangle x y) = y
+
+def is_rect :: 'a::linorder rectangle ⇒ bool = is_rect rect ⟷ (is_interval (xint rect) ∧ is_interval (yint rect)) [hint_rewrite]
+
+def is_rect_list :: 'a::linorder rectangle list ⇒ bool = is_rect_list rects ⟷ (∀i. i < length rects ⟶ is_rect (nth rects i)) [hint_rewrite]
+
+def is_rect_overlap :: 'a::linorder rectangle ⇒ 'a::linorder rectangle ⇒ bool = is_rect_overlap A B ⟷ (is_overlap (xint A) (xint B) ∧ is_overlap (yint A) (yint B)) [hint_rewrite]
+
+def has_rect_overlap :: 'a::linorder rectangle list ⇒ bool = has_rect_overlap As ⟷ (∃i. i < length As ∧ (∃j. j < length As ∧ ¬(i = j) ∧ is_rect_overlap (nth As i) (nth As j))) [hint_rewrite]
+
+datatype operation 'a =
+  | INS (pos :: 'a) (op_idx :: nat) (op_int :: 'a interval) :: 'a operation
+  | DEL (pos :: 'a) (del_idx :: nat) (del_int :: 'a interval) :: 'a operation
+
+fun is_INS :: 'a operation ⇒ bool
+  | is_INS (INS p n i) = true
+  | is_INS (DEL p n i) = false
+
+fun is_DEL :: 'a operation ⇒ bool
+  | is_DEL (INS p n i) = false
+  | is_DEL (DEL p n i) = true
+
+fun op_int :: 'a operation ⇒ 'a interval
+  | op_int (INS p n i) = i
+  | op_int (DEL p n i) = i
+
+fun op_idx :: 'a operation ⇒ nat
+  | op_idx (INS p n i) = n
+  | op_idx (DEL p n i) = n
+
+fun op_pos :: 'a operation ⇒ 'a
+  | op_pos (INS p n i) = p
+  | op_pos (DEL p n i) = p
+
+def op_ile :: 'a::linorder operation ⇒ 'a::linorder operation ⇒ bool = op_ile a b ⟷ (if ¬(op_pos a = op_pos b) then op_pos a < op_pos b else if ¬(is_INS a = is_INS b) then is_INS a ∧ ¬is_INS b else if ¬(op_idx a = op_idx b) then op_idx a < op_idx b else ile (op_int a) (op_int b)) [hint_rewrite]
+
+def op_ilt :: 'a::linorder operation ⇒ 'a::linorder operation ⇒ bool = op_ilt a b ⟷ (if ¬(op_pos a = op_pos b) then op_pos a < op_pos b else if ¬(is_INS a = is_INS b) then is_INS a ∧ ¬is_INS b else if ¬(op_idx a = op_idx b) then op_idx a < op_idx b else ilt (op_int a) (op_int b)) [hint_rewrite]
+
+def ins_op :: 'a rectangle list ⇒ nat ⇒ 'a::linorder operation = ins_op rects i = INS (low (yint (nth rects i))) i (xint (nth rects i)) [hint_rewrite]
+
+def del_op :: 'a rectangle list ⇒ nat ⇒ 'a::linorder operation = del_op rects i = DEL (high (yint (nth rects i))) i (xint (nth rects i)) [hint_rewrite]
+
+def ins_ops :: 'a::linorder rectangle list ⇒ 'a::linorder operation list = ins_ops rects = tabulate (length rects) (λi. ins_op rects i) [hint_rewrite]
+
+def del_ops :: 'a::linorder rectangle list ⇒ 'a::linorder operation list = del_ops rects = tabulate (length rects) (λi. del_op rects i) [hint_rewrite]
+
+def all_ops :: 'a::linorder rectangle list ⇒ 'a::linorder operation list = all_ops rects = sort (append (ins_ops rects) (del_ops rects)) [hint_rewrite]
+
+def apply_ops_k :: 'a::linorder rectangle list ⇒ nat ⇒ nat set = apply_ops_k rects k = {i. i < length rects ∧ (∃j. j < k ∧ ins_op rects i = nth (all_ops rects) j) ∧ ¬(∃j. j < k ∧ del_op rects i = nth (all_ops rects) j)} [hint_rewrite]
+
+def xints_of :: 'a::linorder rectangle list ⇒ nat set ⇒ 'a::linorder idx_interval set = xints_of rect is = image (λi. IdxInterval (xint (nth rect i)) i) is [hint_rewrite]
+
+def has_overlap_at_k :: 'a::linorder rectangle list ⇒ nat ⇒ bool = has_overlap_at_k rects k = (is_INS (nth (all_ops rects) k) ∧ has_overlap (xints_of rects (apply_ops_k rects k)) (op_int (nth (all_ops rects) k))) [hint_rewrite]
+
+def has_overlap_lst :: 'a::linorder rectangle list ⇒ bool = has_overlap_lst rects = (∃k. k < length (all_ops rects) ∧ has_overlap_at_k rects k) [hint_rewrite]
+
+def apply_ops_k_next :: 'a::linorder rectangle list ⇒ 'a::linorder idx_interval set ⇒ nat ⇒ 'a::linorder idx_interval set = apply_ops_k_next rects S k = (if is_INS (nth (all_ops rects) k) then insert (IdxInterval (op_int (nth (all_ops rects) k)) (op_idx (nth (all_ops rects) k))) S else S - {IdxInterval (op_int (nth (all_ops rects) k)) (op_idx (nth (all_ops rects) k))}) [hint_rewrite]
+
+fun rect_inter_fuel :: nat ⇒ nat rectangle list ⇒ nat idx_interval set ⇒ nat ⇒ bool
+  | rect_inter_fuel 0 rects S k = false
+  | rect_inter_fuel (Suc n) rects S k = (if k ≥ length (all_ops rects) then false else if is_INS (nth (all_ops rects) k) then (if has_overlap S (op_int (nth (all_ops rects) k)) then true else if k = length (all_ops rects) - 1 then false else rect_inter_fuel n rects (apply_ops_k_next rects S k) (k + 1)) else if k = length (all_ops rects) - 1 then false else rect_inter_fuel n rects (apply_ops_k_next rects S k) (k + 1))
+
+def rect_inter :: nat rectangle list ⇒ nat idx_interval set ⇒ nat ⇒ bool = rect_inter rects S k = rect_inter_fuel (length (all_ops rects) - k) rects S k [hint_rewrite]
+
+theorem is_rect_listD
+  fixes rects :: 'a::linorder rectangle list, i :: nat
+  prop is_rect_list rects ⟶ i < length rects ⟶ is_rect (nth rects i)
+
+theorem operation_leD
+  fixes a :: 'a::linorder operation, b :: 'a::linorder operation
+  prop op_ile a b ⟶ op_pos a ≤ op_pos b
+
+theorem operation_lessI
+  fixes p1 :: 'a::linorder, p2 :: 'a::linorder, n1 :: nat, n2 :: nat, i1 :: 'a::linorder interval, i2 :: 'a::linorder interval
+  prop p1 ≤ p2 ⟶ op_ilt (INS p1 n1 i1) (DEL p2 n2 i2)
+
+theorem ins_ops_distinct
+  fixes rects :: 'a::linorder rectangle list
+  prop distinct (ins_ops rects)
+
+theorem del_ops_distinct
+  fixes rects :: 'a::linorder rectangle list
+  prop distinct (del_ops rects)
+
+theorem set_ins_ops
+  fixes rects :: 'a::linorder rectangle list, oper :: 'a::linorder operation
+  prop oper ∈ set (ins_ops rects) ⟷ (op_idx oper < length rects ∧ oper = ins_op rects (op_idx oper))
+
+theorem set_del_ops
+  fixes rects :: 'a::linorder rectangle list, oper :: 'a::linorder operation
+  prop oper ∈ set (del_ops rects) ⟷ (op_idx oper < length rects ∧ oper = del_op rects (op_idx oper))
+
+theorem all_ops_distinct
+  fixes rects :: 'a::linorder rectangle list
+  prop distinct (all_ops rects)
+
+theorem set_all_ops_idx
+  fixes rects :: 'a::linorder rectangle list, oper :: 'a::linorder operation
+  prop oper ∈ set (all_ops rects) ⟶ op_idx oper < length rects
+
+theorem set_all_ops_ins
+  fixes rects :: 'a::linorder rectangle list, p :: 'a::linorder, n :: nat, i :: 'a::linorder interval
+  prop INS p n i ∈ set (all_ops rects) ⟶ INS p n i = ins_op rects n
+
+theorem set_all_ops_del
+  fixes rects :: 'a::linorder rectangle list, p :: 'a::linorder, n :: nat, i :: 'a::linorder interval
+  prop DEL p n i ∈ set (all_ops rects) ⟶ DEL p n i = del_op rects n
+
+theorem ins_in_set_all_ops
+  fixes rects :: 'a::linorder rectangle list, i :: nat
+  prop i < length rects ⟶ ins_op rects i ∈ set (all_ops rects)
+
+theorem del_in_set_all_ops
+  fixes rects :: 'a::linorder rectangle list, i :: nat
+  prop i < length rects ⟶ del_op rects i ∈ set (all_ops rects)
+
+theorem all_ops_sorted
+  fixes rects :: 'a::linorder rectangle list
+  prop sorted (all_ops rects)
+
+theorem all_ops_nonempty
+  fixes rects :: 'a::linorder rectangle list
+  prop ¬(rects = []) ⟶ ¬(all_ops rects = [])
+
+theorem apply_ops_set_mem
+  fixes rects :: 'a::linorder rectangle list, ops :: 'a::linorder operation list, k :: nat, i :: nat
+  prop ops = all_ops rects ⟶ (i ∈ apply_ops_k rects k ⟷ (i < length rects ∧ (∃j. j < k ∧ ins_op rects i = nth ops j) ∧ ¬(∃j. j < k ∧ del_op rects i = nth ops j)))
+
+theorem xints_of_mem
+  fixes rect :: 'a::linorder rectangle list, is :: nat set, it :: 'a::linorder interval, i :: nat
+  prop IdxInterval it i ∈ xints_of rect is ⟷ (i ∈ is ∧ xint (nth rect i) = it)
+
+theorem xints_diff
+  fixes rects :: 'a::linorder rectangle list, A :: nat set, B :: nat set
+  prop xints_of rects (A - B) = xints_of rects A - xints_of rects B
+
+theorem has_overlap_at_k_equiv
+  fixes rects :: 'a::linorder rectangle list, ops :: 'a::linorder operation list, k :: nat
+  prop is_rect_list rects ⟶ ops = all_ops rects ⟶ k < length ops ⟶ has_overlap_at_k rects k ⟶ has_rect_overlap rects
+
+theorem has_overlap_at_k_equiv2
+  fixes rects :: 'a::linorder rectangle list, ops :: 'a::linorder operation list
+  prop is_rect_list rects ⟶ ops = all_ops rects ⟶ has_rect_overlap rects ⟶ (∃k. k < length ops ∧ has_overlap_at_k rects k)
+
+theorem has_overlap_equiv
+  fixes rects :: 'a::linorder rectangle list
+  prop is_rect_list rects ⟶ (has_overlap_lst rects ⟷ has_rect_overlap rects)
+
+theorem apply_ops_k_next1
+  fixes rects :: 'a::linorder rectangle list, ops :: 'a::linorder operation list, n :: nat
+  prop is_rect_list rects ⟶ ops = all_ops rects ⟶ n < length ops ⟶ is_INS (nth ops n) ⟶ apply_ops_k rects (n + 1) = insert (op_idx (nth ops n)) (apply_ops_k rects n)
+
+theorem apply_ops_k_next2
+  fixes rects :: 'a::linorder rectangle list, ops :: 'a::linorder operation list, n :: nat
+  prop is_rect_list rects ⟶ ops = all_ops rects ⟶ n < length ops ⟶ ¬is_INS (nth ops n) ⟶ apply_ops_k rects (n + 1) = apply_ops_k rects n - {op_idx (nth ops n)}
+
+theorem apply_ops_k_next_is_correct
+  fixes rects :: 'a::linorder rectangle list, ops :: 'a::linorder operation list, n :: nat, S :: 'a::linorder idx_interval set
+  prop is_rect_list rects ⟶ ops = all_ops rects ⟶ n < length ops ⟶ S = xints_of rects (apply_ops_k rects n) ⟶ xints_of rects (apply_ops_k rects (n + 1)) = apply_ops_k_next rects S n
+
+theorem rect_inter_correct_ind
+  fixes rects :: nat rectangle list, ops :: nat operation list, n :: nat
+  prop is_rect_list rects ⟶ ops = all_ops rects ⟶ n < length ops ⟶ (rect_inter rects (xints_of rects (apply_ops_k rects n)) n ⟷ (∃k. k < length ops ∧ k ≥ n ∧ has_overlap_at_k rects k))
+
+theorem rect_inter_correct
+  fixes rects :: nat rectangle list
+  prop is_rect_list rects ⟶ (rect_inter rects {} 0 ⟷ has_rect_overlap rects)

@@ -1,0 +1,90 @@
+theory binomial
+imports nat, sums, gcd
+description "Factorials, binomial coefficients, and elementary counting identities"
+
+header "Binomial coefficients"
+
+fun binomial :: nat ⇒ nat ⇒ nat
+  | binomial n 0 = 1
+  | binomial 0 (Suc k) = 0
+  | binomial (Suc n) (Suc k) = binomial n k + binomial n (Suc k)
+
+def choose :: nat ⇒ nat ⇒ nat = choose n k = binomial n k [hint_rewrite]
+
+def falling_factorial :: nat ⇒ nat ⇒ nat = falling_factorial n k = (if k = 0 then 1 else n * falling_factorial (n - 1) (k - 1)) [hint_rewrite]
+
+def rising_factorial :: nat ⇒ nat ⇒ nat = rising_factorial n k = (if k = 0 then 1 else (n + k - 1) * rising_factorial n (k - 1)) [hint_rewrite]
+
+header "Elementary identities"
+
+theorem binomial_zero
+  fixes n :: nat
+  prop binomial n 0 = 1
+
+theorem binomial_one
+  fixes n :: nat
+  prop binomial n 1 = n
+
+theorem binomial_self
+  fixes n :: nat
+  prop binomial n n = 1
+
+theorem binomial_gt
+  fixes n :: nat, k :: nat
+  prop n < k ⟶ binomial n k = 0
+
+theorem binomial_pascal
+  fixes n :: nat, k :: nat
+  prop binomial (Suc n) (Suc k) = binomial n k + binomial n (Suc k)
+
+theorem binomial_sym
+  fixes n :: nat, k :: nat
+  prop k ≤ n ⟶ binomial n k = binomial n (n - k)
+
+theorem binomial_sum
+  fixes n :: nat
+  prop nsum {k. k ≤ n} (λk. binomial n k) = 2 ^ n
+
+theorem binomial_choose
+  fixes n :: nat, k :: nat
+  prop choose n k = binomial n k
+
+theorem factorial_pos
+  fixes n :: nat
+  prop 0 < fact n
+
+theorem factorial_succ
+  fixes n :: nat
+  prop fact (Suc n) = Suc n * fact n
+
+theorem factorial_mono
+  fixes n :: nat, m :: nat
+  prop n ≤ m ⟶ fact n ≤ fact m
+
+theorem factorial_divides_binomial
+  fixes n :: nat, k :: nat
+  prop k ≤ n ⟶ divides (fact k * fact (n - k)) (fact n)
+
+theorem binomial_factorial
+  fixes n :: nat, k :: nat
+  prop k ≤ n ⟶ fact n = binomial n k * fact k * fact (n - k)
+
+theorem falling_factorial_zero
+  fixes n :: nat
+  prop falling_factorial n 0 = 1
+
+theorem falling_factorial_succ
+  fixes n :: nat, k :: nat
+  prop falling_factorial n (Suc k) = n * falling_factorial (n - 1) k
+
+theorem rising_factorial_zero
+  fixes n :: nat
+  prop rising_factorial n 0 = 1
+
+theorem rising_factorial_succ
+  fixes n :: nat, k :: nat
+  prop rising_factorial n (Suc k) = (n + k) * rising_factorial n k
+
+theorem binomial_falling
+  fixes n :: nat, k :: nat
+  prop k ≤ n ⟶ falling_factorial n k = binomial n k * fact k

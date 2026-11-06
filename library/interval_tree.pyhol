@@ -1,0 +1,174 @@
+theory interval_tree
+imports interval, lists_ex, list_more, nat
+description "Interval trees: an augmented binary search tree storing the maximum high endpoint"
+
+datatype interval_tree =
+  | ITip :: interval_tree
+  | ITNode (itree_lsub :: interval_tree) (itree_val :: nat idx_interval) (itree_tmax :: nat) (itree_rsub :: interval_tree) :: interval_tree
+
+fun itree_lsub :: interval_tree ⇒ interval_tree
+  | itree_lsub (ITNode l it m r) = l
+
+fun itree_val :: interval_tree ⇒ nat idx_interval
+  | itree_val (ITNode l it m r) = it
+
+fun itree_tmax :: interval_tree ⇒ nat
+  | itree_tmax ITip = 0
+  | itree_tmax (ITNode l it m r) = m
+
+fun itree_rsub :: interval_tree ⇒ interval_tree
+  | itree_rsub (ITNode l it m r) = r
+
+fun in_traverse :: interval_tree ⇒ nat idx_interval list
+  | in_traverse ITip = []
+  | in_traverse (ITNode l it m r) = append (in_traverse l) (it # in_traverse r)
+
+fun tree_set :: interval_tree ⇒ nat idx_interval set
+  | tree_set ITip = {}
+  | tree_set (ITNode l it m r) = insert it (tree_set l ∪ tree_set r)
+
+fun tree_sorted :: interval_tree ⇒ bool
+  | tree_sorted ITip = true
+  | tree_sorted (ITNode l it m r) = ((∀x. x ∈ tree_set l ⟶ iilt x it) ∧ (∀x. x ∈ tree_set r ⟶ iilt it x) ∧ tree_sorted l ∧ tree_sorted r)
+
+def max3 :: nat idx_interval ⇒ nat ⇒ nat ⇒ nat = max3 it b c = max (high (ival it)) (max b c) [hint_rewrite]
+
+fun tree_max_inv :: interval_tree ⇒ bool
+  | tree_max_inv ITip = true
+  | tree_max_inv (ITNode l it m r) = (tree_max_inv l ∧ tree_max_inv r ∧ m = max3 it (itree_tmax l) (itree_tmax r))
+
+def tree_interval_inv :: interval_tree ⇒ bool = tree_interval_inv t ⟷ (∀p. p ∈ tree_set t ⟶ is_interval (ival p)) [hint_rewrite]
+
+def is_interval_tree :: interval_tree ⇒ bool = is_interval_tree t ⟷ (tree_sorted t ∧ tree_max_inv t ∧ tree_interval_inv t) [hint_rewrite]
+
+fun it_insert :: nat idx_interval ⇒ interval_tree ⇒ interval_tree
+  | it_insert x ITip = ITNode ITip x (high (ival x)) ITip
+  | it_insert x (ITNode l y m r) = (if x = y then ITNode l y m r else if iilt x y then ITNode (it_insert x l) y (max3 y (itree_tmax (it_insert x l)) (itree_tmax r)) r else ITNode l y (max3 y (itree_tmax l) (itree_tmax (it_insert x r))) (it_insert x r))
+
+fun it_del_min :: interval_tree ⇒ nat idx_interval × interval_tree
+  | it_del_min ITip = undefined
+  | it_del_min (ITNode lt v m rt) = (if lt = ITip then (v, rt) else (fst (it_del_min lt), ITNode (snd (it_del_min lt)) v (max3 v (itree_tmax (snd (it_del_min lt))) (itree_tmax rt)) rt))
+
+fun it_delete_elt :: interval_tree ⇒ interval_tree
+  | it_delete_elt ITip = undefined
+  | it_delete_elt (ITNode lt x m rt) = (if lt = ITip then rt else if rt = ITip then lt else ITNode lt (fst (it_del_min rt)) (max3 (fst (it_del_min rt)) (itree_tmax lt) (itree_tmax (snd (it_del_min rt)))) (snd (it_del_min rt)))
+
+fun it_delete :: nat idx_interval ⇒ interval_tree ⇒ interval_tree
+  | it_delete x ITip = ITip
+  | it_delete x (ITNode l y m r) = (if x = y then it_delete_elt (ITNode l y m r) else if iilt x y then ITNode (it_delete x l) y (max3 y (itree_tmax (it_delete x l)) (itree_tmax r)) r else ITNode l y (max3 y (itree_tmax l) (itree_tmax (it_delete x r))) (it_delete x r))
+
+fun it_search :: interval_tree ⇒ nat interval ⇒ bool
+  | it_search ITip x = false
+  | it_search (ITNode l y m r) x = (if is_overlap (ival y) x then true else if ¬(l = ITip) ∧ itree_tmax l ≥ low x then it_search l x else it_search r x)
+
+theorem tree_sorted_lr
+  fixes l :: interval_tree, it :: nat idx_interval, m :: nat, r :: interval_tree
+  prop tree_sorted (ITNode l it m r) ⟶ tree_sorted l ∧ tree_sorted r
+
+theorem tree_sortedD1
+  fixes l :: interval_tree, it :: nat idx_interval, m :: nat, r :: interval_tree, x :: nat idx_interval
+  prop tree_sorted (ITNode l it m r) ⟶ x ∈ tree_set l ⟶ iilt x it
+
+theorem tree_sortedD2
+  fixes l :: interval_tree, it :: nat idx_interval, m :: nat, r :: interval_tree, x :: nat idx_interval
+  prop tree_sorted (ITNode l it m r) ⟶ x ∈ tree_set r ⟶ iilt it x
+
+theorem inorder_preserve_set
+  fixes t :: interval_tree
+  prop tree_set t = set (in_traverse t)
+
+theorem inorder_sorted
+  fixes t :: interval_tree
+  prop tree_sorted t ⟷ strict_sorted (in_traverse t)
+
+theorem tree_max_is_max
+  fixes t :: interval_tree, it :: nat idx_interval
+  prop tree_max_inv t ⟶ it ∈ tree_set t ⟶ high (ival it) ≤ itree_tmax t
+
+theorem tmax_exists
+  fixes t :: interval_tree
+  prop tree_max_inv t ⟶ ¬(t = ITip) ⟶ (∃p. p ∈ tree_set t ∧ high (ival p) = itree_tmax t)
+
+theorem max3_insert
+  fixes it :: nat idx_interval
+  prop max3 it 0 0 = high (ival it)
+
+theorem is_interval_tree_lr
+  fixes l :: interval_tree, x :: nat idx_interval, m :: nat, r :: interval_tree
+  prop is_interval_tree (ITNode l x m r) ⟶ is_interval_tree l ∧ is_interval_tree r
+
+theorem tree_insert_in_traverse
+  fixes x :: nat idx_interval, t :: interval_tree
+  prop tree_sorted t ⟶ in_traverse (it_insert x t) = ordered_insert x (in_traverse t)
+
+theorem tree_insert_max_inv
+  fixes x :: nat idx_interval, t :: interval_tree
+  prop tree_max_inv t ⟶ tree_max_inv (it_insert x t)
+
+theorem tree_insert_all_inv
+  fixes t :: interval_tree, it :: nat idx_interval
+  prop is_interval_tree t ⟶ is_interval (ival it) ⟶ is_interval_tree (it_insert it t)
+
+theorem tree_insert_on_set
+  fixes t :: interval_tree, it :: nat idx_interval
+  prop tree_sorted t ⟶ tree_set (it_insert it t) = insert it (tree_set t)
+
+theorem delete_min_del_hd
+  fixes t :: interval_tree
+  prop ¬(t = ITip) ⟶ fst (it_del_min t) # in_traverse (snd (it_del_min t)) = in_traverse t
+
+theorem delete_min_max_inv
+  fixes t :: interval_tree
+  prop tree_max_inv t ⟶ ¬(t = ITip) ⟶ tree_max_inv (snd (it_del_min t))
+
+theorem delete_min_on_set
+  fixes t :: interval_tree
+  prop ¬(t = ITip) ⟶ insert (fst (it_del_min t)) (tree_set (snd (it_del_min t))) = tree_set t
+
+theorem delete_min_interval_inv
+  fixes t :: interval_tree
+  prop tree_interval_inv t ⟶ ¬(t = ITip) ⟶ tree_interval_inv (snd (it_del_min t))
+
+theorem delete_min_all_inv
+  fixes t :: interval_tree
+  prop is_interval_tree t ⟶ ¬(t = ITip) ⟶ is_interval_tree (snd (it_del_min t))
+
+theorem delete_elt_in_traverse
+  fixes lt :: interval_tree, x :: nat idx_interval, m :: nat, rt :: interval_tree
+  prop in_traverse (it_delete_elt (ITNode lt x m rt)) = append (in_traverse lt) (in_traverse rt)
+
+theorem delete_elt_max_inv
+  fixes t :: interval_tree
+  prop tree_max_inv t ⟶ ¬(t = ITip) ⟶ tree_max_inv (it_delete_elt t)
+
+theorem delete_elt_on_set
+  fixes t :: interval_tree, lt :: interval_tree, x :: nat idx_interval, m :: nat, rt :: interval_tree
+  prop ¬(t = ITip) ⟶ t = ITNode lt x m rt ⟶ tree_set (it_delete_elt (ITNode lt x m rt)) = tree_set lt ∪ tree_set rt
+
+theorem delete_elt_interval_inv
+  fixes t :: interval_tree
+  prop tree_interval_inv t ⟶ ¬(t = ITip) ⟶ tree_interval_inv (it_delete_elt t)
+
+theorem delete_elt_all_inv
+  fixes t :: interval_tree
+  prop is_interval_tree t ⟶ ¬(t = ITip) ⟶ is_interval_tree (it_delete_elt t)
+
+theorem tree_delete_in_traverse
+  fixes x :: nat idx_interval, t :: interval_tree
+  prop tree_sorted t ⟶ in_traverse (it_delete x t) = remove_elt_list x (in_traverse t)
+
+theorem tree_delete_max_inv
+  fixes x :: nat idx_interval, t :: interval_tree
+  prop tree_max_inv t ⟶ tree_max_inv (it_delete x t)
+
+theorem tree_delete_all_inv
+  fixes x :: nat idx_interval, t :: interval_tree
+  prop is_interval_tree t ⟶ is_interval_tree (it_delete x t)
+
+theorem tree_delete_on_set
+  fixes x :: nat idx_interval, t :: interval_tree
+  prop tree_sorted t ⟶ tree_set (it_delete x t) = tree_set t - {x}
+
+theorem search_correct
+  fixes t :: interval_tree, x :: nat interval
+  prop is_interval_tree t ⟶ is_interval x ⟶ (it_search t x ⟷ has_overlap (tree_set t) x)

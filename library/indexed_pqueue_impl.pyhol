@@ -1,0 +1,71 @@
+theory indexed_pqueue_impl
+imports dynamic_array, indexed_pqueue
+description "Imperative indexed priority queues"
+
+datatype indexed_pqueue 'a =
+  | Indexed_PQueue (ipq_pq :: (nat × 'a) dynamic_array) (ipq_idx :: nat option array) :: 'a indexed_pqueue
+
+fun ipq_pq :: 'a indexed_pqueue ⇒ (nat × 'a) dynamic_array
+  | ipq_pq (Indexed_PQueue pq idx) = pq
+
+fun ipq_idx :: 'a indexed_pqueue ⇒ nat option array
+  | ipq_idx (Indexed_PQueue pq idx) = idx
+
+fun idx_pqueue :: (((nat × 'a) list) × nat) × nat option list ⇒ 'a indexed_pqueue ⇒ assn
+  | idx_pqueue (p, m) (Indexed_PQueue pq idx) = times_assn (dyn_array (fst p) pq) (snga_assn idx m)
+
+def idx_pqueue_empty :: nat ⇒ 'a indexed_pqueue Heap = idx_pqueue_empty k = bind dyn_array_new (λpq. bind (array_new k None) (λidx. return (Indexed_PQueue pq idx))) [hint_rewrite]
+
+def idx_pqueue_nth :: 'a indexed_pqueue ⇒ nat ⇒ (nat × 'a) Heap = idx_pqueue_nth p i = array_nth_d (ipq_pq p) i [hint_rewrite]
+
+def idx_nth :: 'a indexed_pqueue ⇒ nat ⇒ nat option Heap = idx_nth p i = array_nth (ipq_idx p) i [hint_rewrite]
+
+def idx_pqueue_length :: 'a indexed_pqueue ⇒ nat Heap = idx_pqueue_length p = array_length (ipq_pq p) [hint_rewrite]
+
+def idx_pqueue_swap :: 'a indexed_pqueue ⇒ nat ⇒ nat ⇒ unit Heap = idx_pqueue_swap p i j = bind (array_nth_d (ipq_pq p) i) (λpi. bind (array_nth_d (ipq_pq p) j) (λpj. bind (array_upd (ipq_idx p) (fst pi) (SomeC j)) (λu. bind (array_upd (ipq_idx p) (fst pj) (SomeC i)) (λv. array_swap_d (ipq_pq p) i j)))) [hint_rewrite]
+
+def idx_pqueue_push :: nat ⇒ 'a ⇒ 'a indexed_pqueue ⇒ 'a indexed_pqueue Heap = idx_pqueue_push k v p = bind (array_length (ipq_pq p)) (λlen. bind (push_array (k, v) (ipq_pq p)) (λd. bind (array_upd (ipq_idx p) k (SomeC len)) (λu. return (Indexed_PQueue d (ipq_idx p))))) [hint_rewrite]
+
+def idx_pqueue_pop :: 'a indexed_pqueue ⇒ ((nat × 'a) × 'a indexed_pqueue) Heap = idx_pqueue_pop p = bind (pop_array (ipq_pq p)) (λx. bind (array_upd (ipq_idx p) (fst (fst x)) None) (λu. return (fst x, Indexed_PQueue (snd x) (ipq_idx p)))) [hint_rewrite]
+
+def has_key_idx_pqueue :: nat ⇒ 'a indexed_pqueue ⇒ bool Heap = has_key_idx_pqueue k p = bind (array_nth (ipq_idx p) k) (λi. return (¬(i = None))) [hint_rewrite]
+
+def update_idx_pqueue :: nat ⇒ 'a ⇒ 'a indexed_pqueue ⇒ 'a indexed_pqueue Heap = update_idx_pqueue k v p = bind (array_nth (ipq_idx p) k) (λi. if i = None then idx_pqueue_push k v p else bind (array_nth_d (ipq_pq p) (the i)) (λold. bind (array_upd_d (ipq_pq p) (the i) (k, v)) (λu. return (Indexed_PQueue (ipq_pq p) (ipq_idx p))))) [hint_rewrite]
+
+def idx_pqueue_map :: (nat,nat) map ⇒ nat ⇒ 'a indexed_pqueue ⇒ assn = idx_pqueue_map M n p = ex_assn (λxs. times_assn (idx_pqueue ((fst xs, n), snd xs) p) (pure_assn (snd xs = tabulate n (λi. if i ∈ keys_of M then SomeC i else None)))) [hint_rewrite]
+
+theorem idx_pqueue_empty_rule
+  fixes k :: nat, p :: 'a indexed_pqueue
+  prop hoare_triple emp (idx_pqueue_empty k) (λp. idx_pqueue ((([]::(nat × 'a) list), 0), tabulate k (λi. (None::nat option))) p)
+
+theorem idx_pqueue_nth_rule
+  fixes xs :: (nat × 'a) list, m :: nat option list, p :: 'a indexed_pqueue, i :: nat
+  prop i < length xs ⟶ hoare_triple (idx_pqueue ((xs, length m), m) p) (idx_pqueue_nth p i) (λr. times_assn (idx_pqueue ((xs, length m), m) p) (pure_assn (r = nth xs i)))
+
+theorem idx_nth_rule
+  fixes xs :: (nat × 'a) list, m :: nat option list, p :: 'a indexed_pqueue, i :: nat
+  prop i < length m ⟶ hoare_triple (idx_pqueue ((xs, length m), m) p) (idx_nth p i) (λr. times_assn (idx_pqueue ((xs, length m), m) p) (pure_assn (r = nth m i)))
+
+theorem idx_pqueue_length_rule
+  fixes xs :: (nat × 'a) list, m :: nat option list, p :: 'a indexed_pqueue
+  prop hoare_triple (idx_pqueue ((xs, length m), m) p) (idx_pqueue_length p) (λr. times_assn (idx_pqueue ((xs, length m), m) p) (pure_assn (r = length xs)))
+
+theorem idx_pqueue_swap_rule
+  fixes xs :: (nat × 'a) list, m :: nat option list, p :: 'a indexed_pqueue, i :: nat, j :: nat
+  prop i < length xs ⟶ j < length xs ⟶ index_of_pqueue (xs, m) ⟶ hoare_triple (idx_pqueue ((xs, length m), m) p) (idx_pqueue_swap p i j) (λu. idx_pqueue ((fst (idx_pqueue_swap_fun (xs, m) i j), length m), snd (idx_pqueue_swap_fun (xs, m) i j)) p)
+
+theorem idx_pqueue_push_rule
+  fixes xs :: (nat × 'a) list, m :: nat option list, p :: 'a indexed_pqueue, k :: nat, v :: 'a
+  prop k < length m ⟶ ¬has_key_alist xs k ⟶ hoare_triple (idx_pqueue ((xs, length m), m) p) (idx_pqueue_push k v p) (λq. idx_pqueue ((fst (idx_pqueue_push_fun k v (xs, m)), length m), snd (idx_pqueue_push_fun k v (xs, m))) q)
+
+theorem idx_pqueue_pop_rule
+  fixes xs :: (nat × 'a) list, m :: nat option list, p :: 'a indexed_pqueue
+  prop ¬(xs = []) ⟶ index_of_pqueue (xs, m) ⟶ hoare_triple (idx_pqueue ((xs, length m), m) p) (idx_pqueue_pop p) (λr. times_assn (idx_pqueue ((fst (idx_pqueue_pop_fun (xs, m)), length m), snd (idx_pqueue_pop_fun (xs, m))) (snd r)) (pure_assn (fst r = last xs)))
+
+theorem has_key_idx_pqueue_rule
+  fixes xs :: (nat × 'a) list, m :: nat option list, p :: 'a indexed_pqueue, k :: nat
+  prop hoare_triple (idx_pqueue ((xs, length m), m) p) (has_key_idx_pqueue k p) (λr. times_assn (idx_pqueue ((xs, length m), m) p) (pure_assn (r ⟷ has_key_alist xs k)))
+
+theorem update_idx_pqueue_rule
+  fixes xs :: (nat × 'a) list, m :: nat option list, p :: 'a indexed_pqueue, k :: nat, v :: 'a
+  prop index_of_pqueue (xs, m) ⟶ k < length m ⟶ hoare_triple (idx_pqueue ((xs, length m), m) p) (update_idx_pqueue k v p) (λq. idx_pqueue ((fst (update_idx_pqueue_fun k v (xs, m)), length m), snd (update_idx_pqueue_fun k v (xs, m))) q)

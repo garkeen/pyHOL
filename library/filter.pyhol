@@ -1,0 +1,86 @@
+theory filter
+imports set, nat
+description "Filters as families of sets, with principal filters and convergence"
+
+typeabbrev filt 'a = 'a set set
+
+def is_filter :: 'a filt ⇒ bool = is_filter F ⟷ ¬({} ∈ F) ∧ (∀A. A ∈ F ⟶ (∀B. A ⊆ B ⟶ B ∈ F)) ∧ (∀A. A ∈ F ⟶ (∀B. B ∈ F ⟶ A ∩ B ∈ F)) [hint_rewrite]
+
+def principal :: 'a set ⇒ 'a filt = principal A = {B. A ⊆ B} [hint_rewrite]
+
+def at_top_nat :: nat filt = at_top_nat = {A. ∃N. ∀n. N ≤ n ⟶ n ∈ A} [hint_rewrite]
+
+def at_bot_nat :: nat filt = at_bot_nat = {A. ∃N. ∀n. n ≤ N ⟶ n ∈ A} [hint_rewrite]
+
+def filt_eventually :: 'a filt ⇒ ('a ⇒ bool) ⇒ bool = filt_eventually F P ⟷ {x. P x} ∈ F [hint_rewrite]
+
+def filt_frequently :: 'a filt ⇒ ('a ⇒ bool) ⇒ bool = filt_frequently F P ⟷ ¬(filt_eventually F (λx. ¬P x)) [hint_rewrite]
+
+def filt_tendsto :: ('a ⇒ 'b) ⇒ 'a filt ⇒ 'b filt ⇒ bool = filt_tendsto f F G ⟷ (∀A. A ∈ G ⟶ {x. f x ∈ A} ∈ F) [hint_rewrite]
+
+def filt_product :: 'a filt ⇒ 'b filt ⇒ ('a × 'b) filt = filt_product F G = {A. ∃U. U ∈ F ∧ (∃V. V ∈ G ∧ {p. fst p ∈ U ∧ snd p ∈ V} ⊆ A)} [hint_rewrite]
+
+def ultrafilter :: 'a filt ⇒ bool = ultrafilter F ⟷ is_filter F ∧ (∀A. A ∈ F ∨ {x. ¬(x ∈ A)} ∈ F) [hint_rewrite]
+
+theorem principal_filter
+  fixes A :: 'a set
+  prop is_filter (principal A)
+
+theorem principal_mem
+  fixes A :: 'a set, B :: 'a set
+  prop B ∈ principal A ⟷ A ⊆ B
+
+theorem at_top_filter
+  prop is_filter (at_top_nat::nat filt)
+
+theorem at_top_mem
+  fixes A :: nat set
+  prop A ∈ at_top_nat ⟷ (∃N. ∀n. N ≤ n ⟶ n ∈ A)
+
+theorem filt_eventually_principal
+  fixes A :: 'a set, P :: 'a ⇒ bool
+  prop filt_eventually (principal A) P ⟷ (∀x. x ∈ A ⟶ P x)
+
+theorem filt_eventually_mono
+  fixes F :: 'a filt, P :: 'a ⇒ bool, Q :: 'a ⇒ bool
+  prop is_filter F ⟶ filt_eventually F P ⟶ (∀x. P x ⟶ Q x) ⟶ filt_eventually F Q
+
+theorem filt_eventually_and
+  fixes F :: 'a filt, P :: 'a ⇒ bool, Q :: 'a ⇒ bool
+  prop is_filter F ⟶ filt_eventually F P ⟶ filt_eventually F Q ⟶ filt_eventually F (λx. P x ∧ Q x)
+
+theorem filt_eventually_forall
+  fixes F :: 'a filt, P :: 'a ⇒ 'b ⇒ bool
+  prop is_filter F ⟶ (∀y. filt_eventually F (λx. P x y)) ⟶ filt_eventually F (λx. ∀y. P x y)
+
+theorem filt_frequently_iff
+  fixes F :: 'a filt, P :: 'a ⇒ bool
+  prop filt_frequently F P ⟷ (∀A. A ∈ F ⟶ (∃x. x ∈ A ∧ P x))
+
+theorem filt_tendsto_const
+  fixes c :: 'b, F :: 'a filt, G :: 'b filt
+  prop is_filter F ⟶ is_filter G ⟶ filt_tendsto (λx. c) F G
+
+theorem filt_tendsto_comp
+  fixes f :: 'a ⇒ 'b, g :: 'b ⇒ 'c, F :: 'a filt, G :: 'b filt, H :: 'c filt
+  prop filt_tendsto f F G ⟶ filt_tendsto g G H ⟶ filt_tendsto (λx. g (f x)) F H
+
+theorem filt_tendsto_mono
+  fixes f :: 'a ⇒ 'b, F :: 'a filt, G :: 'b filt, H :: 'b filt
+  prop filt_tendsto f F G ⟶ G ⊆ H ⟶ filt_tendsto f F H
+
+theorem filt_product_filter
+  fixes F :: 'a filt, G :: 'b filt
+  prop is_filter F ⟶ is_filter G ⟶ is_filter (filt_product F G)
+
+theorem filt_product_mem
+  fixes F :: 'a filt, G :: 'b filt, A :: ('a × 'b) set
+  prop A ∈ filt_product F G ⟷ (∃U. U ∈ F ∧ (∃V. V ∈ G ∧ {p. fst p ∈ U ∧ snd p ∈ V} ⊆ A))
+
+theorem ultrafilter_filter
+  fixes F :: 'a filt
+  prop ultrafilter F ⟶ is_filter F
+
+theorem ultrafilter_maximal
+  fixes F :: 'a filt, G :: 'a filt
+  prop ultrafilter F ⟶ is_filter G ⟶ F ⊆ G ⟶ F = G

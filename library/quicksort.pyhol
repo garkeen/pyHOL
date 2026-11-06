@@ -1,0 +1,95 @@
+theory quicksort
+imports arrays_ex, lists_ex, list_more, multiset
+description "Functional quicksort: partition, recursive sorting and correctness statements"
+
+def outer_remains :: 'a list ⇒ 'a list ⇒ nat ⇒ nat ⇒ bool = outer_remains xs xs2 l r ⟷ (length xs = length xs2 ∧ (∀i. i < l ∨ r < i ⟶ nth xs i = nth xs2 i)) [hint_rewrite]
+
+theorem outer_remains_length
+  fixes xs :: 'a list, xs2 :: 'a list, l :: nat, r :: nat
+  prop outer_remains xs xs2 l r ⟶ length xs = length xs2
+
+theorem outer_remains_eq_left
+  fixes xs :: 'a list, xs2 :: 'a list, l :: nat, r :: nat, i :: nat
+  prop outer_remains xs xs2 l r ⟶ i < l ⟶ nth xs i = nth xs2 i
+
+theorem outer_remains_eq_right
+  fixes xs :: 'a list, xs2 :: 'a list, l :: nat, r :: nat, i :: nat
+  prop outer_remains xs xs2 l r ⟶ r < i ⟶ nth xs i = nth xs2 i
+
+fun part1_fuel :: nat ⇒ 'a::linorder list ⇒ nat ⇒ nat ⇒ 'a::linorder ⇒ (nat × 'a::linorder list)
+  | part1_fuel 0 xs l r a = (r, xs)
+  | part1_fuel (Suc n) xs l r a = (if r ≤ l then (r, xs) else if nth xs l ≤ a then part1_fuel n xs (l + 1) r a else part1_fuel n (list_swap xs l r) l (r - 1) a)
+
+def part1 :: 'a::linorder list ⇒ nat ⇒ nat ⇒ 'a::linorder ⇒ (nat × 'a::linorder list) = part1 xs l r a = part1_fuel (r - l) xs l r a [hint_rewrite]
+
+theorem part1_basic
+  fixes xs :: 'a::linorder list, l :: nat, r :: nat, a :: 'a::linorder, rs :: nat, xs2 :: 'a::linorder list
+  prop r < length xs ⟶ l ≤ r ⟶ (rs, xs2) = part1 xs l r a ⟶ outer_remains xs xs2 l r ∧ mset xs2 = mset xs ∧ l ≤ rs ∧ rs ≤ r
+
+theorem part1_partitions1
+  fixes xs :: 'a::linorder list, l :: nat, r :: nat, a :: 'a::linorder, rs :: nat, xs2 :: 'a::linorder list, i :: nat
+  prop r < length xs ⟶ (rs, xs2) = part1 xs l r a ⟶ l ≤ i ⟶ i < rs ⟶ nth xs2 i ≤ a
+
+theorem part1_partitions2
+  fixes xs :: 'a::linorder list, l :: nat, r :: nat, a :: 'a::linorder, rs :: nat, xs2 :: 'a::linorder list, i :: nat
+  prop r < length xs ⟶ (rs, xs2) = part1 xs l r a ⟶ rs < i ⟶ i ≤ r ⟶ nth xs2 i ≥ a
+
+def partition_p :: 'a::linorder list ⇒ nat ⇒ nat ⇒ 'a::linorder = partition_p xs l r = nth xs r [hint_rewrite]
+
+def partition_m :: 'a::linorder list ⇒ nat ⇒ nat ⇒ nat = partition_m xs l r = fst (part1 xs l (r - 1) (partition_p xs l r)) [hint_rewrite]
+
+def partition_xs :: 'a::linorder list ⇒ nat ⇒ nat ⇒ 'a::linorder list = partition_xs xs l r = snd (part1 xs l (r - 1) (partition_p xs l r)) [hint_rewrite]
+
+def partition_m2 :: 'a::linorder list ⇒ nat ⇒ nat ⇒ nat = partition_m2 xs l r = (if nth (partition_xs xs l r) (partition_m xs l r) ≤ partition_p xs l r then partition_m xs l r + 1 else partition_m xs l r) [hint_rewrite]
+
+def partition :: 'a::linorder list ⇒ nat ⇒ nat ⇒ (nat × 'a::linorder list) = partition xs l r = (partition_m2 xs l r, list_swap (partition_xs xs l r) (partition_m2 xs l r) r) [hint_rewrite]
+
+theorem partition_basic
+  fixes xs :: 'a::linorder list, l :: nat, r :: nat, rs :: nat, xs2 :: 'a::linorder list
+  prop l < r ⟶ r < length xs ⟶ (rs, xs2) = partition xs l r ⟶ outer_remains xs xs2 l r ∧ mset xs2 = mset xs ∧ l ≤ rs ∧ rs ≤ r
+
+theorem partition_partitions1
+  fixes xs :: 'a::linorder list, l :: nat, r :: nat, rs :: nat, xs2 :: 'a::linorder list, x :: 'a::linorder
+  prop l < r ⟶ r < length xs ⟶ (rs, xs2) = partition xs l r ⟶ x ∈ set (sublist l rs xs2) ⟶ x ≤ nth xs2 rs
+
+theorem partition_partitions2
+  fixes xs :: 'a::linorder list, l :: nat, r :: nat, rs :: nat, xs2 :: 'a::linorder list, x :: 'a::linorder
+  prop l < r ⟶ r < length xs ⟶ (rs, xs2) = partition xs l r ⟶ x ∈ set (sublist (rs + 1) (r + 1) xs2) ⟶ x ≥ nth xs2 rs
+
+theorem quicksort_term1
+  fixes xs :: 'a::linorder list, l :: nat, r :: nat, p :: nat, xs1 :: 'a::linorder list
+  prop ¬r ≤ l ⟶ ¬length xs ≤ r ⟶ (p, xs1) = partition xs l r ⟶ p - Suc l < r - l
+
+theorem quicksort_term2
+  fixes xs :: 'a::linorder list, l :: nat, r :: nat, p :: nat, xs2 :: 'a::linorder list
+  prop ¬r ≤ l ⟶ ¬length xs ≤ r ⟶ (p, xs2) = partition xs l r ⟶ r - Suc p < r - l
+
+fun quicksort_fuel :: nat ⇒ 'a::linorder list ⇒ nat ⇒ nat ⇒ 'a::linorder list
+  | quicksort_fuel 0 xs l r = xs
+  | quicksort_fuel (Suc n) xs l r = (if l ≥ r then xs else if r ≥ length xs then xs else quicksort_fuel n (quicksort_fuel n xs l (partition_m2 xs l r - 1)) (partition_m2 xs l r + 1) r)
+
+def quicksort :: 'a::linorder list ⇒ nat ⇒ nat ⇒ 'a::linorder list = quicksort xs l r = quicksort_fuel (r - l) xs l r [hint_rewrite]
+
+theorem quicksort_basic
+  fixes xs :: 'a::linorder list, l :: nat, r :: nat
+  prop mset (quicksort xs l r) = mset xs ∧ outer_remains xs (quicksort xs l r) l r
+
+theorem quicksort_trivial1
+  fixes xs :: 'a::linorder list, l :: nat, r :: nat
+  prop l ≥ r ⟶ quicksort xs l r = xs
+
+theorem quicksort_trivial2
+  fixes xs :: 'a::linorder list, l :: nat, r :: nat
+  prop r ≥ length xs ⟶ quicksort xs l r = xs
+
+theorem quicksort_permutes
+  fixes xs :: 'a::linorder list, xs2 :: 'a::linorder list, l :: nat, r :: nat
+  prop xs2 = quicksort xs l r ⟶ set (sublist l (r + 1) xs2) = set (sublist l (r + 1) xs)
+
+theorem quicksort_sorts
+  fixes xs :: 'a::linorder list, l :: nat, r :: nat
+  prop r < length xs ⟶ sorted (sublist l (r + 1) (quicksort xs l r))
+
+theorem quicksort_sorts_all
+  fixes xs :: 'a::linorder list
+  prop ¬(xs = []) ⟶ quicksort xs 0 (length xs - 1) = sort xs

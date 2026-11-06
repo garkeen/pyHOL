@@ -1,0 +1,121 @@
+theory closure
+imports set, relation, lattice
+description "Transitive closure, equivalence closure, and Zorn's lemma"
+
+header "Transitive closure"
+
+def converse :: ('a × 'a) set ⇒ ('a × 'a) set = converse R = {p. (snd p, fst p) ∈ R} [hint_rewrite]
+
+inductive rtrancl_step :: ('a × 'a) set ⇒ 'a ⇒ 'a ⇒ bool
+  | rtrancl_refl: rtrancl_step R x x
+  | rtrancl_step: (x, y) ∈ R ⟶ rtrancl_step R y z ⟶ rtrancl_step R x z
+
+def rtrancl :: ('a × 'a) set ⇒ ('a × 'a) set = rtrancl R = {p. rtrancl_step R (fst p) (snd p)} [hint_rewrite]
+
+inductive trancl_step :: ('a × 'a) set ⇒ 'a ⇒ 'a ⇒ bool
+  | trancl_step_base: (x, y) ∈ R ⟶ trancl_step R x y
+  | trancl_step_trans: trancl_step R x y ⟶ trancl_step R y z ⟶ trancl_step R x z
+
+def trancl_set :: ('a × 'a) set ⇒ ('a × 'a) set = trancl_set R = {p. trancl_step R (fst p) (snd p)} [hint_rewrite]
+
+def reflexive :: ('a × 'a) set ⇒ bool = reflexive R ⟷ (∀x. (x, x) ∈ R) [hint_rewrite]
+
+def transitive :: ('a × 'a) set ⇒ bool = transitive R ⟷ trans R [hint_rewrite]
+
+theorem rtrancl_refl_mem
+  fixes R :: ('a × 'a) set, x :: 'a
+  prop (x, x) ∈ rtrancl R
+
+theorem rtrancl_step_mem
+  fixes R :: ('a × 'a) set, x :: 'a, y :: 'a, z :: 'a
+  prop (x, y) ∈ R ⟶ (y, z) ∈ rtrancl R ⟶ (x, z) ∈ rtrancl R
+
+theorem rtrancl_trans
+  fixes R :: ('a × 'a) set, x :: 'a, y :: 'a, z :: 'a
+  prop (x, y) ∈ rtrancl R ⟶ (y, z) ∈ rtrancl R ⟶ (x, z) ∈ rtrancl R
+
+theorem rtrancl_mono
+  fixes R :: ('a × 'a) set, S :: ('a × 'a) set
+  prop R ⊆ S ⟶ rtrancl R ⊆ rtrancl S
+
+theorem rtrancl_contains
+  fixes R :: ('a × 'a) set
+  prop R ⊆ rtrancl R
+
+theorem rtrancl_transitive
+  fixes R :: ('a × 'a) set
+  prop transitive (rtrancl R)
+
+theorem rtrancl_least
+  fixes R :: ('a × 'a) set, S :: ('a × 'a) set
+  prop reflexive S ⟶ transitive S ⟶ R ⊆ S ⟶ rtrancl R ⊆ S
+
+theorem trancl_contains
+  fixes R :: ('a × 'a) set
+  prop R ⊆ trancl_set R
+
+theorem trancl_trans
+  fixes R :: ('a × 'a) set, x :: 'a, y :: 'a, z :: 'a
+  prop (x, y) ∈ trancl_set R ⟶ (y, z) ∈ trancl_set R ⟶ (x, z) ∈ trancl_set R
+
+theorem trancl_transitive
+  fixes R :: ('a × 'a) set
+  prop transitive (trancl_set R)
+
+theorem rtrancl_trancl_refl
+  fixes R :: ('a × 'a) set
+  prop rtrancl R = trancl_set R ∪ {p. fst p = snd p}
+
+header "Equivalence closure"
+
+def equiv_closure :: ('a × 'a) set ⇒ ('a × 'a) set = equiv_closure R = rtrancl (R ∪ converse R) [hint_rewrite]
+
+def equiv_class :: ('a × 'a) set ⇒ 'a ⇒ 'a set = equiv_class R x = {y. (x, y) ∈ equiv_closure R} [hint_rewrite]
+
+theorem equiv_closure_reflexive
+  fixes R :: ('a × 'a) set
+  prop reflexive (equiv_closure R)
+
+theorem equiv_closure_sym
+  fixes R :: ('a × 'a) set
+  prop sym (equiv_closure R)
+
+theorem equiv_closure_trans
+  fixes R :: ('a × 'a) set
+  prop trans (equiv_closure R)
+
+theorem equiv_closure_least
+  fixes R :: ('a × 'a) set, S :: ('a × 'a) set
+  prop reflexive S ⟶ sym S ⟶ trans S ⟶ R ⊆ S ⟶ equiv_closure R ⊆ S
+
+theorem equiv_class_mem
+  fixes R :: ('a × 'a) set, x :: 'a, y :: 'a
+  prop y ∈ equiv_class R x ⟷ (x, y) ∈ equiv_closure R
+
+theorem equiv_class_eq
+  fixes R :: ('a × 'a) set, x :: 'a, y :: 'a
+  prop (x, y) ∈ equiv_closure R ⟶ equiv_class R x = equiv_class R y
+
+header "Chains and Zorn's lemma"
+
+def chain :: ('a ⇒ 'a ⇒ bool) ⇒ 'a set ⇒ bool = chain le C ⟷ (∀x. x ∈ C ⟶ (∀y. y ∈ C ⟶ le x y ∨ le y x)) [hint_rewrite]
+
+def maximal :: ('a ⇒ 'a ⇒ bool) ⇒ 'a ⇒ bool = maximal le x ⟷ (∀y. le x y ⟶ le y x) [hint_rewrite]
+
+def zorn_condition :: ('a ⇒ 'a ⇒ bool) ⇒ 'a set ⇒ bool = zorn_condition le S ⟷ (∀C. C ⊆ S ⟶ chain le C ⟶ (∃u. u ∈ S ∧ upper_bound le C u)) [hint_rewrite]
+
+theorem zorn_lemma
+  fixes le :: 'a ⇒ 'a ⇒ bool, S :: 'a set
+  prop zorn_condition le S ⟶ (∃m. m ∈ S ∧ maximal le m)
+
+theorem zorn_lemma_nonempty
+  fixes le :: 'a ⇒ 'a ⇒ bool, S :: 'a set
+  prop ¬(S = {}) ⟶ zorn_condition le S ⟶ (∃m. m ∈ S ∧ maximal le m)
+
+theorem chain_subset
+  fixes le :: 'a ⇒ 'a ⇒ bool, C :: 'a set, D :: 'a set
+  prop chain le C ⟶ D ⊆ C ⟶ chain le D
+
+theorem chain_union
+  fixes le :: 'a ⇒ 'a ⇒ bool, C :: 'a set, D :: 'a set
+  prop chain le C ⟶ chain le D ⟶ (∀x. x ∈ C ⟶ (∀y. y ∈ D ⟶ le x y ∨ le y x)) ⟶ chain le (C ∪ D)

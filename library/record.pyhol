@@ -1,0 +1,82 @@
+theory record
+imports prod, list
+description "Records as two-field datatypes, with field selection and functional update"
+
+datatype record 'a 'b =
+  | Record (field1 :: 'a) (field2 :: 'b) :: ('a,'b) record
+
+def record_mk :: 'a ⇒ 'b ⇒ ('a,'b) record = record_mk x y = Record x y [hint_rewrite]
+
+fun record_get1 :: ('a,'b) record ⇒ 'a
+  | record_get1 (Record x y) = x
+
+fun record_get2 :: ('a,'b) record ⇒ 'b
+  | record_get2 (Record x y) = y
+
+fun record_set1 :: ('a,'b) record ⇒ 'a ⇒ ('a,'b) record
+  | record_set1 (Record x y) z = Record z y
+
+fun record_set2 :: ('a,'b) record ⇒ 'b ⇒ ('a,'b) record
+  | record_set2 (Record x y) z = Record x z
+
+fun record_update :: ('a,'b) record ⇒ ('a ⇒ 'a) ⇒ ('b ⇒ 'b) ⇒ ('a,'b) record
+  | record_update (Record x y) f g = Record (f x) (g y)
+
+fun record_map :: ('a ⇒ 'c) ⇒ ('b ⇒ 'd) ⇒ ('a,'b) record ⇒ ('c,'d) record
+  | record_map f g (Record x y) = Record (f x) (g y)
+
+theorem record_ext
+  fixes r :: ('a,'b) record, s :: ('a,'b) record
+  prop record_get1 r = record_get1 s ⟶ record_get2 r = record_get2 s ⟶ r = s
+
+theorem record_mk_get1
+  fixes x :: 'a, y :: 'b
+  prop record_get1 (record_mk x y) = x
+
+theorem record_mk_get2
+  fixes x :: 'a, y :: 'b
+  prop record_get2 (record_mk x y) = y
+
+theorem record_mk_fields
+  fixes r :: ('a,'b) record
+  prop record_mk (record_get1 r) (record_get2 r) = r
+
+theorem record_set1_get1
+  fixes r :: ('a,'b) record, x :: 'a
+  prop record_get1 (record_set1 r x) = x
+
+theorem record_set1_get2
+  fixes r :: ('a,'b) record, x :: 'a
+  prop record_get2 (record_set1 r x) = record_get2 r
+
+theorem record_set2_get1
+  fixes r :: ('a,'b) record, y :: 'b
+  prop record_get1 (record_set2 r y) = record_get1 r
+
+theorem record_set2_get2
+  fixes r :: ('a,'b) record, y :: 'b
+  prop record_get2 (record_set2 r y) = y
+
+theorem record_set1_idem
+  fixes r :: ('a,'b) record
+  prop record_set1 r (record_get1 r) = r
+
+theorem record_set2_idem
+  fixes r :: ('a,'b) record
+  prop record_set2 r (record_get2 r) = r
+
+theorem record_update_get1
+  fixes r :: ('a,'b) record, f :: 'a ⇒ 'a, g :: 'b ⇒ 'b
+  prop record_get1 (record_update r f g) = f (record_get1 r)
+
+theorem record_update_get2
+  fixes r :: ('a,'b) record, f :: 'a ⇒ 'a, g :: 'b ⇒ 'b
+  prop record_get2 (record_update r f g) = g (record_get2 r)
+
+theorem record_map_get1
+  fixes r :: ('a,'b) record, f :: 'a ⇒ 'c, g :: 'b ⇒ 'd
+  prop record_get1 (record_map f g r) = f (record_get1 r)
+
+theorem record_map_get2
+  fixes r :: ('a,'b) record, f :: 'a ⇒ 'c, g :: 'b ⇒ 'd
+  prop record_get2 (record_map f g r) = g (record_get2 r)
