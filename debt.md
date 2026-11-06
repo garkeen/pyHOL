@@ -46,7 +46,7 @@ F 和 D 不是第三、第四条债务轴：F 是"能不能写"的机制前提�
 
 | 轨道 | 机制 | 内容覆盖 | 验证 |
 |---|---|---|---|
-| **L** | 基础逻辑/集合/序/数系/列表/良基可用；`int`/`rat`/`real` 已用 quotient，`topology`/`net` 已 typeabbrev | 97 个 `.pyhol`；4,752 条 theorem/axiom；7 条显式 axiom；891 个 z3 步分布在 23 个文件；重复层与手写命名已清，剩余项见 §2.4、§10 | 新理论可加载；尚无全库独立重放快照 |
+| **L** | 基础逻辑/集合/序/数系/列表/良基可用；`int`/`rat`/`real` 已用 quotient，`topology`/`net` 已 typeabbrev | 97 个 `.pyhol`；4,754 条 theorem；4 条显式 axiom；891 个 z3 步分布在 23 个文件；重复层与手写命名已清，剩余项见 §2.4、§10 | 新理论可加载；尚无全库独立重放快照 |
 | **A** | A5/A6 的模块和声明名已铺开；堆模型、分离逻辑、各实例已有定义 | A5 14 个 Functional 模块、A6 16 个 Imperative 模块；A6 语义占位已全部修完 | 尚未逐文件 `validate_one`；A5/A6 定理均未证 |
 | **F** | F7 部分；F8/F9 未实现 | 互递归样本、单函数样本与测试已存在 | 样本需按 §8 重放复核 |
 | **D** | §5.1–5.3 的特判、静默失败、死代码清单 | 见 §5 | 修复后每项需回归测试 |
@@ -108,11 +108,10 @@ HOL 库还有大量未证/公理/z3 步，A5/A6 的证明债仍未清。
 
 | 编号 | 内容 | 验收 |
 |---|---|---|
-| **L-P0** | 清 `set_equal_iff`、`natseg`、`sub_abs` 等公理，补 `card_empty`/`card_insert` | 相关理论 `VALID`，无新增公理 |
-| **L-P1** | 决定 `integral`/`realintegral`、`filter`/`metric`、`topology`/`metric` 的 canonical 归属 | 每个概念只剩一套 API |
-| **L-P2** | 补 `list`/`multiset` 引理 | 定义 + 基本引理 + 测试 |
-| **L-P3** | 剩余代数/欧氏环律；`heap` 类的 `heap_encode` 实例律 | 类实例可被泛型定理使用 |
-| **L-P4** | 生成名与后缀规则统一（§10.4、§10.5） | 无跨理论同名冲突，无未定义类实例 |
+| **L-P0** | 决定 `integral`/`realintegral`、`filter`/`metric`、`topology`/`metric` 的 canonical 归属 | 每个概念只剩一套 API |
+| **L-P1** | 补 `list`/`multiset` 引理 | 定义 + 基本引理 + 测试 |
+| **L-P2** | 剩余代数/欧氏环律；`heap` 类的 `heap_encode` 实例律证明 | 类实例可被泛型定理使用 |
+| **L-P3** | 生成名与后缀规则统一（§10.4、§10.5） | 无跨理论同名冲突，无未定义类实例 |
 
 **L 的总验收**：基础理论（逻辑、集合、序、数系、列表）不再有"因为缺引理"
 而留下的 z3 步；所有公理要么消掉，要么在文档里写清为什么必须保留；每次
@@ -256,8 +255,7 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 2. **决定并列分支归属**：`integral`/`realintegral`、`filter`/`metric`、
    `topology`/`metric`。
 3. **补 F7/F8/F9**：`fun_cases`、`partial_function`、`size_change`。
-4. **清 7 条公理与 891 个 z3 步**：先降级 `natseg`/`set_equal_iff`/`sub_abs`，
-   再处理基础库的 z3。
+4. **清 891 个 z3 步**：基础库的 z3 步逐条换成手写证明。
 5. **最后处理 2,545 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
 
 ## 7. 总验收
@@ -267,7 +265,8 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 ### L
 
 - 基础理论（逻辑、集合、序、数系、列表）不再有"因为缺引理"留下的 z3 步；
-- `set_equal_iff` 清零；`card_empty`/`card_insert` 从待证 theorem 变成 `VALID`；
+- 剩余公理只有 4 条 TCB（`classical`/`eta_conversion`/`some_ax`/`set_equal_iff`）；
+- `card_empty`/`card_insert` 保持 `VALID`；
 - 剩余 `int`/`rat`/`real` 算术/序引理补齐并重放；
 - 每次改动有 `.cache` 快照与零退化对比。
 
@@ -362,22 +361,22 @@ python -m repl.client --port 8854 --stdin < steps.txt
 
 ### 10.1 规模与分层
 
-当前 `library/` 共 **97 个 `.pyhol`**，静态抽取到约 **5,780 条声明**：
+当前 `library/` 共 **97 个 `.pyhol`**，静态抽取到约 **5,779 条声明**：
 
 | 类别 | 数量 |
 |---|---:|
-| `theorem` | 4,752 |
+| `theorem` | 4,754 |
 | `def` | 659 |
 | `fun` | 272 |
 | `datatype` | 44 |
 | `typeabbrev` | 12 |
 | `const` | 14 |
 | `inductive` | 12 |
-| `axiom` | 7 |
+| `axiom` | 4 |
 | `class` | 5 |
 | `quotient` | 3 |
 
-其中 `theorem` 里 **2,207 条有 `proof`，2,545 条没有**；另有 **891 个
+其中 `theorem` 里 **2,209 条有 `proof`，2,545 条没有**；另有 **891 个
 `← z3` 步**。这说明当前“定义层完成”不等于“内容可验证”，证明债仍然是主体。
 
 按职责可分成八组（每组文件数相加为 97）：
@@ -430,11 +429,9 @@ python -m repl.client --port 8854 --stdin < steps.txt
 
 ### 10.6 机制使用
 
-- **7 条公理**：`classical`、`eta_conversion`、`some_AX` 是 HOL 地基；
-  `natseg_clauses_le_1`、`natseg_clauses_lt_1` 是 `{m..n}` 的定义方程，
-  `set_equal_iff` 是集合外延，`sub_abs` 是标准不等式。后四条应降为
-  theorem；前三条是 TCB。没有发现“用 axiom 直接声明一个常量/类型定义”的
-  情况。
+- **4 条公理**：`classical`、`eta_conversion`、`some_ax` 是 HOL 地基，
+  `set_equal_iff` 是谓词/集合外延（kernel 没有 funext 原语）；四条都是 TCB。
+  算术公理已清零，没有发现“用 axiom 直接声明一个常量/类型定义”的情况。
 - **14 个 `const`**：3 个是内部原语（`Some`、`undefined`、`_VAR`），
   2 个是堆编码类方法（`to_val`/`from_val`），9 个是算术/序重载
   （`zero`/`one`/`of_nat`/`plus`/`minus`/`times`/`power`/`less_eq`/`less`）。
@@ -456,6 +453,5 @@ python -m repl.client --port 8854 --stdin < steps.txt
 1. **补机制**：`heap_encode` 实例律证明；`THE`/`SOME` 的存在唯一性前置条件。
 2. **决定并列分支的归属**：`integral`/`realintegral`、`filter`/`metric`、
    `topology`/`metric`。
-3. **清 7 条公理与 891 个 z3 步**：先把 `natseg`/`set_equal_iff`/`sub_abs`
-   降为 theorem，再处理基础库的 z3。
+3. **清 891 个 z3 步**：基础库的 z3 步逐条换成手写证明。
 4. **最后处理 2,545 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。

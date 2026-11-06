@@ -845,13 +845,50 @@ theorem finite_recursion
   fixes f :: 'b ⇒ 'a ⇒ 'a, b :: 'a
   prop (∀x. ∀y. ∀s. ¬(x = y) ⟶ f x (f y s) = f y (f x s)) ⟶ itset f ∅ b = b ∧ (∀x. ∀s. finite s ⟶ itset f (insert x s) b = (if x ∈ s then itset f s b else f x (itset f s b)))
 
-axiom natseg_clauses_le_1
+theorem natseg_clauses_le_1
   fixes k :: nat
   prop {i::nat. i ≤ 0} = {0}
   [hint_rewrite]
+proof
+  ← rewrite set_equal_iff sym=false goal=0
+    #[1] !x::nat. x Mem {i. i <= 0} <--> x Mem {0}
+  ← intro x goal=1
+    #[2] _VAR x
+    #[3] x Mem {i. i <= 0} <--> x Mem {0}
+  ← rewrite member_collect sym=false goal=3
+    #[4] x <= 0 <--> x Mem {0}
+  ← rewrite member_singleton sym=false goal=4
+    #[5] x <= 0 <--> x = 0
+  ← rule iff_i goal=5
+    #[6] x <= 0 --> x = 0
+    #[7] x = 0 --> x <= 0
+  ← intro goal=6
+    #[8] x <= 0
+    #[9] x = 0
+  ← rule nat_le_zero goal=9
+  ← intro goal=7
+    #[10] x = 0
+    #[11] x <= 0
+  ← rewrite source=prev goal=11 facts=[10]
+    #[12] (0::nat) <= 0
+  ← rule lesseq_refl goal=12
+    #[13] (0::nat) <= 0
+qed
 
-axiom natseg_clauses_lt_1
+theorem natseg_clauses_lt_1
   fixes k :: nat
   prop {i::nat. i < 0} = ∅
   [hint_rewrite]
+proof
+  ← rewrite set_equal_iff sym=false goal=0
+    #[1] !x::nat. x Mem {i. i < 0} <--> x Mem {}
+  ← intro x goal=1
+    #[2] _VAR x
+    #[3] x Mem {i. i < 0} <--> x Mem {}
+  ← rewrite member_collect sym=false goal=3
+    #[4] x < 0 <--> x Mem {}
+  ← rewrite member_empty_simp sym=false goal=4
+    #[5] x < 0 <--> false
+  ← rewrite nat_less_def_1 sym=false goal=5
+qed
 

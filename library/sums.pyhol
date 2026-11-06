@@ -3122,8 +3122,3 @@ def polynomial_function :: (real ⇒ real) ⇒ bool = polynomial_function p ⟷ 
 
 header "Triangle inequality for sums"
 
-axiom sub_abs
-  fixes s :: 'a set, f :: 'a ⇒ real
-  prop finite s ⟶ abs (sum s f) ≤ sum s (λx. abs (f x))
-  [hint_backward]
-
