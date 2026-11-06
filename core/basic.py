@@ -557,6 +557,14 @@ def _apply_item(item):
         parser.add_class(item.name, *item.entries)
 
 
+# The theory last installed by ``load_theory``, as
+# ``(theory object, key, version)``.  Tests ask for the same theory once per
+# case; replaying its import closure each time is pure repetition.
+# ``Theory.version`` is bumped by every extension, so a theory that a proof
+# step has grown is rebuilt rather than reused.
+_load_marker = None
+
+
 def load_theory(filename: str, *, limit=None):
     """Load the theory with the given theory name.
     
@@ -564,6 +572,14 @@ def load_theory(filename: str, *, limit=None):
     that should not be loaded.
     
     """
+    global _load_marker
+
+    key = (filename, limit)
+    if (_load_marker is not None and _load_marker[1] == key
+            and _load_marker[0] is theory.thy
+            and _load_marker[2] == theory.thy.version):
+        return None
+
     load_theory_cache(filename)
     
     cache = theory_cache[filename]
@@ -580,6 +596,7 @@ def load_theory(filename: str, *, limit=None):
             _apply_item(item)
 
     if limit == 'start':
+        _load_marker = (theory.thy, key, theory.thy.version)
         return None
 
     # Take the portion of content up to (and not including) limit
@@ -604,4 +621,5 @@ def load_theory(filename: str, *, limit=None):
         if item.ty == 'thm' and item.name not in statuses:
             set_status(item.name, 'UNPROVED')
 
+    _load_marker = (theory.thy, key, theory.thy.version)
     return None

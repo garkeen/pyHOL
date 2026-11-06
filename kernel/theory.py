@@ -63,6 +63,10 @@ class Theory:
     """
     def __init__(self):
         self.data = dict()
+        # Bumped by every extension.  The loader records it after building a
+        # theory and compares before rebuilding, so asking for the same
+        # theory twice does not replay its import closure (see core.basic).
+        self.version = 0
 
     def __copy__(self):
         """Creates a shallow copy of the current theory. This is defined
@@ -87,6 +91,7 @@ class Theory:
         if init is None:
             init = dict()
         self.data[name] = init
+        self.version += 1
 
     def add_data(self, name, key, val):
         """Add the given key-value pair to the data for the given data
@@ -99,6 +104,7 @@ class Theory:
         assert isinstance(self.data[name], dict), "add_data: data must be a dictionary"
 
         self.data[name][key] = val
+        self.version += 1
 
     def update_data(self, name, f):
         """Update data for the given data type with the function f. This
@@ -112,6 +118,7 @@ class Theory:
             raise TheoryException("Update data")
 
         self.data[name] = f(self.data[name])
+        self.version += 1
 
     def get_data(self, name):
         """Returns data for the given data type."""
@@ -232,6 +239,7 @@ class Theory:
         if name in self.data['attributes']:
             old_attributes = self.data['attributes'][name]
         self.data['attributes'][name] = old_attributes + (attribute,)
+        self.version += 1
 
     def get_attributes(self, name):
         """Get the list of attributes for the given theorem."""
@@ -244,6 +252,7 @@ class Theory:
         """Add a constant as an overloaded constant."""
         data = self.get_data("overload")
         data[name] = True
+        self.version += 1
 
     def is_overload_const(self, name):
         """Whether the given name is an overloaded constant."""
