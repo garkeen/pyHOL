@@ -30,12 +30,24 @@ class BasicTest(unittest.TestCase):
         self.assertIsInstance(theory.get_theorem('conj_comm'), Thm)
 
     def testLoadTheoryWithLimit(self):
-        basic.load_theory('logic_base', limit=('thm.ax', 'conjD1'))
+        basic.load_theory('logic_base', limit=('thm', 'conjD1'))
         self.assertIsInstance(theory.get_theorem('conjI'), Thm)
         self.assertRaises(TheoryException, theory.get_theorem, 'conjD1')
 
     def testLoadTheoryWithLimitFail(self):
         self.assertRaises(TheoryException, basic.load_theory, 'logic_base', limit=('thm.ax', 'conj'))
+
+    def testDuplicateDeclarationRejected(self):
+        basic.load_theory('logic_base')
+        const_item = next(i for i in basic.theory_cache['logic_base']['content']
+                          if i.ty == 'def.ax' and i.name == 'Some')
+        with self.assertRaisesRegex(TheoryException, 'Duplicate or conflicting'):
+            basic._apply_item(const_item)
+
+        thm_item = next(i for i in basic.theory_cache['logic_base']['content']
+                        if i.ty == 'thm' and i.name == 'conjI')
+        with self.assertRaisesRegex(TheoryException, 'Duplicate theorem'):
+            basic._apply_item(thm_item)
 
     def testConjComm(self):
         """Proof of commutativity of conjunction."""

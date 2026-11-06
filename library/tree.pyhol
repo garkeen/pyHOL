@@ -4,45 +4,45 @@ description "Binary trees: size, height, traversals, maps and folds"
 
 datatype tree 'a =
   | Tip :: 'a tree
-  | Node (left :: 'a tree) (label :: 'a) (right :: 'a tree) :: 'a tree
+  | TNode (left :: 'a tree) (label :: 'a) (right :: 'a tree) :: 'a tree
 
 fun tree_count :: 'a tree ⇒ nat
   | tree_count Tip = 0
-  | tree_count (Node l x r) = tree_count l + 1 + tree_count r
+  | tree_count (TNode l x r) = tree_count l + 1 + tree_count r
 
 fun tree_height :: 'a tree ⇒ nat
   | tree_height Tip = 0
-  | tree_height (Node l x r) = Suc (max (tree_height l) (tree_height r))
+  | tree_height (TNode l x r) = Suc (max (tree_height l) (tree_height r))
 
-fun inorder :: 'a tree ⇒ 'a list
-  | inorder Tip = []
-  | inorder (Node l x r) = inorder l @ [x] @ inorder r
+fun tree_inorder :: 'a tree ⇒ 'a list
+  | tree_inorder Tip = []
+  | tree_inorder (TNode l x r) = tree_inorder l @ [x] @ tree_inorder r
 
-fun preorder :: 'a tree ⇒ 'a list
-  | preorder Tip = []
-  | preorder (Node l x r) = x # (preorder l @ preorder r)
+fun tree_preorder :: 'a tree ⇒ 'a list
+  | tree_preorder Tip = []
+  | tree_preorder (TNode l x r) = x # (tree_preorder l @ tree_preorder r)
 
-fun postorder :: 'a tree ⇒ 'a list
-  | postorder Tip = []
-  | postorder (Node l x r) = postorder l @ postorder r @ [x]
+fun tree_postorder :: 'a tree ⇒ 'a list
+  | tree_postorder Tip = []
+  | tree_postorder (TNode l x r) = tree_postorder l @ tree_postorder r @ [x]
 
 fun tree_map :: ('a ⇒ 'b) ⇒ 'a tree ⇒ 'b tree
   | tree_map f Tip = Tip
-  | tree_map f (Node l x r) = Node (tree_map f l) (f x) (tree_map f r)
+  | tree_map f (TNode l x r) = TNode (tree_map f l) (f x) (tree_map f r)
 
 fun tree_fold :: ('b ⇒ 'a ⇒ 'b ⇒ 'b) ⇒ 'b ⇒ 'a tree ⇒ 'b
   | tree_fold f z Tip = z
-  | tree_fold f z (Node l x r) = f (tree_fold f z l) x (tree_fold f z r)
+  | tree_fold f z (TNode l x r) = f (tree_fold f z l) x (tree_fold f z r)
 
 fun tree_mirror :: 'a tree ⇒ 'a tree
   | tree_mirror Tip = Tip
-  | tree_mirror (Node l x r) = Node (tree_mirror r) x (tree_mirror l)
+  | tree_mirror (TNode l x r) = TNode (tree_mirror r) x (tree_mirror l)
 
-fun tree_set :: 'a tree ⇒ 'a set
-  | tree_set Tip = {}
-  | tree_set (Node l x r) = insert x (tree_set l ∪ tree_set r)
+fun tree_members :: 'a tree ⇒ 'a set
+  | tree_members Tip = {}
+  | tree_members (TNode l x r) = insert x (tree_members l ∪ tree_members r)
 
-def tree_leaf :: 'a ⇒ 'a tree = tree_leaf x = Node Tip x Tip [hint_rewrite]
+def tree_leaf :: 'a ⇒ 'a tree = tree_leaf x = TNode Tip x Tip [hint_rewrite]
 
 def tree_full :: nat ⇒ 'a tree ⇒ bool = tree_full n t ⟷ tree_count t = 2 ^ n - 1 [hint_rewrite]
 
@@ -56,37 +56,37 @@ theorem tree_height_map
   fixes f :: 'a ⇒ 'b, t :: 'a tree
   prop tree_height (tree_map f t) = tree_height t
 
-theorem inorder_map
+theorem tree_inorder_map
   fixes f :: 'a ⇒ 'b, t :: 'a tree
-  prop inorder (tree_map f t) = map f (inorder t)
+  prop tree_inorder (tree_map f t) = map f (tree_inorder t)
 
-theorem preorder_map
+theorem tree_preorder_map
   fixes f :: 'a ⇒ 'b, t :: 'a tree
-  prop preorder (tree_map f t) = map f (preorder t)
+  prop tree_preorder (tree_map f t) = map f (tree_preorder t)
 
-theorem postorder_map
+theorem tree_postorder_map
   fixes f :: 'a ⇒ 'b, t :: 'a tree
-  prop postorder (tree_map f t) = map f (postorder t)
+  prop tree_postorder (tree_map f t) = map f (tree_postorder t)
 
-theorem inorder_length
+theorem tree_inorder_length
   fixes t :: 'a tree
-  prop length (inorder t) = tree_count t
+  prop length (tree_inorder t) = tree_count t
 
-theorem preorder_length
+theorem tree_preorder_length
   fixes t :: 'a tree
-  prop length (preorder t) = tree_count t
+  prop length (tree_preorder t) = tree_count t
 
-theorem postorder_length
+theorem tree_postorder_length
   fixes t :: 'a tree
-  prop length (postorder t) = tree_count t
+  prop length (tree_postorder t) = tree_count t
 
-theorem inorder_set
+theorem tree_inorder_set
   fixes t :: 'a tree
-  prop set (inorder t) = tree_set t
+  prop set (tree_inorder t) = tree_members t
 
-theorem tree_set_map
+theorem tree_members_map
   fixes f :: 'a ⇒ 'b, t :: 'a tree
-  prop tree_set (tree_map f t) = image f (tree_set t)
+  prop tree_members (tree_map f t) = image f (tree_members t)
 
 theorem tree_mirror_involutive
   fixes t :: 'a tree
@@ -100,9 +100,9 @@ theorem tree_mirror_height
   fixes t :: 'a tree
   prop tree_height (tree_mirror t) = tree_height t
 
-theorem inorder_mirror
+theorem tree_inorder_mirror
   fixes t :: 'a tree
-  prop inorder (tree_mirror t) = rev (inorder t)
+  prop tree_inorder (tree_mirror t) = rev (tree_inorder t)
 
 theorem tree_fold_size
   fixes t :: 'a tree
@@ -120,6 +120,6 @@ theorem tree_leaf_size
   fixes x :: 'a
   prop tree_count (tree_leaf x) = 1
 
-theorem tree_leaf_inorder
+theorem tree_leaf_tree_inorder
   fixes x :: 'a
-  prop inorder (tree_leaf x) = [x]
+  prop tree_inorder (tree_leaf x) = [x]

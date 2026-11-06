@@ -138,7 +138,7 @@ theorem bind_rule_neg
   fixes P :: assn, f :: 'a Heap, Q :: 'a ⇒ assn, g :: 'a ⇒ 'b Heap, R :: 'b ⇒ assn
   prop hoare_triple P f Q ⟶ ¬ hoare_triple P (bind f g) R ⟶ (∃x. ¬ hoare_triple (Q x) (g x) R)
 
-theorem pre_rule
+theorem sep_auto_pre_rule
   fixes P :: assn, P2 :: assn, R :: assn, f :: 'a Heap, Q :: 'a ⇒ assn
   prop ¬ hoare_triple (times_assn P R) f Q ⟶ entails P P2 ⟶ ¬ hoare_triple (times_assn P2 R) f Q
 

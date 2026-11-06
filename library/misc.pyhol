@@ -185,7 +185,6 @@ theorem real_open_closed_interval
   prop real_open_interval a b = diff (real_closed_interval a b) ({a, b})
   [hint_rewrite,hint_rewrite_sym]
 
-def from :: nat ⇒ nat set = from n = {m. n ≤ m} [hint_rewrite]
 
 theorem from_0
   prop from 0 = univ

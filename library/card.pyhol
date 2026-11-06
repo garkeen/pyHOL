@@ -6,7 +6,7 @@ theorem nat_countable
   prop countable (univ::nat set)
   [hint_backward]
 
-theorem countable_subset
+theorem card_countable_subset
   fixes s :: 'a set, t :: 'a set
   prop countable t --> s Sub t --> countable s
   [hint_backward,hint_backward1]
@@ -19,7 +19,7 @@ proof
   ← intro goal=0
     #[1] countable s
     #[2] countable ({x. x ∈ s ∧ P x})
-  ← rule countable_subset goal=2 facts=[1]
+  ← rule card_countable_subset goal=2 facts=[1]
     #[3] {x. x ∈ s ∧ P x} ⊆ s
   ← z3 goal=3
     #[4] {x. x ∈ s ∧ P x} ⊆ s
@@ -30,7 +30,7 @@ theorem countable_subset_nat
   prop countable s
   [hint_backward]
 proof
-  ← rule countable_subset param_t="(univ::nat set)" goal=0
+  ← rule card_countable_subset param_t="(univ::nat set)" goal=0
     #[1] countable (univ::nat set)
     #[2] s ⊆ univ
   ← rule nat_countable goal=1
@@ -42,7 +42,7 @@ theorem finite_imp_countable
   prop finite s --> countable s
   [hint_backward]
 
-theorem countable_image
+theorem card_countable_image
   fixes f :: 'a => 'b, s :: 'a set
   prop countable s --> countable (image f s)
   [hint_backward]
@@ -61,7 +61,7 @@ theorem countable_union_imp
   prop countable s --> countable t --> countable (s Un t)
   [hint_backward]
 
-theorem countable_union
+theorem card_countable_union
   fixes s :: 'a set, t :: 'a set
   prop countable (s Un t) <--> countable s & countable t
   [hint_rewrite]

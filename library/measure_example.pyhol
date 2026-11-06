@@ -11,9 +11,9 @@ header "Samples"
 
 -- The measure is the argument itself: the call is on the predecessor.
 
-fun wfgen :: nat ⇒ nat ⇒ nat
-  | wfgen 0 n = n
-  | wfgen (Suc m) n = Suc (wfgen m n)
+fun sample_wfgen :: nat ⇒ nat ⇒ nat
+  | sample_wfgen 0 n = n
+  | sample_wfgen (Suc m) n = Suc (sample_wfgen m n)
 
 -- Not structural: the call is two constructors down, so the subterm
 -- relation does not apply and the measure has to cover the gap.  The cell
@@ -26,13 +26,13 @@ fun dbl :: nat ⇒ nat
 -- A datatype of the file's own: the descent is measured by the generated
 -- size function, so the cell is a size comparison.
 
-datatype tri =
-  | TriZ :: tri
-  | TriS (t :: tri) :: tri
+datatype sample_tri =
+  | SampleTriZ :: sample_tri
+  | SampleTriS (t :: sample_tri) :: sample_tri
 
-fun tsum :: tri ⇒ nat
-  | tsum TriZ = 0
-  | tsum (TriS t) = Suc (tsum t)
+fun sample_tsum :: sample_tri ⇒ nat
+  | sample_tsum SampleTriZ = 0
+  | sample_tsum (SampleTriS t) = Suc (sample_tsum t)
 
 -- Two columns: the first equation decreases the first argument, the
 -- third keeps it (only `<=` there) and decreases the second, so no single

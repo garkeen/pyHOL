@@ -31,11 +31,11 @@ def compute_tmax :: nat idx_interval ⇒ nat ⇒ nat ⇒ nat = compute_tmax it b
 
 def int_tree_constr :: inode ref option ⇒ nat idx_interval ⇒ nat ⇒ inode ref option ⇒ inode ref option Heap = int_tree_constr lp it m rp = bind (ref_new (INode (to_addr_opt lp) it m (to_addr_opt rp))) (λp. return (SomeC p)) [hint_rewrite]
 
-def int_tree_set_node :: inode ref option ⇒ inode ref option ⇒ nat idx_interval ⇒ nat ⇒ inode ref option ⇒ inode ref option Heap = int_tree_set_node b l it m r = bind (ref_set_m (the b) (INode (to_addr_opt l) it m (to_addr_opt r))) (λu. return (SomeC (the b))) [hint_rewrite]
+def int_itree_tree_set_node :: inode ref option ⇒ inode ref option ⇒ nat idx_interval ⇒ nat ⇒ inode ref option ⇒ inode ref option Heap = int_itree_tree_set_node b l it m r = bind (ref_set_m (the b) (INode (to_addr_opt l) it m (to_addr_opt r))) (λu. return (SomeC (the b))) [hint_rewrite]
 
 fun int_tree_insert_fuel :: nat ⇒ nat idx_interval ⇒ inode ref option ⇒ inode ref option Heap
   | int_tree_insert_fuel 0 it b = return b
-  | int_tree_insert_fuel (Suc n) it b = (if b = None then int_tree_constr None it (high (ival it)) None else bind (ref_get_m (the b)) (λt. if it = in_val t then return b else if iilt it (in_val t) then bind (int_tree_insert_fuel n it (from_addr_opt (in_lsub t))) (λq. int_tree_set_node b q (in_val t) (max3 (in_val t) (in_tmax t) (in_tmax t)) (from_addr_opt (in_rsub t))) else bind (int_tree_insert_fuel n it (from_addr_opt (in_rsub t))) (λq. int_tree_set_node b (from_addr_opt (in_lsub t)) (in_val t) (max3 (in_val t) (in_tmax t) (in_tmax t)) q)))
+  | int_tree_insert_fuel (Suc n) it b = (if b = None then int_tree_constr None it (high (ival it)) None else bind (ref_get_m (the b)) (λt. if it = in_val t then return b else if iilt it (in_val t) then bind (int_tree_insert_fuel n it (from_addr_opt (in_lsub t))) (λq. int_itree_tree_set_node b q (in_val t) (max3 (in_val t) (in_tmax t) (in_tmax t)) (from_addr_opt (in_rsub t))) else bind (int_tree_insert_fuel n it (from_addr_opt (in_rsub t))) (λq. int_itree_tree_set_node b (from_addr_opt (in_lsub t)) (in_val t) (max3 (in_val t) (in_tmax t) (in_tmax t)) q)))
 
 def int_tree_insert :: nat idx_interval ⇒ inode ref option ⇒ inode ref option Heap = int_tree_insert it b = HeapM (λh. execute (int_tree_insert_fuel (lim h) it b) h) [hint_rewrite]
 
@@ -45,7 +45,7 @@ fun int_tree_search_fuel :: nat ⇒ inode ref option ⇒ nat interval ⇒ bool H
 
 def int_tree_search :: inode ref option ⇒ nat interval ⇒ bool Heap = int_tree_search b x = HeapM (λh. execute (int_tree_search_fuel (lim h) b x) h) [hint_rewrite]
 
-def int_tree_set :: interval_tree ⇒ inode ref option ⇒ assn = int_tree_set t p = times_assn (int_tree t p) (pure_assn (is_interval_tree t)) [hint_rewrite]
+def int_itree_tree_set :: interval_tree ⇒ inode ref option ⇒ assn = int_itree_tree_set t p = times_assn (int_tree t p) (pure_assn (is_interval_tree t)) [hint_rewrite]
 
 theorem int_tree_empty_rule
   prop hoare_triple emp int_tree_empty (λp. int_tree ITip p)
@@ -71,17 +71,17 @@ theorem int_tree_insert_to_fun
   prop hoare_triple (int_tree t b) (int_tree_insert it b) (λp. int_tree (it_insert it t) p)
 
 theorem int_tree_empty_rule2
-  prop hoare_triple emp int_tree_empty (λp. int_tree_set ITip p)
+  prop hoare_triple emp int_tree_empty (λp. int_itree_tree_set ITip p)
 
 theorem int_tree_insert_rule
   fixes t :: interval_tree, b :: inode ref option, it :: nat idx_interval
-  prop hoare_triple (int_tree_set t b) (int_tree_insert it b) (λp. int_tree_set (it_insert it t) p)
+  prop hoare_triple (int_itree_tree_set t b) (int_tree_insert it b) (λp. int_itree_tree_set (it_insert it t) p)
 
 theorem int_tree_search_rule
   fixes t :: interval_tree, b :: inode ref option, x :: nat interval
-  prop hoare_triple (int_tree_set t b) (int_tree_search b x) (λr. times_assn (int_tree_set t b) (pure_assn (r = it_search t x)))
+  prop hoare_triple (int_itree_tree_set t b) (int_tree_search b x) (λr. times_assn (int_itree_tree_set t b) (pure_assn (r = it_search t x)))
 
-def int_tree_of_set :: nat idx_interval set ⇒ inode ref option ⇒ assn = int_tree_of_set S b = ex_assn (λT. times_assn (int_tree T b) (pure_assn (S = tree_set T))) [hint_rewrite]
+def int_tree_of_set :: nat idx_interval set ⇒ inode ref option ⇒ assn = int_tree_of_set S b = ex_assn (λT. times_assn (int_tree T b) (pure_assn (S = itree_tree_set T))) [hint_rewrite]
 
 header "Encoding"
 
@@ -89,7 +89,7 @@ def interval_encode :: 'a::heap interval ⇒ nat = interval_encode it = pair_enc
 
 def idx_interval_encode :: 'a::heap idx_interval ⇒ nat = idx_interval_encode it = pair_encode (interval_encode (ival it)) (iidx it) [hint_rewrite]
 
-def node_encode :: inode ⇒ nat = node_encode n = pair_encode (to_val (in_lsub n)) (pair_encode (idx_interval_encode (in_val n)) (pair_encode (in_tmax n) (to_val (in_rsub n)))) [hint_rewrite]
+def itree_node_encode :: inode ⇒ nat = itree_node_encode n = pair_encode (to_val (in_lsub n)) (pair_encode (idx_interval_encode (in_val n)) (pair_encode (in_tmax n) (to_val (in_rsub n)))) [hint_rewrite]
 
 header "Tree materialization and deletion"
 

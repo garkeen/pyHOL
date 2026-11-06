@@ -52,7 +52,7 @@ A6 = [
     ('linked_list', 'os_insert_sort_aux'),
     ('linked_list', 'merge_os_list'),
     ('bst_impl', 'btree'),
-    ('bst_impl', 'node_encode'),
+    ('bst_impl', 'bst_node_encode'),
     ('rbtree_impl', 'rbtree'),
     ('rbtree_impl', 'btree_rotate_l'),
     ('rbtree_impl', 'rbt_delete'),
@@ -101,6 +101,24 @@ class D5A5A6Test(unittest.TestCase):
                         for item in basic.theory_cache[name]['content']
                         if item.error]
             self.assertEqual([], failures, name)
+
+    def testA6ClosureNoDeclarationErrors(self):
+        basic.load_theory('sep_examples')
+        closure = basic.get_import_order(
+            basic.theory_cache['sep_examples']['imports']) + ['sep_examples']
+        for name in closure:
+            failures = [(item.ty, item.name, item.error)
+                        for item in basic.theory_cache[name]['content']
+                        if item.error]
+            self.assertEqual([], failures, name)
+
+    def testA6ClosurePropsPrintable(self):
+        basic.load_theory('sep_examples')
+        for name, th in theory.thy.get_data('theorems').items():
+            try:
+                str(th.prop)
+            except Exception as e:
+                self.fail('cannot print %s: %s' % (name, e))
 
 
 if __name__ == '__main__':

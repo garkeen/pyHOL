@@ -361,31 +361,6 @@ def datatype_axioms(name, args, constrs, family=None):
     tvars = [TVar(targ) for targ in args]
     T = TConst(name, *tvars)
 
-    # Projection functions are registered only for the memory-program
-    # state datatype.  For other datatypes their field names would
-    # clash with the same-named free variables in inductive rules
-    # (e.g. f in Sem_basic vs the f of Basic).
-    if name == 'state':
-        # Field names that occur in exactly one constructor can serve as
-        # projection functions; duplicated field names have no
-        # well-defined projection and are skipped.
-        field_names = [nm for c in constrs for nm in c['args']]
-        unique_fields = {nm for nm in field_names if field_names.count(nm) == 1}
-        for constr in constrs:
-            if constr['args']:
-                argT, _ = constr['type'].strip_type()
-                constr_args = [Var(nm, T2) for nm, T2 in zip(constr['args'], argT)]
-                A = Const(constr['name'], constr['type'])
-                for proj_name, arg in zip(constr['args'], constr_args):
-                    if proj_name not in unique_fields:
-                        continue
-                    proj_T = TFun(T, arg.get_type())
-                    res.append(extension.Constant(proj_name, proj_T))
-                    proj = Const(proj_name, proj_T)
-                    res.append(extension.Theorem(
-                        "%s_%s" % (name, proj_name),
-                        mk_axiom(Eq(proj(A(*constr_args)), arg))))
-
     # Non-equality theorems.
     for constr1, constr2 in itertools.combinations(constrs, 2):
         # For each A x_1 ... x_m and B y_1 ... y_n, get the theorem

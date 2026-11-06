@@ -53,19 +53,19 @@ theorem dstate_init_to_fun
   prop hoare_triple emp (dstate_init G) (dstate_assn (dijkstra_start_state G))
 
 theorem dstate_update_est_ind
-  fixes G :: graph, m :: nat, k :: nat, e :: nat list, M :: (nat,nat) map, pq :: nat indexed_pqueue, a :: nat array
+  fixes G :: graph, m :: nat, k :: nat, e :: nat list, M :: (nat,nat) mapping, pq :: nat indexed_pqueue, a :: nat array
   prop k ≤ length e ⟶ m < length e ⟶ hoare_triple (times_assn (snga_assn a e) (idx_pqueue_map M (length e) pq)) (dstate_update_est G m k pq a) (λr. dstate_assn (DState (list_update_set_impl (λi. i ∈ keys_of M) (λi. min (nth e m + weight G m i) (nth e i)) e k) M) (Dijkstra_State r pq))
 
 theorem dstate_update_est_to_fun
-  fixes G :: graph, m :: nat, e :: nat list, M :: (nat,nat) map, pq :: nat indexed_pqueue, a :: nat array
+  fixes G :: graph, m :: nat, e :: nat list, M :: (nat,nat) mapping, pq :: nat indexed_pqueue, a :: nat array
   prop m < length e ⟶ hoare_triple (times_assn (snga_assn a e) (idx_pqueue_map M (length e) pq)) (dstate_update_est G m (length e) pq a) (λr. dstate_assn (DState (list_update_set (λi. i ∈ keys_of M) (λi. min (nth e m + weight G m i) (nth e i)) e) M) (Dijkstra_State r pq))
 
 theorem dstate_update_heap_ind
-  fixes G :: graph, m :: nat, k :: nat, e :: nat list, M :: (nat,nat) map, pq :: nat indexed_pqueue, a :: nat array
+  fixes G :: graph, m :: nat, k :: nat, e :: nat list, M :: (nat,nat) mapping, pq :: nat indexed_pqueue, a :: nat array
   prop k ≤ length e ⟶ m < length e ⟶ hoare_triple (times_assn (snga_assn a e) (idx_pqueue_map M (length e) pq)) (dstate_update_heap G m k a pq) (λr. dstate_assn (DState e (map_update_all_impl (λi. nth e i) M k)) (Dijkstra_State a r))
 
 theorem dstate_update_heap_to_fun
-  fixes G :: graph, m :: nat, e :: nat list, M :: (nat,nat) map, pq :: nat indexed_pqueue, a :: nat array
+  fixes G :: graph, m :: nat, e :: nat list, M :: (nat,nat) mapping, pq :: nat indexed_pqueue, a :: nat array
   prop m < length e ⟶ (∀i. i ∈ keys_of M ⟶ i < length e) ⟶ hoare_triple (times_assn (snga_assn a e) (idx_pqueue_map M (length e) pq)) (dstate_update_heap G m (length e) a pq) (λr. dstate_assn (DState e (map_update_all (λi. nth e i) M)) (Dijkstra_State a r))
 
 theorem dijkstra_extract_min_rule

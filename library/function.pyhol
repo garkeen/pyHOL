@@ -159,9 +159,7 @@ proof
   ← rewrite fun_upd_same goal=0
 qed
 
-def id_fun :: 'a ⇒ 'a = id_fun = (λx::'a. x) [hint_rewrite]
 
-def comp_fun :: ('b ⇒ 'c) ⇒ ('a ⇒ 'b) ⇒ 'a ⇒ 'c = f ∘ g = (λx. f (g x)) [hint_rewrite]
 
 theorem comp_fun_eval
   fixes f :: 'b => 'c, g :: 'a => 'b, x :: 'a
@@ -233,19 +231,19 @@ proof
   ← apply_prev goal=2 facts=[3]
 qed
 
-theorem injective_id_fun
-  prop injective (id_fun::'a => 'a)
+theorem injective_id
+  prop injective (id::'a => 'a)
 proof
-  ← rewrite id_fun_def goal=0
+  ← rewrite id_def goal=0
     #[1] injective (λx::'a. x)
   ← rule injectiveI goal=1
     #[2] ∀x::'a. ∀y. x = y ⟶ x = y
 qed
 
-theorem surjective_id_fun
-  prop surjective (id_fun::'a => 'a)
+theorem surjective_id
+  prop surjective (id::'a => 'a)
 proof
-  ← rewrite id_fun_def goal=0
+  ← rewrite id_def goal=0
     #[1] surjective (λx::'a. x)
   ← rule surjectiveI goal=1
     #[2] ∀y::'a. ∃x. x = y

@@ -50,7 +50,6 @@ def Union :: 'a set set ⇒ 'a set = Union A = (λx. ∃S. A S ∧ S x)
 
 def Inter :: 'a set set ⇒ 'a set = Inter A = (λx. ∀S. A S ⟶ S x)
 
-def comp_fun :: ('a ⇒ 'b) ⇒ ('b ⇒ 'c) ⇒ 'a ⇒ 'c = f ∘ g = (λx. g (f x)) [hint_rewrite]
 
 def finite :: 'a set ⇒ bool = finite A ⟷ (∀P::'a set ⇒ bool. P ({}::'a set) ∧ (∀x::'a. ∀B::'a set. P B ⟶ P (insert x B)) ⟶ P A)
 
@@ -889,7 +888,7 @@ qed
 
 theorem image_combine
   fixes f :: 'b => 'c, g :: 'a => 'b, A :: 'a set
-  prop image f (image g A) = image (g O f) A
+  prop image f (image g A) = image (f O g) A
   [hint_rewrite]
 proof
   ← rewrite set_equal_iff sym=false goal=0

@@ -10,10 +10,16 @@ datatype com 'a =
   | Cond (b :: ('a ⇒ bool)) (c1 :: 'a com) (c2 :: 'a com) :: 'a com
   | While (b :: ('a ⇒ bool)) (I :: ('a ⇒ bool)) (c :: 'a com) :: 'a com
 
-header "Memory programs: state = (variable register, heap)"
+header "Memory programs: state = (variable register, state_heap)"
 
 datatype state =
-  | Pair (reg :: (nat ⇒ nat)) (heap :: (nat ⇒ nat)) :: state
+  | State (state_reg_field :: (nat ⇒ nat)) (state_heap_field :: (nat ⇒ nat)) :: state
+
+fun state_reg :: state ⇒ (nat ⇒ nat)
+  | state_reg (State r h) = r
+
+fun state_heap :: state ⇒ (nat ⇒ nat)
+  | state_heap (State r h) = h
 
 inductive Sem :: 'a com ⇒ 'a ⇒ 'a ⇒ bool
   | Sem_basic: Sem (Basic f) s (f s)
@@ -23,36 +29,36 @@ inductive Sem :: 'a com ⇒ 'a ⇒ 'a ⇒ bool
   | Sem_while_skip: ¬(b s) ⟶ Sem (While b I c) s s
   | Sem_while_loop: b s ⟶ Sem c s s3 ⟶ Sem (While b I c) s3 s2 ⟶ Sem (While b I c) s s2
 
-def AssignV :: (state ⇒ nat) ⇒ (state ⇒ nat) ⇒ state com = AssignV a b = Basic (λst. Pair ((reg st)(a st := b st)) (heap st))
+def AssignV :: (state ⇒ nat) ⇒ (state ⇒ nat) ⇒ state com = AssignV a b = Basic (λst. State ((state_reg st)(a st := b st)) (state_heap st))
 
 theorem Sem_AssignV
   fixes a :: state => nat, b :: state => nat, st :: state
-  prop Sem (AssignV a b) st (Pair ((reg st)(a st := b st)) (heap st))
+  prop Sem (AssignV a b) st (State ((state_reg st)(a st := b st)) (state_heap st))
 proof
   ← rewrite AssignV_def sym="" goal=0
-    #[1] Sem (Basic (λst1. Pair ((reg st1)(a st1 := b st1)) (heap st1))) st (Pair ((reg st)(a st := b st)) (heap st))
+    #[1] Sem (Basic (λst1. State ((state_reg st1)(a st1 := b st1)) (state_heap st1))) st (State ((state_reg st)(a st := b st)) (state_heap st))
   ← rule Sem_basic goal=1
 qed
 
 theorem Sem_AssignV_elim
   fixes a :: state => nat, b :: state => nat, st :: state, st2 :: state
-  prop Sem (AssignV a b) st st2 --> st2 = Pair ((reg st)(a st := b st)) (heap st)
+  prop Sem (AssignV a b) st st2 --> st2 = State ((state_reg st)(a st := b st)) (state_heap st)
   [hint_forward]
 
-def AssignH :: (state ⇒ nat) ⇒ (state ⇒ nat) ⇒ state com = AssignH a b = Basic (λst. Pair (reg st) ((heap st)(a st := b st)))
+def AssignH :: (state ⇒ nat) ⇒ (state ⇒ nat) ⇒ state com = AssignH a b = Basic (λst. State (state_reg st) ((state_heap st)(a st := b st)))
 
 theorem Sem_AssignH
   fixes a :: state => nat, b :: state => nat, st :: state
-  prop Sem (AssignH a b) st (Pair (reg st) ((heap st)(a st := b st)))
+  prop Sem (AssignH a b) st (State (state_reg st) ((state_heap st)(a st := b st)))
 proof
   ← rewrite AssignH_def sym="" goal=0
-    #[1] Sem (Basic (λst1. Pair (reg st1) ((heap st1)(a st1 := b st1)))) st (Pair (reg st) ((heap st)(a st := b st)))
+    #[1] Sem (Basic (λst1. State (state_reg st1) ((state_heap st1)(a st1 := b st1)))) st (State (state_reg st) ((state_heap st)(a st := b st)))
   ← rule Sem_basic goal=1
 qed
 
 theorem Sem_AssignH_elim
   fixes a :: state => nat, b :: state => nat, st :: state, st2 :: state
-  prop Sem (AssignH a b) st st2 --> st2 = Pair (reg st) ((heap st)(a st := b st))
+  prop Sem (AssignH a b) st st2 --> st2 = State (state_reg st) ((state_heap st)(a st := b st))
   [hint_forward]
 
 theorem Sem_Seq_elim
@@ -77,13 +83,13 @@ def Valid :: ('a ⇒ bool) ⇒ 'a com ⇒ ('a ⇒ bool) ⇒ bool = Valid P c Q �
 
 theorem assign_v_rule
   fixes P :: state => bool, a :: state => nat, b :: state => nat
-  prop Valid (%st. P (Pair ((reg st)(a st := b st)) (heap st))) (AssignV a b) P
+  prop Valid (%st. P (State ((state_reg st)(a st := b st)) (state_heap st))) (AssignV a b) P
 
 theorem assign_h_rule
   fixes P :: state => bool, a :: state => nat, b :: state => nat
-  prop Valid (%st. P (Pair (reg st) ((heap st)(a st := b st)))) (AssignH a b) P
+  prop Valid (%st. P (State (state_reg st) ((state_heap st)(a st := b st)))) (AssignH a b) P
 
-theorem pre_rule
+theorem hoare_pre_rule
   fixes P :: 'a => bool, Q :: 'a => bool, R :: 'a => bool, c :: 'a com
   prop Entail P Q --> Valid Q c R --> Valid P c R
 proof

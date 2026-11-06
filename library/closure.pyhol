@@ -20,7 +20,7 @@ def trancl_set :: ('a × 'a) set ⇒ ('a × 'a) set = trancl_set R = {p. trancl_
 
 def reflexive :: ('a × 'a) set ⇒ bool = reflexive R ⟷ (∀x. (x, x) ∈ R) [hint_rewrite]
 
-def transitive :: ('a × 'a) set ⇒ bool = transitive R ⟷ trans R [hint_rewrite]
+def transitive :: ('a × 'a) set ⇒ bool = transitive R ⟷ trans_rel R [hint_rewrite]
 
 theorem rtrancl_refl_mem
   fixes R :: ('a × 'a) set, x :: 'a
@@ -82,11 +82,11 @@ theorem equiv_closure_sym
 
 theorem equiv_closure_trans
   fixes R :: ('a × 'a) set
-  prop trans (equiv_closure R)
+  prop trans_rel (equiv_closure R)
 
 theorem equiv_closure_least
   fixes R :: ('a × 'a) set, S :: ('a × 'a) set
-  prop reflexive S ⟶ sym S ⟶ trans S ⟶ R ⊆ S ⟶ equiv_closure R ⊆ S
+  prop reflexive S ⟶ sym S ⟶ trans_rel S ⟶ R ⊆ S ⟶ equiv_closure R ⊆ S
 
 theorem equiv_class_mem
   fixes R :: ('a × 'a) set, x :: 'a, y :: 'a

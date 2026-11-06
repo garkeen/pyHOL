@@ -3,13 +3,13 @@ imports sep_logic, list, lists_ex, multiset
 description "Imperative linked lists: list assertion, prepend, pop, reverse and removal"
 
 datatype node 'a =
-  | Node (val_field :: 'a) (nxt_field :: nat option) :: 'a node
+  | LNode (val_field :: 'a) (nxt_field :: nat option) :: 'a node
 
 fun val :: 'a node ⇒ 'a
-  | val (Node x q) = x
+  | val (LNode x q) = x
 
 fun nxt :: 'a node ⇒ nat option
-  | nxt (Node x q) = q
+  | nxt (LNode x q) = q
 
 def to_addr_opt :: 'a ref option ⇒ nat option = to_addr_opt q = (if q = None then None else SomeC (addr_of_ref (the q))) [hint_rewrite]
 
@@ -17,19 +17,19 @@ def from_addr_opt :: nat option ⇒ 'a ref option = from_addr_opt q = (if q = No
 
 fun os_list :: 'a list ⇒ 'a node ref option ⇒ assn
   | os_list [] p = pure_assn (p = None)
-  | os_list (x # l) p = (if p = None then bot_assn else ex_assn (λq. times_assn (sngr_assn (the p) (Node x (to_addr_opt q))) (os_list l q)))
+  | os_list (x # l) p = (if p = None then bot_assn else ex_assn (λq. times_assn (sngr_assn (the p) (LNode x (to_addr_opt q))) (os_list l q)))
 
 def os_empty :: 'a node ref option Heap = os_empty = return None [hint_rewrite]
 
 def os_is_empty :: 'a node ref option ⇒ bool Heap = os_is_empty b = return (b = None) [hint_rewrite]
 
-def os_prepend :: 'a ⇒ 'a node ref option ⇒ 'a node ref option Heap = os_prepend x n = bind (ref_new (Node x (to_addr_opt n))) (λp. return (SomeC p)) [hint_rewrite]
+def os_prepend :: 'a ⇒ 'a node ref option ⇒ 'a node ref option Heap = os_prepend x n = bind (ref_new (LNode x (to_addr_opt n))) (λp. return (SomeC p)) [hint_rewrite]
 
 def os_pop :: 'a node ref option ⇒ ('a × 'a node ref option) Heap = os_pop r = (if r = None then fail else bind (ref_get_m (the r)) (λm. return (val m, from_addr_opt (nxt m)))) [hint_rewrite]
 
 fun os_reverse_aux_fuel :: nat ⇒ 'a node ref option ⇒ 'a node ref option ⇒ 'a node ref option Heap
   | os_reverse_aux_fuel 0 q p = return q
-  | os_reverse_aux_fuel (Suc n) q p = (if p = None then return q else bind (ref_get_m (the p)) (λv. bind (ref_set_m (the p) (Node (val v) (to_addr_opt q))) (λu. os_reverse_aux_fuel n p (from_addr_opt (nxt v)))))
+  | os_reverse_aux_fuel (Suc n) q p = (if p = None then return q else bind (ref_get_m (the p)) (λv. bind (ref_set_m (the p) (LNode (val v) (to_addr_opt q))) (λu. os_reverse_aux_fuel n p (from_addr_opt (nxt v)))))
 
 def os_reverse_aux :: 'a node ref option ⇒ 'a node ref option ⇒ 'a node ref option Heap = os_reverse_aux q p = HeapM (λh. execute (os_reverse_aux_fuel (lim h) q p) h) [hint_rewrite]
 
@@ -37,7 +37,7 @@ def os_reverse :: 'a node ref option ⇒ 'a node ref option Heap = os_reverse p 
 
 fun os_rem_fuel :: nat ⇒ 'a ⇒ 'a node ref option ⇒ 'a node ref option Heap
   | os_rem_fuel 0 x b = return b
-  | os_rem_fuel (Suc n) x b = (if b = None then return None else bind (ref_get_m (the b)) (λv. bind (os_rem_fuel n x (from_addr_opt (nxt v))) (λq. if val v = x then return q else bind (ref_set_m (the b) (Node (val v) (to_addr_opt q))) (λu. return (SomeC (the b))))))
+  | os_rem_fuel (Suc n) x b = (if b = None then return None else bind (ref_get_m (the b)) (λv. bind (os_rem_fuel n x (from_addr_opt (nxt v))) (λq. if val v = x then return q else bind (ref_set_m (the b) (LNode (val v) (to_addr_opt q))) (λu. return (SomeC (the b))))))
 
 def os_rem :: 'a ⇒ 'a node ref option ⇒ 'a node ref option Heap = os_rem x b = HeapM (λh. execute (os_rem_fuel (lim h) x b) h) [hint_rewrite]
 
@@ -54,7 +54,7 @@ theorem os_prepend_rule
 
 theorem os_pop_rule
   fixes xs :: 'a list, p :: 'a node ref
-  prop hoare_triple (os_list xs (SomeC p)) (os_pop (SomeC p)) (λr. times_assn (os_list (tl xs) (snd r)) (times_assn (sngr_assn p (Node (fst r) (to_addr_opt (snd r)))) (pure_assn (fst r = hd xs))))
+  prop hoare_triple (os_list xs (SomeC p)) (os_pop (SomeC p)) (λr. times_assn (os_list (tl xs) (snd r)) (times_assn (sngr_assn p (LNode (fst r) (to_addr_opt (snd r)))) (pure_assn (fst r = hd xs))))
 
 theorem os_reverse_aux_rule
   fixes xs :: 'a list, ys :: 'a list, p :: 'a node ref option, q :: 'a node ref option
@@ -70,7 +70,7 @@ theorem os_rem_rule
 
 header "Supplementary list functions"
 
-def node_encode :: 'a::heap node ⇒ nat = node_encode n = pair_encode (to_val (val n)) (to_val (nxt n)) [hint_rewrite]
+def linked_node_encode :: 'a::heap node ⇒ nat = linked_node_encode n = pair_encode (to_val (val n)) (to_val (nxt n)) [hint_rewrite]
 
 fun list_insert :: 'a::ord ⇒ 'a list ⇒ 'a list
   | list_insert x [] = [x]
@@ -137,7 +137,7 @@ header "Ordered insertion"
 
 fun os_insert_fuel :: nat ⇒ 'a::ord ⇒ 'a node ref option ⇒ 'a node ref option Heap
   | os_insert_fuel 0 x b = return b
-  | os_insert_fuel (Suc n) x b = (if b = None then os_prepend x None else bind (ref_get_m (the b)) (λv. if x ≤ val v then os_prepend x b else bind (os_insert_fuel n x (from_addr_opt (nxt v))) (λq. bind (ref_set_m (the b) (Node (val v) (to_addr_opt q))) (λu. return (SomeC (the b))))))
+  | os_insert_fuel (Suc n) x b = (if b = None then os_prepend x None else bind (ref_get_m (the b)) (λv. if x ≤ val v then os_prepend x b else bind (os_insert_fuel n x (from_addr_opt (nxt v))) (λq. bind (ref_set_m (the b) (LNode (val v) (to_addr_opt q))) (λu. return (SomeC (the b))))))
 
 def os_insert :: 'a::ord ⇒ 'a node ref option ⇒ 'a node ref option Heap = os_insert x b = HeapM (λh. execute (os_insert_fuel (lim h) x b) h) [hint_rewrite]
 
@@ -165,7 +165,7 @@ header "Merging"
 
 fun merge_os_list_fuel :: nat ⇒ 'a::ord node ref option ⇒ 'a::ord node ref option ⇒ 'a::ord node ref option Heap
   | merge_os_list_fuel 0 p q = return None
-  | merge_os_list_fuel (Suc n) p q = (if p = None then return q else if q = None then return p else bind (ref_get_m (the p)) (λnp. bind (ref_get_m (the q)) (λnq. if val np ≤ val nq then bind (merge_os_list_fuel n (from_addr_opt (nxt np)) q) (λnpq. bind (ref_set_m (the p) (Node (val np) (to_addr_opt npq))) (λu. return p)) else bind (merge_os_list_fuel n p (from_addr_opt (nxt nq))) (λpnq. bind (ref_set_m (the q) (Node (val nq) (to_addr_opt pnq))) (λu. return q)))))
+  | merge_os_list_fuel (Suc n) p q = (if p = None then return q else if q = None then return p else bind (ref_get_m (the p)) (λnp. bind (ref_get_m (the q)) (λnq. if val np ≤ val nq then bind (merge_os_list_fuel n (from_addr_opt (nxt np)) q) (λnpq. bind (ref_set_m (the p) (LNode (val np) (to_addr_opt npq))) (λu. return p)) else bind (merge_os_list_fuel n p (from_addr_opt (nxt nq))) (λpnq. bind (ref_set_m (the q) (LNode (val nq) (to_addr_opt pnq))) (λu. return q)))))
 
 def merge_os_list :: 'a::ord node ref option ⇒ 'a::ord node ref option ⇒ 'a::ord node ref option Heap = merge_os_list p q = HeapM (λh. execute (merge_os_list_fuel (lim h) p q) h) [hint_rewrite]
 
@@ -187,7 +187,7 @@ theorem copy_os_list_rule
 
 fun map_os_list_fuel :: nat ⇒ ('a ⇒ 'a) ⇒ 'a node ref option ⇒ 'a node ref option Heap
   | map_os_list_fuel 0 f b = return None
-  | map_os_list_fuel (Suc n) f b = (if b = None then return None else bind (ref_get_m (the b)) (λv. bind (map_os_list_fuel n f (from_addr_opt (nxt v))) (λq. bind (ref_set_m (the b) (Node (f (val v)) (to_addr_opt q))) (λu. return (SomeC (the b))))))
+  | map_os_list_fuel (Suc n) f b = (if b = None then return None else bind (ref_get_m (the b)) (λv. bind (map_os_list_fuel n f (from_addr_opt (nxt v))) (λq. bind (ref_set_m (the b) (LNode (f (val v)) (to_addr_opt q))) (λu. return (SomeC (the b))))))
 
 def map_os_list :: ('a ⇒ 'a) ⇒ 'a node ref option ⇒ 'a node ref option Heap = map_os_list f b = HeapM (λh. execute (map_os_list_fuel (lim h) f b) h) [hint_rewrite]
 
@@ -197,7 +197,7 @@ theorem map_os_list_rule
 
 fun filter_os_list_fuel :: nat ⇒ ('a ⇒ bool) ⇒ 'a node ref option ⇒ 'a node ref option Heap
   | filter_os_list_fuel 0 f b = return None
-  | filter_os_list_fuel (Suc n) f b = (if b = None then return None else bind (ref_get_m (the b)) (λv. bind (filter_os_list_fuel n f (from_addr_opt (nxt v))) (λq. if f (val v) then bind (ref_set_m (the b) (Node (val v) (to_addr_opt q))) (λu. return (SomeC (the b))) else return q)))
+  | filter_os_list_fuel (Suc n) f b = (if b = None then return None else bind (ref_get_m (the b)) (λv. bind (filter_os_list_fuel n f (from_addr_opt (nxt v))) (λq. if f (val v) then bind (ref_set_m (the b) (LNode (val v) (to_addr_opt q))) (λu. return (SomeC (the b))) else return q)))
 
 def filter_os_list :: ('a ⇒ bool) ⇒ 'a node ref option ⇒ 'a node ref option Heap = filter_os_list f b = HeapM (λh. execute (filter_os_list_fuel (lim h) f b) h) [hint_rewrite]
 
@@ -233,7 +233,7 @@ theorem os_list_empty
 
 theorem os_list_Cons
   fixes x :: 'a, l :: 'a list, p :: 'a node ref option, q :: 'a node ref option
-  prop entails (os_list (x # l) p) (ex_assn (λq. times_assn (times_assn (sngr_assn (the p) (Node x (to_addr_opt q))) (os_list l q)) (pure_assn (¬(p = None)))))
+  prop entails (os_list (x # l) p) (ex_assn (λq. times_assn (times_assn (sngr_assn (the p) (LNode x (to_addr_opt q))) (os_list l q)) (pure_assn (¬(p = None)))))
 
 theorem os_list_none
   fixes x :: 'a
@@ -241,4 +241,4 @@ theorem os_list_none
 
 theorem os_list_constr_ent
   fixes x :: 'a, l :: 'a list, p :: 'a node ref, q :: 'a node ref option
-  prop entails (times_assn (sngr_assn p (Node x (to_addr_opt q))) (os_list l q)) (os_list (x # l) (SomeC p))
+  prop entails (times_assn (sngr_assn p (LNode x (to_addr_opt q))) (os_list l q)) (os_list (x # l) (SomeC p))

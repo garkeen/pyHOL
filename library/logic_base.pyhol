@@ -41,6 +41,8 @@ def exists1 :: ('a ⇒ bool) ⇒ bool = (exists1 P) ⟷ (∃x. P x ∧ (∀y. P 
 
 def id :: 'a ⇒ 'a = id x = x
 
+def comp_fun :: ('b ⇒ 'c) ⇒ ('a ⇒ 'b) ⇒ 'a ⇒ 'c = f ∘ g = (λx. f (g x)) [hint_rewrite]
+
 theorem trueI
   prop true
   [hint_backward,hint_resolve]

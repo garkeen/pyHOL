@@ -2,64 +2,64 @@ theory mapping_str
 imports option, list, set, lists_ex
 description "Functional mappings with an explicit evaluation operator, as used by the auto2 data-structure development"
 
-datatype map 'a 'b =
-  | Map (map_fn :: ('a ⇒ 'b option)) :: ('a,'b) map
+datatype mapping 'a 'b =
+  | Map (map_fn :: ('a ⇒ 'b option)) :: ('a,'b) mapping
 
-fun meval :: ('a,'b) map ⇒ 'a ⇒ 'b option
+fun meval :: ('a,'b) mapping ⇒ 'a ⇒ 'b option
   | meval (Map f) x = f x
 
-def empty_map :: ('a,'b) map = empty_map = Map (λx. None) [hint_rewrite]
+def empty_map :: ('a,'b) mapping = empty_map = Map (λx. None) [hint_rewrite]
 
-def update_map :: ('a,'b) map ⇒ 'a ⇒ 'b ⇒ ('a,'b) map = update_map M k v = Map (λx. if x = k then SomeC v else meval M x) [hint_rewrite]
+def update_map :: ('a,'b) mapping ⇒ 'a ⇒ 'b ⇒ ('a,'b) mapping = update_map M k v = Map (λx. if x = k then SomeC v else meval M x) [hint_rewrite]
 
-def delete_map :: 'a ⇒ ('a,'b) map ⇒ ('a,'b) map = delete_map k M = Map (λx. if x = k then None else meval M x) [hint_rewrite]
+def delete_map :: 'a ⇒ ('a,'b) mapping ⇒ ('a,'b) mapping = delete_map k M = Map (λx. if x = k then None else meval M x) [hint_rewrite]
 
 def has_key_alist :: ('a × 'b) list ⇒ 'a ⇒ bool = has_key_alist xs a ⟷ (∃p. p ∈ set xs ∧ fst p = a) [hint_rewrite]
 
-fun map_of_alist :: ('a × 'b) list ⇒ ('a,'b) map
+fun map_of_alist :: ('a × 'b) list ⇒ ('a,'b) mapping
   | map_of_alist [] = empty_map
   | map_of_alist (x # xs) = update_map (map_of_alist xs) (fst x) (snd x)
 
 def unique_keys_set :: ('a × 'b) set ⇒ bool = unique_keys_set S ⟷ (∀i. ∀x. ∀y. (i, x) ∈ S ⟶ (i, y) ∈ S ⟶ x = y) [hint_rewrite]
 
-def map_of_aset :: ('a × 'b) set ⇒ ('a,'b) map = map_of_aset S = Map (λa. if ∃b. (a, b) ∈ S then SomeC (THE b. (a, b) ∈ S) else None) [hint_rewrite]
+def map_of_aset :: ('a × 'b) set ⇒ ('a,'b) mapping = map_of_aset S = Map (λa. if ∃b. (a, b) ∈ S then SomeC (THE b. (a, b) ∈ S) else None) [hint_rewrite]
 
-def keys_of :: ('a,'b) map ⇒ 'a set = keys_of M = {x. ¬(meval M x = None)} [hint_rewrite]
+def keys_of :: ('a,'b) mapping ⇒ 'a set = keys_of M = {x. ¬(meval M x = None)} [hint_rewrite]
 
-def is_heap_min :: 'a ⇒ ('a,'b) map ⇒ bool = is_heap_min x M ⟷ x ∈ keys_of M ∧ (∀k. k ∈ keys_of M ⟶ (THE v. meval M x = SomeC v) ≤ (THE v. meval M k = SomeC v)) [hint_rewrite]
+def is_heap_min :: 'a ⇒ ('a,'b) mapping ⇒ bool = is_heap_min x M ⟷ x ∈ keys_of M ∧ (∀k. k ∈ keys_of M ⟶ (THE v. meval M x = SomeC v) ≤ (THE v. meval M k = SomeC v)) [hint_rewrite]
 
-fun map_constr :: (nat ⇒ bool) ⇒ (nat ⇒ 'a) ⇒ nat ⇒ (nat,'a) map
+fun map_constr :: (nat ⇒ bool) ⇒ (nat ⇒ 'a) ⇒ nat ⇒ (nat,'a) mapping
   | map_constr S f 0 = empty_map
   | map_constr S f (Suc k) = (if S k then update_map (map_constr S f k) k (f k) else map_constr S f k)
 
-def map_update_all :: (nat ⇒ 'a) ⇒ (nat,'a) map ⇒ (nat,'a) map = map_update_all f M = Map (λi. if i ∈ keys_of M then SomeC (f i) else meval M i) [hint_rewrite]
+def map_update_all :: (nat ⇒ 'a) ⇒ (nat,'a) mapping ⇒ (nat,'a) mapping = map_update_all f M = Map (λi. if i ∈ keys_of M then SomeC (f i) else meval M i) [hint_rewrite]
 
-fun map_update_all_impl :: (nat ⇒ 'a) ⇒ (nat,'a) map ⇒ nat ⇒ (nat,'a) map
+fun map_update_all_impl :: (nat ⇒ 'a) ⇒ (nat,'a) mapping ⇒ nat ⇒ (nat,'a) mapping
   | map_update_all_impl f M 0 = M
   | map_update_all_impl f M (Suc k) = (if k ∈ keys_of M then update_map (map_update_all_impl f M k) k (f k) else map_update_all_impl f M k)
 
 theorem meval_ext
-  fixes M :: ('a,'b) map, N :: ('a,'b) map
+  fixes M :: ('a,'b) mapping, N :: ('a,'b) mapping
   prop (∀x. meval M x = meval N x) ⟶ M = N
 
 theorem meval_empty
   fixes x :: 'a
-  prop meval (empty_map::('a,'b) map) x = None
+  prop meval (empty_map::('a,'b) mapping) x = None
 
 theorem meval_update_same
-  fixes M :: ('a,'b) map, k :: 'a, v :: 'b
+  fixes M :: ('a,'b) mapping, k :: 'a, v :: 'b
   prop meval (update_map M k v) k = SomeC v
 
 theorem meval_update_diff
-  fixes M :: ('a,'b) map, k :: 'a, x :: 'a, v :: 'b
+  fixes M :: ('a,'b) mapping, k :: 'a, x :: 'a, v :: 'b
   prop ¬(x = k) ⟶ meval (update_map M k v) x = meval M x
 
 theorem meval_delete_same
-  fixes M :: ('a,'b) map, k :: 'a
+  fixes M :: ('a,'b) mapping, k :: 'a
   prop meval (delete_map k M) k = None
 
 theorem meval_delete_diff
-  fixes M :: ('a,'b) map, k :: 'a, x :: 'a
+  fixes M :: ('a,'b) mapping, k :: 'a, x :: 'a
   prop ¬(x = k) ⟶ meval (delete_map k M) x = meval M x
 
 theorem map_of_alist_nil
@@ -115,18 +115,18 @@ theorem map_of_alist_insert
   prop set xs2 = set xs ∪ {x} ⟶ unique_keys_set (set xs2) ⟶ map_of_alist xs2 = update_map (map_of_alist xs) (fst x) (snd x)
 
 theorem keys_of_iff
-  fixes M :: ('a,'b) map, x :: 'a
+  fixes M :: ('a,'b) mapping, x :: 'a
   prop x ∈ keys_of M ⟷ ¬(meval M x = None)
 
 theorem keys_of_empty
-  prop keys_of (empty_map::('a,'b) map) = {}
+  prop keys_of (empty_map::('a,'b) mapping) = {}
 
 theorem keys_of_update
-  fixes M :: ('a,'b) map, k :: 'a, v :: 'b
+  fixes M :: ('a,'b) mapping, k :: 'a, v :: 'b
   prop keys_of (update_map M k v) = insert k (keys_of M)
 
 theorem keys_of_delete
-  fixes M :: ('a,'b) map, k :: 'a
+  fixes M :: ('a,'b) mapping, k :: 'a
   prop keys_of (delete_map k M) = keys_of M - {k}
 
 theorem keys_of_map_constr
@@ -138,23 +138,23 @@ theorem map_constr_eval
   prop meval (map_constr S f n) i = (if i < n then if S i then SomeC (f i) else None else None)
 
 theorem map_update_all_impl_ind
-  fixes f :: nat ⇒ 'a, M :: (nat,'a) map, n :: nat, i :: nat
+  fixes f :: nat ⇒ 'a, M :: (nat,'a) mapping, n :: nat, i :: nat
   prop meval (map_update_all_impl f M n) i = (if i < n then if i ∈ keys_of M then SomeC (f i) else None else meval M i)
 
 theorem map_update_all_impl_correct
-  fixes f :: nat ⇒ 'a, M :: (nat,'a) map, n :: nat
+  fixes f :: nat ⇒ 'a, M :: (nat,'a) mapping, n :: nat
   prop (∀i. i ∈ keys_of M ⟶ i < n) ⟶ map_update_all_impl f M n = map_update_all f M
 
 theorem keys_of_map_update_all
-  fixes f :: nat ⇒ 'a, M :: (nat,'a) map
+  fixes f :: nat ⇒ 'a, M :: (nat,'a) mapping
   prop keys_of (map_update_all f M) = keys_of M
 
 theorem is_heap_minI
-  fixes x :: 'a, M :: ('a,'b) map
+  fixes x :: 'a, M :: ('a,'b) mapping
   prop x ∈ keys_of M ⟶ (∀k. k ∈ keys_of M ⟶ (THE v. meval M x = SomeC v) ≤ (THE v. meval M k = SomeC v)) ⟶ is_heap_min x M
 
 theorem is_heap_minD
-  fixes x :: 'a, M :: ('a,'b) map, k :: 'a
+  fixes x :: 'a, M :: ('a,'b) mapping, k :: 'a
   prop is_heap_min x M ⟶ k ∈ keys_of M ⟶ (THE v. meval M x = SomeC v) ≤ (THE v. meval M k = SomeC v)
 
 

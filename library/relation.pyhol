@@ -6,11 +6,11 @@ header "Relation predicates"
 
 def sym :: ('a × 'a) set ⇒ bool = sym R ⟷ (∀x. ∀y. (x,y) ∈ R ⟶ (y,x) ∈ R) [hint_rewrite]
 
-def trans :: ('a × 'a) set ⇒ bool = trans R ⟷ (∀x. ∀y. ∀z. (x,y) ∈ R ⟶ (y,z) ∈ R ⟶ (x,z) ∈ R) [hint_rewrite]
+def trans_rel :: ('a × 'a) set ⇒ bool = trans_rel R ⟷ (∀x. ∀y. ∀z. (x,y) ∈ R ⟶ (y,z) ∈ R ⟶ (x,z) ∈ R) [hint_rewrite]
 
 header "Partial equivalence relation"
 
-def part_equiv :: ('a × 'a) set ⇒ bool = part_equiv R ⟷ sym R ∧ trans R [hint_rewrite]
+def part_equiv :: ('a × 'a) set ⇒ bool = part_equiv R ⟷ sym R ∧ trans_rel R [hint_rewrite]
 
 header "Combining two elements in a partial equivalence relation"
 
@@ -41,7 +41,7 @@ qed
 
 theorem part_equivI
   fixes R :: ('a × 'a) set
-  prop sym R ⟶ trans R ⟶ part_equiv R
+  prop sym R ⟶ trans_rel R ⟶ part_equiv R
   [hint_backward]
 proof
   ← intro goal=0
@@ -61,7 +61,7 @@ qed
 
 theorem part_equivD2
   fixes R :: ('a × 'a) set
-  prop part_equiv R ⟶ trans R
+  prop part_equiv R ⟶ trans_rel R
   [hint_forward]
 proof
   ← intro goal=0
@@ -144,7 +144,7 @@ qed
 
 theorem per_union_case_12
   fixes R :: ('a × 'a) set, a :: 'a, b :: 'a, x :: 'a, y :: 'a, z :: 'a
-  prop trans R ⟶ (Pair x y Mem R) ⟶ (Pair y a Mem R & Pair b z Mem R) ⟶ Pair x z Mem per_union R a b
+  prop trans_rel R ⟶ (Pair x y Mem R) ⟶ (Pair y a Mem R & Pair b z Mem R) ⟶ Pair x z Mem per_union R a b
 proof
   ← intro goal=0
   → rewrite trans_def target=fact goal=4 facts=[1]
@@ -156,7 +156,7 @@ qed
 
 theorem per_union_case_13
   fixes R :: ('a × 'a) set, a :: 'a, b :: 'a, x :: 'a, y :: 'a, z :: 'a
-  prop trans R ⟶ (Pair x y Mem R) ⟶ (Pair y b Mem R & Pair a z Mem R) ⟶ Pair x z Mem per_union R a b
+  prop trans_rel R ⟶ (Pair x y Mem R) ⟶ (Pair y b Mem R & Pair a z Mem R) ⟶ Pair x z Mem per_union R a b
 proof
   ← intro goal=0
   → rewrite trans_def target=fact goal=4 facts=[1]
@@ -168,7 +168,7 @@ qed
 
 theorem per_union_case_22
   fixes R :: ('a × 'a) set, a :: 'a, b :: 'a, x :: 'a, y :: 'a, z :: 'a
-  prop trans R ⟶ (Pair x a Mem R & Pair b y Mem R) ⟶ (Pair y a Mem R & Pair b z Mem R) ⟶ Pair x z Mem per_union R a b
+  prop trans_rel R ⟶ (Pair x a Mem R & Pair b y Mem R) ⟶ (Pair y a Mem R & Pair b z Mem R) ⟶ Pair x z Mem per_union R a b
 proof
   ← intro goal=0
   → forward conjD1 goal=4 facts=[2]
@@ -178,7 +178,7 @@ qed
 
 theorem per_union_case_33
   fixes R :: ('a × 'a) set, a :: 'a, b :: 'a, x :: 'a, y :: 'a, z :: 'a
-  prop trans R ⟶ (Pair x b Mem R & Pair a y Mem R) ⟶ (Pair y b Mem R & Pair a z Mem R) ⟶ Pair x z Mem per_union R a b
+  prop trans_rel R ⟶ (Pair x b Mem R & Pair a y Mem R) ⟶ (Pair y b Mem R & Pair a z Mem R) ⟶ Pair x z Mem per_union R a b
 proof
   ← intro goal=0
   → forward conjD1 goal=4 facts=[2]
@@ -188,7 +188,7 @@ qed
 
 theorem per_union_case_11
   fixes R :: ('a × 'a) set, a :: 'a, b :: 'a, x :: 'a, y :: 'a, z :: 'a
-  prop trans R ⟶ (Pair x y Mem R) ⟶ (Pair y z Mem R) ⟶ Pair x z Mem per_union R a b
+  prop trans_rel R ⟶ (Pair x y Mem R) ⟶ (Pair y z Mem R) ⟶ Pair x z Mem per_union R a b
 proof
   ← intro goal=0
   → rewrite trans_def target=fact goal=4 facts=[1]
@@ -198,7 +198,7 @@ qed
 
 theorem per_union_case_21
   fixes R :: ('a × 'a) set, a :: 'a, b :: 'a, x :: 'a, y :: 'a, z :: 'a
-  prop trans R ⟶ (Pair x a Mem R & Pair b y Mem R) ⟶ (Pair y z Mem R) ⟶ Pair x z Mem per_union R a b
+  prop trans_rel R ⟶ (Pair x a Mem R & Pair b y Mem R) ⟶ (Pair y z Mem R) ⟶ Pair x z Mem per_union R a b
 proof
   ← intro goal=0
   → rewrite trans_def target=fact goal=4 facts=[1]
@@ -210,7 +210,7 @@ qed
 
 theorem per_union_case_23
   fixes R :: ('a × 'a) set, a :: 'a, b :: 'a, x :: 'a, y :: 'a, z :: 'a
-  prop trans R ⟶ (Pair x a Mem R & Pair b y Mem R) ⟶ (Pair y b Mem R & Pair a z Mem R) ⟶ Pair x z Mem per_union R a b
+  prop trans_rel R ⟶ (Pair x a Mem R & Pair b y Mem R) ⟶ (Pair y b Mem R & Pair a z Mem R) ⟶ Pair x z Mem per_union R a b
 proof
   ← intro goal=0
   → rewrite trans_def target=fact goal=4 facts=[1]
@@ -222,7 +222,7 @@ qed
 
 theorem per_union_case_31
   fixes R :: ('a × 'a) set, a :: 'a, b :: 'a, x :: 'a, y :: 'a, z :: 'a
-  prop trans R ⟶ (Pair x b Mem R & Pair a y Mem R) ⟶ (Pair y z Mem R) ⟶ Pair x z Mem per_union R a b
+  prop trans_rel R ⟶ (Pair x b Mem R & Pair a y Mem R) ⟶ (Pair y z Mem R) ⟶ Pair x z Mem per_union R a b
 proof
   ← intro goal=0
   → rewrite trans_def target=fact goal=4 facts=[1]
@@ -234,7 +234,7 @@ qed
 
 theorem per_union_case_32
   fixes R :: ('a × 'a) set, a :: 'a, b :: 'a, x :: 'a, y :: 'a, z :: 'a
-  prop trans R ⟶ (Pair x b Mem R & Pair a y Mem R) ⟶ (Pair y a Mem R & Pair b z Mem R) ⟶ Pair x z Mem per_union R a b
+  prop trans_rel R ⟶ (Pair x b Mem R & Pair a y Mem R) ⟶ (Pair y a Mem R & Pair b z Mem R) ⟶ Pair x z Mem per_union R a b
 proof
   ← intro goal=0
   → rewrite trans_def target=fact goal=4 facts=[1]
@@ -246,7 +246,7 @@ qed
 
 theorem per_union_is_trans
   fixes R :: ('a × 'a) set, a :: 'a, b :: 'a
-  prop trans R ⟶ trans (per_union R a b)
+  prop trans_rel R ⟶ trans_rel (per_union R a b)
   [hint_forward]
 proof
   ← intro goal=0

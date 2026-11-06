@@ -534,10 +534,23 @@ def _apply_item(item):
     """
     if item.error is not None:
         return
+    extensions = item.get_extension()
+    for ext in extensions:
+        if ext.is_theorem() and theory.thy.has_theorem(ext.name):
+            raise TheoryException(
+                "Duplicate theorem %s in item %s %s"
+                % (ext.name, item.ty, item.name))
+        if ext.is_tconst() and theory.thy.has_type_sig(ext.name):
+            raise TheoryException(
+                "Duplicate type %s in item %s %s"
+                % (ext.name, item.ty, item.name))
     try:
-        theory.thy.unchecked_extend(item.get_extension())
-    except TheoryException:
-        pass  # Skip duplicates
+        theory.thy.unchecked_extend(extensions)
+    except TheoryException as e:
+        detail = getattr(e, 'str', str(e))
+        raise TheoryException(
+            "Duplicate or conflicting declaration %s %s: %s"
+            % (item.ty, item.name, detail)) from e
     if item.ty == 'type.abbrev':
         parser.add_type_abbrev(item.name, item.args, item.defn)
     elif item.ty == 'class':

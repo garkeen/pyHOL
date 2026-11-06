@@ -2407,12 +2407,12 @@ theorem absolutely_real_integrable_absolutely_real_integrable_lbound
 
 theorem absolutely_real_integrable_inf
   fixes fs :: real => 'a => real, k :: 'a set, s :: real set
-  prop finite k --> ~(k = {}) --> (!i. i Mem k --> absolutely_real_integrable_on (%x. fs x i) s) --> absolutely_real_integrable_on (%x. inf (image (fs x) k)) s
+  prop finite k --> ~(k = {}) --> (!i. i Mem k --> absolutely_real_integrable_on (%x. fs x i) s) --> absolutely_real_integrable_on (%x. real_inf (image (fs x) k)) s
   [hint_backward,hint_backward1,hint_forward]
 
 theorem absolutely_real_integrable_sup
   fixes fs :: real => 'a => real, k :: 'a set, s :: real set
-  prop finite k --> ~(k = {}) --> (!i. i Mem k --> absolutely_real_integrable_on (%x. fs x i) s) --> absolutely_real_integrable_on (%x. sup (image (fs x) k)) s
+  prop finite k --> ~(k = {}) --> (!i. i Mem k --> absolutely_real_integrable_on (%x. fs x i) s) --> absolutely_real_integrable_on (%x. real_sup (image (fs x) k)) s
   [hint_backward,hint_backward1]
 
 theorem real_dominated_convergence

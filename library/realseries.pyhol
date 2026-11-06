@@ -804,12 +804,12 @@ qed
 
 theorem has_limsup_sequentially_imp_reallim_sup
   fixes a :: nat => real, l :: real
-  prop has_limsup a l sequentially --> tendsto_real (%n. sup (image a ({m. m >= n}))) l sequentially
+  prop has_limsup a l sequentially --> tendsto_real (%n. real_sup (image a ({m. m >= n}))) l sequentially
   [hint_backward,hint_forward]
 
 theorem has_limsup_sequentially_reallim_sup
   fixes a :: nat => real, l :: real
-  prop has_limsup a l sequentially <--> (?b. !n. a n <= b) & tendsto_real (%n. sup (image a ({m. m >= n}))) l sequentially
+  prop has_limsup a l sequentially <--> (?b. !n. a n <= b) & tendsto_real (%n. real_sup (image a ({m. m >= n}))) l sequentially
 
 theorem has_limsup_mul_reallim_right
   fixes a :: real, b :: real, f :: 'a => real, g :: 'a => real, net :: 'a net
@@ -2054,12 +2054,12 @@ qed
 
 theorem has_liminf_sequentially_imp_reallim_inf
   fixes a :: nat => real, l :: real
-  prop has_liminf a l sequentially --> tendsto_real (%n. inf (image a ({m. m >= n}))) l sequentially
+  prop has_liminf a l sequentially --> tendsto_real (%n. real_inf (image a ({m. m >= n}))) l sequentially
   [hint_backward]
 
 theorem has_liminf_sequentially_reallim_inf
   fixes a :: nat => real, l :: real
-  prop has_liminf a l sequentially <--> (?b. !n. b <= a n) & tendsto_real (%n. inf (image a ({m. m >= n}))) l sequentially
+  prop has_liminf a l sequentially <--> (?b. !n. b <= a n) & tendsto_real (%n. real_inf (image a ({m. m >= n}))) l sequentially
 
 theorem real_series_root_test
   fixes a :: nat => real, b :: real, k :: nat set
