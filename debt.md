@@ -46,10 +46,10 @@ F 和 D 不是第三、第四条债务轴：F 是"能不能写"的机制前提�
 
 | 轨道 | 机制 | 内容覆盖 | 验证 |
 |---|---|---|---|
-| **L** | 基础逻辑/集合/序/数系/列表/良基可用；`int`/`rat`/`real` 已用 quotient，`topology`/`net` 已 typeabbrev | 99 个 `.pyhol`；4,792 条 theorem/axiom；7 条显式 axiom；891 个 z3 步分布在 23 个文件；重复层与手写命名已清，剩余项见 §2.4、§10 | 新理论可加载；尚无全库独立重放快照 |
+| **L** | 基础逻辑/集合/序/数系/列表/良基可用；`int`/`rat`/`real` 已用 quotient，`topology`/`net` 已 typeabbrev | 97 个 `.pyhol`；4,752 条 theorem/axiom；7 条显式 axiom；891 个 z3 步分布在 23 个文件；重复层与手写命名已清，剩余项见 §2.4、§10 | 新理论可加载；尚无全库独立重放快照 |
 | **A** | A5/A6 的模块和声明名已铺开；堆模型、分离逻辑、各实例已有定义 | A5 14 个 Functional 模块、A6 16 个 Imperative 模块；A6 语义占位已修，剩余结构性问题见 §10.3 | 尚未逐文件 `validate_one`；A5/A6 定理均未证 |
 | **F** | F7 部分；F8/F9 未实现 | 互递归样本、单函数样本与测试已存在 | 样本需按 §8 重放复核 |
-| **D** | D9 已登记 | 剩余项见 §5 | 修复后每项需回归测试 |
+| **D** | §5.1–5.3 的特判、静默失败、死代码清单 | 见 §5 | 修复后每项需回归测试 |
 
 **一句话读法**：机制层面已经能覆盖大部分基础数学和 auto2 的地基；内容层面
 HOL 库还有大量未证/公理/z3 步，A5/A6 的证明债仍未清。
@@ -70,8 +70,7 @@ HOL 库还有大量未证/公理/z3 步，A5/A6 的证明债仍未清。
 
 `int`/`rat`/`real` 已用 quotient 构造，`topology`/`net` 已改成 `typeabbrev`；
 不再有“公理式声明类型 + 断言”的条目。仍缺 HOL Light
-`new_basic_type_definition` 的对应机制，`quotient` 只覆盖商类型。需要携带子类型
-不变量的 `finset`/`vector`/`assn` 目前只能用 `typeabbrev` + 外部谓词表达。
+`new_basic_type_definition` 的对应机制，`quotient` 只覆盖商类型。
 
 ### 2.3 未证内容：z3 步
 
@@ -104,7 +103,6 @@ HOL 库还有大量未证/公理/z3 步，A5/A6 的证明债仍未清。
   `mset_list_swap`、`set_list_swap` 仍缺。
 - `filter` / `metric` / `topology`：三套网/滤子/开集接口没有统一。
 - `integral` / `realintegral`：两套积分 API 并存，命名不同。
-- `finset` / `vector`：`typeabbrev` 不携带有限性/长度不变量。
 
 ### 2.5 优先级
 
@@ -112,7 +110,7 @@ HOL 库还有大量未证/公理/z3 步，A5/A6 的证明债仍未清。
 |---|---|---|
 | **L-P0** | 清 `set_equal_iff`、`natseg`、`sub_abs` 等公理，补 `card_empty`/`card_insert` | 相关理论 `VALID`，无新增公理 |
 | **L-P1** | 决定 `integral`/`realintegral`、`filter`/`metric`、`topology`/`metric` 的 canonical 归属 | 每个概念只剩一套 API |
-| **L-P2** | 补 `list`/`multiset` 引理；把 `finset`/`vector` 的不变量真正落到类型或显式前置条件 | 定义 + 基本引理 + 测试 |
+| **L-P2** | 补 `list`/`multiset` 引理 | 定义 + 基本引理 + 测试 |
 | **L-P3** | 剩余代数/欧氏环律；`heap` 类的 `heap_encode` 实例律 | 类实例可被泛型定理使用 |
 | **L-P4** | 生成名与后缀规则统一（§10.5、§10.6） | 无跨理论同名冲突，无未定义类实例 |
 
@@ -166,7 +164,7 @@ auto2 的 `HOL/Program_Verification/` 共 **30 个 `.thy`、941 个声明**：
 - 30 个目标文件的 941 条声明全部写出；
 - 每条证明独立重放 `VALID`，不新增 auto2 本身没有的公理/oracle；
 - `partial_function` 与分离逻辑至少各有一个非堆/堆样本走通；
-- 不允许"生成器内部异常 → 静默退回公理"的路径（见 D2）。
+- 不允许"生成器内部异常 → 静默退回公理"的路径。
 
 ## 4. 支撑轨道 F：`fun` 前端对齐
 
@@ -208,13 +206,7 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 这些是审计登记的问题，不是"库内容债"，但会直接影响 L/A 的验收可信度。
 原则：**先修可信度，再谈覆盖率**。
 
-### 5.1 严重项
-
-| 编号 | 位置 | 问题 |
-|---|---|---|
-| **D9** | `library/finset.pyhol` 等 | `typeabbrev` 不携带不变量：`finset`/`vector` 只是 set/list |
-
-### 5.2 特判/硬编码
+### 5.1 特判/硬编码
 
 - 互递归和类型编码写死 `either`/`Left`/`Right`；
 - 析构子命名表写死 `nat`/`list`/`prod` 的构造子；
@@ -226,7 +218,7 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 - 打印层写死 `prod` 的二元组括号规则；
 - 启发式上限（`max_depth=6`、100 轮类型回填）。
 
-### 5.3 静默失败
+### 5.2 静默失败
 
 - `core/basic.py` 的 size 族生成失败 → `derived=None` 直接跳过；
 - `core/datgen.py` 多处失败即 `return False/None`，无对外信号；
@@ -237,7 +229,7 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 - `core/macro/simp.py` 宽 `except Exception: continue`；
 - 全仓大量 `assert` 同时承担输入校验和控制流，`python -O` 会改变语义。
 
-### 5.4 死代码/过时注释
+### 5.3 死代码/过时注释
 
 - `core/fungen.py` 同文件重复定义：`destructor` 两份、`_typenames` 两份、
   `_vars_dict` 两份；
@@ -250,7 +242,7 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 - `core/fungen.py` 的模块 docstring 仍写 "exactly one argument"，与已支持
   多递归位的实现脱节。
 
-### 5.5 D 的验收
+### 5.4 D 的验收
 
 - 每个严重项有"之前失败、现在能过"的回归测试；
 - z3 不可用时必须诚实失败，不能返回 oracle 定理；
@@ -260,17 +252,14 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 
 ## 6. 路线图
 
-1. **修 D1/D2/D4–D6**：z3 兜底、fungen 静默降级、条目名正则、类型回填、
-   `_backward_rule` 前提裁剪。
-2. **补机制**：`heap_encode` 实例律；`finset`/`vector` 不变量；`THE`/`SOME`
-   的前置条件。
-3. **决定并列分支归属**：`integral`/`realintegral`、`filter`/`metric`、
+1. **补机制**：`heap_encode` 实例律证明；`THE`/`SOME` 的前置条件。
+2. **决定并列分支归属**：`integral`/`realintegral`、`filter`/`metric`、
    `topology`/`metric`。
-4. **`rbtree_impl` 删除原地化**，或登记为性能债。
-5. **补 F7/F8/F9**：`fun_cases`、`partial_function`、`size_change`。
-6. **清 7 条公理与 891 个 z3 步**：先降级 `natseg`/`set_equal_iff`/`sub_abs`，
+3. **`rbtree_impl` 删除原地化**，或登记为性能债。
+4. **补 F7/F8/F9**：`fun_cases`、`partial_function`、`size_change`。
+5. **清 7 条公理与 891 个 z3 步**：先降级 `natseg`/`set_equal_iff`/`sub_abs`，
    再处理基础库的 z3。
-7. **最后处理 2,585 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
+6. **最后处理 2,545 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
 
 ## 7. 总验收
 
@@ -298,8 +287,7 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 
 ### D
 
-- D1–D9 修复并有用例；
-- 特判/静默失败/死代码清单逐条关闭或登记为"有意为之"；
+- §5 的特判/静默失败/死代码清单逐条关闭或登记为"有意为之"；
 - 全库验证不再依赖"异常 → 公理"的旁路。
 
 ## 8. 验证与证据
@@ -375,31 +363,31 @@ python -m repl.client --port 8854 --stdin < steps.txt
 
 ### 10.1 规模与分层
 
-当前 `library/` 共 **99 个 `.pyhol`**，静态抽取到约 **5,849 条声明**：
+当前 `library/` 共 **97 个 `.pyhol`**，静态抽取到约 **5,778 条声明**：
 
 | 类别 | 数量 |
 |---|---:|
-| `theorem` | 4,792 |
-| `def` | 688 |
+| `theorem` | 4,752 |
+| `def` | 659 |
 | `fun` | 270 |
 | `datatype` | 44 |
-| `typeabbrev` | 14 |
+| `typeabbrev` | 12 |
 | `const` | 14 |
 | `inductive` | 12 |
 | `axiom` | 7 |
 | `class` | 5 |
 | `quotient` | 3 |
 
-其中 `theorem` 里 **2,207 条有 `proof`，2,585 条没有**；另有 **891 个
+其中 `theorem` 里 **2,207 条有 `proof`，2,545 条没有**；另有 **891 个
 `← z3` 步**。这说明当前“定义层完成”不等于“内容可验证”，证明债仍然是主体。
 
-按职责可分成八组（每组文件数相加为 99）：
+按职责可分成八组（每组文件数相加为 97）：
 
 | 组 | 数量 | 文件 |
 |---|---:|---|
 | 逻辑/类型/序/格 | 16 | `logic_base` `logic` `class` `prod` `option` `either` `wf_base` `wf` `nat` `order` `set` `relation` `closure` `lattice` `filter` `topology` |
 | 数系/代数 | 11 | `int` `rat` `real` `floor` `realset` `cardinal` `gcd` `lcm` `prime` `binomial` `algebra` |
-| 列表/数据结构 | 12 | `list` `lists_ex` `multiset` `tree` `record` `vector` `finset` `mapping_str` `arrays_ex` `string` `interval` `prod_size` |
+| 列表/数据结构 | 10 | `list` `lists_ex` `multiset` `tree` `record` `mapping_str` `arrays_ex` `string` `interval` `prod_size` |
 | 分析 | 18 | `iterate` `sums` `products` `metric` `realanalysis` `transcendentals` `realderivative` `realintegral` `integral` `realseries` `realgamma` `interval_arith` `interval_sum` `trig_atn` `trig_exp_log` `trig_series` `trig_sin_cos` `misc` |
 | A5 Functional | 9 | `bst` `rbtree` `quicksort` `interval_tree` `rect_intersect` `connectivity` `dijkstra` `union_find` `indexed_pqueue` |
 | A6 Imperative | 19 | `heap` `mem` `hoare` `sep_logic` `sep_logic_base` `sep_examples` `arrays_impl` `dynamic_array` `linked_list` `bst_impl` `rbtree_impl` `interval_tree_impl` `indexed_pqueue_impl` `union_find_impl` `quicksort_impl` `connectivity_impl` `dijkstra_impl` `rect_intersect_impl` `gcd_impl` |
@@ -423,7 +411,6 @@ python -m repl.client --port 8854 --stdin < steps.txt
 | 连续/导数 | `integral.continuous(_on)` / `realanalysis.real_continuous(_on)` / `realderivative.has_real_derivative` | 同一分析概念的多套命名；`integral.has_v_derivative` 与 `has_real_derivative` 也重叠 |
 | 滤子/网 | `filter` / `metric` | 两套形式化，未互相复用 |
 | 拓扑 | `topology` / `metric` | 一般拓扑未接管 `metric` 的 `real_open`/`real_closed`/`real_compact` |
-| 有限集/向量 | `set` / `finset` / `vector` | `typeabbrev` 不携带不变量（机制缺口，见 §10.7） |
 | 记录/积 | `prod` / `record` | `record` 是两字段派生层，未与 `prod` 统一 |
 
 ### 10.5 P1：命名规范（剩余）
@@ -438,18 +425,15 @@ python -m repl.client --port 8854 --stdin < steps.txt
 ### 10.6 P1：划分与遗留
 
 - 无导入环（`get_import_order` 可完成）；问题不是循环，而是**并列分支**。
-- 无 importer 的文件：`filter`、`topology`、`finset`、`vector`、`record`
-  暂时没有消费者；`mem` 由 `imperative/programs/ll_while.imp` 使用；
-  `sat`/`smt` 是求解器支持，不是数学库。
+- 无 importer 的文件：`filter`、`topology`、`record` 暂时没有消费者；
+  `mem` 由 `imperative/programs/ll_while.imp` 使用；`sat`/`smt` 是求解器支持，
+  不是数学库。
 - `interval_tree_impl` 为了 `to_addr_opt`/`from_addr_opt` 引入 `bst_impl`，
   连带把 bst 的 `tree_set`/`tree_sorted`/`tree_sorted_lr` 带进闭包；应改为
   直接依赖 `linked_list` 或把地址转换下沉到 `heap`/`sep_logic`。
 - `topology` 只为 `bij_on` 引入 `cardinal`；`bij_on` 应放到 `function`/
   `relation` 层，避免一般拓扑依赖基数理论。
 - `sep_examples` 作为 umbrella 导入全部 A6；命名修复后可作为“A6 完整可加载”的证据。
-- `typeabbrev` 的 invariant 仍是外部的：`finset`/`vector` 的描述已改为
-  “外部谓词”，操作本身不携带 `finite`/`length` 证明；要真正闭合需要
-  子类型/商类型机制。
 
 ### 10.7 机制使用
 
@@ -461,28 +445,25 @@ python -m repl.client --port 8854 --stdin < steps.txt
 - **14 个 `const`**：3 个是内部原语（`Some`、`undefined`、`_VAR`），
   2 个是堆编码类方法（`to_val`/`from_val`），9 个是算术/序重载
   （`zero`/`one`/`of_nat`/`plus`/`minus`/`times`/`power`/`less_eq`/`less`）。
-  算术重载都有具体类型定义；堆编码类没有 `heap_encode` 实例律。
+  算术重载都有具体类型定义；堆编码类有 6 条 `heap_encode` 实例定理（暂无证明）。
 - **3 个 quotient**：`int`/`rat`/`real` 用了商类型机制，这是对的；
-  `set`/`finset`/`vector`/`topology`/`filter`/`multiset` 用 `typeabbrev`
+  `set`/`topology`/`filter`/`multiset` 用 `typeabbrev`
   是透明别名，不是带不变量的子类型。
 - **5 个 class**：`ord`/`preorder`/`order`/`linorder` 是谓词化的序类，
   `nat`/`int`/`real`/`rat` 有实例定理（`rat` 的五条实例定理暂无证明）；
   `heap` 有 6 条 `heap_encode` 实例定理（暂无证明）。
 - **`THE`/`SOME`/`undefined`**：`gcd`、`dist`、`integral`、`real_integral`、
-  `floor`、`netlimit`、`log`、`pi`、`sqrt`、`lattice` 的 `Sup`/`Inf`、
+  `floor`、`netlimit`、`log`、`pi`、`sqrt`、`lattice` 的 `sup_set`/`inf_set`、
   `itset` 等都用选择算子总化；`bst.del_min Tip`、`interval_tree.it_del_min Tip`
   和动态数组填充用 `undefined`。这些是“总函数 + 任意值”的定义方式，不是公理，
   但需要存在/唯一性定理和前置条件，否则规格会空洞。
 
 ### 10.8 清理顺序
 
-1. **修 D1/D2/D4–D6**：z3 兜底、fungen 静默降级、条目名正则、类型回填、
-   `_backward_rule` 前提裁剪。
-2. **补机制**：`heap_encode` 实例律；`finset`/`vector` 的不变量落到类型或
-   显式前置条件；`THE`/`SOME` 的存在唯一性前置条件。
-3. **决定并列分支的归属**：`integral`/`realintegral`、`filter`/`metric`、
+1. **补机制**：`heap_encode` 实例律证明；`THE`/`SOME` 的存在唯一性前置条件。
+2. **决定并列分支的归属**：`integral`/`realintegral`、`filter`/`metric`、
    `topology`/`metric`。
-4. **把 `rbtree_impl` 删除改成原地实现**，或明确登记为性能债。
-5. **清 7 条公理与 891 个 z3 步**：先把 `natseg`/`set_equal_iff`/`sub_abs`
+3. **把 `rbtree_impl` 删除改成原地实现**，或明确登记为性能债。
+4. **清 7 条公理与 891 个 z3 步**：先把 `natseg`/`set_equal_iff`/`sub_abs`
    降为 theorem，再处理基础库的 z3。
-6. **最后处理 2,585 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
+5. **最后处理 2,545 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。

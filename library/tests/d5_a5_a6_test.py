@@ -11,8 +11,6 @@ from kernel import theory
 D5 = [
     ('lattice', 'is_complete_lattice'),
     ('closure', 'rtrancl'),
-    ('finset', 'fset_card'),
-    ('vector', 'vec_append'),
     ('tree', 'tree_map'),
     ('record', 'record_get1'),
     ('binomial', 'binomial'),
