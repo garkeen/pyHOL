@@ -43,6 +43,26 @@ def to_val :: ('a × 'b) ⇒ nat = to_val p = pair_encode (to_val (fst p)) (to_v
 
 def from_val :: nat ⇒ 'a × 'b = from_val n = Pair (from_val (fst (pair_decode n))) (from_val (snd (pair_decode n)))
 
+header "Encoding instances"
+
+theorem heap_encode_nat
+  prop heap_encode (to_val :: nat ⇒ nat) (from_val :: nat ⇒ nat)
+
+theorem heap_encode_bool
+  prop heap_encode (to_val :: bool ⇒ nat) (from_val :: nat ⇒ bool)
+
+theorem heap_encode_unit
+  prop heap_encode (to_val :: unit ⇒ nat) (from_val :: nat ⇒ unit)
+
+theorem heap_encode_option
+  prop heap_encode (to_val :: 'a ⇒ nat) (from_val :: nat ⇒ 'a) ⟶ heap_encode (to_val :: 'a option ⇒ nat) (from_val :: nat ⇒ 'a option)
+
+theorem heap_encode_list
+  prop heap_encode (to_val :: 'a ⇒ nat) (from_val :: nat ⇒ 'a) ⟶ heap_encode (to_val :: 'a list ⇒ nat) (from_val :: nat ⇒ 'a list)
+
+theorem heap_encode_prod
+  prop heap_encode (to_val :: 'a ⇒ nat) (from_val :: nat ⇒ 'a) ⟶ heap_encode (to_val :: 'b ⇒ nat) (from_val :: nat ⇒ 'b) ⟶ heap_encode (to_val :: 'a × 'b ⇒ nat) (from_val :: nat ⇒ 'a × 'b)
+
 header "heap_monad state"
 
 datatype ref 'a =
