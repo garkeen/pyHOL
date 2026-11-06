@@ -1,5 +1,5 @@
 theory integral
-imports real, metric
+imports real, metric, sums
 description "Basic results about integral."
 
 typeabbrev real_interval = (real, real) prod

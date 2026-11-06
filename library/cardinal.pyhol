@@ -18,7 +18,6 @@ def denumerable :: 'a set ⇒ bool = denumerable A ⟷ card_eq A (univ::nat set)
 
 def finite_card :: 'a set ⇒ bool = finite_card A ⟷ finite A [hint_rewrite]
 
-def countable_set :: 'a set ⇒ bool = countable_set A ⟷ (∃f. surj_on f (univ::nat set) A) [hint_rewrite]
 
 theorem card_eq_refl
   fixes A :: 'a set
@@ -60,31 +59,31 @@ theorem nat_infinite
   prop ¬finite (univ::nat set)
 
 theorem countable_nat
-  prop countable_set (univ::nat set)
+  prop countable (univ::nat set)
 
 theorem countable_subset
   fixes A :: 'a set, B :: 'a set
-  prop countable_set B ⟶ A ⊆ B ⟶ countable_set A
+  prop countable B ⟶ A ⊆ B ⟶ countable A
 
 theorem countable_image
   fixes f :: 'a ⇒ 'b, A :: 'a set
-  prop countable_set A ⟶ countable_set (image f A)
+  prop countable A ⟶ countable (image f A)
 
 theorem countable_union
   fixes A :: 'a set, B :: 'a set
-  prop countable_set A ⟶ countable_set B ⟶ countable_set (A ∪ B)
+  prop countable A ⟶ countable B ⟶ countable (A ∪ B)
 
 theorem countable_product
   fixes A :: 'a set, B :: 'b set
-  prop countable_set A ⟶ countable_set B ⟶ countable_set {p. fst p ∈ A ∧ snd p ∈ B}
+  prop countable A ⟶ countable B ⟶ countable {p. fst p ∈ A ∧ snd p ∈ B}
 
 theorem countable_finite
   fixes A :: 'a set
-  prop finite A ⟶ countable_set A
+  prop finite A ⟶ countable A
 
 theorem denumerable_countable
   fixes A :: 'a set
-  prop denumerable A ⟶ countable_set A
+  prop denumerable A ⟶ countable A
 
 theorem denumerable_infinite
   fixes A :: 'a set
@@ -113,3 +112,53 @@ theorem finite_card_le_nat
 theorem infinite_nat_subset
   fixes A :: 'a set
   prop ¬finite A ⟶ card_le (univ::nat set) A
+
+theorem countable_restrict
+  fixes P :: 'a ⇒ bool, s :: 'a set
+  prop countable s ⟶ countable ({x. x Mem s & P x})
+  [hint_backward]
+proof
+  ← intro goal=0
+    #[1] countable s
+    #[2] countable ({x. x ∈ s ∧ P x})
+  ← rule countable_subset goal=2 facts=[1]
+    #[3] {x. x ∈ s ∧ P x} ⊆ s
+  ← z3 goal=3
+    #[4] {x. x ∈ s ∧ P x} ⊆ s
+qed
+
+theorem countable_subset_nat
+  fixes s :: nat set
+  prop countable s
+  [hint_backward]
+proof
+  ← rule countable_subset param_t="(univ::nat set)" goal=0
+    #[1] countable (univ::nat set)
+    #[2] s ⊆ univ
+  ← rule countable_nat goal=1
+  ← rule subset_univ goal=2
+qed
+
+theorem countable_empty
+  prop countable ({}::'a set)
+  [hint_backward]
+
+theorem countable_inter
+  fixes s :: 'a set, t :: 'a set
+  prop countable s | countable t ⟶ countable (s Int t)
+  [hint_backward]
+
+theorem countable_union_imp
+  fixes s :: 'a set, t :: 'a set
+  prop countable s ⟶ countable t ⟶ countable (s Un t)
+  [hint_backward]
+
+theorem countable_union_iff
+  fixes s :: 'a set, t :: 'a set
+  prop countable (s Un t) ⟷ countable s & countable t
+  [hint_rewrite]
+
+theorem countable_sing
+  fixes x :: 'a
+  prop countable ({x})
+  [hint_backward]

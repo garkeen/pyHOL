@@ -1,5 +1,5 @@
 theory misc
-imports floor, card
+imports floor, cardinal, products
 description "Various convenient background stuff. Refer to misc.ml from HOL Light."
 
 theorem abs_sqare_lt_1
