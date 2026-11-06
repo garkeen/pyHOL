@@ -2,6 +2,3 @@ theory sep_examples
 imports gcd_impl, linked_list, bst_impl, rbtree_impl, arrays_impl, dynamic_array, quicksort_impl, indexed_pqueue_impl, union_find_impl, connectivity_impl, dijkstra_impl, rect_intersect_impl
 description "Umbrella theory for the imperative separation-logic examples"
 
-theorem sep_examples_gcd
-  fixes a :: nat, b :: nat
-  prop hoare_triple emp (gcd_impl a b) (λr. pure_assn (r = gcd a b))

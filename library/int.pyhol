@@ -739,10 +739,6 @@ theorem int_less_pair_add
   fixes a :: int, b :: int, c :: int, d :: int
   prop a < b --> c < d --> a + c < b + d
 
-theorem int_lesseq_pair_add
-  fixes a :: int, b :: int, c :: int, d :: int
-  prop a <= b --> c <= d --> a + c <= b + d
-
 theorem int_greater_pair_add
   fixes a :: int, b :: int, c :: int, d :: int
   prop a > b --> c > d --> a + c > b + d
