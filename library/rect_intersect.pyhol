@@ -1,5 +1,5 @@
 theory rect_intersect
-imports interval_tree, list_more, multiset
+imports interval_tree, multiset
 description "Rectangle intersection by a sweep over insert/delete operations"
 
 datatype rectangle 'a =

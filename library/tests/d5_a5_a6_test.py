@@ -20,10 +20,10 @@ D5 = [
     ('algebra', 'is_field'),
     ('filter', 'is_filter'),
     ('cardinal', 'card_eq'),
-    ('topology_more', 'closure'),
-    ('string_more', 'str_append'),
+    ('topology', 'closure'),
+    ('string', 'str_append'),
     ('interval_sum', 'sum_between'),
-    ('rat_more', 'rat_inverse'),
+    ('rat', 'rat_inverse'),
 ]
 
 A5 = [

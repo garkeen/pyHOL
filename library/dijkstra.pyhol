@@ -1,5 +1,5 @@
 theory dijkstra
-imports mapping_str, arrays_ex, list_more, cardinal
+imports mapping_str, arrays_ex, cardinal
 description "Functional Dijkstra shortest paths: graphs, path weights, invariant and step"
 
 datatype graph =

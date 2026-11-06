@@ -1,5 +1,5 @@
 theory interval_tree
-imports interval, lists_ex, list_more, nat
+imports interval, lists_ex, nat
 description "Interval trees: an augmented binary search tree storing the maximum high endpoint"
 
 datatype interval_tree =

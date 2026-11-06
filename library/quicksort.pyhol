@@ -1,5 +1,5 @@
 theory quicksort
-imports arrays_ex, lists_ex, list_more, multiset
+imports arrays_ex, lists_ex, multiset
 description "Functional quicksort: partition, recursive sorting and correctness statements"
 
 def outer_remains :: 'a list ⇒ 'a list ⇒ nat ⇒ nat ⇒ bool = outer_remains xs xs2 l r ⟷ (length xs = length xs2 ∧ (∀i. i < l ∨ r < i ⟶ nth xs i = nth xs2 i)) [hint_rewrite]

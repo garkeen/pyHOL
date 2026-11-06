@@ -49,7 +49,7 @@
   syntax/    解析、打印、.pyhol 格式（依赖 kernel + util）
   solvers/   纯算法核（SAT/Tseitin/Congc/Omega/Z3/Sympy）
   theories/  领域扩展包（logic/nat/real/integer/function/expr）
-  library/   62 个 .pyhol 理论（内容，不参与机制）
+  library/   104 个 .pyhol 理论（内容，不参与机制）
   imperative/ Hoare 逻辑程序验证（独立垂直切片）
   util/      纯工具（name/typecheck/unionfind）
 ```
@@ -182,7 +182,7 @@
 
 ### 4.8 library/ 与 imperative/
 
-- `library/`：108 个 `.pyhol` 理论，按 `imports` 组成 DAG；`basic.load_metadata()`
+- `library/`：104 个 `.pyhol` 理论，按 `imports` 组成 DAG；`basic.load_metadata()`
   扫描、拓扑排序、逐条加载。除基础库外，当前包含 D5 的格/闭包/有限集/树/代数/
   Filter/基数等理论族，以及 A5/A6 的 `mapping_str`、`bst`、`rbtree`、`heap`、
   `sep_logic`、`arrays_impl`、`linked_list` 等程序验证模块。

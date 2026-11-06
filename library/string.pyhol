@@ -1,5 +1,5 @@
 theory string
-imports nat, list
+imports nat, list, sums
 description "Strings"
 
 datatype char =
@@ -7,3 +7,118 @@ datatype char =
 
 datatype string =
   | String (s :: char list) :: string
+
+def str_nil :: string = str_nil = String [] [hint_rewrite]
+
+fun explode :: string ⇒ char list
+  | explode (String cs) = cs
+
+def str_cons :: char ⇒ string ⇒ string = str_cons c s = String (c # explode s) [hint_rewrite]
+
+def str_append :: string ⇒ string ⇒ string = str_append s t = String (explode s @ explode t) [hint_rewrite]
+
+def str_length :: string ⇒ nat = str_length s = length (explode s) [hint_rewrite]
+
+def str_nth :: string ⇒ nat ⇒ char = str_nth s i = nth (explode s) i [hint_rewrite]
+
+def str_map :: (char ⇒ char) ⇒ string ⇒ string = str_map f s = String (map f (explode s)) [hint_rewrite]
+
+def str_concat :: string list ⇒ string = str_concat ss = String (concat (map explode ss)) [hint_rewrite]
+
+def str_rev :: string ⇒ string = str_rev s = String (rev (explode s)) [hint_rewrite]
+
+def implode :: char list ⇒ string = implode cs = String cs [hint_rewrite]
+
+def char_of_nat :: nat ⇒ char = char_of_nat n = Char n [hint_rewrite]
+
+def nat_of_char :: char ⇒ nat = nat_of_char c = (THE n. c = Char n) [hint_rewrite]
+
+theorem str_append_assoc
+  fixes s :: string, t :: string, u :: string
+  prop str_append (str_append s t) u = str_append s (str_append t u)
+
+theorem str_append_nil_left
+  fixes s :: string
+  prop str_append str_nil s = s
+
+theorem str_append_nil_right
+  fixes s :: string
+  prop str_append s str_nil = s
+
+theorem str_length_nil
+  prop str_length str_nil = 0
+
+theorem str_length_cons
+  fixes c :: char, s :: string
+  prop str_length (str_cons c s) = Suc (str_length s)
+
+theorem str_length_append
+  fixes s :: string, t :: string
+  prop str_length (str_append s t) = str_length s + str_length t
+
+theorem str_nth_cons_zero
+  fixes c :: char, s :: string
+  prop str_nth (str_cons c s) 0 = c
+
+theorem str_nth_cons_succ
+  fixes c :: char, s :: string, i :: nat
+  prop str_nth (str_cons c s) (Suc i) = str_nth s i
+
+theorem str_nth_append_lt
+  fixes s :: string, t :: string, i :: nat
+  prop i < str_length s ⟶ str_nth (str_append s t) i = str_nth s i
+
+theorem str_nth_append_ge
+  fixes s :: string, t :: string, i :: nat
+  prop str_length s ≤ i ⟶ i < str_length s + str_length t ⟶ str_nth (str_append s t) i = str_nth t (i - str_length s)
+
+theorem explode_implode
+  fixes cs :: char list
+  prop explode (implode cs) = cs
+
+theorem implode_explode
+  fixes s :: string
+  prop implode (explode s) = s
+
+theorem str_length_implode
+  fixes cs :: char list
+  prop str_length (implode cs) = length cs
+
+theorem str_length_map
+  fixes f :: char ⇒ char, s :: string
+  prop str_length (str_map f s) = str_length s
+
+theorem str_map_append
+  fixes f :: char ⇒ char, s :: string, t :: string
+  prop str_map f (str_append s t) = str_append (str_map f s) (str_map f t)
+
+theorem str_concat_nil
+  prop str_concat [] = str_nil
+
+theorem str_concat_cons
+  fixes s :: string, ss :: string list
+  prop str_concat (s # ss) = str_append s (str_concat ss)
+
+theorem str_concat_length
+  fixes ss :: string list
+  prop str_length (str_concat ss) = nsum {i. i < length ss} (λi. str_length (nth ss i))
+
+theorem str_rev_length
+  fixes s :: string
+  prop str_length (str_rev s) = str_length s
+
+theorem str_rev_append
+  fixes s :: string, t :: string
+  prop str_rev (str_append s t) = str_append (str_rev t) (str_rev s)
+
+theorem str_rev_involutive
+  fixes s :: string
+  prop str_rev (str_rev s) = s
+
+theorem nat_of_char_of_nat
+  fixes n :: nat
+  prop nat_of_char (char_of_nat n) = n
+
+theorem char_of_nat_of_char
+  fixes c :: char
+  prop char_of_nat (nat_of_char c) = c

@@ -1,5 +1,5 @@
 theory bst
-imports mapping_str, lists_ex, list_more
+imports mapping_str, lists_ex
 description "Functional binary search trees: traversal, sortedness, rotations, insertion, deletion and search"
 
 datatype stree 'a 'b =

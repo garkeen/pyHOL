@@ -1,5 +1,5 @@
 theory rbtree
-imports bst, mapping_str, list_more
+imports bst, mapping_str
 description "Functional red-black trees: invariants, insertion, deletion and search"
 
 datatype color =

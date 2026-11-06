@@ -1,5 +1,5 @@
 theory arrays_ex
-imports list, list_more, nat
+imports list, lists_ex, nat
 description "Functional array operations: swap, reverse, copy, sublists and bulk update"
 
 fun rev_nth_aux :: nat ⇒ 'a list ⇒ nat ⇒ 'a

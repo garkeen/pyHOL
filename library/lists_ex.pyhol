@@ -1077,3 +1077,72 @@ proof
   ← rule all_mem_elim goal=32 facts=[19,34]
     #[35] x <= y
 qed
+
+fun tabulate :: nat ⇒ (nat ⇒ 'a) ⇒ 'a list
+  | tabulate 0 f = []
+  | tabulate (Suc n) f = tabulate n f @ [f n]
+
+fun sort :: 'a::ord list ⇒ 'a list
+  | sort [] = []
+  | sort (x # xs) = ordered_insert x (sort xs)
+
+theorem tabulate_length
+  fixes n :: nat, f :: nat ⇒ 'a
+  prop length (tabulate n f) = n
+
+theorem tabulate_nth
+  fixes n :: nat, f :: nat ⇒ 'a, i :: nat
+  prop i < n ⟶ nth (tabulate n f) i = f i
+
+theorem tabulate_succ
+  fixes n :: nat, f :: nat ⇒ 'a
+  prop tabulate (Suc n) f = tabulate n f @ [f n]
+
+theorem tabulate_map
+  fixes n :: nat, f :: nat ⇒ 'a, g :: 'a ⇒ 'b
+  prop map g (tabulate n f) = tabulate n (λi. g (f i))
+
+theorem sort_length
+  fixes xs :: 'a::ord list
+  prop length (sort xs) = length xs
+
+theorem sort_set
+  fixes xs :: 'a::ord list
+  prop set (sort xs) = set xs
+
+theorem sort_sorted
+  fixes xs :: 'a::ord list
+  prop sorted (sort xs)
+
+theorem sort_nil
+  prop sort ([]::'a::ord list) = []
+
+theorem sort_cons
+  fixes x :: 'a::ord, xs :: 'a::ord list
+  prop sort (x # xs) = ordered_insert x (sort xs)
+
+theorem sort_single
+  fixes x :: 'a::ord
+  prop sort [x] = [x]
+
+theorem sort_idempotent
+  fixes xs :: 'a::ord list
+  prop sort (sort xs) = sort xs
+
+theorem sorted_sort_iff
+  fixes xs :: 'a::ord list
+  prop sorted xs ⟷ sort xs = xs
+
+theorem sort_strict_sorted
+  fixes xs :: 'a::linorder list
+  prop strict_sorted xs ⟶ strict_sorted (sort xs)
+
+header "Binary insertion and deletion"
+
+theorem ordered_insert_binary
+  fixes x :: 'a::linorder, xs :: 'a::linorder list, a :: 'a::linorder, ys :: 'a::linorder list
+  prop strict_sorted (append xs (a # ys)) ⟶ ordered_insert x (append xs (a # ys)) = (if x < a then append (ordered_insert x xs) (a # ys) else if x > a then append xs (a # ordered_insert x ys) else append xs (a # ys))
+
+theorem remove_elt_list_binary
+  fixes x :: 'a::linorder, xs :: 'a::linorder list, a :: 'a::linorder, ys :: 'a::linorder list
+  prop strict_sorted (append xs (a # ys)) ⟶ remove_elt_list x (append xs (a # ys)) = (if x < a then append (remove_elt_list x xs) (a # ys) else if x > a then append xs (a # remove_elt_list x ys) else xs @ ys)

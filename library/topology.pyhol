@@ -1,5 +1,5 @@
 theory topology
-imports set
+imports set, cardinal
 description "Basics of topological spaces"
 
 header "Basic definitions"
@@ -22,3 +22,154 @@ theorem open_union
   fixes S :: 'a topology, U :: 'a set, V :: 'a set
   prop is_topology S --> open_in S U --> open_in S V --> open_in S (U Un V)
 
+header "Closure and interior"
+
+def closure :: 'a topology ⇒ 'a set ⇒ 'a set = closure S A = Inter {B. closed_in S B ∧ A ⊆ B} [hint_rewrite]
+
+def interior :: 'a topology ⇒ 'a set ⇒ 'a set = interior S A = Union {U. open_in S U ∧ U ⊆ A} [hint_rewrite]
+
+def frontier :: 'a topology ⇒ 'a set ⇒ 'a set = frontier S A = closure S A - interior S A [hint_rewrite]
+
+def dense_in :: 'a topology ⇒ 'a set ⇒ 'a set ⇒ bool = dense_in S A U ⟷ U ⊆ closure S A [hint_rewrite]
+
+def nowhere_dense :: 'a topology ⇒ 'a set ⇒ bool = nowhere_dense S A ⟷ interior S (closure S A) = {} [hint_rewrite]
+
+header "Separation and compactness"
+
+def hausdorff :: 'a topology ⇒ bool = hausdorff S ⟷ (∀x. x ∈ top_total_space S ⟶ (∀y. y ∈ top_total_space S ⟶ ¬(x = y) ⟶ (∃U. open_in S U ∧ (∃V. open_in S V ∧ x ∈ U ∧ y ∈ V ∧ U ∩ V = {})))) [hint_rewrite]
+
+def compact_in :: 'a topology ⇒ 'a set ⇒ bool = compact_in S A ⟷ (∀C. A ⊆ Union C ⟶ (∀U. U ∈ C ⟶ open_in S U) ⟶ (∃D. finite D ∧ D ⊆ C ∧ A ⊆ Union D)) [hint_rewrite]
+
+def connected_in :: 'a topology ⇒ 'a set ⇒ bool = connected_in S A ⟷ ¬(∃U. open_in S U ∧ (∃V. open_in S V ∧ A ⊆ U ∪ V ∧ A ∩ U ∩ V = {} ∧ ¬(A ∩ U = {}) ∧ ¬(A ∩ V = {}))) [hint_rewrite]
+
+def path_connected_in :: 'a topology ⇒ 'a set ⇒ bool = path_connected_in S A ⟷ (∀x. x ∈ A ⟶ (∀y. y ∈ A ⟶ (∃f. (∀t. t ∈ {t. 0 ≤ t ∧ t ≤ 1} ⟶ f t ∈ A) ∧ f 0 = x ∧ f 1 = y ∧ (∀U. open_in S U ⟶ open_in S {t. t ∈ {t. 0 ≤ t ∧ t ≤ 1} ∧ f t ∈ U})))) [hint_rewrite]
+
+header "Continuity in a topological space"
+
+def continuous_top :: 'a topology ⇒ 'b topology ⇒ ('a ⇒ 'b) ⇒ bool = continuous_top S T f ⟷ (∀U. open_in T U ⟶ open_in S {x. f x ∈ U}) [hint_rewrite]
+
+def open_map :: 'a topology ⇒ 'b topology ⇒ ('a ⇒ 'b) ⇒ bool = open_map S T f ⟷ (∀U. open_in S U ⟶ open_in T (image f U)) [hint_rewrite]
+
+def homeomorphism :: 'a topology ⇒ 'b topology ⇒ ('a ⇒ 'b) ⇒ bool = homeomorphism S T f ⟷ bij_on f (top_total_space S) (top_total_space T) ∧ continuous_top S T f ∧ continuous_top T S (THE g. ∀x. g (f x) = x) [hint_rewrite]
+
+header "Basic laws"
+
+theorem closed_empty
+  fixes S :: 'a topology
+  prop is_topology S ⟶ closed_in S {}
+
+theorem closed_total
+  fixes S :: 'a topology
+  prop is_topology S ⟶ closed_in S (top_total_space S)
+
+theorem closed_inter
+  fixes S :: 'a topology, A :: 'a set, B :: 'a set
+  prop is_topology S ⟶ closed_in S A ⟶ closed_in S B ⟶ closed_in S (A ∩ B)
+
+theorem closed_union
+  fixes S :: 'a topology, K :: 'a set set
+  prop is_topology S ⟶ (∀A. A ∈ K ⟶ closed_in S A) ⟶ finite K ⟶ closed_in S (Union K)
+
+theorem closure_contains
+  fixes S :: 'a topology, A :: 'a set
+  prop A ⊆ closure S A
+
+theorem closure_closed
+  fixes S :: 'a topology, A :: 'a set
+  prop is_topology S ⟶ closed_in S (closure S A)
+
+theorem closure_least
+  fixes S :: 'a topology, A :: 'a set, B :: 'a set
+  prop is_topology S ⟶ closed_in S B ⟶ A ⊆ B ⟶ closure S A ⊆ B
+
+theorem closure_mono
+  fixes S :: 'a topology, A :: 'a set, B :: 'a set
+  prop A ⊆ B ⟶ closure S A ⊆ closure S B
+
+theorem closure_idempotent
+  fixes S :: 'a topology, A :: 'a set
+  prop is_topology S ⟶ closure S (closure S A) = closure S A
+
+theorem interior_subset
+  fixes S :: 'a topology, A :: 'a set
+  prop interior S A ⊆ A
+
+theorem interior_open
+  fixes S :: 'a topology, A :: 'a set
+  prop is_topology S ⟶ open_in S (interior S A)
+
+theorem interior_greatest
+  fixes S :: 'a topology, A :: 'a set, U :: 'a set
+  prop is_topology S ⟶ open_in S U ⟶ U ⊆ A ⟶ U ⊆ interior S A
+
+theorem interior_mono
+  fixes S :: 'a topology, A :: 'a set, B :: 'a set
+  prop A ⊆ B ⟶ interior S A ⊆ interior S B
+
+theorem interior_idempotent
+  fixes S :: 'a topology, A :: 'a set
+  prop is_topology S ⟶ interior S (interior S A) = interior S A
+
+theorem closure_complement
+  fixes S :: 'a topology, A :: 'a set
+  prop is_topology S ⟶ closure S A = top_total_space S - interior S (top_total_space S - A)
+
+theorem interior_complement
+  fixes S :: 'a topology, A :: 'a set
+  prop is_topology S ⟶ interior S A = top_total_space S - closure S (top_total_space S - A)
+
+theorem frontier_closed
+  fixes S :: 'a topology, A :: 'a set
+  prop is_topology S ⟶ closed_in S (frontier S A)
+
+theorem dense_iff
+  fixes S :: 'a topology, A :: 'a set
+  prop is_topology S ⟶ dense_in S A (top_total_space S) ⟷ closure S A = top_total_space S
+
+theorem compact_closed_subset
+  fixes S :: 'a topology, A :: 'a set, B :: 'a set
+  prop is_topology S ⟶ compact_in S A ⟶ closed_in S B ⟶ compact_in S (A ∩ B)
+
+theorem compact_image
+  fixes S :: 'a topology, T :: 'b topology, f :: 'a ⇒ 'b, A :: 'a set
+  prop continuous_top S T f ⟶ compact_in S A ⟶ compact_in T (image f A)
+
+theorem hausdorff_compact_closed
+  fixes S :: 'a topology, A :: 'a set
+  prop is_topology S ⟶ hausdorff S ⟶ compact_in S A ⟶ closed_in S A
+
+theorem connected_continuous_image
+  fixes S :: 'a topology, T :: 'b topology, f :: 'a ⇒ 'b, A :: 'a set
+  prop continuous_top S T f ⟶ connected_in S A ⟶ connected_in T (image f A)
+
+theorem path_connected_imp_connected
+  fixes S :: 'a topology, A :: 'a set
+  prop path_connected_in S A ⟶ connected_in S A
+
+theorem homeomorphism_bij
+  fixes S :: 'a topology, T :: 'b topology, f :: 'a ⇒ 'b
+  prop homeomorphism S T f ⟶ bij_on f (top_total_space S) (top_total_space T)
+
+theorem homeomorphism_continuous
+  fixes S :: 'a topology, T :: 'b topology, f :: 'a ⇒ 'b
+  prop homeomorphism S T f ⟶ continuous_top S T f
+
+theorem homeomorphism_compact
+  fixes S :: 'a topology, T :: 'b topology, f :: 'a ⇒ 'b, A :: 'a set
+  prop homeomorphism S T f ⟶ compact_in S A ⟷ compact_in T (image f A)
+
+theorem homeomorphism_connected
+  fixes S :: 'a topology, T :: 'b topology, f :: 'a ⇒ 'b, A :: 'a set
+  prop homeomorphism S T f ⟶ connected_in S A ⟷ connected_in T (image f A)
+
+theorem continuous_top_comp
+  fixes S :: 'a topology, T :: 'b topology, U :: 'c topology, f :: 'a ⇒ 'b, g :: 'b ⇒ 'c
+  prop continuous_top S T f ⟶ continuous_top T U g ⟶ continuous_top S U (λx. g (f x))
+
+theorem continuous_top_id
+  fixes S :: 'a topology
+  prop continuous_top S S (λx. x)
+
+theorem continuous_top_const
+  fixes S :: 'a topology, T :: 'b topology, c :: 'b
+  prop is_topology T ⟶ continuous_top S T (λx. c)
