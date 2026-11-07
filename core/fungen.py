@@ -31,6 +31,11 @@ so generated items cannot collide between instances and the derived
 equations carry exactly the names the current axiomatization gives them
 (`nat_plus_def_1`), `[hint_rewrite]` included.
 
+Generated names are `<c>_H`, `<c>_rel`, `<c>_in`, `<c>_rel_wf`,
+`<c>_def_<n>`, `<c>_exhaustive`, `<c>_cases`, `<c>_elims` and
+`<c>_induct`; a mutual block uses the same suffixes on each member plus
+`<c>_sum`-style names for the encoded sum's case combinator.
+
 Everything outside this increment raises FunGenError instead of being
 guessed at; the caller then keeps the old mechanism, so a file never
 breaks because of the expansion:

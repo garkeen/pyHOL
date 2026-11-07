@@ -375,8 +375,6 @@ python -m repl.client --port 8854 --stdin < steps.txt
 ### 10.4 P1：命名规范（剩余）
 
 - 手写声明的 snake_case 已由 `library/tests/naming_test.py` 静态约束。
-- 生成名规则尚未统一：`<c>_H`/`<c>_rel`/`<c>_m1`/`<c>_def_<n>`/`<c>_cases`
-  等由 fungen/datgen 发出，命名约定未写进文档或测试。
 - `_imp`/`_impl`/`_fun`/`_assn` 的后缀语义尚未统一。
 - 类型/项命名空间仍有个别重叠：`heap`（class/datatype/函数）、
   `idx_pqueue`（typeabbrev/断言函数）、`sum_closed`（def/定理）。

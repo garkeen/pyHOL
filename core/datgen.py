@@ -22,6 +22,11 @@ They were proved from `<ty>_induct` the same way, so the scheme covers
 any datatype that has one; driving it from the constructor list is what
 lets the `fun` generator drop its per-datatype table.
 
+The generated names are `<T>_wf_subterm` for the relation,
+`<T>_<C>_<n>` for a constructor argument's destructor and its
+`<T>_<C>_<n>_rule`, and `<T>_size`, `<T>_size_def_<n>`,
+`<T>_size_less` for the size family.
+
 Two shapes are forced by the method layer, and they are the reason the
 emitted text looks the way it does:
 
