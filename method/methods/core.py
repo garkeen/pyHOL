@@ -359,11 +359,11 @@ class ProofState():
         # Explicit auto-close of trivial gaps: record a visible trivial line.
         for item in new_prf.items:
             if item.rule == 'sorry':
-                try:
-                    trivial().get_proof_term(prevs=[ProofTerm.atom(item.id, item.th)])
+                macro = theory.get_macro('trivial')
+                if macro.can_eval(item.th.prop):
+                    trivial().get_proof_term(
+                        prevs=[ProofTerm.atom(item.id, item.th)])
                     self.set_line(item.id, 'trivial', args=item.th.prop)
-                except AssertionError:
-                    pass
 
         return new_prf
 
@@ -729,11 +729,10 @@ class rewrite_fact_prev_impl(Method):
         return pprint.N("rewrite fact with fact")
 
     def apply(self, state: ProofState, id, args, prevs):
-        try:
-            prev_pts = [ProofTerm.atom(prev, state.get_proof_item(prev).th) for prev in prevs]
-            tactic.rewrite_fact_with_prev_forward().get_proof_term(args=None, prevs=prev_pts)
-        except AssertionError as e:
-            raise e
+        prev_pts = [ProofTerm.atom(prev, state.get_proof_item(prev).th)
+                    for prev in prevs]
+        tactic.rewrite_fact_with_prev_forward().get_proof_term(
+            args=None, prevs=prev_pts)
 
         state.add_line_before(id, 1)
         state.set_line(id, 'rewrite_fact_with_prev', prevs=prevs)

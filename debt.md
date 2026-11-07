@@ -218,8 +218,6 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 - `core/datgen.py` 多处失败即 `return False/None`，无对外信号；
 - 当前 `fun_errors` 40 条、`datatype_errors` 0 条、`size_errors` 12 条，
   已可见，但尚未逐条清理；
-- `method/methods/core.py` 用 `except AssertionError: pass` 把"该 gap 不是
-  平凡的"当控制流；
 - 全仓大量 `assert` 同时承担输入校验和控制流，`python -O` 会改变语义。
 
 ### 5.3 D 的验收
