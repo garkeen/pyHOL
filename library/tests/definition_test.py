@@ -114,8 +114,8 @@ class DefinitionFirstTest(unittest.TestCase):
             self.assertIsNotNone(theory.get_theorem(name), name)
 
     def testSeriesAndRealIntegralDefined(self):
-        basic.load_theory('transcendentals')
-        self.assertIsNotNone(theory.get_theorem('infsum_def'))
+        basic.load_theory('metric')
+        self.assertIsNotNone(theory.get_theorem('real_infsum_def'))
         basic.load_theory('realintegral')
         self.assertIsNotNone(theory.get_theorem('has_real_integral_def'))
 
