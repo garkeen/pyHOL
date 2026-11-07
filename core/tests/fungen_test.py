@@ -33,8 +33,9 @@ class FunGenTest(unittest.TestCase):
         arg_types, res_type = ty.strip_type()
         eqs = self._eqs(name, ty, props)
         lhs = [fungen._eq_args(eq) for eq in eqs]
-        r = fungen.recursion_position(arg_types, lhs)
-        return arg_types, res_type, r, eqs
+        positions = fungen.recursion_positions(arg_types, lhs)
+        self.assertEqual(len(positions), 1)
+        return arg_types, res_type, positions[0], eqs
 
     def test_nat_structural(self):
         # fun wfgen :: nat => nat => nat

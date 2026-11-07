@@ -35,14 +35,16 @@ Everything outside this increment raises FunGenError instead of being
 guessed at; the caller then keeps the old mechanism, so a file never
 breaks because of the expansion:
 
-  * at most two arguments, at most two equations;
-  * exactly one argument may carry constructor patterns, the nullary
-    constructor's equation must come first and must not be recursive;
-  * one recursive call per equation;
-  * a binder in an equation's right hand is not traversed;
-  * the destructors for pattern variables are `Pre` (nat) and `hd`/`tl`
-    (list); another datatype needs a well-founded subterm lemma plus its
-    constructor-argument destructors.
+  * every recursion position must be a datatype with constructor-argument
+    destructors; a definition whose equations carry no constructor pattern
+    at any position is not emitted;
+  * equations may constrain several arguments at once (lexicographic
+    descent); overlaps are subtracted and uncovered inputs become
+    `undefined`;
+  * a clause may contain several recursive calls, and a mutual block any
+    number of functions;
+  * a binder in an equation's right hand is not traversed by the call
+    search.
 """
 import os
 import re
@@ -130,35 +132,6 @@ def recursion_positions(arg_types, eq_lhs_args):
                 if constrs and h.name in constrs:
                     positions.add(i)
     return tuple(sorted(positions))
-
-
-def recursion_position(arg_types, eq_lhs_args):
-    """Index of the argument carrying constructor patterns, or None."""
-    positions = recursion_positions(arg_types, eq_lhs_args)
-    if not positions:
-        return None
-    if len(positions) != 1:
-        raise FunGenError(
-            "constructor patterns on arguments %s; exactly one argument "
-            "may carry them" % ", ".join(str(i + 1) for i in positions))
-    return positions[0]
-
-
-def destructor(constr_name, j, t):
-    """The j-th argument of a constructor pattern, as a term in t."""
-    T = t.get_type()
-    if constr_name == 'Suc' and j == 0:
-        return Const('Pre', TFun(NatType, NatType))(t)
-    if constr_name == 'cons' and T.is_tconst() and T.name == 'list':
-        elem = T.args[0]
-        if j == 0:
-            return Const('hd', TFun(T, elem))(t)
-        if j == 1:
-            return Const('tl', TFun(T, T))(t)
-    raise FunGenError(
-        "no destructor for argument %d of constructor %s; this datatype "
-        "needs its constructor-argument destructors first"
-        % (j + 1, constr_name))
 
 
 def _subst(t, env, bound=None):
@@ -300,21 +273,6 @@ def _cond_of(pat, proj, tag):
     env = dict((a.name, projection(w, types, k))
                for k, a in enumerate(leaves))
     return Exists(w, Eq(proj, _subst(pat, env)))
-
-
-def plain_env(lhs_args, p=None):
-    """Term for each source variable, all of them projections."""
-    arg_types = [a.get_type() for a in lhs_args]
-    if p is None:
-        p = Var('p', tupled_type(arg_types))
-    env = {}
-    for i, a in enumerate(lhs_args):
-        if not a.is_var():
-            raise FunGenError(
-                "argument %s is not a plain variable" %
-                printer.print_term(a))
-        env[a.name] = projection(p, arg_types, i)
-    return env
 
 
 def variable_env(lhs_args, positions, p=None):
@@ -494,15 +452,9 @@ def _reduce_used(t, dmap):
         t = _sweep_with(t, rules[0], dmap)
 
 
-
-
-
 def _reduce(t, dmap):
     """The fully reduced form of t."""
     return _reduce_used(t, dmap)[0]
-
-
-
 
 
 def _dedupe(names):
@@ -1303,12 +1255,6 @@ def _tuple_of(eq):
     return tupled_arg(_eq_args(eq))
 
 
-def _pattern_vars(eq, r):
-    """Bound variables of the pattern at the recursion position."""
-    _, args = _eq_args(eq)[r].strip_comb()
-    return [a.name for a in args if a.is_var()]
-
-
 def _constr_name(lhs_args, r):
     head, _ = lhs_args[r].strip_comb()
     return head.name
@@ -1344,15 +1290,6 @@ def _calls(t, f_const, n):
         res.extend(_calls(t.fun, f_const, n))
         res.extend(_calls(t.arg, f_const, n))
     return res
-
-
-def _typenames(vars_):
-    return ", ".join("%s :: %s" % (v.name, _printt(v.T)) for v in vars_)
-
-
-def _vars_dict(eq):
-    """The `fixes` variables as the parser's {name: printed type} map."""
-    return {v.name: _printt(v.T) for v in eq.get_vars()}
 
 
 # ---------------------------------------------------------------------------
@@ -1535,6 +1472,36 @@ def _check_lemma(lemma, prop, what, name):
     return lemma
 
 
+def _subterm_terms(t, acc=None):
+    """Every subterm of `t`, including `t` itself."""
+    if acc is None:
+        acc = []
+    acc.append(t)
+    if t.is_comb():
+        _subterm_terms(t.fun, acc)
+        _subterm_terms(t.arg, acc)
+    elif t.is_abs():
+        _subterm_terms(t.body, acc)
+    return acc
+
+
+def _instance_of_existential(goal, fact):
+    """Whether `fact` instantiates the existential `goal`.
+
+    A constructor with a non-recursive argument contributes an existential
+    to the subterm relation (`?w. q = C p w`), and the branch's equality
+    `q = C p x` is an instance of it: the rewriter closes the unfolded
+    goal on the fact already in scope, without laying out a line.
+    """
+    body = _exists_body(goal)
+    if body is None:
+        return False
+    for t in _subterm_terms(fact):
+        if body.subst_bound(t) == fact:
+            return True
+    return False
+
+
 def _unfold_is_the_equality(arg_types, r, tcall, p, eq_tuple):
     """Whether unfolding the relation gives the branch's own equality.
 
@@ -1545,13 +1512,17 @@ def _unfold_is_the_equality(arg_types, r, tcall, p, eq_tuple):
     line.  With more than one argument the relation is stated over the
     projections (`fst q = Suc (fst p)`), which is a different theorem from
     the equality between the tuples, so the unfold does create one.
-    Comparing the two terms says which, instead of leaving the count to
+    A constructor argument the recursion does not descend through turns
+    the relation into an existential; the branch's equality is then an
+    instance of it, and the rewriter closes on that instance the same way.
+    Comparing the terms says which, instead of leaving the count to
     whatever the table happens to hold.
     """
     T = arg_types[r]
     call = _proj_term(arg_types, r, tcall)
     unfolded = _relation(T)(call)(_proj_term(arg_types, r, p)).beta_norm()
-    return unfolded == Eq(p, eq_tuple)
+    equality = Eq(p, eq_tuple)
+    return unfolded == equality or _instance_of_existential(unfolded, equality)
 
 
 def _given_obligation(prover, arg_types, r, relation, tcall, tup, descent, g,
@@ -4798,7 +4769,6 @@ def _mutual_elims_entry(groups, j, cname):
     lines.extend(prover.text())
     lines.append('qed')
     return lines
-
 
 
 def _expand_mutual(data, declared=None):

@@ -414,11 +414,6 @@ def generated_destructor_names(tyname, constr_name, j):
     return nm, '%s_rule' % nm
 
 
-def _destructor_term(dname, T, Aj, t):
-    """`<d> t`, the destructor applied to a term."""
-    return Const(dname, TFun(T, Aj))(t)
-
-
 def _destructor_body(T, constr, j, var, lhs=None, wname='w', witness=None):
     """`<other args as one witness> <lhs> = C (... var ...)`, as a term.
 
@@ -551,23 +546,6 @@ def destructor_rule_lines(T, tyname, constrs, i, j, generated=False):
             # bare `d C x y` reads as `((d C) x) y`.
             '  prop %s %s = %s' % (dname, fungen._arg_text(pat), vars_[j].name),
             'proof'] + prover.text() + ['qed']
-
-
-def _printable_application(constr, vars_):
-    """Whether `C x_1 .. x_k` can be written down in this theory.
-
-    A constructor can share its name with another constant of the same
-    arity (`state`'s `Pair` against prod's): the printed application is
-    then ambiguous, and the printer's type inference refuses it.  Such a
-    position gets no destructor -- a definition that needs it keeps
-    failing with the honest destructor message -- instead of an item that
-    cannot be written.
-    """
-    try:
-        fungen._prints(Const(constr['name'], constr['type'])(*vars_))
-    except Exception:
-        return False
-    return True
 
 
 def _destructor_items(T, name, constrs):

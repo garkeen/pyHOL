@@ -49,7 +49,7 @@ F 和 D 不是第三、第四条债务轴：F 是"能不能写"的机制前提�
 | **L** | 基础逻辑/集合/序/数系/列表/良基可用；`int`/`rat`/`real` 已用 quotient，`topology`/`net` 已 typeabbrev | 97 个 `.pyhol`；4,754 条 theorem；4 条显式 axiom；890 个 z3 步分布在 22 个文件；重复层与手写命名已清，剩余项见 §2.4、§10 | 新理论可加载；尚无全库独立重放快照 |
 | **A** | A5/A6 的模块和声明名已铺开；堆模型、分离逻辑、各实例已有定义 | A5 14 个 Functional 模块、A6 16 个 Imperative 模块；A6 语义占位已全部修完 | 尚未逐文件 `validate_one`；A5/A6 定理均未证 |
 | **F** | F7 部分；F8/F9 未实现 | 互递归样本、单函数样本与测试已存在 | 样本需按 §8 重放复核 |
-| **D** | §5.1–5.3 的特判、静默失败、死代码清单 | 见 §5 | 修复后每项需回归测试 |
+| **D** | §5.1–5.2 的特判、静默失败清单 | 见 §5 | 修复后每项需回归测试 |
 
 **一句话读法**：机制层面已经能覆盖大部分基础数学和 auto2 的地基；内容层面
 HOL 库还有大量未证/公理/z3 步，A5/A6 的证明债仍未清。
@@ -190,15 +190,6 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 - **家族上的递归 `fun`**：`datatype … and …` 已能写、能注册，但家族的
   subterm 关系与 size 没生成；跨成员下降不是单个成员上的结构递归。
   因此递归 `fun` 落在家族类型上仍走公理。
-- **嵌套模式的调用重命名不完整**（`core/fungen.py` 的 `ren_call` 一带）。
-  最小复现：
-  `fun tdepth :: tri list ⇒ nat | tdepth (TriS t # xs) = Suc (tdepth (t # xs))`。
-  发出的目标条件写成 `tri_TriS_1 (TriS t) # xs`，而 mlex 链文本写成 `t # xs`，
-  重放必失败。修法：补全重命名，或诚实 `FunGenError` 退回公理。
-- **参数化 datatype 的 size 族归纳**：`wfrec_example/seq_size_induct`、
-  `gcl/varType_size_induct` 两条重放失败，症状是 `rewrite` 步失败。
-- **嵌套模式/度量**：组合度量目前只覆盖"容器自身构造子"的降序；元素度量
-  （如 `tri_size`）唯一能让下降严格时，需要先修 `ren_call`。
 
 ## 5. 支撑轨道 D：实现质量与可信度
 
@@ -228,20 +219,7 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 - `core/macro/simp.py` 宽 `except Exception: continue`；
 - 全仓大量 `assert` 同时承担输入校验和控制流，`python -O` 会改变语义。
 
-### 5.3 死代码/过时注释
-
-- `core/fungen.py` 同文件重复定义：`destructor` 两份、`_typenames` 两份、
-  `_vars_dict` 两份；
-- 全仓零引用：`plain_env`、`_destructor_term`、`_printable_application`、
-  `_pattern_vars`、`lookup_net`、`solve_rules`、`cache_stats`、`clear_cache`、
-  `is_cache_valid`、`clear_statuses`、`get_all_errors`、`user_dir`、
-  `is_exists1`、`is_the`、`is_append`、`mk_image`、`is_numeral_type`、
-  `parse_var_decl`；
-- 仅测试引用、生产路径不用：`recursion_position`、`size_spec`；
-- `core/fungen.py` 的模块 docstring 仍写 "exactly one argument"，与已支持
-  多递归位的实现脱节。
-
-### 5.4 D 的验收
+### 5.3 D 的验收
 
 - 每个严重项有"之前失败、现在能过"的回归测试；
 - z3 不可用时必须诚实失败，不能返回 oracle 定理；
@@ -285,7 +263,7 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 
 ### D
 
-- §5 的特判/静默失败/死代码清单逐条关闭或登记为"有意为之"；
+- §5 的特判/静默失败清单逐条关闭或登记为"有意为之"；
 - 全库验证不再依赖"异常 → 公理"的旁路。
 
 ## 8. 验证与证据

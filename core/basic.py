@@ -44,10 +44,6 @@ def program_dir():
     theory library or shown by the main IDE."""
     return os.path.join(dirname, 'imperative/programs/')
 
-def user_dir():
-    """Returns the primary library directory (backward compat)."""
-    return os.path.join(dirname, 'library/')
-
 def user_file(filename):
     """Return pyhol file path for the given theory name.
 
@@ -121,24 +117,9 @@ def drop_status(name):
     statuses.pop(name, None)
     errors.pop(name, None)
 
-
-def clear_statuses():
-    """Clear the proof-status tables.
-
-    Statuses accumulate across load_theory calls (each load backfills
-    from its .json cache), mirroring the old kernel-table behavior;
-    starting a fresh session or theory switch resets them here.
-    """
-    statuses.clear()
-    errors.clear()
-
 def get_all_statuses():
     """Return a copy of all theorem statuses."""
     return dict(statuses)
-
-def get_all_errors():
-    """Return a copy of all recorded theorem error messages."""
-    return dict(errors)
 
 def status_cache_file(filename):
     """Return .json cache path under top-level .cache/."""
@@ -206,24 +187,6 @@ def load_status_data(filename):
         return {}
     with open(path, encoding='utf-8') as f:
         return json.load(f)
-
-
-def is_cache_valid(filename):
-    """Check if the .json cache is up-to-date with the .pyhol source.
-
-    Uses the recorded source content hash when present (so touching a
-    file without editing it does not invalidate the cache), falling
-    back to mtime for caches written by older versions.
-    """
-    path = status_cache_file(filename)
-    if not os.path.exists(path):
-        return False
-    data = load_status_data(filename)
-    meta = data.get('meta', {})
-    if 'source_hash' in meta:
-        cache = theory_cache.get(filename)
-        return cache is not None and meta['source_hash'] == cache.get('source_hash')
-    return meta.get('source_mtime') == os.path.getmtime(user_file(filename))
 
 def load_pyhol_data(filename):
     """Load pyhol data for the given theory name."""

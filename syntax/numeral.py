@@ -22,10 +22,6 @@ IntType = TConst('int')
 RealType = TConst('real')
 
 
-def is_numeral_type(T):
-    return T in (NatType, IntType, RealType)
-
-
 # ============================================================
 # Arithmetic constant constructors
 # ============================================================

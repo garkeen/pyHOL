@@ -234,36 +234,6 @@ def solve_hints(goal, pts, depth=0, max_depth=6):
     raise TacticException('Cannot solve %s' % goal)
 
 
-def solve_rules(th_names):
-    """Return a solve function that tries to apply each of the theorems
-    in th_names.
-
-    """ 
-    def solve_fun(goal, pts, depth=0):
-        for th_name in th_names:
-            if theory.thy.has_theorem(th_name):
-                th = theory.get_theorem(th_name)
-            else:
-                continue
-            try:
-                inst = matcher.first_order_match(th.concl, goal)
-            except matcher.MatchException:
-                continue
-
-            As, _ = th.prop.subst_norm(inst).strip_implies()
-            try:
-                pts = [solve(A, pts, depth=depth + 1) for A in As]
-            except TacticException:
-                continue
-
-            return apply_theorem(th_name, *pts, concl=goal)
-
-        # Not solved
-        raise TacticException
-
-    return solve_fun
-
-
 norm_record = dict()
 
 def norm(t, pts=None):
@@ -435,10 +405,3 @@ class norm_conv(Conv):
 
 
 """Managing cache records."""
-def cache_stats():
-    return "Norm: %d\nSolve: %d" % (len(norm_record), len(solve_record))
-
-def clear_cache():
-    global norm_record, solve_record
-    norm_record = dict()
-    solve_record = dict()

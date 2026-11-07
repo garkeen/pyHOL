@@ -30,9 +30,6 @@ def is_nil(t):
 def is_cons(t):
     return t.is_comb('cons', 2)
 
-def is_append(t):
-    return t.is_comb('append', 2)
-
 def mk_cons(x, xs):
     return cons(x.get_type())(x, xs)
 

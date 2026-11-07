@@ -163,18 +163,6 @@ def _ensure():
         _rebuild()
 
 
-def lookup_net(t, *, category=None):
-    """Return theorem names whose conclusion skeleton wildcard-matches
-    the skeleton of t (whole terms).
-
-    category=None queries the global net (all theorems); otherwise one
-    of HINT_CATEGORIES.
-    """
-    _ensure()
-    net = _global_net if category is None else _category_nets[category]
-    return net.lookup_key(key_of_term(t))
-
-
 def candidates_for(t, *, category=None):
     """Return candidate theorem names for rewriting/matching any
     subterm of t: union of net lookups over the subterm skeleton keys.

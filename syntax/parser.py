@@ -813,10 +813,6 @@ def parse_ind_constr(s):
     """Parse a constructor for an inductive type definition."""
     return ind_constr_parser.parse(s)
 
-def parse_var_decl(s):
-    """Parse a variable declaration."""
-    return var_decl_parser.parse(s)
-
 def parse_term_list(s, *, ctxt=None):
     """Parse a list of terms."""
     if s == "":

@@ -20,10 +20,6 @@ The base logical constants true/false/neg/conj/disj/exists are declared
 in the library theory logic_base; their Python-side sugar lives in
 syntax/logicops.py and is re-exported here for convenience."""
 
-def is_exists1(t):
-    """Whether t is of the form ?!x. P x."""
-    return t.is_comb('exists1', 1)
-
 def mk_exists1(x, body):
     """Given a variable x and a term P possibly depending on x, return
     the term ?!x. P.
@@ -32,10 +28,6 @@ def mk_exists1(x, body):
     assert x.is_var(), "mk_exists1"
     exists1_t = Const("exists1", TFun(TFun(x.T, BoolType), BoolType))
     return exists1_t(Lambda(x, body))
-
-def is_the(t):
-    """Whether t is of the form THE x. P x."""
-    return t.is_comb('The', 1)
 
 def mk_the(x, body):
     """Given a variable x and a term P possibly depending on x, return
