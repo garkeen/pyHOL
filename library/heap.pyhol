@@ -77,6 +77,9 @@ datatype array 'a =
 fun addr_of_array :: 'a array ⇒ nat
   | addr_of_array (Array n) = n
 
+-- The class `heap` above is a predicate/overload bundle; this datatype is
+-- the monad's state type.  They live in separate parser namespaces, so the
+-- shared spelling does not create a reference ambiguity.
 datatype heap =
   | heap_monad (lim_field :: nat) (refs_field :: (nat ⇒ nat)) (arrays_field :: (nat ⇒ nat list)) :: heap
 

@@ -2379,7 +2379,7 @@ theorem sum_image_le
   prop finite s ⟶ (∀x. x ∈ s ⟶ 0 ≤ g (f x)) ⟶ sum (image f s) g ≤ sum s (g ∘ f)
   [hint_backward,hint_backward1]
 
-theorem sum_closed
+theorem sum_closed_induct
   fixes P :: real => bool, f :: 'a => real, s :: 'a set
   prop P 0 --> (!x. !y. P x --> P y --> P (x + y)) --> (!a. a Mem s --> P (f a)) --> P (sum s f)
   [hint_backward,hint_backward1]
