@@ -260,6 +260,24 @@ proof
   → forward conj_d2 goal=20 facts=[19]
 qed
 
+theorem if_abs_cong
+  fixes P :: 'a ⇒ bool, A :: 'a ⇒ 'b, B :: 'a ⇒ 'b, C :: 'b ⇒ 'c
+  prop (∀x. P x) ⟶ (λx. C (if P x then A x else B x)) = (λx. C (A x))
+  [hint_backward]
+proof
+  ← intro goal=0
+    #[1] !x. P x
+    #[2] (%x. C (if P x then A x else B x)) = (%x. C (A x))
+  ← rule extension goal=2
+    #[3] !x. C (if P x then A x else B x) = C (A x)
+  ← intro x goal=3
+    #[4] _VAR x
+    #[5] C (if P x then A x else B x) = C (A x)
+  ← inst x goal=4 facts=[1]
+    #[6] P x
+  ← rewrite if_p goal=5 facts=[6]
+qed
+
 header "Definitions for internal use"
 
 const _VAR :: 'a ⇒ bool

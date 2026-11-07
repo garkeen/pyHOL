@@ -225,7 +225,7 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
    `topology`/`metric`。
 3. **补 F7/F8/F9**：`fun_cases`、`partial_function`、`size_change`。
 4. **清 891 个 z3 步**：基础库的 z3 步逐条换成手写证明。
-5. **最后处理 2,541 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
+5. **最后处理 2,540 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
 
 ## 7. 总验收
 
@@ -330,11 +330,11 @@ python -m repl.client --port 8854 --stdin < steps.txt
 
 ### 10.1 规模与分层
 
-当前 `library/` 共 **97 个 `.pyhol`**，静态抽取到约 **5,779 条声明**：
+当前 `library/` 共 **97 个 `.pyhol`**，静态抽取到约 **5,780 条声明**：
 
 | 类别 | 数量 |
 |---|---:|
-| `theorem` | 4,754 |
+| `theorem` | 4,755 |
 | `def` | 659 |
 | `fun` | 272 |
 | `datatype` | 44 |
@@ -345,7 +345,7 @@ python -m repl.client --port 8854 --stdin < steps.txt
 | `class` | 5 |
 | `quotient` | 3 |
 
-其中 `theorem` 里 **2,213 条有 `proof`，2,541 条没有**；另有 **890 个
+其中 `theorem` 里 **2,214 条有 `proof`，2,540 条没有**；另有 **890 个
 `← z3` 步**。这说明当前“定义层完成”不等于“内容可验证”，证明债仍然是主体。
 
 按职责可分成八组（每组文件数相加为 97）：
@@ -414,4 +414,4 @@ python -m repl.client --port 8854 --stdin < steps.txt
 2. **决定并列分支的归属**：`integral`/`realintegral`、`filter`/`metric`、
    `topology`/`metric`。
 3. **清 891 个 z3 步**：基础库的 z3 步逐条换成手写证明。
-4. **最后处理 2,541 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
+4. **最后处理 2,540 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
