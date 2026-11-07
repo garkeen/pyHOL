@@ -1507,8 +1507,9 @@ def _calls(t, f_const, n, binders=(), direct=False):
         res.extend(_calls(t.fun, f_const, n, binders, False))
         res.extend(_calls(t.arg, f_const, n, binders, False))
     elif t.is_abs():
+        bname = t.var_name or ('x%d' % (len(binders) + 1))
         res.extend(_calls(t.body, f_const, n,
-                          binders + ((t.var_name, t.var_T),), True))
+                          binders + ((bname, t.var_T),), True))
     return res
 
 
@@ -3822,6 +3823,7 @@ def _def_entry(name, cname, arg_types, res_type, eqs, positions, i, conds,
         return prover.text()
     eq = eqs[i]
     facts = []
+    introduced = set()
     # The instances the obligations of this equation have already produced,
     # shared between them: two calls of one equation can land on the same
     # instance, and then the second one's `inst` resolves to the first one's
@@ -3838,8 +3840,8 @@ def _def_entry(name, cname, arg_types, res_type, eqs, positions, i, conds,
             if not call.direct:
                 raise FunGenError(
                     'fun %s: the call under a binder sits in a context that '
-                    'depends on the binder; rewriting that context needs a '
-                    'stronger matcher than `if_abs_cong` provides' % name)
+                    'depends on the binder; the generated proof cannot yet '
+                    'discharge the beta-normalized premise' % name)
             if order is None or descent or relation is not None:
                 raise FunGenError(
                     'fun %s: a recursive call under a binder needs the '
@@ -3847,27 +3849,24 @@ def _def_entry(name, cname, arg_types, res_type, eqs, positions, i, conds,
                     'plain structural call' % name)
             Tup = tupled_type(arg_types)
             rel = Const(cname + '_rel', TFun(Tup, TFun(Tup, BoolType)))
-            body = rel(tcall)(_tuple_of(eq)).beta_norm()
-            bvars = [Var(bname, btype) for bname, btype in binders]
-            lam = body
-            for bv in reversed(bvars):
-                lam = Lambda(bv, lam)
-            prop = lam(*bvars)
-            for bv in reversed(bvars):
-                prop = Forall(bv, prop)
+            prop = rel(tcall)(_tuple_of(eq)).beta_norm()
+            for bname, btype in reversed(binders):
+                prop = Forall(Var(bname, btype), prop)
             c_cut = prover.step(
                 'cut "%s" goal=%d'
                 % (_prints_defs((name, cname + '_in', cname + '_rel'), prop),
                    g))
             intro_names = ', '.join(bname for bname, _ in binders)
+            new_vars = [(bname, btype) for bname, btype in binders
+                        if (bname, btype) not in introduced]
             ig = prover.ids(
                 '← intro %s goal=%d' % (intro_names, c_cut),
-                len(binders) + 1)[-1]
-            bg = prover.ids('← beta goal=%d' % ig, 3)[-1]
+                len(new_vars) + 1)[-1]
+            introduced.update((bname, btype) for bname, btype in binders)
             _measure_obligation(
                 prover, order, arg_types, tcall, _tuple_of(eq), dmap, sizes,
-                mdefs, bg, name, i, cname=cname)
-            prover.step('← rewrite %s_rel_def goal=%d' % (cname, bg),
+                mdefs, ig, name, i, cname=cname)
+            prover.step('← rewrite %s_rel_def goal=%d' % (cname, ig),
                         new=0)
             facts.append((c_cut,
                           'if_abs_cong_id' if call.direct
@@ -3952,7 +3951,8 @@ def _require_in_scope(arg_types, r, order=None, relation=None):
     """
     from kernel import theory
     needed = ['wfrec_eq', 'wfrec_h_def', 'cut_def', 'if_p', 'if_not_p',
-              'if_abs_cong', 'if_abs_cong_id', 'if_abs_cong_dep', 'eq_refl']
+              'if_abs_cong', 'if_abs_cong_id', 'if_abs_cong_dep',
+              'eq_refl']
     if len(arg_types) > 1:
         # A definition with several arguments is built over the tupled
         # argument and reads the components back through the projections,

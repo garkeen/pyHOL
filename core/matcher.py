@@ -8,7 +8,7 @@ By default, all variables in the pattern can be instantiated.
 from copy import copy
 
 from kernel.type import TFun, TypeMatchException
-from kernel.term import Term, Var, Abs, Bound, Inst, Lambda
+from kernel.term import Term, Var, Abs, Bound, Inst, Lambda, TermException
 from kernel import term
 from syntax import operator
 from util import name
@@ -67,6 +67,37 @@ def find_term(t, sub_t):
     if t.is_abs():
         return find_term(t.body, sub_t)
     return False
+
+
+def subterms(t, include_root=True):
+    """All subterms of t, root first."""
+    res = [t] if include_root else []
+    if t.is_comb():
+        res.extend(subterms(t.fun))
+        res.extend(subterms(t.arg))
+    elif t.is_abs():
+        res.extend(subterms(t.body))
+    return res
+
+
+def replace_subterm(t, old, new):
+    """Replace the first occurrence of `old` in t by `new`."""
+    if t == old:
+        return new
+    if t.is_comb():
+        fun_t = replace_subterm(t.fun, old, new)
+        if fun_t is not t.fun and fun_t != t.fun:
+            return fun_t(t.arg)
+        arg_t = replace_subterm(t.arg, old, new)
+        if arg_t is not t.arg and arg_t != t.arg:
+            return t.fun(arg_t)
+        return t
+    if t.is_abs():
+        body_t = replace_subterm(t.body, old, new)
+        if body_t is not t.body and body_t != t.body:
+            return Abs(t.var_name, t.var_T, body_t)
+        return t
+    return t
 
 def first_order_match(pat, t, inst=None):
     """First-order matching of pat with t.
@@ -139,6 +170,10 @@ def first_order_match(pat, t, inst=None):
                 t_vars = t.get_vars()
                 if any(v in t_vars and v not in pat.args for v in bd_vars):
                     heuristic_match = True
+
+                if heuristic_match and try_context(pat, t):
+                    trace.pop()
+                    return
 
                 if heuristic_match:
                     # Heuristic matching: just assign pat.fun to t.fun.
@@ -213,7 +248,16 @@ def first_order_match(pat, t, inst=None):
                     raise MatchException(trace)
         elif pat.is_comb():
             # In the combination case (where the head is not a variable),
-            # match fun and arg.
+            # match fun and arg.  For equality, match the left side first:
+            # a higher-order context in the left side is what instantiates
+            # the function variables its right side shares.
+            if (pat.fun.is_comb() and pat.fun.fun.is_const()
+                    and pat.fun.fun.name == 'equals'
+                    and t.is_comb() and t.fun.is_comb()):
+                match(pat.fun.arg, t.fun.arg)
+                match(pat.arg, t.arg)
+                trace.pop()
+                return
             if pat.ty != t.ty:
                 raise MatchException(trace)
             if is_pattern(pat.fun, list(inst.keys()), bd_vars=[v.name for v in bd_vars]):
@@ -257,6 +301,64 @@ def first_order_match(pat, t, inst=None):
             raise TypeError
 
         trace.pop()
+
+    def restore(snapshot):
+        inst.clear()
+        inst.update(snapshot)
+        inst.tyinst = copy(snapshot.tyinst)
+        inst.var_inst = copy(snapshot.var_inst)
+        inst.abs_name_inst = copy(snapshot.abs_name_inst)
+
+    def try_context(pat, t):
+        """Match `?C x_1 .. (?A x_1 ..) ..` by abstracting a subterm.
+
+        The ordinary matcher cannot solve the context variable in a
+        higher-order pattern such as `?C x (?A x)`: it would have to
+        synthesize a lambda for `?C` from an occurrence of `?A x` inside
+        the target.  When all but one argument of the head variable are
+        already bound variables, try each proper subterm as the complex
+        argument, abstract it as a fresh variable, and build `?C` from the
+        resulting term.
+        """
+        if len(pat.args) < 2:
+            return False
+        complex_idx = None
+        for i, arg in enumerate(pat.args):
+            if arg in bd_vars:
+                continue
+            if complex_idx is not None:
+                return False
+            complex_idx = i
+        if complex_idx is None:
+            return False
+        complex_pat = pat.args[complex_idx]
+        if not complex_pat.is_comb():
+            return False
+        for s in subterms(t, include_root=False):
+            snapshot = copy(inst)
+            try:
+                match(complex_pat, s)
+            except MatchException:
+                restore(snapshot)
+                continue
+            zname = name.get_variant_name(
+                'z', [v.name for v in t.get_vars()])
+            z = Var(zname, s.get_type())
+            t2 = replace_subterm(t, s, z)
+            if t2 == t:
+                restore(snapshot)
+                continue
+            formal = [z if i == complex_idx else arg
+                      for i, arg in enumerate(pat.args)]
+            try:
+                C = Lambda(*(formal + [t2]))
+                pat.head.T.match_incr(C.get_type(), inst.tyinst)
+            except (TermException, TypeMatchException):
+                restore(snapshot)
+                continue
+            inst[pat.head.name] = C
+            return True
+        return False
 
     match(pat, t)
     return inst

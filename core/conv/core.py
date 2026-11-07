@@ -409,6 +409,10 @@ class rewr_conv(Conv):
 
         pt = self.eq_pt
         pt = pt.substitution(inst)
+        # The instantiation may turn a condition into a beta-redex
+        # (`?P := (%x. ...)` under `!x. ?P x`); normalize it before
+        # discharging the condition with a fact stated in normal form.
+        pt = pt.on_prop(beta_norm_conv())
         pt = pt.implies_elim(*self.conds)
         if self.sym:
             pt = pt.symmetric()

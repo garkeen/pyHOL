@@ -3,6 +3,7 @@
 import unittest
 
 from kernel.type import TVar, Type, TyInst
+from kernel import theory
 from syntax.numeral import NatType
 from kernel.term import Var, Const, Abs, Term, Inst
 from core import basic
@@ -13,6 +14,16 @@ from core import context
 
 
 class MatcherTest(unittest.TestCase):
+    def testHigherOrderContextMatch(self):
+        basic.load_theory('nat')
+        th = theory.get_theorem('if_abs_cong_dep')
+        eq = th.prop.strip_comb()[1][1]
+        target = parser.parse_term(
+            "(%v::nat. (if v = v then v else 0) + v) = (%v::nat. v + v)")
+        inst = first_order_match(eq, target)
+        self.assertIn('C', inst)
+        self.assertIn('A', inst)
+
     def testIsPattern(self):
         test_data = [
             ("?a", True),
