@@ -12,8 +12,8 @@ family's premises, which is what the family is for.
 What a family does *not* get yet is a subterm relation and a size: a
 descent that crosses the family is not structural on one member, and the
 relation that covers it is the family's own, over the sum of its members.
-A `fun` that recurses over a family
-therefore keeps its axioms; the members' destructors (which pattern
+A `fun` that recurses over a family is therefore refused with a clear
+`FunGenError`, not axiomatized; the members' destructors (which pattern
 matching needs) are generated, and the test pins both.
 
 Active: the file replays VALID -- the generated destructors and the two
@@ -26,6 +26,7 @@ import unittest
 from kernel import theory
 from kernel.theory import TheoryException
 from core import basic
+from core import fungen
 from core.verify import validate_theory, COMPUTATION_ORACLES
 
 # What the family's block leaves behind: one induction and one case rule
@@ -106,6 +107,19 @@ class MutualDatatypeTest(unittest.TestCase):
                       [s.get('theorem') for s in steps['mtree_ctor_form']])
         self.assertIn('mforest_induct',
                       [s.get('theorem') for s in steps['mforest_ctor_form']])
+
+    def testRecursiveFunOnFamilyIsRefused(self):
+        basic.load_theory('mutual_datatype')
+        data = {
+            'ty': 'def.ind', 'name': 'mtree_count', 'type': 'mtree => nat',
+            'rules': [
+                {'prop': 'mtree_count MLeaf = 0'},
+                {'prop': 'mtree_count (MNode l f) = mtree_count l'},
+            ],
+        }
+        with self.assertRaises(fungen.FunGenError) as ctx:
+            fungen.expand_item(data, errors={})
+        self.assertIn('datatype family member', str(ctx.exception))
 
     def testAFamilyHasNoSizeAndNoSubtermRelation(self):
         """The registered boundary, pinned.

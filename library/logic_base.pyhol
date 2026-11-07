@@ -278,6 +278,42 @@ proof
   ← rewrite if_p goal=5 facts=[6]
 qed
 
+theorem if_abs_cong_id
+  fixes P :: 'a ⇒ bool, A :: 'a ⇒ 'b, B :: 'a ⇒ 'b
+  prop (∀x. P x) ⟶ (λx. if P x then A x else B x) = A
+  [hint_backward]
+proof
+  ← intro goal=0
+    #[1] !x. P x
+    #[2] (%x. if P x then A x else B x) = A
+  ← rule extension goal=2
+    #[3] !x. (if P x then A x else B x) = A x
+  ← intro x goal=3
+    #[4] _VAR x
+    #[5] (if P x then A x else B x) = A x
+  ← inst x goal=4 facts=[1]
+    #[6] P x
+  ← rewrite if_p goal=5 facts=[6]
+qed
+
+theorem if_abs_cong_dep
+  fixes P :: 'a ⇒ bool, A :: 'a ⇒ 'b, B :: 'a ⇒ 'b, C :: 'a ⇒ 'b ⇒ 'c
+  prop (∀x::'a. P x) ⟶ (λx::'a. C x (if P x then A x else B x)) = (λx::'a. C x (A x))
+  [hint_backward]
+proof
+  ← intro goal=0
+    #[1] !x. P x
+    #[2] (%x. C x (if P x then A x else B x)) = (%x. C x (A x))
+  ← rule extension goal=2
+    #[3] !x. C x (if P x then A x else B x) = C x (A x)
+  ← intro x goal=3
+    #[4] _VAR x
+    #[5] C x (if P x then A x else B x) = C x (A x)
+  ← inst x goal=4 facts=[1]
+    #[6] P x
+  ← rewrite if_p goal=5 facts=[6]
+qed
+
 header "Definitions for internal use"
 
 const _VAR :: 'a ⇒ bool

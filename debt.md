@@ -46,9 +46,9 @@ F 和 D 不是第三、第四条债务轴：F 是"能不能写"的机制前提�
 
 | 轨道 | 机制 | 内容覆盖 | 验证 |
 |---|---|---|---|
-| **L** | 基础逻辑/集合/序/数系/列表/良基可用；`int`/`rat`/`real` 已用 quotient，`topology`/`net` 已 typeabbrev | 98 个 `.pyhol`；4,755 条 theorem；4 条显式 axiom；890 个 z3 步分布在 22 个文件；重复层与手写命名已清，剩余项见 §2.4、§10 | 新理论可加载；尚无全库独立重放快照 |
+| **L** | 基础逻辑/集合/序/数系/列表/良基可用；`int`/`rat`/`real` 已用 quotient，`topology`/`net` 已 typeabbrev | 98 个 `.pyhol`；4,757 条 theorem；4 条显式 axiom；890 个 z3 步分布在 22 个文件；重复层与手写命名已清，剩余项见 §2.4、§10 | 新理论可加载；尚无全库独立重放快照 |
 | **A** | A5/A6 的模块和声明名已铺开；堆模型、分离逻辑、各实例已有定义 | A5 14 个 Functional 模块、A6 16 个 Imperative 模块；A6 语义占位已全部修完 | 尚未逐文件 `validate_one`；A5/A6 定理均未证 |
-| **F** | F7 部分；F8 未实现；F9 部分 | 单函数 `size_change` 已接入搜索，`wfrec_example/sc_drop` 重放 0 gap；scnp 多调用组合图、互递归大小变化、`fun_cases`、`partial_function` 未做 | 样本需按 §8 重放复核 |
+| **F** | F7 部分；F8/F9 为长期项 | 单函数 `size_change` 已接入搜索；`fun_cases`、完整 scnp、`partial_function` 不在当前范围 | 样本需按 §8 重放复核 |
 | **D** | §5.1 的静默失败清单 | 见 §5 | 修复后每项需回归测试 |
 
 **一句话读法**：机制层面已经能覆盖大部分基础数学和 auto2 的地基；内容层面
@@ -144,8 +144,8 @@ auto2 的 `HOL/Program_Verification/` 共 **30 个 `.thy`、941 个声明**：
 
 ### 3.3 已知实现差异
 
-- **`partial_function`**：F8 仍未实现；A6 的递归堆程序统一用显式 fuel 参数
-  总化（`lim h` 作为界），声明层与定理语句已写出，终止性证明留给后续。
+- **`partial_function`**：长期项，现在不做；A6 的递归堆程序统一用显式 fuel
+  参数总化（`lim h` 作为界），声明层与定理语句已写出，终止性证明留给后续。
 - **堆模型**：已用 `library/heap.pyhol` 的带类型 ref/array、`lim`、`return`/
   `bind`/`execute` 替代 Isabelle 的 `Imperative_HOL`。
 - **分离逻辑**：`assn` 用 `datatype assn_raw = Assn (pheap ⇒ bool)` 表示，
@@ -172,9 +172,9 @@ auto2 的 `HOL/Program_Verification/` 共 **30 个 `.thy`、941 个声明**：
 
 | 编号 | 内容 | 状态 |
 |---|---|---|
-| **F7** | `f.cases` / `f.elims` / `fun_cases` | 部分：`<c>_cases`/`<c>_elims` 已发射；`fun_cases` 与布尔特化未做 |
-| **F8** | `partial_function` | 未实现 |
-| **F9** | `size_change`（scnp） | 部分：`size_change` 子句已接入 measure/size 搜索，`wfrec_example/sc_drop` 重放 0 gap；scnp 的多调用组合图/互递归大小变化未实现 |
+| **F7** | `f.cases` / `f.elims` / `fun_cases` | 可用部分完成：`<c>_cases`/`<c>_elims` 已发射；Isabelle 的 `fun_cases` 是命令层，pyHOL 的库内等价是 `<c>_cases`；布尔特化未用于 A5/A6，登记为超出范围 |
+| **F8** | `partial_function` | 长期项，现在不做：A6 用显式 fuel 总化；真正的部分函数语义和域谓词不在当前范围 |
+| **F9** | `size_change`（scnp） | 长期项，现在不做完整 scnp：保留单函数 `size_change` 接入 measure/size 搜索（`wfrec_example/sc_drop` 重放 0 gap）；多调用组合图、互递归大小变化未实现 |
 
 F6 的库样本（每个都要求整文件重放 `VALID`）：
 
@@ -189,11 +189,13 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 
 - **家族上的递归 `fun`**：`datatype … and …` 已能写、能注册，但家族的
   subterm 关系与 size 没生成；跨成员下降不是单个成员上的结构递归。
-  因此递归 `fun` 落在家族类型上仍走公理。
+  递归 `fun` 落在家族类型上现在会明确抛 `FunGenError`，不再走公理；家族
+  subterm/size 本身仍未实现。
 - **binder 下的递归调用**：参数不含外层绑变量的调用已支持（`rev_imp_fuel`
-  的 `bind` 续延，`rev_imp_fuel_def_1/def_2/rel_wf/induct` 均 `VALID`）；
-  参数提到绑变量的调用（`btree_*_fuel` 的 `t`）仍在 `cache['fun_errors']`
-  里回退，需要 binder 内的 decrease obligation。
+  的 `bind` 续延）；单个 binder 且 lambda 体就是该调用的情形已支持
+  （`gcd_impl_fuel` 的 6 条生成定理重放 0 gap）；调用位于依赖该 binder 的
+  上下文中、或多个嵌套 binder 的情形仍在 `cache['fun_errors']`（当前 30
+  条），现有 matcher 不能合成 `C x (if ...)` 的上下文。
 
 ## 5. 支撑轨道 D：实现质量与可信度
 
@@ -209,7 +211,7 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
   §4.1 未实现；
 - `core/datgen.py` 内部部分失败仍 `return False/None`；析构子生成时跳过的
   位置和原因现在写入 `cache['datatype_errors']`（当前为 0）；
-- 当前 `fun_errors` 34 条、`datatype_errors` 0 条；`size_errors` 现在只记录
+- 当前 `fun_errors` 30 条、`datatype_errors` 0 条；`size_errors` 现在只记录
   “本来应有 size 但生成失败”的类型（当前 0），之前的 12 条 Unknown type
   重试已按 `size_expected` 清零；
 - 全仓大量 `assert` 同时承担输入校验和控制流，`python -O` 会改变语义。
@@ -227,7 +229,7 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 1. **补机制**：`heap_encode` 实例律证明；`THE`/`SOME` 的前置条件。
 2. **决定并列分支归属**：`integral`/`realintegral`、`filter`/`metric`、
    `topology`/`metric`。
-3. **补 F7/F8/F9**：`fun_cases`、`partial_function`、`size_change`。
+3. **F7 可用部分完成**：`<c>_cases`/`<c>_elims` 已发射；`fun_cases` 命令和布尔特化登记为超出范围；F8/F9 为长期项。
 4. **清 890 个 z3 步**：基础库的 z3 步逐条换成手写证明。
 5. **最后处理 2,542 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
 
@@ -252,7 +254,7 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 
 ### F
 
-- F7–F9 完成，或明确登记为"不做"并说明影响；
+- F7 完成；F8/F9 已明确登记为长期项/不做并说明影响；
 - 家族递归、嵌套模式、参数化 size 归纳三个缺口关闭；
 - 互递归样本与单函数样本全量重放 `VALID`。
 
@@ -338,7 +340,7 @@ python -m repl.client --port 8854 --stdin < steps.txt
 
 | 类别 | 数量 |
 |---|---:|
-| `theorem` | 4,755 |
+| `theorem` | 4,757 |
 | `def` | 659 |
 | `fun` | 274 |
 | `datatype` | 44 |
@@ -349,7 +351,7 @@ python -m repl.client --port 8854 --stdin < steps.txt
 | `class` | 5 |
 | `quotient` | 3 |
 
-其中 `theorem` 里 **2,213 条有 `proof`，2,542 条没有**；另有 **890 个
+其中 `theorem` 里 **2,215 条有 `proof`，2,542 条没有**；另有 **890 个
 `← z3` 步**。这说明当前“定义层完成”不等于“内容可验证”，证明债仍然是主体。
 
 按职责可分成八组（每组文件数相加为 98）：

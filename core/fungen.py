@@ -96,6 +96,20 @@ def tupled_arg(args):
     return Const('Pair', TFun(T1, TFun(T2, T)))(args[0], tupled_arg(args[1:]))
 
 
+def tupled_arg_types(args, types):
+    """Like `tupled_arg`, for arguments whose types are known separately.
+
+    A recursive call under a binder has open `Bound` arguments, so their
+    `get_type()` is not available; the function's declared domains are.
+    """
+    if len(args) == 1:
+        return args[0]
+    T1, T2 = types[0], tupled_type(types[1:])
+    T = prod_type(types)
+    return Const('Pair', TFun(T1, TFun(T2, T)))(
+        args[0], tupled_arg_types(args[1:], types[1:]))
+
+
 def projection(p, arg_types, i):
     """Projection of component i, mirroring tupled_arg's nesting."""
     if len(arg_types) == 1:
@@ -325,7 +339,10 @@ def replace(t, f_const, n, env, g):
     if t.is_comb():
         h, args = t.strip_comb()
         if h == f_const and len(args) == n:
-            return g(tupled_arg([replace(a, f_const, n, env, g) for a in args]))
+            domains, _ = f_const.get_type().strip_type()
+            return g(tupled_arg_types(
+                [replace(a, f_const, n, env, g) for a in args],
+                domains[:n]))
         return replace(t.fun, f_const, n, env, g)(
             replace(t.arg, f_const, n, env, g))
     if t.is_abs():
@@ -1174,6 +1191,45 @@ def _measure_order(arg_types, def_names, cname, eqs, calls, dmap,
             'term (%s)' % (cname, error))
 
 
+def _family_member(T):
+    """Whether T belongs to a `datatype ... and ...` family.
+
+    A member is a datatype that can reach a *different* datatype which can
+    reach it back.  A single recursive datatype (nat, list) only reaches
+    itself, and a datatype containing a list (`tree` -> `list`) has no path
+    from list back to tree, so neither is a family.  The check reads the
+    registered constructors, not the loader cache, so it works on theories
+    loaded from an older cache as well.
+    """
+    from kernel import theory
+    if not T.is_tconst():
+        return False
+    if theory.thy.get_datatype_constrs(T.name) is None:
+        return False
+    start = T.name
+
+    def refs(name):
+        res = set()
+        for c in theory.thy.get_datatype_constrs(name) or []:
+            args, _ = c.get_type().strip_type()
+            for A in args:
+                if A.is_tconst() and theory.thy.get_datatype_constrs(A.name):
+                    res.add(A.name)
+        return res
+
+    def dfs(cur, path):
+        for nxt in refs(cur):
+            if nxt == start and cur != start:
+                return True
+            if nxt in path:
+                continue
+            if dfs(nxt, path | {nxt}):
+                return True
+        return False
+
+    return dfs(start, {start})
+
+
 def _subterm(T):
     """(relation on the component, its well-foundedness lemma).
 
@@ -1331,15 +1387,54 @@ def _entry(lines):
     return item
 
 
-def _free_bound(t, depth=0):
-    """Whether t has a Bound referring outside its own binders."""
+class _CallArgs(list):
+    """A recursive call's argument sequence and its enclosing binders.
+
+    The arguments are ordinary list elements, so every consumer that only
+    needs `tupled_arg(call)` is unchanged.  `binders` holds `(name, type)`
+    pairs from outermost to innermost; an empty tuple is a call outside any
+    binder.
+    """
+
+    def __init__(self, args, binders=(), direct=False):
+        super().__init__(args)
+        self.binders = tuple(binders)
+        self.direct = direct
+
+
+def _used_binder_indices(t, depth=0, out=None):
+    """Indices of the enclosing binders that `t` actually mentions."""
+    if out is None:
+        out = set()
     if t.is_bound():
-        return t.n >= depth
+        if t.n >= depth:
+            out.add(t.n - depth)
+        return out
     if t.is_comb():
-        return _free_bound(t.fun, depth) or _free_bound(t.arg, depth)
+        _used_binder_indices(t.fun, depth, out)
+        _used_binder_indices(t.arg, depth, out)
+    elif t.is_abs():
+        _used_binder_indices(t.body, depth + 1, out)
+    return out
+
+
+def _inst_bounds(t, binders, depth=0):
+    """Replace bounds referring to `binders` by free variables."""
+    if t.is_bound():
+        if t.n >= depth:
+            k = t.n - depth
+            if k < len(binders):
+                name, T = binders[-1 - k]
+                return Var(name, T)
+        return t
+    if t.is_comb():
+        fun_t, arg_t = _inst_bounds(t.fun, binders, depth), \
+            _inst_bounds(t.arg, binders, depth)
+        return t if fun_t is t.fun and arg_t is t.arg else fun_t(arg_t)
     if t.is_abs():
-        return _free_bound(t.body, depth + 1)
-    return False
+        body_t = _inst_bounds(t.body, binders, depth + 1)
+        return t if body_t is t.body else Abs(t.var_name, t.var_T, body_t)
+    return t
 
 
 def _internalize_nested_calls(calls, f_const, cname, n, arg_types, res_type):
@@ -1365,27 +1460,24 @@ def _internalize_nested_calls(calls, f_const, cname, n, arg_types, res_type):
             return Abs(t.var_name, t.var_T, repl(t.body))
         return t
 
-    return [[repl(a) for a in call] for call in calls]
+    return [_CallArgs([repl(a) for a in call], call.binders,
+                      getattr(call, 'direct', False))
+            for call in calls]
 
 
-def _calls(t, f_const, n, under_binder=False):
-    """Recursive calls in t, as argument lists.
+def _calls(t, f_const, n, binders=(), direct=False):
+    """Recursive calls in t, as `_CallArgs` (arguments plus binders).
 
-    Binder bodies are traversed when the call's arguments are closed under
-    the binder (`rev_imp_fuel`'s call inside a `bind` continuation does not
-    mention the continuation variable).  A call whose arguments mention an
-    outer binder cannot have its decrease obligation stated outside that
-    binder; that is reported as FunGenError and keeps the fallback.
+    Binder bodies are traversed and the bound variables in a call's
+    arguments are replaced by free variables of the same name and type.
+    `_CallArgs.binders` records the binders so the caller can state the
+    obligation as `!x. rel (call x) p` and rewrite the lambda with
+    `if_abs_cong`.
     """
     res = []
     if t.is_comb():
         h, args = t.strip_comb()
         if h == f_const and len(args) == n:
-            if under_binder and any(_free_bound(a) for a in args):
-                raise FunGenError(
-                    'fun %s: recursive call under a binder mentions a bound '
-                    'variable; the decrease obligation cannot be stated '
-                    'outside that binder' % f_const.name)
             # A call may carry another call in one of its arguments
             # (`quicksort_fuel n (quicksort_fuel n ...) ...`).  Both are
             # recursive calls and both need a decrease obligation.  The
@@ -1394,13 +1486,29 @@ def _calls(t, f_const, n, under_binder=False):
             # call's argument tuple match the obligation stated with that
             # constant.
             for a in args:
-                res.extend(_calls(a, f_const, n, under_binder))
-            res.append(args)
+                res.extend(_calls(a, f_const, n, binders, False))
+            used = set()
+            for a in args:
+                _used_binder_indices(a, out=used)
+            if used:
+                count = len(binders)
+                call_binders = tuple(
+                    b for i, b in enumerate(binders)
+                    if (count - 1 - i) in used)
+            else:
+                call_binders = ()
+            direct = (bool(call_binders) and direct
+                      and len(call_binders) == 1
+                      and call_binders[0] == binders[-1])
+            res.append(_CallArgs(
+                [_inst_bounds(a, binders) for a in args],
+                call_binders, direct))
             return res
-        res.extend(_calls(t.fun, f_const, n, under_binder))
-        res.extend(_calls(t.arg, f_const, n, under_binder))
+        res.extend(_calls(t.fun, f_const, n, binders, False))
+        res.extend(_calls(t.arg, f_const, n, binders, False))
     elif t.is_abs():
-        res.extend(_calls(t.body, f_const, n, True))
+        res.extend(_calls(t.body, f_const, n,
+                          binders + ((t.var_name, t.var_T),), True))
     return res
 
 
@@ -3361,6 +3469,10 @@ def _induct_entry(name, cname, arg_types, res_type, eqs, positions, calls,
     would create no item at all; there the substitution happens after the
     chain fact exists and closes the goal by `rule trivial`.
     """
+    if any(getattr(c, 'binders', ()) for cs in calls for c in cs):
+        raise FunGenError(
+            'fun %s: the induction rule for binder-dependent calls is not '
+            'implemented yet' % name)
     lhs = [_eq_args(eq) for eq in eqs]
     Tup = tupled_type(arg_types)
     r = positions[0]
@@ -3599,7 +3711,7 @@ def _name_taken(name):
 
 
 def _def_entry(name, cname, arg_types, res_type, eqs, positions, i, conds,
-               rules, tcalls, dmap, order=None, sizes=None, mdefs=None,
+               rules, calls, dmap, order=None, sizes=None, mdefs=None,
                relation=None, descent=None, used=None):
     """Proof of equation i, whichever branch of the chain it is.
 
@@ -3621,7 +3733,7 @@ def _def_entry(name, cname, arg_types, res_type, eqs, positions, i, conds,
     g = prover.step('← unfold %s_def goal=0' % cname)
     a = _wf_fact(prover, cname, arg_types, g)
     d = _in_def_fact(prover, cname, arg_types, res_type, g)
-    if not tcalls:
+    if not calls:
         g = prover.step('← rewrite wfrec_eq goal=%d facts=[%d,%d]' % (g, a, d))
     else:
         fp = "%s_in %s = wfrec_h %s_rel %s_H %s_in %s" % (
@@ -3645,7 +3757,7 @@ def _def_entry(name, cname, arg_types, res_type, eqs, positions, i, conds,
     # no step left to close the goal: the body *is* the right hand side,
     # so the last step that touched the goal did it -- the last sweep, or
     # the unfolding of the body functional when nothing was swept.
-    closes_early = closes_now and not tcalls and i == 0 and len(eqs) == 1
+    closes_early = closes_now and not calls and i == 0 and len(eqs) == 1
     g = prover.step('← unfold wfrec_h_def goal=%d' % g)
     if closes_early and not rules:
         prover.step('← unfold %s_H_def goal=%d' % (cname, g), new=0)
@@ -3684,7 +3796,7 @@ def _def_entry(name, cname, arg_types, res_type, eqs, positions, i, conds,
     # Which step selected the branch: the chain's last equation has no test
     # of its own, and a single-equation definition has no chain at all.
     selected_by_step = (i < len(eqs) - 1) or i > 0
-    if not tcalls:
+    if not calls:
         if closes_now and selected_by_step:
             return prover.text()
         # The branch is the right hand side itself, and no obligation (and
@@ -3715,16 +3827,61 @@ def _def_entry(name, cname, arg_types, res_type, eqs, positions, i, conds,
     # instance, and then the second one's `inst` resolves to the first one's
     # item instead of creating one (`_decrease_steps`).
     seen = set()
-    for tcall in tcalls:
+    for call in calls:
+        tcall = tupled_arg(call)
+        binders = getattr(call, 'binders', ())
+        if binders:
+            if len(binders) > 1:
+                raise FunGenError(
+                    'fun %s: a recursive call under %d nested binders is '
+                    'not implemented yet' % (name, len(binders)))
+            if not call.direct:
+                raise FunGenError(
+                    'fun %s: the call under a binder sits in a context that '
+                    'depends on the binder; rewriting that context needs a '
+                    'stronger matcher than `if_abs_cong` provides' % name)
+            if order is None or descent or relation is not None:
+                raise FunGenError(
+                    'fun %s: a recursive call under a binder needs the '
+                    'measure path; give the definition measures or use a '
+                    'plain structural call' % name)
+            Tup = tupled_type(arg_types)
+            rel = Const(cname + '_rel', TFun(Tup, TFun(Tup, BoolType)))
+            body = rel(tcall)(_tuple_of(eq)).beta_norm()
+            bvars = [Var(bname, btype) for bname, btype in binders]
+            lam = body
+            for bv in reversed(bvars):
+                lam = Lambda(bv, lam)
+            prop = lam(*bvars)
+            for bv in reversed(bvars):
+                prop = Forall(bv, prop)
+            c_cut = prover.step(
+                'cut "%s" goal=%d'
+                % (_prints_defs((name, cname + '_in', cname + '_rel'), prop),
+                   g))
+            intro_names = ', '.join(bname for bname, _ in binders)
+            ig = prover.ids(
+                '← intro %s goal=%d' % (intro_names, c_cut),
+                len(binders) + 1)[-1]
+            bg = prover.ids('← beta goal=%d' % ig, 3)[-1]
+            _measure_obligation(
+                prover, order, arg_types, tcall, _tuple_of(eq), dmap, sizes,
+                mdefs, bg, name, i, cname=cname)
+            prover.step('← rewrite %s_rel_def goal=%d' % (cname, bg),
+                        new=0)
+            facts.append((c_cut,
+                          'if_abs_cong_id' if call.direct
+                          else 'if_abs_cong_dep'))
+            continue
         if descent:
-            facts.append(_given_obligation(prover, arg_types, r, relation,
-                                           tcall, _tuple_of(eq), descent, g,
-                                           name, i, used))
+            facts.append((_given_obligation(
+                prover, arg_types, r, relation, tcall, _tuple_of(eq),
+                descent, g, name, i, used), 'if_p'))
             continue
         if order is not None:
-            facts.append(_measure_obligation(prover, order, arg_types, tcall,
-                                             _tuple_of(eq), dmap, sizes, mdefs,
-                                             g, name, i, cname=cname))
+            facts.append((_measure_obligation(
+                prover, order, arg_types, tcall, _tuple_of(eq), dmap, sizes,
+                mdefs, g, name, i, cname=cname), 'if_p'))
             continue
         obligation_prop = _decrease_prop(arg_types, r, tcall, _tuple_of(eq))
         if test_inst is not None and test_inst[0] == obligation_prop:
@@ -3735,7 +3892,7 @@ def _def_entry(name, cname, arg_types, res_type, eqs, positions, i, conds,
             # that same identity.  The stable-ID layer keys items by
             # proposition, so cutting it again would create nothing; the
             # instance item is the fact the obligation's `if_p` takes.
-            facts.append(test_inst[1])
+            facts.append((test_inst[1], 'if_p'))
             continue
         c_cut = prover.step('cut "%s" goal=%d' % (obligation_prop, g))
         # The steps are computed from the obligation's own term -- the one
@@ -3755,20 +3912,20 @@ def _def_entry(name, cname, arg_types, res_type, eqs, positions, i, conds,
                 prover.step('← %s goal=%d' % (step, c3), new=0)
             else:
                 c3 = prover.step('← %s goal=%d' % (step, c3))
-        facts.append(c_cut)
-    g = prover.step('← rewrite %s_rel_def goal=%d' % (cname, g))
+        facts.append((c_cut, 'if_p'))
+    has_binder = any(getattr(call, 'binders', ()) for call in calls)
+    if not has_binder:
+        g = prover.step('← rewrite %s_rel_def goal=%d' % (cname, g))
     g = prover.step('← rewrite cut_def goal=%d' % g)
-    # One `if_p` per distinct call: `cut_def` turned every `g (call)` into
-    # `if R call p then …`, and each condition matches only its own
-    # obligation, so the step discharges exactly that occurrence -- the
-    # last one closes the goal.  They take the *cut*'s ID, not the
-    # obligation's own proof, because that proof may have ended on an
-    # instance (`inst` on an existential, a rewrite rule for nat) whose
-    # proposition is not the condition.
-    for k, c_cut in enumerate(facts):
+    # One `if_p` per call outside a binder; a binder call is rewritten as a
+    # whole lambda by `if_abs_cong`, which takes the universal obligation
+    # `!x. R (call x) p` and turns `%x. C (if R ... then f ... else ...)`
+    # into `%x. C (f ...)`.
+    for k, (fact, rule) in enumerate(facts):
         last = (k == len(facts) - 1)
-        g = prover.step('← rewrite if_p goal=%d facts=[%d]' % (g, c_cut),
-                        new=0 if last else 1) or g
+        g = prover.step(
+            '← rewrite %s goal=%d facts=[%d]' % (rule, g, fact),
+            new=0 if last else 1) or g
     return prover.text()
 
 
@@ -3795,7 +3952,7 @@ def _require_in_scope(arg_types, r, order=None, relation=None):
     """
     from kernel import theory
     needed = ['wfrec_eq', 'wfrec_h_def', 'cut_def', 'if_p', 'if_not_p',
-              'eq_refl']
+              'if_abs_cong', 'if_abs_cong_id', 'if_abs_cong_dep', 'eq_refl']
     if len(arg_types) > 1:
         # A definition with several arguments is built over the tupled
         # argument and reads the components back through the projections,
@@ -3880,6 +4037,17 @@ def _expand(data, declared=None, extra_measures=(), extra_sizes=None,
             raise FunGenError(
                 'fun %s: recursion on argument %d is not supported: %s '
                 'is not a datatype' % (name, pos + 1, _printt(arg_types[pos])))
+    family = [i for i in positions if _family_member(arg_types[i])]
+    if family:
+        # A family's subterm relation is over the sum of all its members, and
+        # its size is mutual; neither is generated yet.  An equation over one
+        # member cannot descend through a relation stated for that member
+        # alone, so axiomatizing it would be unchecked recursion.
+        data['family_recursion'] = True
+        raise FunGenError(
+            'fun %s: recursion descends through a datatype family member '
+            '(%s); family subterm/size generation is not implemented yet'
+            % (name, ', '.join(_printt(arg_types[i]) for i in family)))
     # `_missing` is what the definition leaves undefined: the catchall's
     # survivors, which are also equations of the group emitted below, so the
     # record of them is the `= undefined` equation itself and not a report.
@@ -3897,8 +4065,11 @@ def _expand(data, declared=None, extra_measures=(), extra_sizes=None,
     calls = []
     for eq in eqs:
         tuples = []
+        seen = set()
         for c in _calls(eq.rhs, f_const, len(arg_types)):
-            if c not in tuples:
+            key = (tuple(c), c.binders)
+            if key not in seen:
+                seen.add(key)
                 tuples.append(c)
         calls.append(_internalize_nested_calls(
             tuples, f_const, cname, len(arg_types), arg_types, res_type))
@@ -4003,8 +4174,7 @@ def _expand(data, declared=None, extra_measures=(), extra_sizes=None,
                 '  [hint_rewrite]',
                 'proof']
         text.extend(_def_entry(name, cname, arg_types, res_type, eqs,
-                               positions, i, conds, rules[i],
-                               [tupled_arg(c) for c in calls[i]], dmap,
+                               positions, i, conds, rules[i], calls[i], dmap,
                                order, sizes, mdefs, relation, descent, used))
         text.append('qed')
         entries.append(_entry(text))
@@ -4660,7 +4830,12 @@ def _mutual_calls(eq, encode, fsum, Tups):
     one -- or hands them to `apply_prev` -- has to read them the same way.
     """
     res = []
-    for args in _calls(encode(eq.rhs), fsum, 1):
+    for call in _calls(encode(eq.rhs), fsum, 1):
+        if call.binders:
+            raise FunGenError(
+                'fun %s: a recursive call under a binder is not supported '
+                'in a mutual block' % fsum.name)
+        args = call
         j, tup = _sum_leaf(args[0], Tups)
         if (j, tup) not in res:
             res.append((j, tup))
@@ -5234,7 +5409,7 @@ def expand_item(data, declared=None, errors=None):
     try:
         return _expand(data, declared)
     except FunGenError as error:
-        if _has_clauses(data):
+        if _has_clauses(data) or data.get('family_recursion'):
             raise
         if errors is not None:
             errors[data.get('name')] = 'FunGenError: %s' % error
