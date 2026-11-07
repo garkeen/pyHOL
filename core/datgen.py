@@ -555,13 +555,15 @@ def destructor_rule_lines(T, tyname, constrs, i, j, generated=False):
             'proof'] + prover.text() + ['qed']
 
 
-def _destructor_items(T, name, constrs):
+def _destructor_items(T, name, constrs, errors=None):
     """Every destructor the library does not already name.
 
     A position whose items cannot be built is left out rather than
     failing the whole datatype block: the destructors are independent of
     each other and of the relation, and the definition that needs the
-    missing one reports it.  Set PYHOL_DATGEN_DEBUG to see the exception.
+    missing one reports it.  When `errors` is given, the skipped position
+    and the exception are recorded there.  Set PYHOL_DATGEN_DEBUG to see
+    the exception.
     """
     res = []
     for i, constr in enumerate(constrs):
@@ -580,11 +582,14 @@ def _destructor_items(T, name, constrs):
                     destructor_rule_lines(T, name, constrs, i, j,
                                           generated=lib)))
             except Exception as error:
+                if errors is not None:
+                    errors['%s_%s_%d' % (name, constr['name'], j + 1)] = (
+                        'skipped: %s: %s'
+                        % (error.__class__.__name__, error))
                 if os.environ.get('PYHOL_DATGEN_DEBUG'):
                     print('datgen: %s %s %d skipped: %s: %s'
                           % (name, constr['name'], j + 1,
                              error.__class__.__name__, error))
-                    continue
                 continue
     return res
 
@@ -610,7 +615,7 @@ def expand_item(data, content, errors=None):
     underlying exception instead of the silent fallback.
     """
     try:
-        return _expand(data, content)
+        return _expand(data, content, errors=errors)
     except fungen.FunGenError as error:
         if errors is not None:
             errors[data.get('name') or ' and '.join(
@@ -867,9 +872,9 @@ def expand_size(data, errors=None):
     return derived
 
 
-def _expand(data, content):
+def _expand(data, content, errors=None):
     if data.get('groups') is not None:
-        return _expand_family(data, content)
+        return _expand_family(data, content, errors=errors)
     name = data['name']
     constrs = _parsed_constrs(data)
     T = TConst(name, *[TVar(a) for a in data['args']])
@@ -888,11 +893,11 @@ def _expand(data, content):
                 wf_subterm_lines(name, data['args'], constrs)))
     # The destructor family does not depend on the relation: a definition
     # that only pattern-matches needs the destructors too.
-    items.extend(_destructor_items(T, name, constrs))
+    items.extend(_destructor_items(T, name, constrs, errors=errors))
     return items or None
 
 
-def _expand_family(data, content):
+def _expand_family(data, content, errors=None):
     """The items a datatype family (`datatype ... and ...`) expands into.
 
     The destructor family of every member, and nothing else.  A member's
@@ -913,5 +918,6 @@ def _expand_family(data, content):
     for g in data['groups']:
         T = TConst(g['name'], *[TVar(a) for a in g['args']])
         items.extend(_destructor_items(T, g['name'],
-                                       _parse_raw_constrs(g['constrs'])))
+                                       _parse_raw_constrs(g['constrs']),
+                                       errors=errors))
     return items or None

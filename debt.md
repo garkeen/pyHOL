@@ -204,7 +204,8 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 
 - `core/basic.py` 的 size 族生成失败原因现在记录在 `cache['size_errors']`，
   未生成列表在 `cache['size_pending']`；仍需逐条判定真实失败并处理；
-- `core/datgen.py` 多处失败即 `return False/None`，无对外信号；
+- `core/datgen.py` 内部部分失败仍 `return False/None`；析构子生成时跳过的
+  位置和原因现在写入 `cache['datatype_errors']`（当前为 0）；
 - 当前 `fun_errors` 35 条、`datatype_errors` 0 条、`size_errors` 12 条，
   已可见，但尚未逐条清理；
 - 全仓大量 `assert` 同时承担输入校验和控制流，`python -O` 会改变语义。
