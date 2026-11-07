@@ -1002,7 +1002,9 @@ def _given_measures(arg_types, cname, given):
 def fun_clauses(data, eqs, name, ty):
     """The relation or measures a `fun` was given, parsed and checked.
 
-    Returns `(measures, relation, wf lemma, descent lemmas)`.  The
+    Returns `(measures, relation, wf lemma, descent lemmas, size_change)`.
+    `size_change` asks the measure/size search to justify the recursion; it
+    is mutually exclusive with an explicit relation or measure.  The
     measures and the relation are terms of the *tupled* argument -- the
     same shape the inferred measures have, so that they need no
     conversion -- and `wf`/`descent` name theorems of the file.
@@ -1024,12 +1026,24 @@ def fun_clauses(data, eqs, name, ty):
     from core import items
     try:
         texts = dict((key, items._clause_values(data.get(key) or []))
-                     for key in ('measure', 'relation', 'wf', 'descent'))
+                     for key in ('measure', 'relation', 'wf', 'descent',
+                                 'size_change'))
     except items.ItemException as error:
         raise FunGenError('fun %s: %s' % (name, error))
     if len(texts['relation']) > 1:
         raise FunGenError('fun %s: one relation, %d given'
                           % (name, len(texts['relation'])))
+    raw_size_change = data.get('size_change') or []
+    if len(raw_size_change) > 1:
+        raise FunGenError('fun %s: one size_change clause, %d given'
+                          % (name, len(raw_size_change)))
+    if texts['size_change']:
+        raise FunGenError('fun %s: size_change takes no argument' % name)
+    size_change = bool(raw_size_change)
+    if size_change and (texts['measure'] or texts['relation']):
+        raise FunGenError(
+            'fun %s: size_change is a termination method; it cannot be '
+            'combined with an explicit measure or relation' % name)
     if len(texts['wf']) > 1:
         raise FunGenError('fun %s: one `wf` lemma, %d given'
                           % (name, len(texts['wf'])))
@@ -1099,7 +1113,8 @@ def fun_clauses(data, eqs, name, ty):
         relation = _ascribed(relation, TFun(Tup, TFun(Tup, BoolType)),
                              'relation')
     return (measures, relation,
-            texts['wf'][0] if texts['wf'] else None, texts['descent'])
+            texts['wf'][0] if texts['wf'] else None, texts['descent'],
+            size_change)
 
 
 def _measure_order(arg_types, def_names, cname, eqs, calls, dmap,
@@ -3846,7 +3861,8 @@ def _expand(data, declared=None, extra_measures=(), extra_sizes=None,
               for j, poses_j in ((j, _pattern_positions(lhs[j], positions))
                                  for j in range(i + 1))]
              for i in range(len(eqs))]
-    measures, relation, wf_lemma, descent = fun_clauses(data, eqs, name, ty)
+    (measures, relation, wf_lemma, descent, size_change) = \
+        fun_clauses(data, eqs, name, ty)
     if relation is not None:
         # The relation is the user's: nothing is inferred, and there is no
         # fallback to the datatype's subterm relation -- the definition
@@ -3898,6 +3914,10 @@ def _expand(data, declared=None, extra_measures=(), extra_sizes=None,
             # the definition to an axiom.
             order, sizes, mdefs = None, {}, {}
             _require_in_scope(arg_types, r, order)
+    if size_change and order is None:
+        raise FunGenError(
+            'fun %s: size_change found no measure/size order for the '
+            'recursive calls' % name)
     entries = [_entry([text]) for text in _measure_defs(cname, arg_types,
                                                         order)]
     entries += [_entry([text]) for text in _def_entries(
@@ -5090,7 +5110,8 @@ def _has_clauses(data):
     not being asked (`core/items.py`), so a failure has to be reported
     rather than swallowed.
     """
-    return bool(data.get('measure') or data.get('relation'))
+    return bool(data.get('measure') or data.get('relation')
+                or data.get('size_change'))
 
 
 def expand_item(data, declared=None, errors=None):

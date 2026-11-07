@@ -453,6 +453,7 @@ class Fun(Item):
         self.relation = None  # the relation it descends through, if given
         self.wf_lemma = None  # name of the theorem proving `wf <relation>`
         self.descent = []  # names of the theorems discharging the calls
+        self.size_change = False  # use the size/measure search as justification
         self.groups = None  # the parsed groups, when mutually recursive
         self.error = None
 
@@ -591,8 +592,8 @@ class Fun(Item):
         """
         from core import fungen
         eqs = [rule['prop'] for rule in self.rules]
-        self.measures, self.relation, self.wf_lemma, self.descent = \
-            fungen.fun_clauses(data, eqs, self.name, self.type)
+        (self.measures, self.relation, self.wf_lemma, self.descent,
+         self.size_change) = fungen.fun_clauses(data, eqs, self.name, self.type)
 
     def get_extension(self):
         if self.groups is not None:
@@ -605,7 +606,7 @@ class Fun(Item):
                 'Fun %s: a mutual definition is emitted, not axiomatized; '
                 'the generator did not produce it' % self.name)
         assert self.error is None, "get_extension"
-        if self.measures or self.relation is not None:
+        if self.measures or self.relation is not None or self.size_change:
             # The equations of such a definition are *derived*, from the
             # termination proof the relation or the measure carries.  The
             # load path never gets here: the emitter either produces the
@@ -613,9 +614,9 @@ class Fun(Item):
             # them into axioms instead would be exactly the unchecked
             # recursion the structural check exists to prevent.
             raise ItemException(
-                'Fun %s: a definition with a relation or a measure is '
-                'emitted, not axiomatized; the generator did not produce it'
-                % self.name)
+                'Fun %s: a definition with a relation, a measure or '
+                'size_change is emitted, not axiomatized; the generator did '
+                'not produce it' % self.name)
         res = []
         res.append(extension.Constant(self.name, self.type, ref_name=self.cname))
         for i, rule in enumerate(self.rules):
@@ -652,6 +653,7 @@ class Fun(Item):
             'rules': joined(disp_rules),
             'measure': joined(disp_measure),
             'relation': joined([disp_relation] if disp_relation else None),
+            'size_change': self.size_change,
         }
 
     def _display_groups(self):

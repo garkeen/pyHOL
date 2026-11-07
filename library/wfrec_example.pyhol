@@ -278,6 +278,14 @@ fun dbl :: nat ⇒ nat
   | dbl 0 = 0
   | dbl (Suc (Suc n)) = Suc (dbl n)
 
+-- `size_change` opts into the measure/size search explicitly.  The call is
+-- two constructors down, so the structural check alone would reject it; the
+-- search proves `n < Suc (Suc n)` instead.
+fun sc_drop :: nat ⇒ nat
+  size_change
+  | sc_drop 0 = 0
+  | sc_drop (Suc (Suc n)) = sc_drop n
+
 -- A datatype of the file's own: the descent is measured by the generated
 -- size function, so the cell is a size comparison.
 

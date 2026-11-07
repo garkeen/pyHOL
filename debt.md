@@ -174,7 +174,7 @@ auto2 的 `HOL/Program_Verification/` 共 **30 个 `.thy`、941 个声明**：
 |---|---|---|
 | **F7** | `f.cases` / `f.elims` / `fun_cases` | 部分：`<c>_cases`/`<c>_elims` 已发射；`fun_cases` 与布尔特化未做 |
 | **F8** | `partial_function` | 未实现 |
-| **F9** | `size_change`（scnp） | 未实现 |
+| **F9** | `size_change`（scnp） | 部分：`size_change` 子句已接入 measure/size 搜索，`wfrec_example/sc_drop` 重放 0 gap；scnp 的多调用组合图/互递归大小变化未实现 |
 
 F6 的库样本（每个都要求整文件重放 `VALID`）：
 
@@ -330,13 +330,13 @@ python -m repl.client --port 8854 --stdin < steps.txt
 
 ### 10.1 规模与分层
 
-当前 `library/` 共 **97 个 `.pyhol`**，静态抽取到约 **5,780 条声明**：
+当前 `library/` 共 **97 个 `.pyhol`**，静态抽取到约 **5,781 条声明**：
 
 | 类别 | 数量 |
 |---|---:|
 | `theorem` | 4,755 |
 | `def` | 659 |
-| `fun` | 272 |
+| `fun` | 273 |
 | `datatype` | 44 |
 | `typeabbrev` | 12 |
 | `const` | 14 |

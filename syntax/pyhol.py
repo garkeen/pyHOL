@@ -291,9 +291,12 @@ def _export_fun(item):
     for k, group in enumerate(groups):
         lines.append('%s %s :: %s' % ('fun' if k == 0 else 'and',
                                       group['name'], group['type']))
-        for clause in ('measure', 'relation', 'wf', 'descent'):
+        for clause in ('measure', 'relation', 'wf', 'descent', 'size_change'):
             for text in group.get(clause) or []:
-                lines.append('  %s %s' % (clause, text))
+                if clause == 'size_change' and not text:
+                    lines.append('  size_change')
+                else:
+                    lines.append('  %s %s' % (clause, text))
         for rule in group.get('rules', []):
             lines.append('  | %s' % rule['prop'])
     return lines
@@ -966,10 +969,12 @@ def _parse_fun(lines, i):
                 group['rules'].append({'prop': rule_prop})
                 i += 1
                 continue
-            m = re.match(r'^\s*(measure|relation|wf|descent)\s+(.*)$', line)
+            m = re.match(
+                r'^\s*(measure|relation|wf|descent|size_change)(?:\s+(.*))?$',
+                line)
             if not m:
                 break
-            group.setdefault(m.group(1), []).append(m.group(2).strip())
+            group.setdefault(m.group(1), []).append((m.group(2) or '').strip())
             i += 1
 
         groups.append(group)
