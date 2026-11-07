@@ -190,6 +190,9 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 - **家族上的递归 `fun`**：`datatype … and …` 已能写、能注册，但家族的
   subterm 关系与 size 没生成；跨成员下降不是单个成员上的结构递归。
   因此递归 `fun` 落在家族类型上仍走公理。
+- **binder 下的递归调用**：`_calls` 不进入 lambda / `bind` 续延，因为
+  调用参数可能提到绑变量，decrease obligation 在 binder 外无法陈述。
+  `rev_imp_fuel`、`btree_*_fuel` 等仍在 `cache['fun_errors']` 里回退公理。
 
 ## 5. 支撑轨道 D：实现质量与可信度
 
@@ -213,6 +216,8 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 - `core/basic.py` 的 size 族生成失败原因现在记录在 `cache['size_errors']`，
   未生成列表在 `cache['size_pending']`；仍需逐条判定真实失败并处理；
 - `core/datgen.py` 多处失败即 `return False/None`，无对外信号；
+- 当前 `fun_errors` 40 条、`datatype_errors` 0 条、`size_errors` 12 条，
+  已可见，但尚未逐条清理；
 - `method/methods/core.py` 用 `except AssertionError: pass` 把"该 gap 不是
   平凡的"当控制流；
 - 全仓大量 `assert` 同时承担输入校验和控制流，`python -O` 会改变语义。

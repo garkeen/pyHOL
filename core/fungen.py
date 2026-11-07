@@ -1280,7 +1280,13 @@ def _entry(lines):
 
 
 def _calls(t, f_const, n):
-    """Recursive calls in t, as argument lists."""
+    """Recursive calls in t, as argument lists.
+
+    A binder's body is not traversed: a call there can mention the bound
+    variable, and stating its decrease obligation outside that binder would
+    leave the variable out of scope.  Such a definition keeps the current
+    axiomatization until the binder-aware obligation exists.
+    """
     res = []
     if t.is_comb():
         h, args = t.strip_comb()
@@ -3575,8 +3581,8 @@ def _def_entry(name, cname, arg_types, res_type, eqs, positions, i, conds,
             raise FunGenError(
                 'fun %s: equation %d does not reduce to its own right hand '
                 'side (%s against %s)'
-                % (name, i + 1, _prints(_reduce(after.lhs, dmap)),
-                   _prints(after.rhs)))
+                % (name, i + 1, _prints_def(name, _reduce(after.lhs, dmap)),
+                   _prints_def(name, after.rhs)))
         c3 = g
         for k, rule in enumerate(rest):
             if k == len(rest) - 1:
