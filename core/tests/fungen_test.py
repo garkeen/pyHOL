@@ -740,6 +740,17 @@ class FunGenTest(unittest.TestCase):
         self.assertEqual(measures[0].kind, 'nat')
 
 
+    def test_calls_under_closed_binder(self):
+        """A call under a binder is found when its arguments are closed."""
+        ty = TFun(NatType, NatType)
+        with context.fresh_context(defs={'g': ty}):
+            closed = context.parse_term('%u::nat. g 0')
+            open_ = context.parse_term('%u::nat. g u')
+        calls = fungen._calls(closed, Const('g', ty), 1)
+        self.assertEqual(len(calls), 1)
+        with self.assertRaises(fungen.FunGenError):
+            fungen._calls(open_, Const('g', ty), 1)
+
     def test_nonrecursive_no_pattern_fun_becomes_def(self):
         # A `fun` with no constructor pattern and no recursive call is just
         # a definition; the emitter must not leave it axiomatized.

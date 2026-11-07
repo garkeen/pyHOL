@@ -190,9 +190,10 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 - **家族上的递归 `fun`**：`datatype … and …` 已能写、能注册，但家族的
   subterm 关系与 size 没生成；跨成员下降不是单个成员上的结构递归。
   因此递归 `fun` 落在家族类型上仍走公理。
-- **binder 下的递归调用**：`_calls` 不进入 lambda / `bind` 续延，因为
-  调用参数可能提到绑变量，decrease obligation 在 binder 外无法陈述。
-  `rev_imp_fuel`、`btree_*_fuel` 等仍在 `cache['fun_errors']` 里回退公理。
+- **binder 下的递归调用**：参数不含外层绑变量的调用已支持（`rev_imp_fuel`
+  的 `bind` 续延，`rev_imp_fuel_def_1/def_2/rel_wf/induct` 均 `VALID`）；
+  参数提到绑变量的调用（`btree_*_fuel` 的 `t`）仍在 `cache['fun_errors']`
+  里回退，需要 binder 内的 decrease obligation。
 
 ## 5. 支撑轨道 D：实现质量与可信度
 

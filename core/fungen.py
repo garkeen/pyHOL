@@ -1284,22 +1284,41 @@ def _entry(lines):
     return item
 
 
-def _calls(t, f_const, n):
+def _free_bound(t, depth=0):
+    """Whether t has a Bound referring outside its own binders."""
+    if t.is_bound():
+        return t.n >= depth
+    if t.is_comb():
+        return _free_bound(t.fun, depth) or _free_bound(t.arg, depth)
+    if t.is_abs():
+        return _free_bound(t.body, depth + 1)
+    return False
+
+
+def _calls(t, f_const, n, under_binder=False):
     """Recursive calls in t, as argument lists.
 
-    A binder's body is not traversed: a call there can mention the bound
-    variable, and stating its decrease obligation outside that binder would
-    leave the variable out of scope.  Such a definition keeps the current
-    axiomatization until the binder-aware obligation exists.
+    Binder bodies are traversed when the call's arguments are closed under
+    the binder (`rev_imp_fuel`'s call inside a `bind` continuation does not
+    mention the continuation variable).  A call whose arguments mention an
+    outer binder cannot have its decrease obligation stated outside that
+    binder; that is reported as FunGenError and keeps the fallback.
     """
     res = []
     if t.is_comb():
         h, args = t.strip_comb()
         if h == f_const and len(args) == n:
+            if under_binder and any(_free_bound(a) for a in args):
+                raise FunGenError(
+                    'fun %s: recursive call under a binder mentions a bound '
+                    'variable; the decrease obligation cannot be stated '
+                    'outside that binder' % f_const.name)
             res.append(args)
             return res
-        res.extend(_calls(t.fun, f_const, n))
-        res.extend(_calls(t.arg, f_const, n))
+        res.extend(_calls(t.fun, f_const, n, under_binder))
+        res.extend(_calls(t.arg, f_const, n, under_binder))
+    elif t.is_abs():
+        res.extend(_calls(t.body, f_const, n, True))
     return res
 
 
