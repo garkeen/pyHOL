@@ -741,7 +741,8 @@ def _apply_closing(prover, closing, g):
     prover.step('\u2190 rule %s goal=%d' % (closing.theorem, g), new=0)
 
 
-def size_less_lines(name, args, constr, rec_pos, params, spec, suffix=''):
+def size_less_lines(name, args, constr, rec_pos, params, spec, suffix='',
+                    errors=None):
     """`<ty>_size` strictly decreases from a constructor argument, or None.
 
     The one fact a size is for: a recursive argument of the pattern is
@@ -780,11 +781,21 @@ def size_less_lines(name, args, constr, rec_pos, params, spec, suffix=''):
         'less', Const(sz, size_T)(*(list(mterms) + [vars_[rec_pos]])),
         Const(sz, size_T)(*(list(mterms) + [pat])), {}, sizes, {}, props=False)
     if res is None:
+        if errors is not None:
+            errors[name] = (
+                'the size-less comparison for constructor %s argument %d '
+                'could not be proved' % (constr['name'], rec_pos + 1))
         return None
     steps, closing = res
     cited = [str(s).split(' loc=')[0] for s in steps if str(s) != rule] \
         + _closing_theorems(closing)
-    if not all(_in_scope(c) for c in cited):
+    missing = [c for c in cited if not _in_scope(c)]
+    if missing:
+        if errors is not None:
+            errors[name] = (
+                'the size-less comparison for constructor %s argument %d '
+                'cites out-of-scope lemmas: %s'
+                % (constr['name'], rec_pos + 1, ', '.join(missing)))
         return None
     prover = _Proof()
     g = 0
@@ -885,10 +896,12 @@ def expand_size(data, errors=None):
                  if constr_args(c)[0][j] == T]
     for k, (c, p) in enumerate(recursive):
         suffix = '' if len(recursive) == 1 else '_%d' % (k + 1)
-        lines = size_less_lines(name, data['args'], c, p, params, spec, suffix)
+        lines = size_less_lines(name, data['args'], c, p, params, spec, suffix,
+                                errors=errors)
         if lines is None:
             if errors is not None:
-                errors[name] = (
+                errors.setdefault(
+                    name,
                     'the size-less comparison for constructor %s argument %d '
                     'could not be generated' % (c['name'], p + 1))
             return None
