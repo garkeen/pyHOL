@@ -324,9 +324,9 @@ ProofTerm.export()
 ```powershell
 python -m pytest core/tests/ theories/logic/tests/ -q
 python -m pytest method/tests/method_test.py -q
-python .cache/validate_one.py <theory>
-python .cache/check_item.py <theory> <item>
-python validate_library.py
+python validate_library.py            # 缓存
+python validate_library.py --force    # 全量重验
+# 单条目重放：用 StableProofState 在进程内回放（见 library/tests/）
 ```
 
 ## 10. 边界与已知限制

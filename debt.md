@@ -17,7 +17,7 @@
 |---|---|---|
 | **机制** | 这类定义/证明现在写得出来吗？ | 样本理论 + 测试 |
 | **内容** | 目标库/目标文件覆盖了多少？ | 文件数、声明数、定理数 |
-| **验证** | 现有内容真的能独立重放吗？ | `validate_one` / `.cache` 快照 |
+| **验证** | 现有内容真的能独立重放吗？ | `validate_library.py` / `.cache` 快照 |
 
 状态词固定为：
 
@@ -46,8 +46,8 @@ F 和 D 不是第三、第四条债务轴：F 是"能不能写"的机制前提�
 
 | 轨道 | 机制 | 内容覆盖 | 验证 |
 |---|---|---|---|
-| **L** | 基础逻辑/集合/序/数系/列表/良基可用；`int`/`rat`/`real` 已用 quotient，`topology`/`net` 已 typeabbrev | 98 个 `.pyhol`；4,757 条 theorem；4 条显式 axiom；890 个 z3 步分布在 22 个文件；重复层与手写命名已清，剩余项见 §2.4、§10 | 新理论可加载；尚无全库独立重放快照 |
-| **A** | A5/A6 的模块和声明名已铺开；堆模型、分离逻辑、各实例已有定义 | A5 14 个 Functional 模块、A6 16 个 Imperative 模块；A6 语义占位已全部修完 | 尚未逐文件 `validate_one`；A5/A6 定理均未证 |
+| **L** | 基础逻辑/集合/序/数系/列表/良基可用；`int`/`rat`/`real` 已用 quotient，`topology`/`net` 已 typeabbrev | 98 个 `.pyhol`；4,759 条 theorem；4 条显式 axiom；890 个 z3 步分布在 22 个文件；手写 snake_case 已由 `naming_test` 约束，并列 API 与后缀语义仍见 §10.3、§10.4 | 新理论可加载；尚无全库独立重放快照 |
+| **A** | A5/A6 的模块和声明名已铺开；堆模型、分离逻辑、各实例已有定义 | A5 14 个 Functional 模块、A6 16 个 Imperative 模块；A6 语义占位已全部修完 | 尚无逐文件独立重放；A5/A6 定理均未证 |
 | **F** | F7 部分；F8/F9 为长期项 | 单函数 `size_change` 已接入搜索；`fun_cases`、完整 scnp、`partial_function` 不在当前范围 | 样本需按 §8 重放复核 |
 | **D** | §5.1 的静默失败清单 | 见 §5 | 修复后每项需回归测试 |
 
@@ -265,21 +265,22 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 ## 8. 验证与证据
 
 ```powershell
-# Validate one theory (expensive; replay only the relevant items day to day)
-python .cache/validate_one.py <theory>
-python .cache/check_item.py <theory> <item>
-
-# Validate the whole library (very expensive; uses the cache, --force redoes all)
+# Validate the whole library (very expensive; incremental cache by default)
 python validate_library.py
+python validate_library.py --force     # ignore cached proof status
+python validate_library.py --selfcheck # re-derive every cached line
+
+# No per-theory/per-item CLI is checked in.  Day-to-day targeted replay is
+# done in-process with StableProofState (see library/tests/ and core/tests/).
 
 # Resident REPL (loads a theory once; restart on a new port after editing .pyhol)
 python -m repl.repl --serve --port 8854 --theory <theory>
-python -m repl.client --port 8854 --stdin < steps.txt
+python -m repl.client --port 8854 "<command>" "<command>"
 ```
 
 - `repl` 的 `check`/`VALID` 是 `compute_only`，不做独立重放；最终必须用
-  `validate_one.py` 复核。
-- 单条命令/单个测试/单次验证 ≤ 2 分钟；超时算错。
+  `validate_library.py`（或进程内 `validate_theory`）复核。
+- 单条命令/单个测试/单次验证 ≤ 1 分钟；超时算错。
 - `.cache` 命中即跳过重放；实验后清理被污染的 JSON。
 
 ## 9. 附录：已知移植坑（节选）
@@ -335,7 +336,7 @@ python -m repl.client --port 8854 --stdin < steps.txt
 
 ### 10.1 规模与分层
 
-当前 `library/` 共 **98 个 `.pyhol`**，静态抽取到约 **5,784 条声明**：
+当前 `library/` 共 **98 个 `.pyhol`**，静态抽取到约 **5,786 条声明**：
 
 | 类别 | 数量 |
 |---|---:|

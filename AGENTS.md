@@ -70,8 +70,9 @@ method/+backend/ 应用层：Method/ProofState/Flask API，点击式证明，不
 **只要跑就要有时间上限：单条命令、单个测试、单次验证都不许超过 1 分钟，超时算错。**
 超过 1 分钟不是靠调大超时解决，而是机制没有优化：要拆分测试、缩小重放范围、
 或先修加载/重放路径，把单次成本压下来。
-日常验收只重放指定条目（`.cache/check_item.py <理论> <条目…>`），
-整文件 `validate_one --force` 不是常规手段。
+日常验收只重放指定条目（用 `StableProofState` 在进程内回放，见
+`library/tests/` 的条目重放；没有独立 CLI），整库 `validate_library.py --force`
+不是常规手段。
 
 ## 3. 架构要分离，中间层可序列化
 
@@ -114,7 +115,7 @@ method/+backend/ 应用层：Method/ProofState/Flask API，点击式证明，不
   细节见 `repl/repl-client.md` §4.1。
 
   **两个坑**：`check` 只做 `compute_only`，说 VALID 不等于独立重放通过，
-  最终必须用 `.cache/validate_one.py <理论>` 复核；临时脚本（每次新进程、
+  最终必须用 `validate_library.py`（或进程内 `validate_theory`）复核；临时脚本（每次新进程、
   重载整条 import 链）的稳定 ID 分配顺序可能与 REPL 不同，两边混用会让
   先前记下的字面 sid 失效——要就用 REPL，别在两个工具之间来回抄 sid。
 - 小步：一次只动一两个文件；机制先用不落盘原型验证，再落盘；先测后写测后跑回归。

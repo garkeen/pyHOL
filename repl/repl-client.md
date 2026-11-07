@@ -108,12 +108,12 @@ python -m repl.client --port 5599 --stdin < batch.txt
 - 库验证侧：`validate_library.py` 自己定义 `LIBRARY_ORACLES` 并
   `trust=LIBRARY_ORACLES` 传给 `validate_theory`——这是验证器自己的选择，不涉及内核。
 - **z3 后端在 REPL 启动时已绑定**（`repl/repl.py` 里 import `solvers.z3wrapper`，
-  与 `validate_library.py`/`.cache/validate_one.py` 一致；没有 z3 的检出仍可用）。
+  与 `validate_library.py` 一致；没有 z3 的检出仍可用）。
   否则 `← z3` 会报 `Z3 method: not installed`，real/int/hoare 这些 oracle 条目在
   REPL 里根本证不了。注意 **z3 的可用改写规则取决于"此刻理论里有什么"**
   （`z3wrapper.norm_term` 走 `has_theorem` 判断），所以在 REPL 里证过的 z3 步骤
-  不一定在库回放时也成立——必须用 `.cache/validate_one.py <理论> --force` 复核
-  （实例见 `library/real.pyhol` 的 `real_inv_0` NOTE）。
+  不一定在库回放时也成立——必须用 `validate_library.py`（或进程内
+  `validate_theory`）复核（实例见 `library/real.pyhol` 的 `real_inv_0` NOTE）。
 
 ### 3.2 `#[N]` 注解只是显示，但会强制 sid
 
@@ -339,7 +339,7 @@ STEP FAILED: AssertionError: rewrite: unable to apply theorem.
 3. **声明顺序是硬约束**：`validate_theory` 按文件顺序装配理论，证明不能引用
    声明在其后的定理（报 `Theorem X not found`）。REPL 里整理论已加载，
    **不会**报这个错——所以 REPL 通过后仍要
-   `python .cache/validate_one.py <theory>` 复验。必要时把被依赖定理整体前移
+   `python validate_library.py`（或进程内 `validate_theory`）复验。必要时把被依赖定理整体前移
    （如 `less_lesseqI` 移到 `less_lesseq` 之前）。
 4. **`rule` 不能把 iff 当逆向规则**（`rule less_exist` 对 `k<n` 报
    MatchException）。由 `∃d. n=k+Suc d` 反推 `k<n`：先 `cut` 出该 exists 命题
