@@ -1024,6 +1024,12 @@ def fun_clauses(data, eqs, name, ty):
     """
     from core import context
     from core import items
+    # `get_display` presents `size_change` as a boolean; the parser stores
+    # it as a list of clause texts.  Normalize here so both paths mean the
+    # same clause.
+    if isinstance(data.get('size_change'), bool):
+        data = dict(data)
+        data['size_change'] = [''] if data['size_change'] else []
     try:
         texts = dict((key, items._clause_values(data.get(key) or []))
                      for key in ('measure', 'relation', 'wf', 'descent',
@@ -4452,6 +4458,16 @@ def _block_order(groups, data):
     from core import items
     raw = data['groups']
     names = ' and '.join(g['name'] for g in groups)
+    if data.get('size_change') or any(g.get('size_change') for g in raw):
+        # The encoded definition is one function over the sum of the
+        # group's tuples.  A size-change search for that function is not
+        # the same thing as one per member, and the current search has no
+        # group graph to run; refuse the clause instead of accepting it
+        # and silently using the default order.
+        raise FunGenError(
+            'fun %s: size_change is not supported for a mutual block; '
+            'give each function a measure chain or give the group a '
+            'relation' % names)
     # The clauses go to the encoded definition as they were written: it is
     # `fun_clauses` that reads them, with the same reader a single
     # function's clauses go through, so they are collected here and not
@@ -5102,13 +5118,13 @@ def _expand_mutual(data, declared=None):
 
 
 def _has_clauses(data):
-    """Whether the definition carries a relation or a measure.
+    """Whether the definition carries a relation, a measure or size_change.
 
     A definition that does is not left axiomatized when its proof does not
-    come off: the relation or the measure *is* the justification, and the
-    structural check that would make the equations consistent as axioms is
-    not being asked (`core/items.py`), so a failure has to be reported
-    rather than swallowed.
+    come off: the relation, the measure or the size-change search *is* the
+    justification, and the structural check that would make the equations
+    consistent as axioms is not being asked (`core/items.py`), so a failure
+    has to be reported rather than swallowed.
     """
     return bool(data.get('measure') or data.get('relation')
                 or data.get('size_change'))

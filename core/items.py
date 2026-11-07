@@ -498,16 +498,18 @@ class Fun(Item):
 
             self._parse_clauses(data)
 
-            if self.measures or self.relation is not None:
+            if (self.measures or self.relation is not None
+                    or self.size_change):
                 # The recursion is justified by the termination proof the
-                # emitter derives from the relation or the measures -- the
-                # `wf` obligation and one decrease obligation per call --
-                # and not by the shape of the equations, so the structural
-                # check is the wrong question to ask.  The two are
-                # alternatives, not a hierarchy: a definition that carries
-                # one is *not* expanded into axioms when the proof does not
-                # come off (`fungen.expand_item` lets the error out), since
-                # nothing else would make its equations consistent.
+                # emitter derives from the relation, the measures or the
+                # size-change search -- the `wf` obligation and one decrease
+                # obligation per call -- and not by the shape of the
+                # equations, so the structural check is the wrong question
+                # to ask.  These are alternatives, not a hierarchy: a
+                # definition that carries one is *not* expanded into axioms
+                # when the proof does not come off (`fungen.expand_item`
+                # lets the error out), since nothing else would make its
+                # equations consistent.
                 return
 
             # Check that the equations are structural recursion.
@@ -583,7 +585,8 @@ class Fun(Item):
             self.trace = traceback.format_exc()
 
     def _parse_clauses(self, data):
-        """Read the `measure` / `relation` / `wf` / `descent` clauses.
+        """Read the `measure` / `relation` / `wf` / `descent` / `size_change`
+        clauses.
 
         The reading and the rules about which clause goes with which live
         in `fungen.fun_clauses`, which the emitter uses too: a clause
@@ -708,6 +711,13 @@ class Fun(Item):
             if isinstance(wf, str):
                 wf = wf.strip()
                 group['wf'] = ['"%s"' % wf] if wf else []
+            # `get_display` presents `size_change` as a boolean; the parser
+            # and `fun_clauses` store clauses as lists of quoted texts.
+            sc = group.get('size_change')
+            if isinstance(sc, bool):
+                group['size_change'] = [''] if sc else []
+            elif isinstance(sc, str):
+                group['size_change'] = [''] if sc.strip() else []
         if len(groups) == 1:
             self.parse(edit_data)
         else:
@@ -743,6 +753,8 @@ class Fun(Item):
                     res[clause] = ['"%s"' % (v if isinstance(v, str)
                                              else printer.print_term(v))
                                    for v in values]
+            if self.size_change:
+                res['size_change'] = ['']
             return res
 
 class Inductive(Item):

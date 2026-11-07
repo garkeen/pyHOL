@@ -292,7 +292,10 @@ def _export_fun(item):
         lines.append('%s %s :: %s' % ('fun' if k == 0 else 'and',
                                       group['name'], group['type']))
         for clause in ('measure', 'relation', 'wf', 'descent', 'size_change'):
-            for text in group.get(clause) or []:
+            values = group.get(clause) or []
+            if clause == 'size_change' and isinstance(values, bool):
+                values = [''] if values else []
+            for text in values:
                 if clause == 'size_change' and not text:
                     lines.append('  size_change')
                 else:
