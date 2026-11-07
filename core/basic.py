@@ -492,9 +492,14 @@ def load_theory_cache(filename):
                 pending_sizes = _generate_sizes()
 
         if pending_sizes:
-            cache['size_pending'] = [
-                d.get('name') or ' and '.join(g['name'] for g in d.get('groups', []))
-                for d in pending_sizes]
+            from core import datgen
+            def _size_name(d):
+                return (d.get('name') or
+                        ' and '.join(g['name'] for g in d.get('groups', [])))
+            cache['size_pending'] = [_size_name(d) for d in pending_sizes]
+            cache['size_expected_pending'] = [
+                _size_name(d) for d in pending_sizes
+                if datgen.size_expected(d)]
 
     return cache
 

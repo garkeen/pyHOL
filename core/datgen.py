@@ -811,6 +811,24 @@ def size_equation_index(constr):
     return constr['index'] + 1
 
 
+def size_expected(data):
+    """Whether this datatype has a measurable constructor argument.
+
+    A datatype with no argument the size can measure (no recursive member,
+    no type variable) legitimately has no size family: every equation would
+    be the constant 1.  This predicate separates that case from a family
+    that was expected but could not be generated.
+    """
+    if data.get('groups') is not None:
+        return False
+    constrs = _parsed_constrs(data)
+    if not constrs:
+        return False
+    from core import measure
+    params, spec = measure.size_spec(data['name'], data['args'], constrs)
+    return any(spec[c['name']] for c in constrs)
+
+
 def expand_size(data, errors=None):
     """The datatype's size family, or None.
 

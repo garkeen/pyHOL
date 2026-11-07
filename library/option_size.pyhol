@@ -1,0 +1,14 @@
+theory option_size
+imports nat, option
+description "The size of an option: the family the datatype layer would generate if arithmetic were in scope at the option declaration."
+
+-- `option` is declared under `logic_base`/`wf_base`, where the natural
+-- numbers and their comparison lemmas are not yet available, so the
+-- datatype layer leaves its size family pending.  The measure engine
+-- reads `<ty>_size` from the theory (`fungen._size_family`), so stating
+-- the family here -- where `nat` is in scope -- is what makes an option
+-- argument measurable.
+
+fun option_size :: ('a ⇒ nat) ⇒ 'a option ⇒ nat
+  | option_size f None = 1
+  | option_size f (SomeC x) = 1 + f x

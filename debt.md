@@ -46,7 +46,7 @@ F 和 D 不是第三、第四条债务轴：F 是"能不能写"的机制前提�
 
 | 轨道 | 机制 | 内容覆盖 | 验证 |
 |---|---|---|---|
-| **L** | 基础逻辑/集合/序/数系/列表/良基可用；`int`/`rat`/`real` 已用 quotient，`topology`/`net` 已 typeabbrev | 97 个 `.pyhol`；4,754 条 theorem；4 条显式 axiom；890 个 z3 步分布在 22 个文件；重复层与手写命名已清，剩余项见 §2.4、§10 | 新理论可加载；尚无全库独立重放快照 |
+| **L** | 基础逻辑/集合/序/数系/列表/良基可用；`int`/`rat`/`real` 已用 quotient，`topology`/`net` 已 typeabbrev | 98 个 `.pyhol`；4,754 条 theorem；4 条显式 axiom；890 个 z3 步分布在 22 个文件；重复层与手写命名已清，剩余项见 §2.4、§10 | 新理论可加载；尚无全库独立重放快照 |
 | **A** | A5/A6 的模块和声明名已铺开；堆模型、分离逻辑、各实例已有定义 | A5 14 个 Functional 模块、A6 16 个 Imperative 模块；A6 语义占位已全部修完 | 尚未逐文件 `validate_one`；A5/A6 定理均未证 |
 | **F** | F7 部分；F8/F9 未实现 | 互递归样本、单函数样本与测试已存在 | 样本需按 §8 重放复核 |
 | **D** | §5.1 的静默失败清单 | 见 §5 | 修复后每项需回归测试 |
@@ -203,7 +203,8 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 ### 5.1 静默失败
 
 - `core/basic.py` 的 size 族生成失败原因现在记录在 `cache['size_errors']`，
-  未生成列表在 `cache['size_pending']`；仍需逐条判定真实失败并处理；
+  未生成列表在 `cache['size_pending']`；`size_expected` 过滤后只剩 `prod`
+  （已有独立 `prod_size`），`option` 已补 `option_size`；
 - `core/datgen.py` 内部部分失败仍 `return False/None`；析构子生成时跳过的
   位置和原因现在写入 `cache['datatype_errors']`（当前为 0）；
 - 当前 `fun_errors` 35 条、`datatype_errors` 0 条、`size_errors` 12 条，
@@ -330,13 +331,13 @@ python -m repl.client --port 8854 --stdin < steps.txt
 
 ### 10.1 规模与分层
 
-当前 `library/` 共 **97 个 `.pyhol`**，静态抽取到约 **5,781 条声明**：
+当前 `library/` 共 **98 个 `.pyhol`**，静态抽取到约 **5,782 条声明**：
 
 | 类别 | 数量 |
 |---|---:|
 | `theorem` | 4,755 |
 | `def` | 659 |
-| `fun` | 273 |
+| `fun` | 274 |
 | `datatype` | 44 |
 | `typeabbrev` | 12 |
 | `const` | 14 |
