@@ -1,5 +1,5 @@
 theory interval_tree_impl
-imports sep_logic, interval_tree, bst_impl
+imports sep_logic, interval_tree, linked_list
 description "Imperative interval trees: node assertion, insertion and overlap search"
 
 datatype inode =

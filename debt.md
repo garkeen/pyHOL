@@ -399,9 +399,6 @@ python -m repl.client --port 8854 --stdin < steps.txt
 - 无 importer 的文件：`filter`、`topology`、`record` 暂时没有消费者；
   `mem` 由 `imperative/programs/ll_while.imp` 使用；`sat`/`smt` 是求解器支持，
   不是数学库。
-- `interval_tree_impl` 为了 `to_addr_opt`/`from_addr_opt` 引入 `bst_impl`，
-  连带把 bst 的 `tree_set`/`tree_sorted`/`tree_sorted_lr` 带进闭包；应改为
-  直接依赖 `linked_list` 或把地址转换下沉到 `heap`/`sep_logic`。
 - `sep_examples` 作为 umbrella 导入全部 A6；命名修复后可作为“A6 完整可加载”的证据。
 
 ### 10.6 机制使用

@@ -1,5 +1,5 @@
 theory rbtree_impl
-imports sep_logic, rbtree, bst_impl
+imports sep_logic, rbtree, linked_list
 description "Imperative red-black trees: node assertion, insertion and search"
 
 datatype rbnode 'a 'b =
