@@ -210,7 +210,8 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 
 ### 5.2 静默失败
 
-- `core/basic.py` 的 size 族生成失败 → `derived=None` 直接跳过；
+- `core/basic.py` 的 size 族生成失败原因现在记录在 `cache['size_errors']`，
+  未生成列表在 `cache['size_pending']`；仍需逐条判定真实失败并处理；
 - `core/datgen.py` 多处失败即 `return False/None`，无对外信号；
 - `method/methods/core.py` 用 `except AssertionError: pass` 把"该 gap 不是
   平凡的"当控制流；

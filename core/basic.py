@@ -431,21 +431,34 @@ def load_theory_cache(filename):
                     return False
             return True
 
+        size_errors = cache.setdefault('size_errors', {})
+
         def _generate_sizes():
             from core import datgen
             still = []
             if not _size_family_ready():
+                # The comparison lemmas are not in scope yet, so no attempt
+                # is made; an old attempt's "unknown type" is not a failure
+                # of this stage.
+                for datatype in pending_sizes:
+                    size_errors.pop(datatype.get('name'), None)
                 return list(pending_sizes)
             for datatype in pending_sizes:
                 try:
                     derived = datgen.expand_size(datatype)
-                except Exception:
+                except Exception as error:
+                    # The family is retried after every later item, so a
+                    # failure here is recorded rather than swallowed; a
+                    # later success clears it.
+                    size_errors[datatype['name']] = '%s: %s' % (
+                        type(error).__name__, error)
                     if os.environ.get('PYHOL_DATGEN_DEBUG'):
                         raise
                     derived = None
                 if derived is None or not _size_family_ready():
                     still.append(datatype)
                     continue
+                size_errors.pop(datatype['name'], None)
                 for derived_item in derived:
                     derived_item['_src'] = datatype.get('_src')
                 _load_group(derived)
@@ -473,6 +486,11 @@ def load_theory_cache(filename):
                     _load_group(derived)
             if pending_sizes:
                 pending_sizes = _generate_sizes()
+
+        if pending_sizes:
+            cache['size_pending'] = [
+                d.get('name') or ' and '.join(g['name'] for g in d.get('groups', []))
+                for d in pending_sizes]
 
     return cache
 
