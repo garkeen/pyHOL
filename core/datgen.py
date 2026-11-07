@@ -860,6 +860,8 @@ def expand_size(data, errors=None):
     item = fungen._entry(size_fun_lines(name, data['args'], constrs, params, spec))
     derived = fungen.expand_item(item, errors=errors)
     if derived is None:
+        if errors is not None:
+            errors.setdefault(name, 'the size function could not be emitted')
         return None
     recursive = [(c, j) for c in constrs for j in range(len(constr_args(c)[0]))
                  if constr_args(c)[0][j] == T]
@@ -867,6 +869,10 @@ def expand_size(data, errors=None):
         suffix = '' if len(recursive) == 1 else '_%d' % (k + 1)
         lines = size_less_lines(name, data['args'], c, p, params, spec, suffix)
         if lines is None:
+            if errors is not None:
+                errors[name] = (
+                    'the size-less comparison for constructor %s argument %d '
+                    'could not be generated' % (c['name'], p + 1))
             return None
         derived.append(fungen._entry(lines))
     return derived

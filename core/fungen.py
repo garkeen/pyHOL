@@ -1134,7 +1134,14 @@ def _measure_order(arg_types, def_names, cname, eqs, calls, dmap,
     mdefs.update(extra_mdefs or {})
     rows = [(tupled_arg(c), _tuple_of(eqs[i]))
             for i, cs in enumerate(calls) for c in cs]
-    return measure.infer(measures, rows, dmap, sizes, mdefs), sizes, mdefs
+    from kernel import theory
+    try:
+        return measure.infer(measures, rows, dmap, sizes, mdefs), sizes, mdefs
+    except theory.TheoryException as error:
+        raise FunGenError(
+            'fun %s: the measure search could not print a recursive call '
+            'term (%s); a call nested inside another call argument is not '
+            'supported yet' % (cname, error))
 
 
 def _subterm(T):
