@@ -1124,7 +1124,8 @@ def fun_clauses(data, eqs, name, ty):
 
 
 def _measure_order(arg_types, def_names, cname, eqs, calls, dmap,
-                   extra_measures=(), extra_sizes=None, extra_mdefs=None):
+                   extra_measures=(), extra_sizes=None, extra_mdefs=None,
+                   print_name=None):
     """The measures the definition descends through, or None.
 
     None means the measure search found no order: the caller then keeps
@@ -1143,10 +1144,15 @@ def _measure_order(arg_types, def_names, cname, eqs, calls, dmap,
     `extra_measures` are candidates the caller built (a mutual block's
     measures, one per argument position over the sum the group is encoded
     in); they come first, so a definition that the caller's measures
-    express is not decided by the registry's own.  `extra_sizes` and
+    expresses is not decided by the registry's own.  `extra_sizes` and
     `extra_mdefs` are the tables those measures reduce with -- the leaves'
     sizes and their defining equations -- and are merged into the ones the
     registry collects.
+
+    `print_name` is the constant being defined, which the default printer
+    cannot resolve yet.  The cells' text names it as a variable of the same
+    name and type; the emitted proof parses that name as the constant once
+    the definition exists.
     """
     sizes, measures = _measure_registry(cname, arg_types, def_names)
     sizes.update(extra_sizes or {})
@@ -1156,13 +1162,16 @@ def _measure_order(arg_types, def_names, cname, eqs, calls, dmap,
     rows = [(tupled_arg(c), _tuple_of(eqs[i]))
             for i, cs in enumerate(calls) for c in cs]
     from kernel import theory
+    printer = lambda t: _prints_defs(
+        (print_name or cname, cname + '_in'), t)
     try:
-        return measure.infer(measures, rows, dmap, sizes, mdefs), sizes, mdefs
+        return (measure.infer(measures, rows, dmap, sizes, mdefs,
+                              printer=printer),
+                sizes, mdefs)
     except theory.TheoryException as error:
         raise FunGenError(
             'fun %s: the measure search could not print a recursive call '
-            'term (%s); a call nested inside another call argument is not '
-            'supported yet' % (cname, error))
+            'term (%s)' % (cname, error))
 
 
 def _subterm(T):
@@ -1211,17 +1220,21 @@ def _const_as_var(names, t):
     return t
 
 
-def _prints_def(name, t):
-    """Print a term that mentions the constant being defined.
+def _prints_defs(names, t):
+    """Print a term that mentions constants not registered yet.
 
-    The constant is not in the theory yet -- the items this call is about
-    to emit are what registers it -- and the printer looks a constant's
-    signature up, so printing such a term as it stands fails.  A variable
-    of the same name and type prints to the same text, and the parser that
-    reads the emitted item resolves that name to the constant, which
-    exists by then.
+    The constants are not in the theory yet -- the items this call is
+    about to emit are what registers them -- and the printer looks a
+    constant's signature up, so printing such a term as it stands fails.
+    A variable of the same name and type prints to the same text, and the
+    parser that reads the emitted item resolves that name to the constant,
+    which exists by then.
     """
-    return _prints(_const_as_var(name, t))
+    return _prints(_const_as_var(names, t))
+
+
+def _prints_def(name, t):
+    return _prints_defs(name, t)
 
 
 def _prints(t):
@@ -1260,6 +1273,12 @@ def _printt_plain(T):
 def _arg_text(t):
     """A term used as an argument: applications need parentheses."""
     text = _prints(t)
+    return "(%s)" % text if t.is_comb() else text
+
+
+def _arg_text_def(name, t, cname=None):
+    """`_arg_text` for a term that mentions the constant being defined."""
+    text = _prints_defs((name, (cname or name) + '_in'), t)
     return "(%s)" % text if t.is_comb() else text
 
 
@@ -1323,6 +1342,32 @@ def _free_bound(t, depth=0):
     return False
 
 
+def _internalize_nested_calls(calls, f_const, cname, n, arg_types, res_type):
+    """Replace calls nested in a call's arguments by the fixed-point name.
+
+    The equation body is built with `g` in place of every recursive call,
+    and `cut_def` turns `g` into the internal fixed-point function.  A call
+    that appears inside another call's argument is therefore the internal
+    constant by the time the outer condition is matched.  The obligation
+    must state the same term, so the nested occurrences are renamed here;
+    the outer call itself stays the user-facing constant.
+    """
+    internal = Const(cname + '_in',
+                     TFun(tupled_type(arg_types), res_type))
+
+    def repl(t):
+        if t.is_comb():
+            h, args = t.strip_comb()
+            if h == f_const and len(args) == n:
+                return internal(tupled_arg([repl(a) for a in args]))
+            return repl(t.fun)(repl(t.arg))
+        if t.is_abs():
+            return Abs(t.var_name, t.var_T, repl(t.body))
+        return t
+
+    return [[repl(a) for a in call] for call in calls]
+
+
 def _calls(t, f_const, n, under_binder=False):
     """Recursive calls in t, as argument lists.
 
@@ -1341,6 +1386,15 @@ def _calls(t, f_const, n, under_binder=False):
                     'fun %s: recursive call under a binder mentions a bound '
                     'variable; the decrease obligation cannot be stated '
                     'outside that binder' % f_const.name)
+            # A call may carry another call in one of its arguments
+            # (`quicksort_fuel n (quicksort_fuel n ...) ...`).  Both are
+            # recursive calls and both need a decrease obligation.  The
+            # inner one is collected first: `cut_def` rewrites the *inner*
+            # `g` into the recursive constant, and only then does the outer
+            # call's argument tuple match the obligation stated with that
+            # constant.
+            for a in args:
+                res.extend(_calls(a, f_const, n, under_binder))
             res.append(args)
             return res
         res.extend(_calls(t.fun, f_const, n, under_binder))
@@ -2657,7 +2711,7 @@ def _emit_closing(prover, closing, g, lines=False):
 
 
 def _measure_obligation(prover, order, arg_types, call, pat, dmap, sizes, mdefs,
-                        g, name, i, lines=False):
+                        g, name, i, lines=False, cname=None):
     """One recursive call's decrease, walked through the measure chain.
 
     The call is discharged at the first column where it strictly
@@ -2674,7 +2728,9 @@ def _measure_obligation(prover, order, arg_types, call, pat, dmap, sizes, mdefs,
     equation's own obligation, which is what discharges the condition
     `cut_def` leaves in the equation's goal.
     """
-    walk = measure.row(order, call, pat, dmap, sizes, mdefs)
+    defs = (name, (cname or name) + '_in')
+    walk = measure.row(order, call, pat, dmap, sizes, mdefs,
+                       lambda t: _prints_defs(defs, t))
     if walk is None:
         raise FunGenError(
             'fun %s: the measure order does not discharge the recursive '
@@ -2702,7 +2758,7 @@ def _measure_obligation(prover, order, arg_types, call, pat, dmap, sizes, mdefs,
         if not auto_closed:
             _emit_closing(prover, c.closing, cur, lines)
         cell_facts.append(cell)
-    call_text, pat_text = _arg_text(call), _arg_text(pat)
+    call_text, pat_text = _arg_text_def(name, call, cname), _arg_text(pat)
     tail = None
     for j in range(len(walk) - 1, -1, -1):
         chain = _measure_chain_text(arg_types, order, j)
@@ -3011,8 +3067,9 @@ def _elims_entry(name, cname, arg_types, res_type, eqs, lhs):
     T = tupled_arg(xs)
     lines = ['theorem %s_elims' % cname,
              '  fixes %s' % _typenames(xs + [y, P]),
-             '  prop %s' % _prints_def(name, _elims_prop(
-                 name, arg_types, res_type, eqs, lhs, xs, y, P)),
+             '  prop %s' % _prints_defs(
+                 (name, cname + '_in'),
+                 _elims_prop(name, arg_types, res_type, eqs, lhs, xs, y, P)),
              'proof']
     prover = _Proof()
     names = _Names()
@@ -3072,7 +3129,8 @@ def _elims_entry(name, cname, arg_types, res_type, eqs, lhs):
         # that a boolean right hand side is written the way the parser
         # reads it back (`y ⟷ ¬(...)`, not `y = ¬(...)`).
         cut = prover.step('cut "%s" goal=%d'
-                          % (_prints_def(name, Eq(y, _subst(eqs[k].rhs, env))),
+                          % (_prints_defs((name, cname + '_in'),
+                                          Eq(y, _subst(eqs[k].rhs, env))),
                              goal))
         # The cut is a goal; closing it by the rewrite is what leaves the
         # proposition as a fact, under the id that step creates.
@@ -3329,7 +3387,9 @@ def _induct_entry(name, cname, arg_types, res_type, eqs, positions, calls,
     P = Var(pred_name, TFun(Tup, BoolType))
     lines = ['theorem %s_induct' % cname,
              '  fixes %s :: %s ⇒ bool' % (pred_name, _printt(Tup)),
-             '  prop %s' % _prints(_induct_prop(arg_types, lhs, tcalls, P)),
+             '  prop %s' % _prints_defs(
+                 (name, cname + '_in'),
+                 _induct_prop(arg_types, lhs, tcalls, P)),
              'proof']
     prover = _Proof()
     names = _Names()
@@ -3357,7 +3417,7 @@ def _induct_entry(name, cname, arg_types, res_type, eqs, positions, calls,
         if order is not None:
             return _measure_obligation(prover, order, arg_types, tcall,
                                        _tuple_of(req), dmap, sizes, mdefs,
-                                       goal, name, k, lines=True)
+                                       goal, name, k, lines=True, cname=cname)
         if descent:
             return _given_obligation(prover, arg_types, r, relation, tcall,
                                      _tuple_of(req), descent, goal, name, k,
@@ -3431,9 +3491,10 @@ def _induct_entry(name, cname, arg_types, res_type, eqs, positions, calls,
         pfacts = []
         for tcall in ren_call:
             imp = prover.step('← inst "%s" goal=%d facts=[%d]'
-                              % (_arg_text(tcall), goal, ih))
+                              % (_arg_text_def(name, tcall, cname), goal, ih))
             cut = prover.step('cut "%s_rel %s %s" goal=%d'
-                              % (cname, _arg_text(tcall), pname, goal))
+                              % (cname, _arg_text_def(name, tcall, cname),
+                                 pname, goal))
             if order is not None or descent:
                 # The measure chain's cut and the user's lemma both state the
                 # obligation with the *pattern*, which is what the equation's
@@ -3663,7 +3724,7 @@ def _def_entry(name, cname, arg_types, res_type, eqs, positions, i, conds,
         if order is not None:
             facts.append(_measure_obligation(prover, order, arg_types, tcall,
                                              _tuple_of(eq), dmap, sizes, mdefs,
-                                             g, name, i))
+                                             g, name, i, cname=cname))
             continue
         obligation_prop = _decrease_prop(arg_types, r, tcall, _tuple_of(eq))
         if test_inst is not None and test_inst[0] == obligation_prop:
@@ -3839,7 +3900,8 @@ def _expand(data, declared=None, extra_measures=(), extra_sizes=None,
         for c in _calls(eq.rhs, f_const, len(arg_types)):
             if c not in tuples:
                 tuples.append(c)
-        calls.append(tuples)
+        calls.append(_internalize_nested_calls(
+            tuples, f_const, cname, len(arg_types), arg_types, res_type))
     # A recursion position without a subterm relation in scope (a datatype
     # no constructor recurses into, the sum a mutual definition is encoded
     # in) is not the end of the story: the measures below are decided by
@@ -3902,7 +3964,7 @@ def _expand(data, declared=None, extra_measures=(), extra_sizes=None,
         order, sizes, mdefs = _measure_order(arg_types, (name, cname), cname,
                                              eqs, calls, dmap,
                                              extra_measures, extra_sizes,
-                                             extra_mdefs)
+                                             extra_mdefs, print_name=name)
         try:
             _require_in_scope(arg_types, r, order)
         except FunGenError:

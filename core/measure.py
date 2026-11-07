@@ -909,7 +909,7 @@ def _comparison(kind, left, right, dmap, sizes, mdefs, props=True):
     return steps, closing
 
 
-def measure_text(measure, p):
+def measure_text(measure, p, printer=None):
     """The measure the way the relation writes it.
 
     A named measure is written as its constant -- there the application
@@ -917,21 +917,29 @@ def measure_text(measure, p):
     can compare with a fact.  An unnamed one is written as a lambda, which
     is only usable where the goal keeps the redex (a test of the
     inference, not the emitter's output).
+
+    `printer` is the emitter's hook for terms mentioning the constant
+    being defined: that constant is not in the theory yet, so the default
+    printer cannot write it.  The text is unchanged; only the resolution
+    of the name is supplied by the caller.
     """
     from core import fungen
     if measure.def_name is not None:
         return measure.def_name
     Tup = fungen._printt(p.get_type())
-    return '(%%%s::%s. %s)' % (p.name, Tup, fungen._prints(measure.body(p)))
+    print_body = printer or fungen._prints
+    return '(%%%s::%s. %s)' % (p.name, Tup, print_body(measure.body(p)))
 
 
-def _app_text(measure, p, tup):
+def _app_text(measure, p, tup, printer=None):
     """The measure applied to one tuple, as the rule states it."""
     from core import fungen
-    return '(%s) (%s)' % (measure_text(measure, p), fungen._prints(tup))
+    print_term = printer or fungen._prints
+    return '(%s) (%s)' % (measure_text(measure, p, printer),
+                          print_term(tup))
 
 
-def cell(measure, call, lhs, dmap, sizes=None, mdefs=None):
+def cell(measure, call, lhs, dmap, sizes=None, mdefs=None, printer=None):
     """The cell of one call at one measure, or None when unusable.
 
     `call` and `lhs` are the tupled arguments of the recursive call and of
@@ -948,8 +956,8 @@ def cell(measure, call, lhs, dmap, sizes=None, mdefs=None):
         if res is None:
             continue
         steps, closing = res
-        prop = '%s %s %s' % (_app_text(measure, p, call), sym,
-                             _app_text(measure, p, lhs))
+        prop = '%s %s %s' % (_app_text(measure, p, call, printer), sym,
+                             _app_text(measure, p, lhs, printer))
         return Cell(prop, 'lt' if kind == 'less' else 'le',
                     not measure.is_named(), steps, closing)
     return None
@@ -959,7 +967,7 @@ def cell(measure, call, lhs, dmap, sizes=None, mdefs=None):
 # The search.
 # ---------------------------------------------------------------------------
 
-def infer(measures, calls, dmap, sizes=None, mdefs=None):
+def infer(measures, calls, dmap, sizes=None, mdefs=None, printer=None):
     """The measures to build the relation from, most significant first.
 
     `calls` is a list of `(call tuple, the equation's own tuple)` pairs --
@@ -972,14 +980,15 @@ def infer(measures, calls, dmap, sizes=None, mdefs=None):
     """
     if not calls:
         return []
-    return _search(measures, list(calls), dmap, sizes or {}, mdefs or {})
+    return _search(measures, list(calls), dmap, sizes or {}, mdefs or {},
+                   printer)
 
 
-def _search(measures, calls, dmap, sizes, mdefs):
+def _search(measures, calls, dmap, sizes, mdefs, printer=None):
     if not calls:
         return []
     for measure in measures:
-        cells = [cell(measure, call, lhs, dmap, sizes, mdefs)
+        cells = [cell(measure, call, lhs, dmap, sizes, mdefs, printer)
                  for call, lhs in calls]
         if any(c is None for c in cells):
             continue
@@ -987,13 +996,13 @@ def _search(measures, calls, dmap, sizes, mdefs):
             continue
         rest = [c for c, cl in zip(calls, cells) if cl.kind == 'le']
         sub = _search([m for m in measures if m is not measure], rest, dmap,
-                      sizes, mdefs)
+                      sizes, mdefs, printer)
         if sub is not None:
             return [measure] + sub
     return None
 
 
-def row(order, call, lhs, dmap, sizes=None, mdefs=None):
+def row(order, call, lhs, dmap, sizes=None, mdefs=None, printer=None):
     """The columns one call walks, up to and including the strict one.
 
     A call is discharged at the first column where it strictly decreases
@@ -1002,7 +1011,7 @@ def row(order, call, lhs, dmap, sizes=None, mdefs=None):
     """
     res = []
     for measure in order:
-        c = cell(measure, call, lhs, dmap, sizes, mdefs)
+        c = cell(measure, call, lhs, dmap, sizes, mdefs, printer)
         if c is None:
             return None
         res.append((measure, c))

@@ -209,9 +209,9 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
   §4.1 未实现；
 - `core/datgen.py` 内部部分失败仍 `return False/None`；析构子生成时跳过的
   位置和原因现在写入 `cache['datatype_errors']`（当前为 0）；
-- 当前 `fun_errors` 35 条、`datatype_errors` 0 条；`size_errors` 现在只记录
-  “本来应有 size 但生成失败”的类型，之前的 12 条 Unknown type 重试已按
-  `size_expected` 清零；
+- 当前 `fun_errors` 34 条、`datatype_errors` 0 条；`size_errors` 现在只记录
+  “本来应有 size 但生成失败”的类型（当前 0），之前的 12 条 Unknown type
+  重试已按 `size_expected` 清零；
 - 全仓大量 `assert` 同时承担输入校验和控制流，`python -O` 会改变语义。
 
 ### 5.2 D 的验收
