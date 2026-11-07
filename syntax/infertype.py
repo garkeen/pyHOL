@@ -290,7 +290,12 @@ def infer_printed_type(t, *, ctxt=None):
             t.var_T = t.backup_var_T
             recover_const_type(t.body)
 
-    for i in range(100):
+    # Backfilling an ascription can expose another internal type at a
+    # smaller subterm, so this is a fixed-point loop.  The bound is a loop
+    # guard, not a heuristic: a non-converging term is reported instead of
+    # being accepted with an internal type left in it.
+    max_backfill_rounds = 100
+    for i in range(max_backfill_rounds):
         clear_const_type(t)
         try:
             type_infer(t, forbid_internal=False, ctxt=ctxt)
@@ -329,10 +334,10 @@ def infer_printed_type(t, *, ctxt=None):
             recover_const_type(t)
 
         if to_replace is None:
-            break
+            return None
 
         to_replace.print_type = True
 
-    assert i != 99, "infer_printed_type: infinite loop."
-
-    return None
+    raise TypeInferenceException(
+        'infer_printed_type: type backfill did not converge after %d rounds'
+        % max_backfill_rounds)

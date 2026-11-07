@@ -462,6 +462,7 @@ class ProofState():
 
 @register_method('cut')
 class cut_method(Method):
+    directions = ('direct',)
     """Insert intermediate goal."""
     def __init__(self):
         self.sig = ['cut_goal']
@@ -1008,6 +1009,7 @@ class intro(Method):
 
 @register_method('elim')
 class elim(Method):
+    directions = ('direct',)
     """Make use of an exists fact."""
     list_params = {'names'}
     def __init__(self):
@@ -1209,6 +1211,7 @@ class induct(Method):
 
 @register_method('var')
 class var(Method):
+    directions = ('direct',)
     """Create new variable."""
     def __init__(self):
         self.sig = ['name', 'type']
@@ -1278,6 +1281,7 @@ _forall_elim = inst_forall_impl()
 
 @register_method('rewrite')
 class rewrite(Method):
+    directions = ('backward', 'forward')
     """Rewrite a goal or a fact.
 
     Mode is inferred from the state shape (recorded steps carry no
@@ -1349,6 +1353,7 @@ class rewrite(Method):
 
 @register_method('forward')
 class forward(Method):
+    directions = ('forward',)
     """Forward reasoning: derive a new fact line.
 
     Mode is inferred: with a theorem argument the theorem is applied to
@@ -1384,6 +1389,7 @@ class forward(Method):
 
 @register_method('inst')
 class inst(Method):
+    directions = ('backward', 'forward')
     """Instantiation.
 
     Mode is inferred: with selected facts, instantiate a forall fact

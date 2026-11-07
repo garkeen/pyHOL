@@ -13,7 +13,10 @@
 # land in core/ at the step-9 rename.
 
 from kernel import theory
-from core.conv import then_conv, top_conv, rewr_conv, beta_norm_conv
+from core.conv import (
+    ConvException, then_conv, top_conv, rewr_conv, beta_norm_conv,
+)
+from kernel.proofterm import TacticException
 
 
 def simp_sweep(C, *, max_rounds=100, pts=None):
@@ -53,7 +56,7 @@ def simp_sweep(C, *, max_rounds=100, pts=None):
         for nm in uncond_names:
             try:
                 top_conv(rewr_conv(nm)).get_proof_term(current)
-            except Exception:
+            except ConvException:
                 continue
             cv_i = top_conv(rewr_conv(nm))
             round_cv = cv_i if round_cv is None else then_conv(round_cv, cv_i)
@@ -61,11 +64,11 @@ def simp_sweep(C, *, max_rounds=100, pts=None):
             for nm, As in cond_thms:
                 try:
                     cond_pts = [auto.solve(A, pts) for A in As]
-                except Exception:
+                except TacticException:
                     continue
                 try:
                     top_conv(rewr_conv(nm, conds=cond_pts)).get_proof_term(current)
-                except Exception:
+                except ConvException:
                     continue
                 cv_i = top_conv(rewr_conv(nm, conds=cond_pts))
                 round_cv = cv_i if round_cv is None else then_conv(round_cv, cv_i)

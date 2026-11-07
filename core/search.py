@@ -51,16 +51,18 @@ def key_of_term(t):
     return 'V'
 
 
-def _subterm_keys(t, acc, depth=0, max_depth=6):
-    """Collect the skeleton keys of all subterms of t (bounded depth)."""
-    if depth > max_depth:
-        return
+def _subterm_keys(t, acc):
+    """Collect the skeleton keys of all subterms of t.
+
+    Terms are finite trees, so the traversal needs no depth cap: a cap
+    would silently omit every candidate below it from the index.
+    """
     acc.add(key_of_term(t))
     if t.is_comb():
-        _subterm_keys(t.fun, acc, depth + 1, max_depth)
-        _subterm_keys(t.arg, acc, depth + 1, max_depth)
+        _subterm_keys(t.fun, acc)
+        _subterm_keys(t.arg, acc)
     elif t.is_abs():
-        _subterm_keys(t.body, acc, depth + 1, max_depth)
+        _subterm_keys(t.body, acc)
 
 
 def _head_of_key(key):

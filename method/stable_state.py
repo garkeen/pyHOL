@@ -10,6 +10,7 @@ Thm (proposition + hyps), which is stable across goal->fact transitions.
 
 from typing import List, Dict, Optional, Tuple
 from copy import copy
+import traceback
 
 from kernel.term import Term, Var
 from kernel.thm import Thm
@@ -32,27 +33,6 @@ from syntax.logicops import strip_exists
 # display, but no stable ID of their own.
 _SKIP_RULES = {'intros', 'auto_close'}
 
-# Method direction classification
-BACKWARD = {
-    'rule', 'resolve', 'intro', 'cases', 'type_cases', 'rewrite', 'apply_prev',
-    'inst', 'induct', 'refl', 'eq_intro', 'trans',
-    'unfold', 'simp', 'assumption',
-    'norm', 'z3', 'beta',
-    'vcg',
-}
-FORWARD = {
-    'forward', 'rewrite', 'inst',
-}
-
-
-# Structural methods: they reshape the proof (insert a goal, declare a
-# variable, decompose an exists fact) rather than consuming a goal.
-# UI-only classification -- deliberately separate from BACKWARD/FORWARD,
-# which drive the .pyhol direction arrows (accept/cut/var/elim carry no
-# arrow there, see manual/06_method.md §6).
-_STRUCTURAL_METHODS = {'cut', 'var', 'elim'}
-
-
 def _method_directions(sig: dict) -> dict:
     """Classify each available method for the frontend method picker.
 
@@ -68,17 +48,9 @@ def _method_directions(sig: dict) -> dict:
     """
     res = {}
     for name in sig:
-        if name in _STRUCTURAL_METHODS:
-            res[name] = ['direct']
-            continue
-        dirs = []
-        # Backward unless the method is forward-only.  Dual-mode methods
-        # (rewrite/inst) are in both sets and get both directions.
-        if name in BACKWARD or name not in FORWARD:
-            dirs.append('backward')
-        if name in FORWARD:
-            dirs.append('forward')
-        res[name] = dirs
+        method = global_methods.get(name)
+        directions = getattr(method, 'directions', ('backward',))
+        res[name] = list(directions)
     return res
 
 
@@ -103,6 +75,18 @@ class StableProofState:
         self.next_sid = 1
         self.rpt = None
         self.trust = frozenset()
+        # The last failed step and the exception behind it.  Replay callers
+        # that keep going on failure still need the reason when the proof is
+        # rejected, instead of only the fact that it was.
+        self.last_error = None
+
+    def _failed(self, step, error):
+        self.last_error = (step, error, traceback.format_exc())
+        return False
+
+    def _failed_message(self, step, message):
+        self.last_error = (step, ProofStateException(message), message)
+        return False
 
     def _ensure_sid(self, th: Thm) -> int:
         if th not in self.th2sid:
@@ -177,8 +161,8 @@ class StableProofState:
                 apply_method(self.state, step)
                 self.state.verify(compute_only=True)
                 self._find_new_items(old_ths)
-            except Exception:
-                return False
+            except Exception as error:
+                return self._failed(step, error)
         return True
 
     def replay_new(self, new_steps: list) -> bool:
@@ -250,16 +234,21 @@ class StableProofState:
             # Forward step without a goal: insert at the first open goal
             goal = self._find_insertion_point(list(ns.facts))
             if goal is None:
-                return False
+                return self._failed_message(
+                    ns, 'no insertion point for facts %s' % ns.facts)
         goal_pos = sid2pos.get(goal)
         if goal_pos is None:
-            return False
+            return self._failed_message(
+                ns, 'goal sid %r not found; live sids=%s'
+                % (goal, sorted(sid2pos)))
 
         fact_pos = []
         for f in ns.facts:
             fp = sid2pos.get(f)
             if fp is None:
-                return False
+                return self._failed_message(
+                    ns, 'fact sid %r not found; live sids=%s'
+                    % (f, sorted(sid2pos)))
             fact_pos.append(fp)
 
         # Build step dict for apply_method
@@ -272,8 +261,8 @@ class StableProofState:
         try:
             apply_method(self.state, step_dict)
             self.state.verify(compute_only=True)
-        except Exception:
-            return False
+        except Exception as error:
+            return self._failed(ns, error)
 
         # Assign stable IDs to new items
         new_items = self._find_new_items(old_ths)
@@ -305,14 +294,17 @@ class StableProofState:
                 if strict:
                     raise ProofStateException(
                         'no insertion point for facts %s' % step.get('facts'))
-                return False
+                return self._failed_message(
+                    step, 'no insertion point for facts %s' % step.get('facts'))
         goal_pos = sid2pos.get(goal)
         if goal_pos is None:
             if strict:
                 raise ProofStateException(
                     'goal sid %r not found; live sids=%s'
                     % (goal, sorted(sid2pos)))
-            return False
+            return self._failed_message(
+                step, 'goal sid %r not found; live sids=%s'
+                % (goal, sorted(sid2pos)))
 
         fact_pos = []
         for f in step.get('facts', []):
@@ -322,7 +314,9 @@ class StableProofState:
                     raise ProofStateException(
                         'fact sid %r not found; live sids=%s'
                         % (f, sorted(sid2pos)))
-                return False
+                return self._failed_message(
+                    step, 'fact sid %r not found; live sids=%s'
+                    % (f, sorted(sid2pos)))
             fact_pos.append(fp)
 
         step_dict = {'method_name': step['method_name'], 'goal_id': goal_pos}
@@ -340,10 +334,10 @@ class StableProofState:
         try:
             apply_method(self.state, step_dict)
             self.state.verify(compute_only=True)
-        except Exception:
+        except Exception as error:
             if strict:
                 raise
-            return False
+            return self._failed(step, error)
 
         new_items = self._find_new_items(old_ths)
 
@@ -391,7 +385,8 @@ class StableProofState:
         try:
             apply_method(self.state, step_dict)
             self.state.verify(compute_only=True)
-        except Exception:
+        except Exception as error:
+            self._failed(step_dict, error)
             return None
         return self._find_new_items(old_ths)
 
@@ -762,7 +757,11 @@ def _verify_replay(item, name, trust=frozenset()):
     sps = StableProofState.create(item.prop, vars_dict, trust=trust)
     for step in item.steps:
         if not sps.apply_method_dict(step):
-            raise Exception('replay failed at step: %s' % step.get('method_name', '?'))
+            reason = ''
+            if sps.last_error is not None:
+                reason = ': %s' % sps.last_error[1]
+            raise Exception('replay failed at step: %s%s'
+                            % (step.get('method_name', '?'), reason))
     return sps.num_gaps
 
 from core import verify as _verify_mod

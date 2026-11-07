@@ -78,6 +78,11 @@ def register_method(name):
 class Method:
     """Methods represent potential actions on the state."""
     list_params = set()  # param names that are comma-separated lists (rendered as +/- fields)
+    # Directions the method picker offers.  A method that consumes a goal
+    # is backward, one that only derives facts is forward, and one that
+    # reshapes the proof without consuming either is direct.  Dual-mode
+    # methods list both, so callers never classify by name.
+    directions = ('backward',)
     def search(self, state, id, prevs):
         """Search for parameters on which the method can be applied
         given the current proof state.

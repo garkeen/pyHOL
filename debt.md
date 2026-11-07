@@ -202,21 +202,18 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 - 析构子命名表写死 `nat`/`list`/`prod` 的构造子；
 - 度量引擎纯 `nat`，写死 `Suc`/`plus`/`times`/`minus`/`Pre`；
 - 用 nat 定理名当 size 族生成闸门；
-- 方法方向表硬编码方法名集合；"不在 FORWARD 里就算 backward"；
 - `imperative/imp_compile.py` 类型只认 `nat`/`nat[N]`/`ref`，写死堆伪变量名
   `s` 与函数名 `ll`；
 - 打印层写死 `prod` 的二元组括号规则；
-- 启发式上限（`max_depth=6`、100 轮类型回填）。
+- `solve_hints` 的递归深度上限 6 是防止回溯爆炸的性能边界：超出即
+  `TacticException`，不静默；类型回填与子项索引的深度上限已删除。
 
 ### 5.2 静默失败
 
 - `core/basic.py` 的 size 族生成失败 → `derived=None` 直接跳过；
 - `core/datgen.py` 多处失败即 `return False/None`，无对外信号；
-- `method/stable_state.py` 的 `apply_method_dict`/`apply_method_raw` 捕获一切
-  异常后返回 `False`/`None`，原因被丢弃；
 - `method/methods/core.py` 用 `except AssertionError: pass` 把"该 gap 不是
   平凡的"当控制流；
-- `core/macro/simp.py` 宽 `except Exception: continue`；
 - 全仓大量 `assert` 同时承担输入校验和控制流，`python -O` 会改变语义。
 
 ### 5.3 D 的验收
