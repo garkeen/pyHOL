@@ -1,5 +1,5 @@
 theory mapping_str
-imports option, list, set, lists_ex
+imports option, option_size, list, set, lists_ex
 description "Functional mappings with an explicit evaluation operator, as used by the auto2 data-structure development"
 
 datatype mapping 'a 'b =

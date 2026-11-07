@@ -1,5 +1,5 @@
 theory heap
-imports nat, option, list, prod, either, string
+imports nat, option, list, prod, either, string, option_size
 description "Typed heap monad: address space, reference and array cells, and a nat encoding for stored values"
 
 header "Encoding of stored values"

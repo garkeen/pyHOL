@@ -51,6 +51,11 @@ class OptionSizeTest(unittest.TestCase):
         self.assertIn('SomeC', table)
         self.assertEqual(table['SomeC'][0], 'option_size_def_2')
 
+    def testConsumerImportSeesFamily(self):
+        basic.load_theory('heap')
+        self.assertIsNotNone(
+            fungen._size_family(TConst('option', NatType), set()))
+
 
 if __name__ == '__main__':
     unittest.main()
