@@ -5,11 +5,13 @@ A `fun` definition is accepted only if its equations are structural
 recursion, following the mechanism of HOL Light's
 new_recursive_definition:
 
-  * exactly one argument has constructor patterns, in every equation;
+  * one or more arguments may have constructor patterns, in every
+    equation that constrains them;
   * the other arguments are plain variables;
-  * every recursive call is on a direct constructor argument of the
-    left-hand side pattern (of the recursion argument; the other call
-    arguments may be arbitrary terms, e.g. `TL l`).
+  * every recursive call decreases lexicographically: it is a direct
+    constructor argument at some pattern position, and every pattern
+    position before that one is passed unchanged (arguments after it may
+    be arbitrary terms, e.g. `TL l`).
 
 Equations that pass the check are consistent: a function satisfying
 them exists (by induction on the recursion argument), so they may be
@@ -75,17 +77,17 @@ def _classify_args(args, Targs):
     return patterns, vars, others
 
 
-def _walk(t, f_const, n, r, pattern_args, name, eq_no, in_call=False,
-          no_pattern=False):
+def _walk(t, f_const, n, positions, pattern_terms, name, eq_no,
+          in_call=False, no_pattern=False):
     """Check the recursive calls in the term t.
 
-    Every application of f_const is checked.  A partial application
-    (fewer than n arguments) is a recursive call only when it does not
-    form the fun part of a larger application of f_const.  In any
-    recursive call the recursion argument (if applied) must be one of
-    the pattern_args (the direct constructor arguments of the left-hand
-    side pattern).
-
+    A call must decrease lexicographically: at some pattern position r the
+    call passes a direct constructor argument of that position's pattern,
+    and every pattern position before r is passed unchanged.  Positions
+    after r are unconstrained.  That is the same order the `fun` emitter's
+    measure search uses, and it is what makes `nth (x # xs) (Suc n) =
+    nth xs n` structural: the list argument decreases, so the number
+    argument need not.
     """
     if t.is_comb():
         h, cargs = t.strip_comb()
@@ -95,22 +97,30 @@ def _walk(t, f_const, n, r, pattern_args, name, eq_no, in_call=False,
                 raise StructRecursionError(
                     "fun %s: equation %d: recursive call without any "
                     "constructor pattern" % (name, eq_no))
-            if r >= len(cargs):
+            if len(cargs) != n:
                 raise StructRecursionError(
                     "fun %s: equation %d: recursive call with %d "
                     "arguments, expected %d" % (
                         name, eq_no, len(cargs), n))
-            if cargs[r] not in pattern_args:
+            found = None
+            for r in positions:
+                _, pargs = pattern_terms[r].strip_comb()
+                if cargs[r] in pargs and all(
+                        cargs[q] == pattern_terms[q]
+                        for q in positions if q < r):
+                    found = r
+                    break
+            if found is None:
                 raise StructRecursionError(
                     "fun %s: equation %d: recursive call is not on a "
                     "subterm of the left-hand side pattern" % (
                         name, eq_no))
-        _walk(t.fun, f_const, n, r, pattern_args, name, eq_no,
+        _walk(t.fun, f_const, n, positions, pattern_terms, name, eq_no,
               in_call=is_call, no_pattern=no_pattern)
-        _walk(t.arg, f_const, n, r, pattern_args, name, eq_no,
+        _walk(t.arg, f_const, n, positions, pattern_terms, name, eq_no,
               in_call=False, no_pattern=no_pattern)
     elif t.is_abs():
-        _walk(t.body, f_const, n, r, pattern_args, name, eq_no,
+        _walk(t.body, f_const, n, positions, pattern_terms, name, eq_no,
               in_call=False, no_pattern=no_pattern)
 
 
@@ -259,8 +269,9 @@ def check_fun_recursion(name, type, rules):
     structural recursion.
 
     rules is a list of {'prop': equality term}.  Raises
-    StructRecursionError if the check fails.
-
+    StructRecursionError if the check fails.  A definition may match on
+    several arguments at once; the descent is lexicographic, exactly as in
+    the emitter's measure search.
     """
     Targs, _ = type.strip_type()
     n = len(Targs)
@@ -273,52 +284,37 @@ def check_fun_recursion(name, type, rules):
         pattern_positions.update(patterns)
 
     f_const = Const(name, type)
+    positions = tuple(sorted(pattern_positions))
 
-    if not pattern_positions:
+    if not positions:
         # No constructor patterns at all: allow only if there are no
         # recursive calls.
         for i, rule in enumerate(rules):
-            _walk(rule['prop'].rhs, f_const, n, 0, [], name, i + 1,
+            _walk(rule['prop'].rhs, f_const, n, (), {}, name, i + 1,
                   no_pattern=True)
         return
 
-    if len(pattern_positions) > 1:
-        raise StructRecursionError(
-            "fun %s: constructor patterns on arguments %s; only one "
-            "argument may have patterns" % (
-                name, ", ".join(str(i + 1) for i in sorted(pattern_positions))))
-
-    r = min(pattern_positions)
-
-    constrs_seen = set()
+    seen = set()
     for i, rule in enumerate(rules):
         prop = rule['prop']
         _, args = prop.lhs.strip_comb()
         patterns, _, others = _classify_args(args, Targs)
-
-        if r not in patterns:
-            raise StructRecursionError(
-                "fun %s: equation %d: argument %d must have a constructor "
-                "pattern in every equation" % (name, i + 1, r + 1))
-
-        bad = [j + 1 for j in others]
-        if bad:
+        if others:
             raise StructRecursionError(
                 "fun %s: equation %d: arguments %s must be plain variables "
-                "(only argument %d may have constructor patterns)" % (
-                    name, i + 1, ", ".join(str(j) for j in bad), r + 1))
+                "or constructor patterns" % (
+                    name, i + 1, ", ".join(str(j + 1) for j in others)))
 
-        h, _ = args[r].strip_comb()
-        if h.name in constrs_seen:
+        key = tuple(sorted(
+            (r, args[r].strip_comb()[0].name) for r in patterns))
+        if key in seen:
             raise StructRecursionError(
-                "fun %s: duplicate equations for constructor %s" % (
-                name, h.name))
-        constrs_seen.add(h.name)
+                "fun %s: duplicate equations for constructor pattern %s" % (
+                    name, " / ".join(h for _, h in key)))
+        seen.add(key)
 
-        # Direct constructor arguments of the pattern at position r.
-        _, pattern_args = args[r].strip_comb()
-
-        _walk(prop.rhs, f_const, n, r, pattern_args, name, i + 1)
+        pattern_terms = {r: args[r] for r in positions}
+        _walk(prop.rhs, f_const, n, positions, pattern_terms, name, i + 1)
 
 
 # ---------------------------------------------------------------------------

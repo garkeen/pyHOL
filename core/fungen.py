@@ -5033,11 +5033,13 @@ def _has_clauses(data):
     return bool(data.get('measure') or data.get('relation'))
 
 
-def expand_item(data, declared=None):
+def expand_item(data, declared=None, errors=None):
     """Item dicts for a `fun` definition, or None to keep it axiomatized.
 
     None means the definition is outside the supported increment, so the
     caller keeps the current mechanism; nothing is silently approved.
+    `errors`, when given, receives the reason under the definition's name,
+    so a loader can report why the fallback was taken.
     Set PYHOL_FUNGEN_DEBUG to see the underlying exception instead.
 
     A definition that carries a relation or a measure is the exception:
@@ -5057,18 +5059,30 @@ def expand_item(data, declared=None):
             # out of reach of would otherwise report only that it was not
             # emitted, and the item layer is where the user reads it.
             data['block_error'] = str(error)
+            if errors is not None:
+                errors[data.get('name') or ' and '.join(
+                    g['name'] for g in data.get('groups', []))] = (
+                        'FunGenError: %s' % error)
             return None
-        except Exception:
+        except Exception as error:
+            if errors is not None:
+                errors[data.get('name') or ' and '.join(
+                    g['name'] for g in data.get('groups', []))] = (
+                        '%s: %s' % (type(error).__name__, error))
             if os.environ.get('PYHOL_FUNGEN_DEBUG'):
                 raise
             return None
     try:
         return _expand(data, declared)
-    except FunGenError:
+    except FunGenError as error:
         if _has_clauses(data):
             raise
+        if errors is not None:
+            errors[data.get('name')] = 'FunGenError: %s' % error
         return None
-    except Exception:
+    except Exception as error:
+        if errors is not None:
+            errors[data.get('name')] = '%s: %s' % (type(error).__name__, error)
         if os.environ.get('PYHOL_FUNGEN_DEBUG') or _has_clauses(data):
             raise
         return None

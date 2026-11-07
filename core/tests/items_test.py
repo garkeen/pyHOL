@@ -245,9 +245,9 @@ class StructRecursionTest(unittest.TestCase):
         })
         self.assertIsNone(item.error)
 
-    def testFunBadMultiPatterns(self):
-        # Constructor patterns on two arguments (the current nth
-        # definition) must be rejected.
+    def testFunMultiPatterns(self):
+        # Constructor patterns on two arguments are structural when the
+        # recursive call decreases at the first one; `nth` is the sample.
         basic.load_theory('list')
         item = items.parse_item({
             "name": "nth",
@@ -258,8 +258,7 @@ class StructRecursionTest(unittest.TestCase):
             "ty": "def.ind",
             "type": "'a list => nat => 'a"
         })
-        self.assertIsNotNone(item.error)
-        self.assertIn('only one argument may have patterns', str(item.error))
+        self.assertIsNone(item.error)
 
     def testFunBadNotSubterm(self):
         # A recursive call on the whole pattern (Suc n) rather than a

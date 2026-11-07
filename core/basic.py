@@ -373,7 +373,9 @@ def load_theory_cache(filename):
             for item in group:
                 if item.get('ty') == 'def.ind':
                     from core import fungen
-                    derived = fungen.expand_item(item, declared)
+                    derived = fungen.expand_item(
+                        item, declared,
+                        errors=cache.setdefault('fun_errors', {}))
                     if derived is not None:
                         for derived_item in derived:
                             derived_item['_src'] = item.get('_src')
@@ -445,7 +447,7 @@ def load_theory_cache(filename):
                 return list(pending_sizes)
             for datatype in pending_sizes:
                 try:
-                    derived = datgen.expand_size(datatype)
+                    derived = datgen.expand_size(datatype, errors=size_errors)
                 except Exception as error:
                     # The family is retried after every later item, so a
                     # failure here is recorded rather than swallowed; a
@@ -479,7 +481,9 @@ def load_theory_cache(filename):
             _load_group([item_data])
             if item_data.get('ty') == 'type.ind':
                 from core import datgen
-                derived = datgen.expand_item(item_data, data['content'])
+                derived = datgen.expand_item(
+                    item_data, data['content'],
+                    errors=cache.setdefault('datatype_errors', {}))
                 if derived is not None:
                     for derived_item in derived:
                         derived_item['_src'] = item_data.get('_src')

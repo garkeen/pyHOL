@@ -593,19 +593,28 @@ def _wf_in_scope():
     return True
 
 
-def expand_item(data, content):
+def expand_item(data, content, errors=None):
     """The items the datatype block expands into, or None.
 
     None means nothing can be generated here -- no recursion position, the
     machinery not in scope, or the file stating the lemma itself -- and the
-    block is left exactly as written.  Set PYHOL_DATGEN_DEBUG to see the
+    block is left exactly as written.  `errors`, when given, receives the
+    reason under the datatype's name.  Set PYHOL_DATGEN_DEBUG to see the
     underlying exception instead of the silent fallback.
     """
     try:
         return _expand(data, content)
-    except fungen.FunGenError:
+    except fungen.FunGenError as error:
+        if errors is not None:
+            errors[data.get('name') or ' and '.join(
+                g['name'] for g in data.get('groups', []))] = (
+                    'FunGenError: %s' % error)
         return None
-    except Exception:
+    except Exception as error:
+        if errors is not None:
+            errors[data.get('name') or ' and '.join(
+                g['name'] for g in data.get('groups', []))] = (
+                    '%s: %s' % (type(error).__name__, error))
         if os.environ.get('PYHOL_DATGEN_DEBUG'):
             raise
         return None
@@ -787,7 +796,7 @@ def size_equation_index(constr):
     return constr['index'] + 1
 
 
-def expand_size(data):
+def expand_size(data, errors=None):
     """The datatype's size family, or None.
 
     A datatype whose constructors hold an argument the size can measure
@@ -834,7 +843,7 @@ def expand_size(data):
         # make strictly decrease: the column would never discharge a call.
         return None
     item = fungen._entry(size_fun_lines(name, data['args'], constrs, params, spec))
-    derived = fungen.expand_item(item)
+    derived = fungen.expand_item(item, errors=errors)
     if derived is None:
         return None
     recursive = [(c, j) for c in constrs for j in range(len(constr_args(c)[0]))
