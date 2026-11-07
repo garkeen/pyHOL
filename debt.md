@@ -99,8 +99,8 @@ HOL 库还有大量未证/公理/z3 步，A5/A6 的证明债仍未清。
 
 ### 2.4 当前剩余缺口
 
-- `list`/`multiset`：若干运算只有定义、没有引理；`nth_list_update_diff`、
-  `mset_list_swap`、`set_list_swap` 仍缺。
+- `list`/`multiset`：若干运算只有定义、没有引理；`mset_list_swap`、
+  `set_list_swap` 仍缺。
 - `filter` / `metric` / `topology`：三套网/滤子/开集接口没有统一。
 - `integral` / `realintegral`：两套积分 API 并存，命名不同。
 
@@ -335,11 +335,11 @@ python -m repl.client --port 8854 --stdin < steps.txt
 
 ### 10.1 规模与分层
 
-当前 `library/` 共 **98 个 `.pyhol`**，静态抽取到约 **5,783 条声明**：
+当前 `library/` 共 **98 个 `.pyhol`**，静态抽取到约 **5,784 条声明**：
 
 | 类别 | 数量 |
 |---|---:|
-| `theorem` | 4,758 |
+| `theorem` | 4,759 |
 | `def` | 659 |
 | `fun` | 274 |
 | `datatype` | 44 |
@@ -350,7 +350,7 @@ python -m repl.client --port 8854 --stdin < steps.txt
 | `class` | 5 |
 | `quotient` | 3 |
 
-其中 `theorem` 里 **2,216 条有 `proof`，2,542 条没有**；另有 **890 个
+其中 `theorem` 里 **2,217 条有 `proof`，2,542 条没有**；另有 **890 个
 `← z3` 步**。这说明当前“定义层完成”不等于“内容可验证”，证明债仍然是主体。
 
 按职责可分成八组（每组文件数相加为 98）：

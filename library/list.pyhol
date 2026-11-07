@@ -827,6 +827,113 @@ proof
   ← apply_prev goal=26 facts=[27,25]
 qed
 
+theorem nth_list_update_diff
+  fixes i :: nat, v :: 'a
+  prop !xs::'a list. !j::nat. ~(i = j) --> nth (list_update xs i v) j = nth xs j
+proof
+  ← induct i nat_induct goal=0
+    #[1] !xs. !j. ~(0 = j) --> nth (list_update xs 0 v) j = nth xs j
+    #[2] !n. (!xs. !j. ~(n = j) --> nth (list_update xs n v) j = nth xs j) --> (!xs. !j. ~(Suc n = j) --> nth (list_update xs (Suc n) v) j = nth xs j)
+  ← intro "xs, j" goal=1
+    #[3] _VAR xs
+    #[4] _VAR j
+    #[5] ~(0 = j)
+    #[6] nth (list_update xs 0 v) j = nth xs j
+  cut "~(0 = j) --> nth (list_update xs 0 v) j = nth xs j" goal=6
+    #[7] ~(0 = j) --> nth (list_update xs 0 v) j = nth xs j
+  ← type_cases j goal=7
+    #[8] ~((0::nat) = 0) --> nth (list_update xs 0 v) 0 = nth xs 0
+    #[9] !n. ~(0 = Suc n) --> nth (list_update xs 0 v) (Suc n) = nth xs (Suc n)
+  ← intro goal=8
+    #[10] ~((0::nat) = 0)
+    #[11] nth (list_update xs 0 v) 0 = nth xs 0
+  cut "(0::nat) = 0" goal=11
+    #[12] (0::nat) = 0
+  ← refl goal=12
+    #[13] (0::nat) = 0
+  → forward neg_e goal=11 facts=[10,13]
+    #[14] false
+  ← rule false_e goal=11 facts=[14]
+    #[15] nth (list_update xs 0 v) 0 = nth xs 0
+  ← intro n goal=9
+    #[16] _VAR n
+    #[17] ~(0 = Suc n)
+    #[18] nth (list_update xs 0 v) (Suc n) = nth xs (Suc n)
+  ← type_cases xs goal=18
+    #[19] nth (list_update [] 0 v) (Suc n) = nth [] (Suc n)
+    #[20] !x. !xs. nth (list_update (x # xs) 0 v) (Suc n) = nth (x # xs) (Suc n)
+  ← rewrite list_update_nil goal=19
+    #[21] nth (list_update [] 0 v) (Suc n) = nth [] (Suc n)
+  ← intro "x, ys" goal=20
+    #[22] _VAR x
+    #[23] _VAR ys
+    #[24] nth (list_update (x # ys) 0 v) (Suc n) = nth (x # ys) (Suc n)
+  ← rewrite list_update_zero goal=24
+    #[25] nth (v # ys) (Suc n) = nth (x # ys) (Suc n)
+  ← rewrite nth_cons_suc goal=25
+    #[26] nth (v # ys) (Suc n) = nth (x # ys) (Suc n)
+  ← apply_prev goal=6 facts=[7,5]
+  ← intro n goal=2
+    #[27] !xs. !j. ~(n = j) --> nth (list_update xs n v) j = nth xs j
+    #[28] !xs. !j. ~(Suc n = j) --> nth (list_update xs (Suc n) v) j = nth xs j
+  ← intro "xs, j" goal=28
+    #[29] ~(Suc n = j)
+    #[30] nth (list_update xs (Suc n) v) j = nth xs j
+  cut "~(Suc n = j) --> nth (list_update xs (Suc n) v) j = nth xs j" goal=30
+    #[31] ~(Suc n = j) --> nth (list_update xs (Suc n) v) j = nth xs j
+  ← type_cases j goal=31
+    #[32] ~(Suc n = 0) --> nth (list_update xs (Suc n) v) 0 = nth xs 0
+    #[33] !n1. ~(Suc n = Suc n1) --> nth (list_update xs (Suc n) v) (Suc n1) = nth xs (Suc n1)
+  ← intro goal=32
+    #[34] ~(Suc n = 0)
+    #[35] nth (list_update xs (Suc n) v) 0 = nth xs 0
+  ← type_cases xs goal=35
+    #[36] nth (list_update [] (Suc n) v) 0 = nth [] 0
+    #[37] !x. !xs. nth (list_update (x # xs) (Suc n) v) 0 = nth (x # xs) 0
+  ← rewrite list_update_nil goal=36
+    #[38] nth (list_update [] (Suc n) v) 0 = nth [] 0
+  ← intro "x, ys" goal=37
+    #[39] nth (list_update (x # ys) (Suc n) v) 0 = nth (x # ys) 0
+  ← rewrite list_update_cons goal=39
+    #[40] nth (x # list_update ys n v) 0 = nth (x # ys) 0
+  ← rewrite nth_cons_zero goal=40
+    #[41] nth (x # list_update ys n v) 0 = nth (x # ys) 0
+  ← intro n1 goal=33
+    #[42] _VAR n1
+    #[43] ~(Suc n = Suc n1)
+    #[44] nth (list_update xs (Suc n) v) (Suc n1) = nth xs (Suc n1)
+  ← type_cases xs goal=44
+    #[45] nth (list_update [] (Suc n) v) (Suc n1) = nth [] (Suc n1)
+    #[46] !x. !xs. nth (list_update (x # xs) (Suc n) v) (Suc n1) = nth (x # xs) (Suc n1)
+  ← rewrite list_update_nil goal=45
+    #[47] nth (list_update [] (Suc n) v) (Suc n1) = nth [] (Suc n1)
+  ← intro "x, ys" goal=46
+    #[48] nth (list_update (x # ys) (Suc n) v) (Suc n1) = nth (x # ys) (Suc n1)
+  ← rewrite list_update_cons goal=48
+    #[49] nth (x # list_update ys n v) (Suc n1) = nth (x # ys) (Suc n1)
+  ← rewrite nth_cons_suc goal=49
+    #[50] nth (list_update ys n v) n1 = nth ys n1
+  cut "~(n = n1)" goal=50
+    #[51] ~(n = n1)
+  ← rule neg_i goal=51
+    #[52] n = n1 --> false
+  ← intro goal=52
+    #[53] n = n1
+    #[54] false
+  cut "Suc n = Suc n1" goal=54
+    #[55] Suc n = Suc n1
+  ← rewrite source=prev goal=55 facts=[53]
+    #[56] Suc n = Suc n1
+  ← rule neg_e goal=54 facts=[43,56]
+    #[57] false
+  ← inst ys goal=50 facts=[27]
+    #[58] !j. ~(n = j) --> nth (list_update ys n v) j = nth ys j
+  ← inst n1 goal=50 facts=[58]
+    #[59] ~(n = n1) --> nth (list_update ys n v) n1 = nth ys n1
+  ← apply_prev goal=50 facts=[59,51]
+  ← apply_prev goal=30 facts=[31,29]
+qed
+
 theorem list_update_nil
   fixes i :: nat, v :: 'a
   prop list_update ([]::'a list) i v = []
