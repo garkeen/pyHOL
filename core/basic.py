@@ -446,13 +446,30 @@ def load_theory_cache(filename):
                     size_errors.pop(datatype.get('name'), None)
                 return list(pending_sizes)
             for datatype in pending_sizes:
+                name = (datatype.get('name') or
+                        ' and '.join(g['name'] for g in datatype.get('groups', [])))
+                # A datatype with no measurable constructor argument has no
+                # useful size family: every equation would be the constant
+                # 1.  Do not turn its early "Unknown type" retry into a
+                # reported failure.  Family sizes are a separate unsupported
+                # case (`datgen.expand_size`); `size_pending` keeps them
+                # visible, `size_expected_pending` deliberately excludes
+                # them.
+                try:
+                    expected = datgen.size_expected(datatype)
+                except Exception:
+                    expected = True
+                if not expected:
+                    size_errors.pop(name, None)
+                    still.append(datatype)
+                    continue
                 try:
                     derived = datgen.expand_size(datatype, errors=size_errors)
                 except Exception as error:
                     # The family is retried after every later item, so a
                     # failure here is recorded rather than swallowed; a
                     # later success clears it.
-                    size_errors[datatype['name']] = '%s: %s' % (
+                    size_errors[name] = '%s: %s' % (
                         type(error).__name__, error)
                     if os.environ.get('PYHOL_DATGEN_DEBUG'):
                         raise
@@ -460,7 +477,7 @@ def load_theory_cache(filename):
                 if derived is None or not _size_family_ready():
                     still.append(datatype)
                     continue
-                size_errors.pop(datatype['name'], None)
+                size_errors.pop(name, None)
                 for derived_item in derived:
                     derived_item['_src'] = datatype.get('_src')
                 _load_group(derived)
