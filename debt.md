@@ -386,10 +386,10 @@ python -m repl.client --port 8854 --stdin < steps.txt
 ### 10.5 P1：划分与遗留
 
 - 无导入环（`get_import_order` 可完成）；问题不是循环，而是**并列分支**。
-- 无 importer 的文件：`filter`、`topology`、`record`，以及 size 族
-  `prod_size` 暂时没有消费者；`option_size` 已由 `heap`/`mapping_str`
-  导入；`mem` 由 `imperative/programs/ll_while.imp` 使用；`sat`/`smt`
-  是求解器支持，不是数学库。
+- 无 importer 的文件：`filter`、`topology`、`record` 暂时没有消费者；
+  `option_size` 已由 `heap`/`mapping_str` 导入，`prod_size` 已由
+  `mutual_examples` 导入；`mem` 由 `imperative/programs/ll_while.imp` 使用；
+  `sat`/`smt` 是求解器支持，不是数学库。
 - `sep_examples` 作为 umbrella 导入全部 A6；命名修复后可作为“A6 完整可加载”的证据。
 
 ### 10.6 机制使用

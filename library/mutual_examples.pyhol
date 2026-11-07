@@ -1,5 +1,5 @@
 theory mutual_examples
-imports either, list
+imports either, list, prod_size
 description "Mutual blocks the encoding has to cover beyond the smallest sample: three functions (the sum is a tree, not one `either`), two arguments each (the descent is lexicographic, so the sum's measure is one column per argument position), and two result types (the encoded function returns the sum of them, and each function is read back out through the result projection)."
 
 -- `fun ... and ... and ...`: three functions is a tree of two `either`s

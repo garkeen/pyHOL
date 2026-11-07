@@ -56,6 +56,11 @@ class ProdSizeTest(unittest.TestCase):
         self.assertIn('Pair', table)
         self.assertEqual(table['Pair'][0], 'prod_size_def_1')
 
+    def testConsumerImportSeesFamily(self):
+        basic.load_theory('mutual_examples')
+        self.assertIsNotNone(
+            fungen._size_family(TConst('prod', NatType, NatType), set()))
+
 
 if __name__ == '__main__':
     unittest.main()
