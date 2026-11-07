@@ -1,12 +1,6 @@
 theory cardinal
-imports set, nat
+imports relation, nat
 description "Cardinal comparison of sets, countable and uncountable sets, Schroeder-Bernstein"
-
-def inj_on :: ('a ⇒ 'b) ⇒ 'a set ⇒ bool = inj_on f A ⟷ (∀x. x ∈ A ⟶ (∀y. y ∈ A ⟶ f x = f y ⟶ x = y)) [hint_rewrite]
-
-def surj_on :: ('a ⇒ 'b) ⇒ 'a set ⇒ 'b set ⇒ bool = surj_on f A B ⟷ (∀y. y ∈ B ⟶ (∃x. x ∈ A ∧ f x = y)) [hint_rewrite]
-
-def bij_on :: ('a ⇒ 'b) ⇒ 'a set ⇒ 'b set ⇒ bool = bij_on f A B ⟷ inj_on f A ∧ surj_on f A B [hint_rewrite]
 
 def card_eq :: 'a set ⇒ 'b set ⇒ bool = card_eq A B ⟷ (∃f. bij_on f A B) [hint_rewrite]
 

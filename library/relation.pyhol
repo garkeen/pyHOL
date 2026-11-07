@@ -4,6 +4,12 @@ description "Relations as sets of pairs, and the partial equivalence relation AP
 
 header "Relation predicates"
 
+def inj_on :: ('a ⇒ 'b) ⇒ 'a set ⇒ bool = inj_on f A ⟷ (∀x. x ∈ A ⟶ (∀y. y ∈ A ⟶ f x = f y ⟶ x = y)) [hint_rewrite]
+
+def surj_on :: ('a ⇒ 'b) ⇒ 'a set ⇒ 'b set ⇒ bool = surj_on f A B ⟷ (∀y. y ∈ B ⟶ (∃x. x ∈ A ∧ f x = y)) [hint_rewrite]
+
+def bij_on :: ('a ⇒ 'b) ⇒ 'a set ⇒ 'b set ⇒ bool = bij_on f A B ⟷ inj_on f A ∧ surj_on f A B [hint_rewrite]
+
 def sym :: ('a × 'a) set ⇒ bool = sym R ⟷ (∀x. ∀y. (x,y) ∈ R ⟶ (y,x) ∈ R) [hint_rewrite]
 
 def trans_rel :: ('a × 'a) set ⇒ bool = trans_rel R ⟷ (∀x. ∀y. ∀z. (x,y) ∈ R ⟶ (y,z) ∈ R ⟶ (x,z) ∈ R) [hint_rewrite]

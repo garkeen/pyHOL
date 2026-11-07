@@ -402,8 +402,6 @@ python -m repl.client --port 8854 --stdin < steps.txt
 - `interval_tree_impl` 为了 `to_addr_opt`/`from_addr_opt` 引入 `bst_impl`，
   连带把 bst 的 `tree_set`/`tree_sorted`/`tree_sorted_lr` 带进闭包；应改为
   直接依赖 `linked_list` 或把地址转换下沉到 `heap`/`sep_logic`。
-- `topology` 只为 `bij_on` 引入 `cardinal`；`bij_on` 应放到 `function`/
-  `relation` 层，避免一般拓扑依赖基数理论。
 - `sep_examples` 作为 umbrella 导入全部 A6；命名修复后可作为“A6 完整可加载”的证据。
 
 ### 10.6 机制使用

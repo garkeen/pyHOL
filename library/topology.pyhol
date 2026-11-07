@@ -1,5 +1,5 @@
 theory topology
-imports set, cardinal
+imports set, relation
 description "Basics of topological spaces"
 
 header "Basic definitions"
