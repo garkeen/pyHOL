@@ -134,11 +134,11 @@ class FunGenTest(unittest.TestCase):
     def test_rejects_shapes_it_cannot_emit(self):
         """Shapes the emitter cannot prove its items for raise instead."""
         ty = TFun(NatType, NatType)
-        # No argument carries a constructor pattern: there is nothing to
-        # branch on and no recursion to justify.
-        with self.assertRaises(fungen.FunGenError):
-            fungen._expand({'name': 'f', 'type': printer_type(ty),
-                            'rules': [{'prop': 'f n = n'}]})
+        # No argument carries a constructor pattern: a single non-recursive
+        # equation has nothing to branch on and is just a definition.
+        res = fungen._expand({'name': 'f', 'type': printer_type(ty),
+                              'rules': [{'prop': 'f n = n'}]})
+        self.assertEqual(res[0]['ty'], 'def')
         # Two equations with the same constructor root: the chain decides
         # by `t = C _` alone, so the more specific pattern would have to be
         # subtracted from the more general one.
@@ -738,6 +738,25 @@ class FunGenTest(unittest.TestCase):
             'f', [NatType, func_T], ('f', 'f'))
         self.assertEqual([m.pos for m in measures], [0])
         self.assertEqual(measures[0].kind, 'nat')
+
+
+    def test_nonrecursive_no_pattern_fun_becomes_def(self):
+        # A `fun` with no constructor pattern and no recursive call is just
+        # a definition; the emitter must not leave it axiomatized.
+        data = {
+            'name': 'succ_plus', 'type': 'nat => nat',
+            'rules': [{'prop': 'succ_plus n = n + 1'}],
+        }
+        derived = fungen.expand_item(data)
+        self.assertEqual(derived[0]['ty'], 'def')
+        self.assertEqual(derived[0]['prop'], 'succ_plus n = n + 1')
+
+    def test_recursive_no_pattern_fun_is_still_refused(self):
+        data = {
+            'name': 'loop', 'type': 'nat => nat',
+            'rules': [{'prop': 'loop n = loop n'}],
+        }
+        self.assertIsNone(fungen.expand_item(data))
 
 
 class MutualEncodingTest(unittest.TestCase):

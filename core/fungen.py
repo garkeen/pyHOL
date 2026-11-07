@@ -3730,8 +3730,26 @@ def _expand(data, declared=None, extra_measures=(), extra_sizes=None,
     lhs = [_eq_args(eq) for eq in eqs]
     positions = recursion_positions(arg_types, lhs)
     if not positions:
-        raise FunGenError('fun %s: a definition without constructor patterns '
-                          'is not emitted yet' % name)
+        # No constructor pattern means no structural descent to justify.
+        # A single equation with plain variables is just a definition, and
+        # emitting it as one keeps its equation and attributes; anything
+        # with a recursive call (or several equations, whose overlap would
+        # need subtracting) is still outside the emitter.
+        f_const = Const(name, TFun(*(list(arg_types) + [res_type])))
+        args = _eq_args(eqs[0])
+        if (len(eqs) == 1 and all(a.is_var() for a in args)
+                and not _calls(eqs[0].rhs, f_const, len(arg_types))):
+            return [{
+                'ty': 'def',
+                'name': name,
+                'type': data['type'],
+                'prop': data['rules'][0]['prop'],
+                'attributes': data.get('attributes') or ['hint_rewrite'],
+            }]
+        raise FunGenError(
+            'fun %s: a definition without constructor patterns is only '
+            'emitted when it is a single, non-recursive equation with '
+            'plain-variable arguments' % name)
     r = positions[0]
     # The recursion position has to be a datatype: the split below takes the
     # patterns apart by its constructors.  This is the only check the emitter
