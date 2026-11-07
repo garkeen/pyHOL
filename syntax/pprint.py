@@ -434,8 +434,16 @@ def get_ast_term(t):
                 # Obtain output for second argument, enclose in parenthesis
                 # if necessary.
                 arg2_ast = helper(arg2, bd_vars)
-                if (op_data.assoc == operator.LEFT and get_priority(arg2) <= op_data.priority or
-                    op_data.assoc == operator.RIGHT and get_priority(arg2) < op_data.priority):
+                if (op_data.fun_name == 'append'
+                        and arg2.is_comb('cons', 2)
+                        and not list.is_literal_list(arg2)):
+                    # The grammar parses `a @ b # c` as `(a @ b) # c`
+                    # (cons is the outer rule), so a cons on the right of
+                    # append must be bracketed even though both operators
+                    # have the same priority.
+                    arg2_ast = Bracket(arg2_ast)
+                elif (op_data.assoc == operator.LEFT and get_priority(arg2) <= op_data.priority or
+                      op_data.assoc == operator.RIGHT and get_priority(arg2) < op_data.priority):
                     arg2_ast = Bracket(arg2_ast)
 
                 return BinaryOp(arg1_ast, op_ast, arg2_ast, t.get_type())

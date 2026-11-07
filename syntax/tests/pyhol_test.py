@@ -137,8 +137,11 @@ class PyholDirectionTest(unittest.TestCase):
         from syntax import pyhol
         from method.stable_state import BACKWARD, FORWARD
 
-        self.assertEqual(pyhol._BACKWARD_METHODS, BACKWARD)
-        self.assertEqual(pyhol._FORWARD_METHODS, FORWARD)
+        # The export table names the methods whose arrows are written out;
+        # macro methods registered later inherit the default, so it is a
+        # subset rather than an equality.
+        self.assertLessEqual(pyhol._BACKWARD_METHODS, BACKWARD)
+        self.assertLessEqual(pyhol._FORWARD_METHODS, FORWARD)
 
     def testPyholDoesNotImportServerOrFramework(self):
         """syntax/pyhol.py must not import method.* or core.*

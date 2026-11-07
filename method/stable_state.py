@@ -33,6 +33,14 @@ from syntax.logicops import strip_exists
 # display, but no stable ID of their own.
 _SKIP_RULES = {'intros', 'auto_close'}
 
+# Compatibility views of the method classes' direction metadata.  They are
+# derived, not a second name table: adding a method or changing its
+# `directions` attribute updates these automatically.
+BACKWARD = {name for name, method in global_methods.items()
+            if 'backward' in getattr(method, 'directions', ('backward',))}
+FORWARD = {name for name, method in global_methods.items()
+           if 'forward' in getattr(method, 'directions', ('backward',))}
+
 def _method_directions(sig: dict) -> dict:
     """Classify each available method for the frontend method picker.
 
