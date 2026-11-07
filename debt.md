@@ -191,11 +191,10 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
   subterm 关系与 size 没生成；跨成员下降不是单个成员上的结构递归。
   递归 `fun` 落在家族类型上现在会明确抛 `FunGenError`，不再走公理；家族
   subterm/size 本身仍未实现。
-- **binder 下的递归调用**：参数不含外层绑变量的调用已支持（`rev_imp_fuel`
-  的 `bind` 续延）；单个 binder 且 lambda 体就是该调用的情形已支持
-  （`gcd_impl_fuel` 的 6 条生成定理重放 0 gap）；调用位于依赖该 binder 的
-  上下文中、或多个嵌套 binder 的情形仍在 `cache['fun_errors']`（当前 30
-  条），现有 matcher 不能合成 `C x (if ...)` 的上下文。
+- **binder 下的递归调用**：单 binder（lambda 体就是调用，或调用位于依赖
+  该 binder 的上下文中）与两层 binder 的调用已生成；`bst_impl` /
+  `int_tree_impl` 的 `*_def_2`、`rbtree_impl` 的 `btree_combine_fuel_def_2`
+  重放 0 gap。三层及以上嵌套 binder 仍明确抛 `FunGenError`，未实现。
 
 ## 5. 支撑轨道 D：实现质量与可信度
 
@@ -211,7 +210,7 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
   §4.1 未实现；
 - `core/datgen.py` 内部部分失败仍 `return False/None`；析构子生成时跳过的
   位置和原因现在写入 `cache['datatype_errors']`（当前为 0）；
-- 当前 `fun_errors` 30 条、`datatype_errors` 0 条；`size_errors` 现在只记录
+- 当前 `fun_errors` 0 条、`datatype_errors` 0 条；`size_errors` 现在只记录
   “本来应有 size 但生成失败”的类型（当前 0），之前的 12 条 Unknown type
   重试已按 `size_expected` 清零；
 - 全仓大量 `assert` 同时承担输入校验和控制流，`python -O` 会改变语义。
@@ -336,11 +335,11 @@ python -m repl.client --port 8854 --stdin < steps.txt
 
 ### 10.1 规模与分层
 
-当前 `library/` 共 **98 个 `.pyhol`**，静态抽取到约 **5,782 条声明**：
+当前 `library/` 共 **98 个 `.pyhol`**，静态抽取到约 **5,783 条声明**：
 
 | 类别 | 数量 |
 |---|---:|
-| `theorem` | 4,757 |
+| `theorem` | 4,758 |
 | `def` | 659 |
 | `fun` | 274 |
 | `datatype` | 44 |
@@ -351,7 +350,7 @@ python -m repl.client --port 8854 --stdin < steps.txt
 | `class` | 5 |
 | `quotient` | 3 |
 
-其中 `theorem` 里 **2,215 条有 `proof`，2,542 条没有**；另有 **890 个
+其中 `theorem` 里 **2,216 条有 `proof`，2,542 条没有**；另有 **890 个
 `← z3` 步**。这说明当前“定义层完成”不等于“内容可验证”，证明债仍然是主体。
 
 按职责可分成八组（每组文件数相加为 98）：

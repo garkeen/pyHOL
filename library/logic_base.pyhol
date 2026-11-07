@@ -314,6 +314,37 @@ proof
   ← rewrite if_p goal=5 facts=[6]
 qed
 
+theorem if_abs_cong_dep2
+  fixes P :: 'a ⇒ 'b ⇒ bool, A :: 'a ⇒ 'b ⇒ 'c, B :: 'a ⇒ 'b ⇒ 'c, E :: 'a ⇒ 'b ⇒ 'c ⇒ 'd, C :: 'a ⇒ ('b ⇒ 'd) ⇒ 'e
+  prop (∀x::'a. ∀y::'b. P x y) ⟶ (λx::'a. C x (λy::'b. E x y (if P x y then A x y else B x y))) = (λx::'a. C x (λy::'b. E x y (A x y)))
+  [hint_backward]
+proof
+  ← intro goal=0
+    #[1] !x. !y. P x y
+    #[2] (%x. C x (%y. E x y (if P x y then A x y else B x y))) = (%x. C x (%y. E x y (A x y)))
+  ← rule extension goal=2
+    #[3] !x. C x (%y. E x y (if P x y then A x y else B x y)) = C x (%y. E x y (A x y))
+  ← intro x goal=3
+    #[4] _VAR x
+    #[5] C x (%y. E x y (if P x y then A x y else B x y)) = C x (%y. E x y (A x y))
+  ← cut "(%y. E x y (if P x y then A x y else B x y)) = (%y. E x y (A x y))" goal=5
+    #[6] (%y. E x y (if P x y then A x y else B x y)) = (%y. E x y (A x y))
+  ← rewrite goal=5 facts=[6]
+  ← rule extension goal=6
+    #[8] !y. E x y (if P x y then A x y else B x y) = E x y (A x y)
+  ← intro y goal=8
+    #[9] _VAR y
+    #[10] E x y (if P x y then A x y else B x y) = E x y (A x y)
+  ← cut "(if P x y then A x y else B x y) = A x y" goal=10
+    #[11] (if P x y then A x y else B x y) = A x y
+  ← rewrite goal=10 facts=[11]
+  ← inst x goal=4 facts=[1]
+    #[13] !y. P x y
+  ← inst y goal=9 facts=[13]
+    #[14] P x y
+  ← rewrite if_p goal=11 facts=[14]
+qed
+
 header "Definitions for internal use"
 
 const _VAR :: 'a ⇒ bool

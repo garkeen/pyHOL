@@ -317,8 +317,9 @@ def first_order_match(pat, t, inst=None):
         synthesize a lambda for `?C` from an occurrence of `?A x` inside
         the target.  When all but one argument of the head variable are
         already bound variables, try each proper subterm as the complex
-        argument, abstract it as a fresh variable, and build `?C` from the
-        resulting term.
+        argument -- a term, or itself a lambda when the pattern has a
+        nested binder -- abstract it as a fresh variable, and build `?C`
+        from the resulting term.
         """
         if len(pat.args) < 2:
             return False
@@ -332,9 +333,11 @@ def first_order_match(pat, t, inst=None):
         if complex_idx is None:
             return False
         complex_pat = pat.args[complex_idx]
-        if not complex_pat.is_comb():
+        if not (complex_pat.is_comb() or complex_pat.is_abs()):
             return False
         for s in subterms(t, include_root=False):
+            if s.is_open():
+                continue
             snapshot = copy(inst)
             try:
                 match(complex_pat, s)

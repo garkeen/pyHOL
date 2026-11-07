@@ -898,7 +898,7 @@ def _comparison(kind, left, right, dmap, sizes, mdefs, props=True):
         if k2 <= k1:
             return None
         steps = steps + [Step('less_suc_lesseq',
-                              _lesseq(left, _sucs(rsum, k2 - 1)))]
+                              _lesseq(args[0], _sucs(rsum, k2 - 1)))]
         k2 -= 1
     if k1 > k2:
         return None

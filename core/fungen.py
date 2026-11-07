@@ -1396,10 +1396,12 @@ class _CallArgs(list):
     binder.
     """
 
-    def __init__(self, args, binders=(), direct=False):
+    def __init__(self, args, binders=(), direct=False, count=1, scope=None):
         super().__init__(args)
         self.binders = tuple(binders)
         self.direct = direct
+        self.count = count
+        self.scope = scope
 
 
 def _used_binder_indices(t, depth=0, out=None):
@@ -1461,18 +1463,23 @@ def _internalize_nested_calls(calls, f_const, cname, n, arg_types, res_type):
         return t
 
     return [_CallArgs([repl(a) for a in call], call.binders,
-                      getattr(call, 'direct', False))
+                      getattr(call, 'direct', False),
+                      getattr(call, 'count', 1),
+                      getattr(call, 'scope', None))
             for call in calls]
 
 
-def _calls(t, f_const, n, binders=(), direct=False):
+def _calls(t, f_const, n, binders=(), direct=False, scopes=()):
     """Recursive calls in t, as `_CallArgs` (arguments plus binders).
 
     Binder bodies are traversed and the bound variables in a call's
     arguments are replaced by free variables of the same name and type.
     `_CallArgs.binders` records the binders so the caller can state the
     obligation as `!x. rel (call x) p` and rewrite the lambda with
-    `if_abs_cong`.
+    `if_abs_cong`.  `scopes` carries one identity per enclosing binder
+    node; `_CallArgs.scope` keeps the innermost binder the call's
+    arguments depend on, which is the lambda one `if_abs_cong` rewrite
+    reaches in a single sweep.
     """
     res = []
     if t.is_comb():
@@ -1486,7 +1493,7 @@ def _calls(t, f_const, n, binders=(), direct=False):
             # call's argument tuple match the obligation stated with that
             # constant.
             for a in args:
-                res.extend(_calls(a, f_const, n, binders, False))
+                res.extend(_calls(a, f_const, n, binders, False, scopes))
             used = set()
             for a in args:
                 _used_binder_indices(a, out=used)
@@ -1500,16 +1507,20 @@ def _calls(t, f_const, n, binders=(), direct=False):
             direct = (bool(call_binders) and direct
                       and len(call_binders) == 1
                       and call_binders[0] == binders[-1])
-            res.append(_CallArgs(
+            call = _CallArgs(
                 [_inst_bounds(a, binders) for a in args],
-                call_binders, direct))
+                call_binders, direct)
+            if used:
+                call.scope = scopes[len(binders) - 1 - min(used)]
+            res.append(call)
             return res
-        res.extend(_calls(t.fun, f_const, n, binders, False))
-        res.extend(_calls(t.arg, f_const, n, binders, False))
+        res.extend(_calls(t.fun, f_const, n, binders, False, scopes))
+        res.extend(_calls(t.arg, f_const, n, binders, False, scopes))
     elif t.is_abs():
         bname = t.var_name or ('x%d' % (len(binders) + 1))
         res.extend(_calls(t.body, f_const, n,
-                          binders + ((bname, t.var_T),), True))
+                          binders + ((bname, t.var_T),), True,
+                          scopes + (id(t),)))
     return res
 
 
@@ -2820,7 +2831,7 @@ def _emit_closing(prover, closing, g, lines=False):
 
 
 def _measure_obligation(prover, order, arg_types, call, pat, dmap, sizes, mdefs,
-                        g, name, i, lines=False, cname=None):
+                        g, name, i, lines=False, cname=None, binder=False):
     """One recursive call's decrease, walked through the measure chain.
 
     The call is discharged at the first column where it strictly
@@ -2836,6 +2847,16 @@ def _measure_obligation(prover, order, arg_types, call, pat, dmap, sizes, mdefs,
     its cell plus the relation of the tail.  The outermost cut is the
     equation's own obligation, which is what discharges the condition
     `cut_def` leaves in the equation's goal.
+
+    `binder` says the walk is emitted under its own universal cut (a
+    recursive call inside a lambda).  Two walks of one equation share
+    their normalized comparisons (`n < Suc n` for both), and a later
+    walk's occurrence is then auto-closed against the earlier line only
+    when both are siblings under the equation's goal.  A binder walk is
+    nested under its own cut instead, so it has to spell out the rest of
+    the walk; a walk emitted at the equation goal is a sibling and stops
+    at the known proposition, which the replay closes against the earlier
+    line.
     """
     defs = (name, (cname or name) + '_in')
     walk = measure.row(order, call, pat, dmap, sizes, mdefs,
@@ -2853,14 +2874,14 @@ def _measure_obligation(prover, order, arg_types, call, pat, dmap, sizes, mdefs,
         auto_closed = False
         for step in c.steps:
             # The term after the step is what the item it lays out *is*.
-            # Two calls of one definition can walk to the same
-            # proposition (`f (Suc n) = g n + h n` with the same measure
-            # at `n` for both): the replay then closes the walk's goal on
-            # the line the first one left -- a visible auto_close line,
-            # under the proposition's own stable ID -- and the rest of the
-            # walk has nothing left to do.
+            # Stable IDs key items by proposition, so a step whose result
+            # was already laid out keeps that proposition's ID; the replay
+            # also reuses it.  A direct walk stops there: the earlier line
+            # is a sibling and closes the new goal.  A binder walk keeps
+            # going, because its earlier sibling is inside another cut.
             prop = getattr(step, 'term', None)
-            auto_closed = prop is not None and prop in prover.sid_of
+            auto_closed = (not binder and prop is not None
+                           and prop in prover.sid_of)
             cur = prover.step('← rewrite %s goal=%d' % (step, cur), prop=prop)
             if auto_closed:
                 break
@@ -3833,15 +3854,10 @@ def _def_entry(name, cname, arg_types, res_type, eqs, positions, i, conds,
         tcall = tupled_arg(call)
         binders = getattr(call, 'binders', ())
         if binders:
-            if len(binders) > 1:
+            if len(binders) > 2:
                 raise FunGenError(
                     'fun %s: a recursive call under %d nested binders is '
                     'not implemented yet' % (name, len(binders)))
-            if not call.direct:
-                raise FunGenError(
-                    'fun %s: the call under a binder sits in a context that '
-                    'depends on the binder; the generated proof cannot yet '
-                    'discharge the beta-normalized premise' % name)
             if order is None or descent or relation is not None:
                 raise FunGenError(
                     'fun %s: a recursive call under a binder needs the '
@@ -3857,20 +3873,24 @@ def _def_entry(name, cname, arg_types, res_type, eqs, positions, i, conds,
                 % (_prints_defs((name, cname + '_in', cname + '_rel'), prop),
                    g))
             intro_names = ', '.join(bname for bname, _ in binders)
+            intro_text = (intro_names if len(binders) == 1
+                          else '"%s"' % intro_names)
             new_vars = [(bname, btype) for bname, btype in binders
                         if (bname, btype) not in introduced]
             ig = prover.ids(
-                '← intro %s goal=%d' % (intro_names, c_cut),
+                '← intro %s goal=%d' % (intro_text, c_cut),
                 len(new_vars) + 1)[-1]
             introduced.update((bname, btype) for bname, btype in binders)
             _measure_obligation(
                 prover, order, arg_types, tcall, _tuple_of(eq), dmap, sizes,
-                mdefs, ig, name, i, cname=cname)
+                mdefs, ig, name, i, cname=cname, binder=True)
             prover.step('← rewrite %s_rel_def goal=%d' % (cname, ig),
                         new=0)
-            facts.append((c_cut,
-                          'if_abs_cong_id' if call.direct
+            rule = ('if_abs_cong_id' if call.direct
+                    else ('if_abs_cong_dep2' if len(binders) == 2
                           else 'if_abs_cong_dep'))
+            for _ in range(getattr(call, 'count', 1)):
+                facts.append((c_cut, rule))
             continue
         if descent:
             facts.append((_given_obligation(
@@ -3952,7 +3972,7 @@ def _require_in_scope(arg_types, r, order=None, relation=None):
     from kernel import theory
     needed = ['wfrec_eq', 'wfrec_h_def', 'cut_def', 'if_p', 'if_not_p',
               'if_abs_cong', 'if_abs_cong_id', 'if_abs_cong_dep',
-              'eq_refl']
+              'if_abs_cong_dep2', 'eq_refl']
     if len(arg_types) > 1:
         # A definition with several arguments is built over the tupled
         # argument and reads the components back through the projections,
@@ -4065,12 +4085,15 @@ def _expand(data, declared=None, extra_measures=(), extra_sizes=None,
     calls = []
     for eq in eqs:
         tuples = []
-        seen = set()
+        scopes = {}
         for c in _calls(eq.rhs, f_const, len(arg_types)):
             key = (tuple(c), c.binders)
-            if key not in seen:
-                seen.add(key)
+            if key not in scopes:
+                scopes[key] = {}
                 tuples.append(c)
+            scopes[key][c.scope] = scopes[key].get(c.scope, 0) + 1
+        for c in tuples:
+            c.count = max(scopes[(tuple(c), c.binders)].values())
         calls.append(_internalize_nested_calls(
             tuples, f_const, cname, len(arg_types), arg_types, res_type))
     # A recursion position without a subterm relation in scope (a datatype
