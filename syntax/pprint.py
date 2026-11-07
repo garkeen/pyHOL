@@ -255,7 +255,10 @@ def get_ast_type(T):
                 return FunType(arg1_ast, fun_op, arg2_ast)
             elif T.name == 'prod' and len(T.args) == 2 and settings.unicode:
                 # Product type prints as 'a × 'b in unicode mode; ascii
-                # mode falls back to ('a,'b) prod.  The product associates
+                # mode falls back to ('a,'b) prod.  `prod` is the library's
+                # only product type, so this is its type syntax, not a
+                # special case for one datatype's terms.
+                # The product associates
                 # to the right, so a product on the left takes brackets.
                 arg1_ast = helper(T.args[0])
                 if T.args[0].is_fun() or (T.args[0].is_tconst() and

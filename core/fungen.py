@@ -4105,6 +4105,11 @@ def _require_parsable_defs(entries, name, extra_defs=None):
 # function's own.
 # ---------------------------------------------------------------------------
 
+# `either` is the library's general binary sum.  The tree built below uses
+# it at every node, so the encoding is for N functions, not for two: the
+# depth is ceil(log2 N).  A theory that wants a mutual definition imports
+# this sum type (and its case combinator); that is a dependency, not a
+# restriction on the group size.
 _SUM_TY = 'either'
 _SUM_CASE = 'either_case'
 _SUM_CONSTRS = ('Left', 'Right')

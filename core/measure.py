@@ -48,6 +48,12 @@ no automation in it.
 Isabelle's search takes the first usable column and never looks back; a
 decision procedure can afford to backtrack, so `infer` searches all
 orders and returns None when no chain of the candidate measures works.
+
+Every measure here is nat-valued: generated size functions return nat,
+the identity measure is the natural-number argument itself, and the
+comparison rules are nat's.  That is the measure language's type, not a
+per-function shape restriction; a measure with another result type would
+need its own comparison oracle.
 """
 from kernel.type import TFun, TConst, TVar, BoolType
 

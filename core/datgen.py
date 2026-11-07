@@ -381,7 +381,9 @@ def _parse_raw_constrs(raw):
 # The destructors the library already has, under its own names -- nat's
 # `Pre` (the argument of Suc), list's `hd`/`tl`, prod's `fst`/`snd`.  They
 # are API: library proofs cite them, so the generator leaves those
-# positions alone and everything else is generated as `T_C_n`.
+# positions alone and everything else is generated as `T_C_n`.  This is an
+# alias table, not a shape restriction: any datatype position not listed
+# here already goes through `generated_destructor_names`.
 _LIB_DESTRUCTORS = {
     ('nat', 'Suc', 0): ('Pre', 'Pre_def_2'),
     ('list', 'cons', 0): ('hd', 'hd_def_1'),
@@ -686,6 +688,9 @@ def size_fun_lines(name, args, constrs, params, spec):
 # than the datatype and even than the comparison itself.  This is the set a
 # *single* recursive argument needs; a constructor with several cites more
 # of the comparison lemmas, and `size_less_lines` checks those itself.
+# These are the nat comparison lemmas a size obligation is closed with.
+# The names are nat's because size is nat-valued; this is not a gate on
+# datatype names.
 SIZE_LESS_DEPS = ['add_1_left', 'less_suc_lesseq', 'lesseq_refl']
 
 

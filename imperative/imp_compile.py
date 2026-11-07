@@ -21,6 +21,11 @@ p := new allocates lim + 1 and advances the user variable lim.
 Limitations:
 * nat/ref only (reg and heap are nat-valued arrays; no int).
 * Heap safety is not checked: !p := v is a total function update.
+
+This is the legacy `.imp` frontend; the A5/A6 library is written directly
+in `.pyhol` against `library/heap.pyhol` and does not go through it.  The
+nat/ref restriction is a documented property of this translator, not a
+missing case in the .pyhol kernel or method layers.
 """
 
 from syntax import logicops

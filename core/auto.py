@@ -193,6 +193,10 @@ def solve_hints(goal, pts, depth=0, max_depth=6):
     Tries each hint_backward candidate whose conclusion matches goal,
     recursively solving its premises. Falls back to modus ponens on
     assumption implications. Raises TacticException on failure.
+
+    `max_depth` is a search bound, not a shape rule: backward chaining can
+    be exponential, and exceeding the bound is reported as failure instead
+    of being silently accepted or looping.
     """
     if depth > max_depth:
         raise TacticException('Cannot solve %s' % goal)
