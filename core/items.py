@@ -139,7 +139,9 @@ class Constant(Item):
             self.trace = traceback.format_exc()
 
     def get_extension(self):
-        assert self.error is None, "get_extension"
+        if self.error is not None:
+            raise ItemException(
+                'get_extension called on an item that failed to parse')
         res = []
         res.append(extension.Constant(self.name, self.type, ref_name=self.cname))
         if self.overloaded:
@@ -218,7 +220,9 @@ class Axiom(Item):
             self.attributes = data['attributes']
         
     def get_extension(self):
-        assert self.error is None, "get_extension"
+        if self.error is not None:
+            raise ItemException(
+                'get_extension called on an item that failed to parse')
         res = []
         res.append(extension.Theorem(self.name, defcheck.mk_axiom(self.prop)))
         for attr in self.attributes:
@@ -367,7 +371,9 @@ class Definition(Item):
             self.attributes = data['attributes']
 
     def get_extension(self):
-        assert self.error is None, "get_extension"
+        if self.error is not None:
+            raise ItemException(
+                'get_extension called on an item that failed to parse')
         res = []
         res.append(extension.Constant(self.name, self.type, ref_name=self.cname))
         res.append(extension.Theorem(self.cname + "_def", defcheck.mk_axiom(self.prop)))
@@ -608,7 +614,9 @@ class Fun(Item):
             raise ItemException(
                 'Fun %s: a mutual definition is emitted, not axiomatized; '
                 'the generator did not produce it' % self.name)
-        assert self.error is None, "get_extension"
+        if self.error is not None:
+            raise ItemException(
+                'get_extension called on an item that failed to parse')
         if self.measures or self.relation is not None or self.size_change:
             # The equations of such a definition are *derived*, from the
             # termination proof the relation or the measure carries.  The
@@ -804,7 +812,9 @@ class Inductive(Item):
             self.trace = traceback.format_exc()
 
     def get_extension(self):
-        assert self.error is None, "get_extension"
+        if self.error is not None:
+            raise ItemException(
+                'get_extension called on an item that failed to parse')
         res = []
         res.append(extension.Constant(self.name, self.type, ref_name=self.cname))
 
@@ -870,7 +880,9 @@ class AxType(Item):
         self.args = data['args']
 
     def get_extension(self):
-        assert self.error is None, "get_extension"
+        if self.error is not None:
+            raise ItemException(
+                'get_extension called on an item that failed to parse')
         res = []
         res.append(extension.TConst(self.name, len(self.args)))
         return res
@@ -997,7 +1009,9 @@ class Datatype(Item):
             self.trace = traceback.format_exc()
 
     def get_extension(self):
-        assert self.error is None, "get_extension"
+        if self.error is not None:
+            raise ItemException(
+                'get_extension called on an item that failed to parse')
         if self.groups is not None:
             return self._family_extension()
         res = []
@@ -1161,7 +1175,9 @@ class Quotient(Item):
             self.trace = traceback.format_exc()
 
     def get_extension(self):
-        assert self.error is None, "get_extension"
+        if self.error is not None:
+            raise ItemException(
+                'get_extension called on an item that failed to parse')
         res = []
         res.append(extension.TConst(self.name, len(self.args)))
 

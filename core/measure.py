@@ -60,6 +60,7 @@ from kernel.type import TFun, TConst, TVar, BoolType
 NatType = TConst('nat')
 from kernel.term import Var, Const, Lambda, Abs
 from kernel import term_ord
+from kernel.theory import TheoryException
 
 # The arithmetic rules the normalization runs, in one `rewrite` step each.
 # They are the polynomial normal form's rules, run as a terminating
@@ -716,8 +717,9 @@ def _apply_at(t, path, rule, dmap, sizes, mdefs):
     """The term after rewriting the single node at `path`."""
     if not path:
         y = _rewrite(t, rule, dmap, sizes, mdefs)
-        assert y is not None, \
-            'measure: the planned positional rewrite does not apply'
+        if y is None:
+            raise TheoryException(
+                'measure: the planned positional rewrite does not apply')
         return y
     if path[0] == '0':
         return _apply_at(t.fun, path[1:], rule, dmap, sizes, mdefs)(t.arg)
@@ -727,7 +729,8 @@ def _apply_at(t, path, rule, dmap, sizes, mdefs):
 def _step_text(rule, path):
     """The step's text: the rule, and where it is for a positional one."""
     if rule in POSITIONAL:
-        assert path, 'measure: a swap at the root of the goal'
+        if not path:
+            raise TheoryException('measure: a swap at the root of the goal')
         return '%s loc=%s' % (rule, '.'.join(path))
     return rule
 
@@ -771,10 +774,11 @@ def reduce(t, dmap, sizes=None, mdefs=None):
         rule, path = _next_redex(t, dmap, sizes, mdefs)
         if rule is None:
             return t, steps
-        assert rule in known, (
-            'measure.reduce: the normalization fired %s, which is not a '
-            'rule the emitter declares (add it to ARITH if it is an '
-            'arithmetic rule)' % rule)
+        if rule not in known:
+            raise TheoryException(
+                'measure.reduce: the normalization fired %s, which is not a '
+                'rule the emitter declares (add it to ARITH if it is an '
+                'arithmetic rule)' % rule)
         if rule in POSITIONAL:
             t = _apply_at(t, path, rule, dmap, sizes, mdefs)
         else:
