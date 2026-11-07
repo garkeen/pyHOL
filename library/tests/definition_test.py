@@ -18,6 +18,11 @@ EXPECTED_UNDEFINED = {
     'Some', '_VAR', 'undefined',
 }
 
+# The four TCB axioms: HOL foundation plus set extensionality.
+EXPECTED_AXIOMS = {
+    'classical', 'eta_conversion', 'some_ax', 'set_equal_iff',
+}
+
 
 def _item(theory_name, item_name):
     for item in basic.theory_cache[theory_name]['content']:
@@ -29,7 +34,7 @@ def _item(theory_name, item_name):
 def _scan_library():
     consts = set()
     defined = set()
-    axioms = 0
+    axioms = set()
     for path in sorted(LIBRARY.glob('*.pyhol')):
         data = parse_pyhol(path.read_text(encoding='utf-8'))
         for item in data['content']:
@@ -39,8 +44,8 @@ def _scan_library():
                 consts.add(name)
             elif ty in DEFINITION_TYPES and name:
                 defined.add(name)
-            elif ty == 'thm.ax':
-                axioms += 1
+            elif ty == 'thm.ax' and name:
+                axioms.add(name)
     return consts - defined, axioms
 
 
@@ -153,4 +158,4 @@ class DefinitionFirstTest(unittest.TestCase):
 
     def testAxiomLedger(self):
         _, axioms = _scan_library()
-        self.assertEqual(axioms, 7)
+        self.assertEqual(axioms, EXPECTED_AXIOMS)

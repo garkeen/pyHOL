@@ -41,14 +41,14 @@ F 和 D 不是第三、第四条债务轴：F 是"能不能写"的机制前提�
 
 ## 1. 当前状态看板
 
-> 数据日期：2026-11-06。静态统计来自当前工作区；`VALID/UNPROVED` 之类的
+> 数据日期：2026-11-07。静态统计来自当前工作区；`VALID/UNPROVED` 之类的
 > 全库快照当前缺失，需要重新生成后才能填。
 
 | 轨道 | 机制 | 内容覆盖 | 验证 |
 |---|---|---|---|
-| **L** | 基础逻辑/集合/序/数系/列表/良基可用；`int`/`rat`/`real` 已用 quotient，`topology`/`net` 已 typeabbrev | 98 个 `.pyhol`；4,754 条 theorem；4 条显式 axiom；890 个 z3 步分布在 22 个文件；重复层与手写命名已清，剩余项见 §2.4、§10 | 新理论可加载；尚无全库独立重放快照 |
+| **L** | 基础逻辑/集合/序/数系/列表/良基可用；`int`/`rat`/`real` 已用 quotient，`topology`/`net` 已 typeabbrev | 98 个 `.pyhol`；4,755 条 theorem；4 条显式 axiom；890 个 z3 步分布在 22 个文件；重复层与手写命名已清，剩余项见 §2.4、§10 | 新理论可加载；尚无全库独立重放快照 |
 | **A** | A5/A6 的模块和声明名已铺开；堆模型、分离逻辑、各实例已有定义 | A5 14 个 Functional 模块、A6 16 个 Imperative 模块；A6 语义占位已全部修完 | 尚未逐文件 `validate_one`；A5/A6 定理均未证 |
-| **F** | F7 部分；F8/F9 未实现 | 互递归样本、单函数样本与测试已存在 | 样本需按 §8 重放复核 |
+| **F** | F7 部分；F8 未实现；F9 部分 | 单函数 `size_change` 已接入搜索，`wfrec_example/sc_drop` 重放 0 gap；scnp 多调用组合图、互递归大小变化、`fun_cases`、`partial_function` 未做 | 样本需按 §8 重放复核 |
 | **D** | §5.1 的静默失败清单 | 见 §5 | 修复后每项需回归测试 |
 
 **一句话读法**：机制层面已经能覆盖大部分基础数学和 auto2 的地基；内容层面
@@ -91,7 +91,7 @@ HOL 库还有大量未证/公理/z3 步，A5/A6 的证明债仍未清。
 | `iterate` | 12 | `misc` | 12 |
 | `trig_sin_cos` | 11 | `realset` | 6 |
 | `hoare` | 2 | `floor` | 1 |
-| `gcd` | 20 | **合计** | **891** |
+| | | **合计** | **890** |
 
 替换时注意：`.cache/check.py` 不注入 z3 后端，是真正能卡住显式 z3 步的
 校验方式；`validate_theory(trust=...)` 对显式 `← z3` 步无效（显式 level-0
@@ -225,8 +225,8 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 2. **决定并列分支归属**：`integral`/`realintegral`、`filter`/`metric`、
    `topology`/`metric`。
 3. **补 F7/F8/F9**：`fun_cases`、`partial_function`、`size_change`。
-4. **清 891 个 z3 步**：基础库的 z3 步逐条换成手写证明。
-5. **最后处理 2,540 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
+4. **清 890 个 z3 步**：基础库的 z3 步逐条换成手写证明。
+5. **最后处理 2,542 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
 
 ## 7. 总验收
 
@@ -346,16 +346,16 @@ python -m repl.client --port 8854 --stdin < steps.txt
 | `class` | 5 |
 | `quotient` | 3 |
 
-其中 `theorem` 里 **2,214 条有 `proof`，2,540 条没有**；另有 **890 个
+其中 `theorem` 里 **2,213 条有 `proof`，2,542 条没有**；另有 **890 个
 `← z3` 步**。这说明当前“定义层完成”不等于“内容可验证”，证明债仍然是主体。
 
-按职责可分成八组（每组文件数相加为 97）：
+按职责可分成八组（每组文件数相加为 98）：
 
 | 组 | 数量 | 文件 |
 |---|---:|---|
 | 逻辑/类型/序/格 | 16 | `logic_base` `logic` `class` `prod` `option` `either` `wf_base` `wf` `nat` `order` `set` `relation` `closure` `lattice` `filter` `topology` |
 | 数系/代数 | 11 | `int` `rat` `real` `floor` `realset` `cardinal` `gcd` `lcm` `prime` `binomial` `algebra` |
-| 列表/数据结构 | 10 | `list` `lists_ex` `multiset` `tree` `record` `mapping_str` `arrays_ex` `string` `interval` `prod_size` |
+| 列表/数据结构 | 11 | `list` `lists_ex` `multiset` `tree` `record` `mapping_str` `arrays_ex` `string` `interval` `prod_size` `option_size` |
 | 分析 | 18 | `iterate` `sums` `products` `metric` `realanalysis` `transcendentals` `realderivative` `realintegral` `integral` `realseries` `realgamma` `interval_arith` `interval_sum` `trig_atn` `trig_exp_log` `trig_series` `trig_sin_cos` `misc` |
 | A5 Functional | 9 | `bst` `rbtree` `quicksort` `interval_tree` `rect_intersect` `connectivity` `dijkstra` `union_find` `indexed_pqueue` |
 | A6 Imperative | 19 | `heap` `mem` `hoare` `sep_logic` `sep_logic_base` `sep_examples` `arrays_impl` `dynamic_array` `linked_list` `bst_impl` `rbtree_impl` `interval_tree_impl` `indexed_pqueue_impl` `union_find_impl` `quicksort_impl` `connectivity_impl` `dijkstra_impl` `rect_intersect_impl` `gcd_impl` |
@@ -383,8 +383,9 @@ python -m repl.client --port 8854 --stdin < steps.txt
 ### 10.5 P1：划分与遗留
 
 - 无导入环（`get_import_order` 可完成）；问题不是循环，而是**并列分支**。
-- 无 importer 的文件：`filter`、`topology`、`record` 暂时没有消费者；
-  `mem` 由 `imperative/programs/ll_while.imp` 使用；`sat`/`smt` 是求解器支持，
+- 无 importer 的文件：`filter`、`topology`、`record`，以及 size 族
+  `prod_size`、`option_size` 暂时没有消费者；`mem` 由
+  `imperative/programs/ll_while.imp` 使用；`sat`/`smt` 是求解器支持，
   不是数学库。
 - `sep_examples` 作为 umbrella 导入全部 A6；命名修复后可作为“A6 完整可加载”的证据。
 
@@ -414,5 +415,5 @@ python -m repl.client --port 8854 --stdin < steps.txt
 1. **补机制**：`heap_encode` 实例律证明；`THE`/`SOME` 的存在唯一性前置条件。
 2. **决定并列分支的归属**：`integral`/`realintegral`、`filter`/`metric`、
    `topology`/`metric`。
-3. **清 891 个 z3 步**：基础库的 z3 步逐条换成手写证明。
-4. **最后处理 2,540 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
+3. **清 890 个 z3 步**：基础库的 z3 步逐条换成手写证明。
+4. **最后处理 2,542 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
