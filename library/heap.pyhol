@@ -43,25 +43,545 @@ def to_val :: ('a × 'b) ⇒ nat = to_val p = pair_encode (to_val (fst p)) (to_v
 
 def from_val :: nat ⇒ 'a × 'b = from_val n = Pair (from_val (fst (pair_decode n))) (from_val (snd (pair_decode n)))
 
+-- Auxiliary arithmetic for the Cantor pairing: n * (n + 1) is even, so the
+-- triangular number (n * (n + 1)) DIV 2 is an exact half.
+theorem pair_even_step
+  fixes n :: nat
+  prop even (n * (n + 1))
+proof
+  ← cases "even n" goal=0
+    #[1] even n --> even (n * (n + 1))
+    #[2] ~(even n) --> even (n * (n + 1))
+  ← intro goal=1
+    #[3] even n
+    #[4] even (n * (n + 1))
+  ← rewrite even_mult goal=4
+    #[5] even n | even (n + 1)
+  ← rule disj_i1 goal=5 facts=[3]
+  ← intro goal=2
+    #[6] ~(even n)
+    #[7] even (n * (n + 1))
+  ← rewrite even_mult goal=7
+    #[8] even n | even (n + 1)
+  ← rule disj_i2 goal=8
+    #[9] even (n + 1)
+  ← rewrite add_1_right sym=false goal=9
+    #[10] even (Suc n)
+  ← rewrite even_def_2 goal=10
+qed
+
+-- Triangular number exactness: 2 * (s * (s + 1) DIV 2) = s * (s + 1).
+theorem pair_half_aux
+  fixes s :: nat
+  prop even (s * (s + 1)) --> 2 * ((s * (s + 1)) DIV 2) = s * (s + 1)
+proof
+  ← intro goal=0
+    #[1] even (s * (s + 1))
+    #[2] 2 * (s * (s + 1) DIV 2) = s * (s + 1)
+  → forward even_exists param_n="s * (s + 1)" goal=2
+    #[3] even (s * (s + 1)) <--> (?m. s * (s + 1) = 2 * m)
+  → rewrite source=prev target=fact goal=2 facts=[3,1]
+    #[4] ?m. s * (s + 1) = 2 * m
+  elim q goal=2 facts=[4]
+    #[5] _VAR q
+    #[6] s * (s + 1) = 2 * q
+    #[7] 2 * (s * (s + 1) DIV 2) = s * (s + 1)
+  → forward div_mult param_m="(2::nat)" param_n=q goal=7
+    #[8] ~((2::nat) = 0) --> 2 * q DIV 2 = q
+  cut "~((2::nat) = 0)" goal=7
+    #[9] ~((2::nat) = 0)
+  nat_const_ineq goal=9
+    #[10] ~((2::nat) = 0)
+  → forward goal=7 facts=[8,10]
+    #[11] 2 * q DIV 2 = q
+  ← rewrite source=prev goal=7 facts=[6]
+    #[12] 2 * (2 * q DIV 2) = 2 * q
+  ← rewrite source=prev goal=12 facts=[11]
+    #[13] 2 * (2 * q DIV 2) = 2 * q
+qed
+
+theorem pair_half
+  fixes s :: nat
+  prop 2 * ((s * (s + 1)) DIV 2) = s * (s + 1)
+proof
+  ← rule pair_half_aux goal=0
+    #[1] even (s * (s + 1))
+  ← rule pair_even_step goal=1
+qed
+
+-- Cancellation of the factor 2 in equalities.
+theorem pair_two_cancel
+  fixes x :: nat, y :: nat
+  prop 2 * x = 2 * y --> x = y
+proof
+  ← intro goal=0
+    #[1] 2 * x = 2 * y
+    #[2] x = y
+  cut "((2::nat) = 0) | x = y" goal=2
+    #[3] (2::nat) = 0 | x = y
+  ← rewrite eq_mult_lcancel sym=true goal=3
+  ← rule disj_e goal=2 facts=[3]
+    #[4] (2::nat) = 0 --> x = y
+    #[5] x = y --> x = y
+  ← intro goal=4
+    #[6] (2::nat) = 0
+    #[7] x = y
+  cut "~((2::nat) = 0)" goal=7
+    #[8] ~((2::nat) = 0)
+  nat_const_ineq goal=8
+    #[9] ~((2::nat) = 0)
+  ← rule neg_e_gen goal=7 facts=[9,6]
+    #[10] x = y
+qed
+
+-- Cancellation of the factor 2 in strict inequalities.
+theorem pair_two_lt_cancel
+  fixes x :: nat, y :: nat
+  prop 2 * x < 2 * y --> x < y
+proof
+  ← intro goal=0
+    #[1] 2 * x < 2 * y
+    #[2] x < y
+  cut "~((2::nat) = 0) & x < y" goal=2
+    #[3] ~((2::nat) = 0) & x < y
+  ← rewrite lt_mult_lcancel sym=true goal=3
+  ← rule conj_d2 goal=2 facts=[3]
+qed
+
+-- One-step increment of the triangular number.
+theorem pair_tri_succ
+  fixes s :: nat
+  prop (s * (s + 1)) DIV 2 + s + 1 = ((s + 1) * ((s + 1) + 1)) DIV 2
+proof
+  cut "2 * ((s * (s + 1)) DIV 2 + s + 1) = 2 * (((s + 1) * ((s + 1) + 1)) DIV 2)" goal=0
+    #[1] 2 * (s * (s + 1) DIV 2 + s + 1) = 2 * ((s + 1) * (s + 1 + 1) DIV 2)
+  cut "2 * ((s * (s + 1)) DIV 2 + s + 1) = 2 * ((s * (s + 1)) DIV 2) + 2 * s + 2" goal=1
+    #[2] 2 * (s * (s + 1) DIV 2 + s + 1) = 2 * (s * (s + 1) DIV 2) + 2 * s + 2
+  nat_norm goal=2
+  ← rewrite source=prev goal=1 facts=[2]
+    #[3] 2 * (s * (s + 1) DIV 2) + 2 * s + 2 = 2 * ((s + 1) * (s + 1 + 1) DIV 2)
+  ← rewrite pair_half goal=3
+    #[4] s * (s + 1) + 2 * s + 2 = (s + 1) * (s + 1 + 1)
+  nat_norm goal=4
+  ← rule pair_two_cancel goal=0 facts=[1]
+qed
+
+-- Strict monotonicity of the triangular number.
+theorem pair_tri_lt
+  fixes s :: nat, t :: nat
+  prop s < t --> (s * (s + 1)) DIV 2 < (t * (t + 1)) DIV 2
+proof
+  ← intro goal=0
+    #[1] s < t
+    #[2] s * (s + 1) DIV 2 < t * (t + 1) DIV 2
+  cut "Suc s < Suc t" goal=2
+    #[3] Suc s < Suc t
+  ← rewrite lt_suc sym=false goal=3
+  cut "s * (s + 1) < t * (t + 1)" goal=2
+    #[4] s * (s + 1) < t * (t + 1)
+  ← rewrite add_1_right sym=false goal=4
+    #[5] s * Suc s < t * Suc t
+  ← rule lt_mult2 goal=5 facts=[1,3]
+  → rewrite pair_half sym=true target=fact goal=2 facts=[4]
+    #[6] 2 * (s * (s + 1) DIV 2) < 2 * (t * (t + 1) DIV 2)
+  ← rule pair_two_lt_cancel goal=2 facts=[6]
+qed
+
+-- Weak monotonicity of the triangular number.
+theorem pair_tri_le
+  fixes s :: nat, t :: nat
+  prop s <= t --> (s * (s + 1)) DIV 2 <= (t * (t + 1)) DIV 2
+proof
+  ← intro goal=0
+    #[1] s <= t
+    #[2] s * (s + 1) DIV 2 <= t * (t + 1) DIV 2
+  ← cases "s = t" goal=2
+    #[3] s = t --> s * (s + 1) DIV 2 <= t * (t + 1) DIV 2
+    #[4] ~(s = t) --> s * (s + 1) DIV 2 <= t * (t + 1) DIV 2
+  ← intro goal=3
+    #[5] s = t
+    #[6] s * (s + 1) DIV 2 <= t * (t + 1) DIV 2
+  ← rewrite source=prev goal=6 facts=[5]
+    #[7] t * (t + 1) DIV 2 <= t * (t + 1) DIV 2
+  ← rule less_eq_refl goal=7
+    #[8] t * (t + 1) DIV 2 <= t * (t + 1) DIV 2
+  ← intro goal=4
+    #[9] ~(s = t)
+    #[10] s * (s + 1) DIV 2 <= t * (t + 1) DIV 2
+  → forward less_lesseq_i goal=10 facts=[1,9]
+    #[11] s < t
+  → forward pair_tri_lt goal=10 facts=[11]
+    #[12] s * (s + 1) DIV 2 < t * (t + 1) DIV 2
+  ← rule lt_imp_le goal=10 facts=[12]
+qed
+
+-- Strict monotonicity of the Cantor pairing in its sum.
+theorem pair_encode_lt
+  fixes m :: nat, n :: nat, m2 :: nat, n2 :: nat
+  prop m + n < m2 + n2 --> pair_encode m n < pair_encode m2 n2
+proof
+  ← intro goal=0
+    #[1] m + n < m2 + n2
+    #[2] pair_encode m n < pair_encode m2 n2
+  → forward le_add param_m=m param_n=n goal=2
+    #[3] m <= m + n
+  → forward le_add param_m=m2 param_n=n2 goal=2
+    #[4] m2 <= m2 + n2
+  → forward le_add_front param_m=m param_n="m + n" param_p="((m + n) * (m + n + 1)) DIV 2" goal=2 facts=[3]
+    #[5] (m + n) * (m + n + 1) DIV 2 + m <= (m + n) * (m + n + 1) DIV 2 + (m + n)
+  cut "Suc (m + n) <= m2 + n2" goal=2
+    #[6] Suc (m + n) <= m2 + n2
+  ← rewrite lesseq_suc_less sym=false goal=6
+  → rewrite add_1_right sym=true target=fact goal=2 facts=[6]
+    #[7] m + n + 1 <= m2 + n2
+  → forward pair_tri_le param_s="(m + n) + 1" param_t="m2 + n2" goal=2 facts=[7]
+    #[8] (m + n + 1) * (m + n + 1 + 1) DIV 2 <= (m2 + n2) * (m2 + n2 + 1) DIV 2
+  cut "((m + n) * (m + n + 1)) DIV 2 + (m + n) < (((m + n) + 1) * (((m + n) + 1) + 1)) DIV 2" goal=2
+    #[9] (m + n) * (m + n + 1) DIV 2 + (m + n) < (m + n + 1) * (m + n + 1 + 1) DIV 2
+  ← rewrite pair_tri_succ sym=true goal=9
+    #[10] (m + n) * (m + n + 1) DIV 2 + (m + n) < (m + n) * (m + n + 1) DIV 2 + (m + n) + 1
+  ← rewrite lt_add goal=10
+    #[11] (0::nat) < 1
+  nat_const_less goal=11
+    #[12] (0::nat) < 1
+  → forward lte_trans param_k="((m + n) * (m + n + 1)) DIV 2 + (m + n)" param_m="((m + n + 1) * (m + n + 1 + 1)) DIV 2" param_n="(m2 + n2) * (m2 + n2 + 1) DIV 2" goal=2 facts=[9,8]
+    #[13] (m + n) * (m + n + 1) DIV 2 + (m + n) < (m2 + n2) * (m2 + n2 + 1) DIV 2
+  → forward le_add param_m="(m2 + n2) * (m2 + n2 + 1) DIV 2" param_n=m2 goal=2
+    #[14] (m2 + n2) * (m2 + n2 + 1) DIV 2 <= (m2 + n2) * (m2 + n2 + 1) DIV 2 + m2
+  → forward lte_trans param_k="((m + n) * (m + n + 1)) DIV 2 + (m + n)" param_m="(m2 + n2) * (m2 + n2 + 1) DIV 2" param_n="((m2 + n2) * (m2 + n2 + 1) DIV 2) + m2" goal=2 facts=[13,14]
+    #[15] (m + n) * (m + n + 1) DIV 2 + (m + n) < (m2 + n2) * (m2 + n2 + 1) DIV 2 + m2
+  ← rewrite pair_encode_def goal=2
+    #[16] (m + n) * (m + n + 1) DIV 2 + m < (m2 + n2) * (m2 + n2 + 1) DIV 2 + m2
+  ← rule let_trans param_k="((m + n) * (m + n + 1)) DIV 2 + m" param_m="((m + n) * (m + n + 1)) DIV 2 + (m + n)" param_n="(m2 + n2) * (m2 + n2 + 1) DIV 2 + m2" goal=16 facts=[5,15]
+qed
+
+-- Injectivity of the Cantor pairing.
+theorem pair_encode_inj
+  fixes m :: nat, n :: nat, m2 :: nat, n2 :: nat
+  prop pair_encode m n = pair_encode m2 n2 --> m = m2 & n = n2
+proof
+  ← intro goal=0
+    #[1] pair_encode m n = pair_encode m2 n2
+    #[2] m = m2 & n = n2
+  → forward lt_cases param_m="m + n" param_n="m2 + n2" goal=2
+    #[3] m + n < m2 + n2 | m2 + n2 < m + n | m + n = m2 + n2
+  ← rule disj_e goal=2 facts=[3]
+    #[4] m + n < m2 + n2 --> m = m2 & n = n2
+    #[5] m2 + n2 < m + n | m + n = m2 + n2 --> m = m2 & n = n2
+  ← intro goal=4
+    #[6] m + n < m2 + n2
+    #[7] m = m2 & n = n2
+  → forward pair_encode_lt param_m=m param_m2=m2 param_n=n param_n2=n2 goal=7 facts=[6]
+    #[8] pair_encode m n < pair_encode m2 n2
+  → rewrite source=prev target=fact goal=7 facts=[1,8]
+    #[9] pair_encode m2 n2 < pair_encode m2 n2
+  ← rule false_e goal=7
+    #[10] false
+  ← resolve less_irrefl goal=10 facts=[9]
+  ← intro goal=5
+    #[11] m2 + n2 < m + n | m + n = m2 + n2
+    #[12] m = m2 & n = n2
+  ← rule disj_e goal=12 facts=[11]
+    #[13] m2 + n2 < m + n --> m = m2 & n = n2
+    #[14] m + n = m2 + n2 --> m = m2 & n = n2
+  ← intro goal=13
+    #[15] m2 + n2 < m + n
+    #[16] m = m2 & n = n2
+  → forward pair_encode_lt param_m=m2 param_m2=m param_n=n2 param_n2=n goal=16 facts=[15]
+    #[17] pair_encode m2 n2 < pair_encode m n
+  → rewrite source=prev target=fact goal=16 facts=[1,17]
+    #[18] pair_encode m2 n2 < pair_encode m2 n2
+  ← rule false_e goal=16
+    #[19] false
+  ← resolve less_irrefl goal=19 facts=[18]
+    #[20] false
+  ← intro goal=14
+    #[21] m + n = m2 + n2
+    #[22] m = m2 & n = n2
+  → rewrite pair_encode_def target=fact goal=22 facts=[1]
+    #[23] (m + n) * (m + n + 1) DIV 2 + m = (m2 + n2) * (m2 + n2 + 1) DIV 2 + m2
+  → rewrite source=prev target=fact goal=22 facts=[21,23]
+    #[24] (m2 + n2) * (m2 + n2 + 1) DIV 2 + m = (m2 + n2) * (m2 + n2 + 1) DIV 2 + m2
+  → forward add_cancel_left goal=22 facts=[24]
+    #[25] m = m2
+  → rewrite source=prev target=fact goal=22 facts=[25,21]
+    #[26] m2 + n = m2 + n2
+  → forward add_cancel_left goal=22 facts=[26]
+    #[27] n = n2
+  ← rule conj_i goal=22 facts=[25,27]
+    #[28] m = m2 & n = n2
+qed
+
+-- Decoding inverts encoding.
+theorem pair_decode_encode
+  fixes m :: nat, n :: nat
+  prop pair_decode (pair_encode m n) = Pair m n
+proof
+  ← rewrite pair_decode_def goal=0
+    #[1] (THE p. pair_encode (fst p) (snd p) = pair_encode m n) = Pair m n
+  ← rule the_equality param_P="%p. pair_encode (fst p) (snd p) = pair_encode m n" param_a="Pair m n" goal=1
+    #[2] pair_encode (fst (Pair m n)) (snd (Pair m n)) = pair_encode m n
+    #[3] !p. pair_encode (fst p) (snd p) = pair_encode m n --> p = Pair m n
+  ← rewrite fst_def_1 goal=2
+    #[4] pair_encode m (snd (Pair m n)) = pair_encode m n
+  ← rewrite snd_def_1 goal=4
+  ← intro p goal=3
+    #[5] _VAR p
+    #[6] pair_encode (fst p) (snd p) = pair_encode m n
+    #[7] p = Pair m n
+  → forward pair_encode_inj param_m="fst p" param_m2=m param_n="snd p" param_n2=n goal=7 facts=[6]
+    #[8] fst p = m & snd p = n
+  → forward conj_d1 goal=7 facts=[8]
+    #[9] fst p = m
+  → forward conj_d2 goal=7 facts=[8]
+    #[10] snd p = n
+  ← rewrite pair_fst_snd sym=true goal=7
+    #[11] Pair (fst p) (snd p) = Pair (fst (Pair m n)) (snd (Pair m n))
+  ← rewrite source=prev goal=11 facts=[9]
+    #[12] Pair m (snd p) = Pair (fst (Pair m n)) (snd (Pair m n))
+  ← rewrite source=prev goal=12 facts=[10]
+    #[13] Pair m n = Pair (fst (Pair m n)) (snd (Pair m n))
+  ← rewrite fst_def_1 goal=13
+    #[14] Pair m n = Pair m (snd (Pair m n))
+  ← rewrite snd_def_1 goal=14
+    #[15] Pair m n = Pair m (snd (Pair m n))
+qed
+
 header "Encoding instances"
 
 theorem heap_encode_nat
   prop heap_encode (to_val :: nat ⇒ nat) (from_val :: nat ⇒ nat)
+proof
+  ← rewrite heap_encode_def goal=0
+    #[1] !x::nat. from_val (to_val x) = x
+  ← intro x goal=1
+    #[2] _VAR x
+    #[3] from_val (to_val x) = x
+  ← rewrite nat_to_val_def goal=3
+    #[4] from_val x = x
+  ← rewrite nat_from_val_def goal=4
+qed
 
 theorem heap_encode_bool
   prop heap_encode (to_val :: bool ⇒ nat) (from_val :: nat ⇒ bool)
+proof
+  ← rewrite heap_encode_def goal=0
+    #[1] !x::bool. from_val (to_val x) <--> x
+  ← intro b goal=1
+    #[2] _VAR b
+    #[3] from_val (to_val b) <--> b
+  ← cases b goal=3
+    #[4] b --> from_val (to_val b) <--> b
+    #[5] ~b --> from_val (to_val b) <--> b
+  ← intro goal=4
+    #[6] b
+    #[7] from_val (to_val b) <--> b
+  → forward eq_true_intro goal=7 facts=[6]
+    #[8] b <--> true
+  ← rewrite source=prev goal=7 facts=[8]
+    #[9] from_val (to_val true) <--> true
+  ← rewrite bool_to_val_def goal=9
+    #[10] from_val (if true then 1 else 0) <--> true
+  ← rewrite if_true goal=10
+    #[11] from_val 1 <--> true
+  ← rewrite bool_from_val_def goal=11
+    #[12] (if (1::nat) = 0 then false else true) <--> true
+  → forward one_nonzero goal=12
+    #[13] ~((1::nat) = 0)
+  ← rewrite if_not_p goal=12 facts=[13]
+    #[14] (if (1::nat) = 0 then false else true) <--> true
+  ← intro goal=5
+    #[15] ~b
+    #[16] from_val (to_val b) <--> b
+  → forward eq_false param_A=b goal=16
+    #[17] ~b <--> b <--> false
+  cut "b = false" goal=16
+    #[18] b <--> false
+  ← rewrite eq_false sym=true goal=18
+  ← rewrite source=prev goal=16 facts=[18]
+    #[19] from_val (to_val false) <--> false
+  ← rewrite bool_to_val_def goal=19
+    #[20] from_val (if false then 1 else 0) <--> false
+  ← rewrite if_false goal=20
+    #[21] from_val 0 <--> false
+  ← rewrite bool_from_val_def goal=21
+    #[22] (if (0::nat) = 0 then false else true) <--> false
+  cut "(0::nat) = 0" goal=22
+    #[23] (0::nat) = 0
+  ← refl goal=23
+    #[24] (0::nat) = 0
+  ← rewrite if_p goal=22 facts=[24]
+    #[25] (if (0::nat) = 0 then false else true) <--> false
+qed
 
 theorem heap_encode_unit
   prop heap_encode (to_val :: unit ⇒ nat) (from_val :: nat ⇒ unit)
+proof
+  ← rewrite heap_encode_def goal=0
+    #[1] !x::unit. from_val (to_val x) = x
+  ← intro u goal=1
+    #[2] _VAR u
+    #[3] from_val (to_val u) = u
+  ← type_cases u goal=3
+    #[4] from_val (to_val Unity) = Unity
+  ← rewrite unit_to_val_def goal=4
+    #[5] from_val 0 = Unity
+  ← rewrite unit_from_val_def goal=5
+qed
 
 theorem heap_encode_option
   prop heap_encode (to_val :: 'a ⇒ nat) (from_val :: nat ⇒ 'a) ⟶ heap_encode (to_val :: 'a option ⇒ nat) (from_val :: nat ⇒ 'a option)
+proof
+  ← rewrite heap_encode_def goal=0
+    #[1] (!x::'a. from_val (to_val x) = x) --> (!x::'a option. from_val (to_val x) = x)
+  ← intro goal=1
+    #[2] !x::'a. from_val (to_val x) = x
+    #[3] !x::'a option. from_val (to_val x) = x
+  ← intro x goal=3
+    #[4] _VAR x
+    #[5] from_val (to_val x) = x
+  ← type_cases x goal=5
+    #[6] from_val (to_val (None::'a option)) = (None::'a option)
+    #[7] !val::'a. from_val (to_val (SomeC val)) = SomeC val
+  ← rewrite option_to_val_def goal=6
+    #[8] from_val (if (None::'a option) = None then 0 else Suc (to_val (the (None::'a option)))) = (None::'a option)
+  → forward eq_refl param_x="(None::'a option)" goal=8
+    #[9] (None::'a option) = None
+  ← rewrite if_p1 goal=8 facts=[9]
+    #[10] from_val 0 = (None::'a option)
+  ← rewrite option_from_val_def goal=10
+    #[11] (if (0::nat) = 0 then (None::'a option) else SomeC (from_val (0 - 1))) = None
+  → forward eq_refl param_x="(0::nat)" goal=11
+    #[12] (0::nat) = 0
+  ← rewrite if_p1 goal=11 facts=[12]
+    #[13] (if (0::nat) = 0 then (None::'a option) else SomeC (from_val (0 - 1))) = None
+  ← intro val goal=7
+    #[14] _VAR val
+    #[15] from_val (to_val (SomeC val)) = SomeC val
+  ← rewrite option_to_val_def goal=15
+    #[16] from_val (if SomeC val = None then 0 else Suc (to_val (the (SomeC val)))) = SomeC val
+  → forward option_None_SomeC_neq param_val=val goal=16
+    #[17] ~(None = SomeC val)
+  → forward ineq_sym goal=16 facts=[17]
+    #[18] ~(SomeC val = None)
+  ← rewrite if_not_p goal=16 facts=[18]
+    #[19] from_val (Suc (to_val (the (SomeC val)))) = SomeC val
+  ← rewrite the_def_1 goal=19
+    #[20] from_val (Suc (to_val val)) = SomeC val
+  ← rewrite option_from_val_def goal=20
+    #[21] (if Suc (to_val val) = 0 then None else SomeC (from_val (Suc (to_val val) - 1))) = SomeC val
+  → forward nat_zero_Suc_neq param_n="to_val val" goal=21
+    #[22] ~(0 = Suc (to_val val))
+  → forward ineq_sym goal=21 facts=[22]
+    #[23] ~(Suc (to_val val) = 0)
+  ← rewrite if_not_p goal=21 facts=[23]
+    #[24] SomeC (from_val (Suc (to_val val) - 1)) = SomeC val
+  ← rewrite suc_sub1 goal=24
+    #[25] SomeC (from_val (to_val val)) = SomeC val
+  ← rewrite source=prev goal=25 facts=[2]
+qed
 
 theorem heap_encode_list
   prop heap_encode (to_val :: 'a ⇒ nat) (from_val :: nat ⇒ 'a) ⟶ heap_encode (to_val :: 'a list ⇒ nat) (from_val :: nat ⇒ 'a list)
+proof
+  ← rewrite heap_encode_def goal=0
+    #[1] (!x::'a. from_val (to_val x) = x) --> (!x::'a list. from_val (to_val x) = x)
+  ← intro goal=1
+    #[2] !x::'a. from_val (to_val x) = x
+    #[3] !x::'a list. from_val (to_val x) = x
+  ← intro xs goal=3
+    #[4] _VAR xs
+    #[5] from_val (to_val xs) = xs
+  ← induct xs list_induct goal=5
+    #[6] from_val (to_val ([]::'a list)) = ([]::'a list)
+    #[7] !x::'a. !xs. from_val (to_val xs) = xs --> from_val (to_val (x # xs)) = x # xs
+  ← rewrite list_to_val_def goal=6
+    #[8] from_val (if ([]::'a list) = [] then 0 else Suc (pair_encode (to_val (hd ([]::'a list))) (to_val (tl ([]::'a list))))) = ([]::'a list)
+  → forward eq_refl param_x="([]::'a list)" goal=8
+    #[9] ([]::'a list) = []
+  ← rewrite if_p1 goal=8 facts=[9]
+    #[10] from_val 0 = ([]::'a list)
+  ← rewrite list_from_val_def goal=10
+    #[11] (if (0::nat) = 0 then ([]::'a list) else from_val (fst (pair_decode (0 - 1))) # from_val (snd (pair_decode (0 - 1)))) = []
+  → forward eq_refl param_x="(0::nat)" goal=11
+    #[12] (0::nat) = 0
+  ← rewrite if_p1 goal=11 facts=[12]
+    #[13] (if (0::nat) = 0 then ([]::'a list) else from_val (fst (pair_decode (0 - 1))) # from_val (snd (pair_decode (0 - 1)))) = []
+  ← intro x,xs goal=7
+    #[14] _VAR x
+    #[15] from_val (to_val xs) = xs
+    #[16] from_val (to_val (x # xs)) = x # xs
+  ← rewrite list_to_val_def goal=16
+    #[17] from_val (if x # xs = [] then 0 else Suc (pair_encode (to_val (hd (x # xs))) (to_val (tl (x # xs))))) = x # xs
+  → forward list_nil_cons_neq param_x=x param_xs=xs goal=17
+    #[18] ~([] = x # xs)
+  → forward ineq_sym goal=17 facts=[18]
+    #[19] ~(x # xs = [])
+  ← rewrite hd_def_1 goal=17
+    #[20] from_val (if x # xs = [] then 0 else Suc (pair_encode (to_val x) (to_val (tl (x # xs))))) = x # xs
+  ← rewrite if_not_p goal=20 facts=[19]
+    #[21] from_val (Suc (pair_encode (to_val x) (to_val (tl (x # xs))))) = x # xs
+  ← rewrite tl_def_1 goal=21
+    #[22] from_val (Suc (pair_encode (to_val x) (to_val xs))) = x # xs
+  ← rewrite list_from_val_def goal=22
+    #[23] (if Suc (pair_encode (to_val x) (to_val xs)) = 0 then [] else from_val (fst (pair_decode (Suc (pair_encode (to_val x) (to_val xs)) - 1))) # from_val (snd (pair_decode (Suc (pair_encode (to_val x) (to_val xs)) - 1)))) = x # xs
+  → forward nat_zero_Suc_neq param_n="pair_encode (to_val x) (to_val xs)" goal=23
+    #[24] ~(0 = Suc (pair_encode (to_val x) (to_val xs)))
+  → forward ineq_sym goal=23 facts=[24]
+    #[25] ~(Suc (pair_encode (to_val x) (to_val xs)) = 0)
+  ← rewrite if_not_p goal=23 facts=[25]
+    #[26] from_val (fst (pair_decode (Suc (pair_encode (to_val x) (to_val xs)) - 1))) # from_val (snd (pair_decode (Suc (pair_encode (to_val x) (to_val xs)) - 1))) = x # xs
+  ← rewrite suc_sub1 goal=26
+    #[27] from_val (fst (pair_decode (pair_encode (to_val x) (to_val xs)))) # from_val (snd (pair_decode (pair_encode (to_val x) (to_val xs)))) = x # xs
+  ← rewrite pair_decode_encode goal=27
+    #[28] from_val (fst (Pair (to_val x) (to_val xs))) # from_val (snd (Pair (to_val x) (to_val xs))) = x # xs
+  ← rewrite fst_def_1 goal=28
+    #[29] from_val (to_val x) # from_val (snd (Pair (to_val x) (to_val xs))) = x # xs
+  ← rewrite snd_def_1 goal=29
+    #[30] from_val (to_val x) # from_val (to_val xs) = x # xs
+  ← rewrite source=prev goal=30 facts=[2]
+    #[31] x # from_val (to_val xs) = x # xs
+  ← rewrite source=prev goal=31 facts=[15]
+    #[32] x # from_val (to_val xs) = x # xs
+qed
 
 theorem heap_encode_prod
   prop heap_encode (to_val :: 'a ⇒ nat) (from_val :: nat ⇒ 'a) ⟶ heap_encode (to_val :: 'b ⇒ nat) (from_val :: nat ⇒ 'b) ⟶ heap_encode (to_val :: 'a × 'b ⇒ nat) (from_val :: nat ⇒ 'a × 'b)
+proof
+  ← rewrite heap_encode_def goal=0
+    #[1] (!x::'a. from_val (to_val x) = x) --> (!x::'b. from_val (to_val x) = x) --> (!x::('a, 'b) prod. from_val (to_val x) = x)
+  ← intro goal=1
+    #[2] !x::'a. from_val (to_val x) = x
+    #[3] !x::'b. from_val (to_val x) = x
+    #[4] !x::('a, 'b) prod. from_val (to_val x) = x
+  ← intro p goal=4
+    #[5] _VAR p
+    #[6] from_val (to_val p) = p
+  ← type_cases p goal=6
+    #[7] !left::'a. !right::'b. from_val (to_val (Pair left right)) = Pair left right
+  ← intro left,right goal=7
+    #[8] _VAR left
+    #[9] _VAR right
+    #[10] from_val (to_val (Pair left right)) = Pair left right
+  ← rewrite prod_to_val_def goal=10
+    #[11] from_val (pair_encode (to_val (fst (Pair left right))) (to_val (snd (Pair left right)))) = Pair left right
+  ← rewrite fst_def_1 goal=11
+    #[12] from_val (pair_encode (to_val left) (to_val (snd (Pair left right)))) = Pair left right
+  ← rewrite snd_def_1 goal=12
+    #[13] from_val (pair_encode (to_val left) (to_val right)) = Pair left right
+  ← rewrite prod_from_val_def goal=13
+    #[14] Pair (from_val (fst (pair_decode (pair_encode (to_val left) (to_val right))))) (from_val (snd (pair_decode (pair_encode (to_val left) (to_val right))))) = Pair left right
+  ← rewrite pair_decode_encode goal=14
+    #[15] Pair (from_val (fst (Pair (to_val left) (to_val right)))) (from_val (snd (Pair (to_val left) (to_val right)))) = Pair left right
+  ← rewrite fst_def_1 goal=15
+    #[16] Pair (from_val (to_val left)) (from_val (snd (Pair (to_val left) (to_val right)))) = Pair left right
+  ← rewrite snd_def_1 goal=16
+    #[17] Pair (from_val (to_val left)) (from_val (to_val right)) = Pair left right
+  ← rewrite source=prev goal=17 facts=[2]
+    #[18] Pair left (from_val (to_val right)) = Pair left right
+  ← rewrite source=prev goal=18 facts=[3]
+    #[19] Pair left (from_val (to_val right)) = Pair left right
+qed
 
 header "heap_monad state"
 

@@ -444,48 +444,46 @@ proof
     #[19] insert x1 (set xs) = insert x1 (insert x1 (set xs))
   ← rewrite insert_idem goal=19
     #[20] insert x1 (set xs) = insert x1 (insert x1 (set xs))
-  ← intro goal=12
-    #[21] ~(x = x1)
-    #[22] set (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs) = {x} Un set (x1 # xs)
-  ← cases "x < x1" goal=22
-    #[23] x < x1 --> set (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs) = {x} Un set (x1 # xs)
-    #[24] ~(x < x1) --> set (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs) = {x} Un set (x1 # xs)
-  ← intro goal=23
-    #[25] x < x1
-    #[26] set (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs) = {x} Un set (x1 # xs)
-  ← rewrite if_not_p goal=26 facts=[21]
-    #[27] set (if x < x1 then x # x1 # xs else x1 # ordered_insert x xs) = {x} Un set (x1 # xs)
-  ← rewrite if_p goal=27 facts=[25]
-    #[28] set (x # x1 # xs) = {x} Un set (x1 # xs)
+  ← cases "x < x1" goal=12
+    #[21] x < x1 --> ~(x = x1) --> set (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs) = {x} Un set (x1 # xs)
+    #[22] ~(x < x1) --> ~(x = x1) --> set (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs) = {x} Un set (x1 # xs)
+  ← intro goal=21
+    #[23] x < x1
+    #[24] ~(x = x1)
+    #[25] set (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs) = {x} Un set (x1 # xs)
+  ← rewrite if_not_p goal=25 facts=[24]
+    #[26] set (if x < x1 then x # x1 # xs else x1 # ordered_insert x xs) = {x} Un set (x1 # xs)
+  ← rewrite if_p goal=26 facts=[23]
+    #[27] set (x # x1 # xs) = {x} Un set (x1 # xs)
+  ← rewrite set_def_2 goal=27
+    #[28] insert x (set (x1 # xs)) = {x} Un insert x1 (set xs)
   ← rewrite set_def_2 goal=28
-    #[29] insert x (set (x1 # xs)) = {x} Un insert x1 (set xs)
-  ← rewrite set_def_2 goal=29
-    #[30] insert x (insert x1 (set xs)) = {x} Un insert x1 (set xs)
-  ← rewrite insert_union goal=30
+    #[29] insert x (insert x1 (set xs)) = {x} Un insert x1 (set xs)
+  ← rewrite insert_union goal=29
+    #[30] insert x (insert x1 (set xs)) = insert x ({} Un insert x1 (set xs))
+  ← rewrite empty_union goal=30
     #[31] insert x (insert x1 (set xs)) = insert x ({} Un insert x1 (set xs))
-  ← rewrite empty_union goal=31
-    #[32] insert x (insert x1 (set xs)) = insert x ({} Un insert x1 (set xs))
-  ← intro goal=24
-    #[33] ~(x < x1)
-    #[34] set (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs) = {x} Un set (x1 # xs)
-  ← rewrite set_def_2 goal=34
-    #[35] set (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs) = {x} Un insert x1 (set xs)
-  ← rewrite if_not_p goal=35 facts=[21]
-    #[36] set (if x < x1 then x # x1 # xs else x1 # ordered_insert x xs) = {x} Un insert x1 (set xs)
-  ← rewrite if_not_p goal=36 facts=[33]
-    #[37] set (x1 # ordered_insert x xs) = {x} Un insert x1 (set xs)
-  ← rewrite set_def_2 goal=37
-    #[38] insert x1 (set (ordered_insert x xs)) = {x} Un insert x1 (set xs)
-  ← rewrite source=prev goal=38 facts=[8]
-    #[39] insert x1 ({x} Un set xs) = {x} Un insert x1 (set xs)
-  ← rewrite insert_union goal=39
-    #[40] insert x1 (insert x ({} Un set xs)) = insert x ({} Un insert x1 (set xs))
-  ← rewrite empty_union goal=40
-    #[41] insert x1 (insert x (set xs)) = insert x (insert x1 (set xs))
-  ← rewrite insert_comm goal=41
+  ← intro goal=22
+    #[32] ~(x < x1)
+    #[33] set (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs) = {x} Un set (x1 # xs)
+  ← rewrite set_def_2 goal=33
+    #[34] set (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs) = {x} Un insert x1 (set xs)
+  ← rewrite if_not_p goal=34 facts=[24]
+    #[35] set (if x < x1 then x # x1 # xs else x1 # ordered_insert x xs) = {x} Un insert x1 (set xs)
+  ← rewrite if_not_p goal=35 facts=[32]
+    #[36] set (x1 # ordered_insert x xs) = {x} Un insert x1 (set xs)
+  ← rewrite set_def_2 goal=36
+    #[37] insert x1 (set (ordered_insert x xs)) = {x} Un insert x1 (set xs)
+  ← rewrite source=prev goal=37 facts=[8]
+    #[38] insert x1 ({x} Un set xs) = {x} Un insert x1 (set xs)
+  ← rewrite insert_union goal=38
+    #[39] insert x1 (insert x ({} Un set xs)) = insert x ({} Un insert x1 (set xs))
+  ← rewrite empty_union goal=39
+    #[40] insert x1 (insert x (set xs)) = insert x (insert x1 (set xs))
+  ← rewrite insert_comm goal=40
+    #[41] insert x (insert x1 (set xs)) = insert x1 (insert x (set xs))
+  ← rewrite insert_comm loc=0.1 goal=41
     #[42] insert x (insert x1 (set xs)) = insert x1 (insert x (set xs))
-  ← rewrite insert_comm loc=0.1 goal=42
-    #[43] insert x (insert x1 (set xs)) = insert x1 (insert x (set xs))
 qed
 
 theorem ordered_insert_sorted
@@ -542,88 +540,86 @@ proof
     #[30] x = x1
     #[31] strict_sorted (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs)
   ← rewrite if_p goal=31 facts=[30]
-  ← intro goal=29
-    #[32] ~(x = x1)
-    #[33] strict_sorted (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs)
-  ← cases "x < x1" goal=33
-    #[34] x < x1 --> strict_sorted (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs)
-    #[35] ~(x < x1) --> strict_sorted (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs)
-  ← intro goal=34
-    #[36] x < x1
-    #[37] strict_sorted (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs)
-  ← rewrite if_not_p goal=37 facts=[32]
-    #[38] strict_sorted (if x < x1 then x # x1 # xs else x1 # ordered_insert x xs)
-  ← rewrite if_p goal=38 facts=[36]
-    #[39] strict_sorted (x # x1 # xs)
-  ← rewrite strict_sorted_def_2 sym=false goal=39
-    #[40] (!y. y Mem set (x1 # xs) --> x < y) & strict_sorted (x1 # xs)
-  ← rule conj_i goal=40
-    #[41] !y. y Mem set (x1 # xs) --> x < y
-  ← rewrite member_set_cons sym=false goal=41
-    #[42] !y. y = x1 | y Mem set xs --> x < y
-  ← intro y goal=42
-    #[43] y = x1 | y Mem set xs
-    #[44] x < y
-  ← cases "y = x1" goal=44
-    #[45] y = x1 --> x < y
-    #[46] ~(y = x1) --> x < y
+  ← cases "x < x1" goal=29
+    #[32] x < x1 --> ~(x = x1) --> strict_sorted (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs)
+    #[33] ~(x < x1) --> ~(x = x1) --> strict_sorted (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs)
+  ← intro goal=32
+    #[34] x < x1
+    #[35] ~(x = x1)
+    #[36] strict_sorted (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs)
+  ← rewrite if_not_p goal=36 facts=[35]
+    #[37] strict_sorted (if x < x1 then x # x1 # xs else x1 # ordered_insert x xs)
+  ← rewrite if_p goal=37 facts=[34]
+    #[38] strict_sorted (x # x1 # xs)
+  ← rewrite strict_sorted_def_2 sym=false goal=38
+    #[39] (!y. y Mem set (x1 # xs) --> x < y) & strict_sorted (x1 # xs)
+  ← rule conj_i goal=39
+    #[40] !y. y Mem set (x1 # xs) --> x < y
+  ← rewrite member_set_cons sym=false goal=40
+    #[41] !y. y = x1 | y Mem set xs --> x < y
+  ← intro y goal=41
+    #[42] y = x1 | y Mem set xs
+    #[43] x < y
+  ← cases "y = x1" goal=43
+    #[44] y = x1 --> x < y
+    #[45] ~(y = x1) --> x < y
+  ← intro goal=44
+    #[46] y = x1
+    #[47] x < y
+  ← rewrite source=prev goal=47 facts=[46]
   ← intro goal=45
-    #[47] y = x1
-    #[48] x < y
-  ← rewrite source=prev goal=48 facts=[47]
-  ← intro goal=46
-    #[49] ~(y = x1)
-    #[50] x < y
-  → rewrite disj_comm sym=false target=fact goal=50 facts=[43]
-    #[51] y Mem set xs | y = x1
-  → forward force_disj_true1 goal=50 facts=[51,49]
-    #[52] y Mem set xs
-  → forward all_mem_elim goal=50 facts=[23,52]
-    #[53] x1 < y
-  → forward linorder_lt_trans goal=50 facts=[4,36,53]
-    #[54] x < y
-  ← intro goal=35
-    #[55] ~(x < x1)
-    #[56] strict_sorted (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs)
-  ← rewrite if_not_p goal=56 facts=[32]
-    #[57] strict_sorted (if x < x1 then x # x1 # xs else x1 # ordered_insert x xs)
-  ← rewrite if_not_p goal=57 facts=[55]
-    #[58] strict_sorted (x1 # ordered_insert x xs)
-  ← rewrite strict_sorted_def_2 sym=false goal=58
-    #[59] (!y. y Mem set (ordered_insert x xs) --> x1 < y) & strict_sorted (ordered_insert x xs)
-  ← rule conj_i goal=59
-    #[60] !y. y Mem set (ordered_insert x xs) --> x1 < y
+    #[48] ~(y = x1)
+    #[49] x < y
+  → rewrite disj_comm sym=false target=fact goal=49 facts=[42]
+    #[50] y Mem set xs | y = x1
+  → forward force_disj_true1 goal=49 facts=[50,48]
+    #[51] y Mem set xs
+  → forward all_mem_elim goal=49 facts=[23,51]
+    #[52] x1 < y
+  → forward linorder_lt_trans goal=49 facts=[4,34,52]
+    #[53] x < y
+  ← intro goal=33
+    #[54] ~(x < x1)
+    #[55] strict_sorted (if x = x1 then x1 # xs else if x < x1 then x # x1 # xs else x1 # ordered_insert x xs)
+  ← rewrite if_not_p goal=55 facts=[35]
+    #[56] strict_sorted (if x < x1 then x # x1 # xs else x1 # ordered_insert x xs)
+  ← rewrite if_not_p goal=56 facts=[54]
+    #[57] strict_sorted (x1 # ordered_insert x xs)
+  ← rewrite strict_sorted_def_2 sym=false goal=57
+    #[58] (!y. y Mem set (ordered_insert x xs) --> x1 < y) & strict_sorted (ordered_insert x xs)
+  ← rule conj_i goal=58
+    #[59] !y. y Mem set (ordered_insert x xs) --> x1 < y
+    #[60] strict_sorted (ordered_insert x xs)
+  ← apply_prev goal=60 facts=[27,24]
     #[61] strict_sorted (ordered_insert x xs)
-  ← apply_prev goal=61 facts=[27,24]
-    #[62] strict_sorted (ordered_insert x xs)
-  ← rewrite ordered_insert_set goal=60
-    #[63] !y. y Mem {x} Un set xs --> x1 < y
-  ← rewrite member_union_iff goal=63
-    #[64] !y. y Mem {x} | y Mem set xs --> x1 < y
-  ← rewrite member_singleton goal=64
-    #[65] !y. y = x | y Mem set xs --> x1 < y
-  ← intro y goal=65
-    #[66] y = x | y Mem set xs
-    #[67] x1 < y
-  ← cases "y = x" goal=67
-    #[68] y = x --> x1 < y
-    #[69] ~(y = x) --> x1 < y
-  ← intro goal=68
-    #[70] y = x
-    #[71] x1 < y
-  ← rewrite source=prev goal=71 facts=[70]
+  ← rewrite ordered_insert_set goal=59
+    #[62] !y. y Mem {x} Un set xs --> x1 < y
+  ← rewrite member_union_iff goal=62
+    #[63] !y. y Mem {x} | y Mem set xs --> x1 < y
+  ← rewrite member_singleton goal=63
+    #[64] !y. y = x | y Mem set xs --> x1 < y
+  ← intro y goal=64
+    #[65] y = x | y Mem set xs
+    #[66] x1 < y
+  ← cases "y = x" goal=66
+    #[67] y = x --> x1 < y
+    #[68] ~(y = x) --> x1 < y
+  ← intro goal=67
+    #[69] y = x
+    #[70] x1 < y
+  ← rewrite source=prev goal=70 facts=[69]
+    #[71] x1 < x
+  → forward linorder_lt_gt_of_not_lt goal=71 facts=[4,35,54]
     #[72] x1 < x
-  → forward linorder_lt_gt_of_not_lt goal=72 facts=[4,32,55]
-    #[73] x1 < x
-  ← intro goal=69
-    #[74] ~(y = x)
-    #[75] x1 < y
-  → rewrite disj_comm sym=false target=fact goal=75 facts=[66]
-    #[76] y Mem set xs | y = x
-  → forward force_disj_true1 goal=75 facts=[76,74]
-    #[77] y Mem set xs
-  ← rule all_mem_elim goal=75 facts=[23,77]
-    #[78] x1 < y
+  ← intro goal=68
+    #[73] ~(y = x)
+    #[74] x1 < y
+  → rewrite disj_comm sym=false target=fact goal=74 facts=[65]
+    #[75] y Mem set xs | y = x
+  → forward force_disj_true1 goal=74 facts=[75,73]
+    #[76] y Mem set xs
+  ← rule all_mem_elim goal=74 facts=[23,76]
+    #[77] x1 < y
 qed
 
 header "Deleting an element"

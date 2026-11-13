@@ -1,5 +1,5 @@
 theory arrays_ex
-imports list, lists_ex, nat
+imports list, lists_ex, nat, multiset
 description "Functional array operations: swap, reverse, copy, sublists and bulk update"
 
 fun rev_nth_aux :: nat ⇒ 'a list ⇒ nat ⇒ 'a
@@ -97,3 +97,73 @@ theorem set_sublist
 theorem list_take_sublist_drop_eq
   fixes l :: nat, r :: nat, xs :: 'a list
   prop l ≤ r ⟶ r ≤ length xs ⟶ append (take l xs) (append (sublist l r xs) (drop r xs)) = xs
+
+header "list_swap preserves multiset and set"
+
+theorem length_list_update_nth
+  fixes xs :: 'a list, i :: nat, j :: nat
+  prop length xs = length (list_update xs i (nth xs j))
+  [hint_rewrite]
+proof
+  → forward length_list_update param_i=i param_v="(nth xs j)" goal=0
+  ← inst xs goal=0 facts=[1]
+  ← rewrite source=prev goal=0 facts=[2]
+qed
+
+theorem nth_list_update_nth
+  fixes xs :: 'a list, i :: nat, j :: nat
+  prop i < length xs --> j < length xs --> nth (list_update xs i (nth xs j)) j = nth xs j
+proof
+  ← intro goal=0
+  ← cases "i = j" goal=3
+  ← intro goal=4
+  ← rewrite source=prev goal=7 facts=[6]
+  → forward nth_list_update_same param_i=j param_v="(nth xs j)" goal=8
+  ← inst xs goal=8 facts=[9]
+  ← apply_prev goal=8 facts=[10,2]
+  ← intro goal=5
+  → forward nth_list_update_diff param_i=i param_v="(nth xs j)" goal=13
+  ← inst xs goal=13 facts=[14]
+  ← inst j goal=13 facts=[15]
+  ← apply_prev goal=13 facts=[16,12]
+qed
+
+theorem mset_list_swap
+  fixes xs :: 'a list, i :: nat, j :: nat
+  prop i < length xs --> j < length xs --> mset (list_swap xs i j) = mset xs
+proof
+  ← intro goal=0
+  ← rule extension goal=3
+  ← intro y goal=4
+  ← rewrite count_def sym=true goal=6
+  → forward count_mset_list_update_gen param_i=i param_x=y goal=7
+  ← inst "(nth xs j)" goal=7 facts=[8]
+  ← inst xs goal=7 facts=[9]
+  cut "count (mset (list_update xs i (nth xs j))) y + (if y = nth xs i then 1 else 0) = count (mset xs) y + (if y = nth xs j then 1 else 0)" goal=7
+  ← apply_prev goal=11 facts=[10,1]
+  cut "j < length (list_update xs i (nth xs j))" goal=7
+  ← rewrite length_list_update_nth sym=true goal=13
+  → forward count_mset_list_update_gen param_i=j param_x=y goal=7
+  ← inst "(nth xs i)" goal=7 facts=[14]
+  ← inst "(list_update xs i (nth xs j))" goal=7 facts=[15]
+  cut "count (mset (list_update (list_update xs i (nth xs j)) j (nth xs i))) y + (if y = nth (list_update xs i (nth xs j)) j then 1 else 0) = count (mset (list_update xs i (nth xs j))) y + (if y = nth xs i then 1 else 0)" goal=7
+  ← apply_prev goal=17 facts=[16,13]
+  cut "nth (list_update xs i (nth xs j)) j = nth xs j" goal=7
+  accept nth_list_update_nth goal=18
+  → rewrite target=fact goal=7 facts=[18,17]
+  cut "count (mset (list_update (list_update xs i (nth xs j)) j (nth xs i))) y + (if y = nth xs j then 1 else 0) = count (mset xs) y + (if y = nth xs j then 1 else 0)" goal=7
+  ← trans "count (mset (list_update xs i (nth xs j))) y + (if y = nth xs i then 1 else 0)" goal=20
+  ← rewrite list_swap_def goal=7
+  ← rule add_cancel_right goal=21 facts=[20]
+qed
+
+theorem set_list_swap
+  fixes xs :: 'a list, i :: nat, j :: nat
+  prop i < length xs --> j < length xs --> set (list_swap xs i j) = set xs
+proof
+  ← intro goal=0
+  ← rewrite set_mset_mset sym=true goal=3
+  cut "mset (list_swap xs i j) = mset xs" goal=4
+  ← rule mset_list_swap goal=5 facts=[1,2]
+  ← rewrite source=prev goal=4 facts=[5]
+qed

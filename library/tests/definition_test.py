@@ -69,8 +69,8 @@ class DefinitionFirstTest(unittest.TestCase):
         basic.load_theory('set')
         self.assertIsNotNone(theory.get_theorem('card_def'))
         self.assertIsNotNone(theory.get_theorem('countable_def'))
-        self.assertIsNone(_item('set', 'card_empty').steps)
-        self.assertIsNone(_item('set', 'card_insert').steps)
+        self.assertTrue(_item('set', 'card_empty').steps)
+        self.assertTrue(_item('set', 'card_insert').steps)
 
     def testRealInverseDefined(self):
         basic.load_theory('real')

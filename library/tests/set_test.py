@@ -2,10 +2,9 @@
 
 """Subset/finite-set/cardinality closure lemmas.
 
-Active: the subset and finite-set lemmas replay VALID. `card` and `countable`
-are now definitions; the two card recursion equations are theorem statements
-without proofs in the definition-first phase, so the card layer is pinned to
-DEP_FAILED until those proofs land.
+Active: the subset, finite-set and cardinality layers all replay VALID,
+including `card_empty` and `card_insert` and the card-dependent lemmas
+that were previously blocked on them.
 Passive: `insert a (delete A a) = A` needs its hypothesis, `finite A` cannot
 be had from the insert lemma alone, `card_insert` needs the non-membership
 hypothesis, `insert x A Sub B` needs the subset hypothesis, and the set instance
@@ -38,17 +37,17 @@ NEW_LEMMAS = ['subset_e', 'subset_refl', 'subset_trans', 'subset_diff',
 
 # The cardinality layer: element-level helpers whose extra hypotheses are
 # *not* redundant (see the passive tests below). The card-dependent lemmas
-# are split out into CARD_LEMMAS_PENDING.
+# are split out into CARD_LEMMAS_DEPENDENT.
 CARD_LEMMAS = ['insert_subset_imp', 'not_mem_delete_self',
                'delete_subset_insert_imp']
 
-# Card-dependent lemmas. They use `card_empty`/`card_insert`, which are
-# theorem statements without proofs until the definition-first phase ends.
-CARD_LEMMAS_PENDING = ['less_than_card', 'card_image_inj', 'card_mono',
-                       'card_image_le', 'card_subset_eq',
-                       'card_le_bound_empty',
-                       'surjective_imp_injective',
-                       'surjective_iff_injective']
+# Card-dependent lemmas. They replay VALID now that `card_empty` and
+# `card_insert` are proved from the cardinality definition.
+CARD_LEMMAS_DEPENDENT = ['less_than_card', 'card_image_inj', 'card_mono',
+                         'card_image_le', 'card_subset_eq',
+                         'card_le_bound_empty',
+                         'surjective_imp_injective',
+                         'surjective_iff_injective']
 
 # Set algebra used when porting list facts (`set (xs @ ys)`, and the
 # `strict_sorted`/`ordered_insert` proofs): union/insert manipulation, singleton
@@ -59,21 +58,10 @@ LIST_SUPPORT_LEMMAS = ['empty_union', 'insert_union', 'insert_comm',
                        'all_mem_elim', 'mem_insert_self', 'insert_idem']
 
 # What is left over after the cardinality layer. `set_equal_iff` is still a
-# deliberate axiom; `card_empty`/`card_insert` are the recursion equations
-# waiting to be proved from the new definition. Pinned so that anything
-# slipping back to a non-VALID state fails this test loudly.
+# deliberate axiom; every other theorem of the theory replays VALID. Pinned so
+# that anything slipping back to a non-VALID state fails this test loudly.
 EXPECTED_NON_GREEN = {
     'set_equal_iff': 'AXIOM',
-    'card_empty': 'UNPROVED',
-    'card_insert': 'UNPROVED',
-    'less_than_card': 'DEP_FAILED',
-    'card_image_inj': 'DEP_FAILED',
-    'card_le_bound_empty': 'DEP_FAILED',
-    'card_mono': 'DEP_FAILED',
-    'card_image_le': 'DEP_FAILED',
-    'card_subset_eq': 'DEP_FAILED',
-    'surjective_imp_injective': 'DEP_FAILED',
-    'surjective_iff_injective': 'DEP_FAILED',
 }
 
 
@@ -91,8 +79,8 @@ class SetTheoryTest(unittest.TestCase):
                                            trust=COMPUTATION_ORACLES)
         for name in NEW_LEMMAS + CARD_LEMMAS + LIST_SUPPORT_LEMMAS:
             self.assertEqual(statuses.get(name), 'VALID', errors)
-        for name in CARD_LEMMAS_PENDING:
-            self.assertEqual(statuses.get(name), 'DEP_FAILED', errors)
+        for name in CARD_LEMMAS_DEPENDENT:
+            self.assertEqual(statuses.get(name), 'VALID', errors)
         self.assertEqual({k: v for k, v in statuses.items() if v != 'VALID'},
                          EXPECTED_NON_GREEN, errors)
 

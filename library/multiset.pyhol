@@ -209,6 +209,40 @@ proof
   ← rewrite if_not_p goal=4 facts=[1]
 qed
 
+theorem count_single_mset
+  fixes a :: 'a, x :: 'a
+  prop count (single_mset a) x = (if x = a then 1 else 0)
+  [hint_rewrite]
+proof
+  ← cases "x = a" goal=0
+  ← intro goal=1
+  ← rewrite if_p goal=4 facts=[3]
+  ← rewrite source=prev goal=5 facts=[3]
+  ← rule count_single_mset_same goal=6
+  ← intro goal=2
+  ← rewrite if_not_p goal=9 facts=[8]
+  ← rule count_single_mset_other goal=10 facts=[8]
+qed
+
+theorem count_mset_nil
+  fixes x :: 'a
+  prop count (mset ([]::'a list)) x = 0
+  [hint_rewrite]
+proof
+  ← rewrite mset_def_1 goal=0
+  ← rewrite count_empty_mset goal=1
+qed
+
+theorem count_mset_cons
+  fixes x :: 'a, y :: 'a, ys :: 'a list
+  prop count (mset (y # ys)) x = (if x = y then 1 else 0) + count (mset ys) x
+  [hint_rewrite]
+proof
+  ← rewrite mset_def_2 goal=0
+  ← rewrite count_union_mset goal=1
+  ← rewrite count_single_mset goal=2
+qed
+
 header "Multisets built from a repeated element"
 
 theorem mset_repeat
@@ -353,6 +387,74 @@ proof
   ← rewrite mset_def_1 goal=10
   ← rewrite union_mset_empty_right goal=11
   ← rewrite union_mset_comm loc=1 goal=12
+qed
+
+theorem count_mset_list_update
+  fixes i :: nat, v :: 'a, x :: 'a
+  prop !xs::'a list. i < length xs --> count (mset (list_update xs i v)) x + (if x = nth xs i then 1 else 0) = count (mset xs) x + (if x = v then 1 else 0)
+proof
+  ← induct i nat_induct goal=0
+  ← intro xs goal=1
+  cut "0 < length xs --> count (mset (list_update xs 0 v)) x + (if x = nth xs 0 then 1 else 0) = count (mset xs) x + (if x = v then 1 else 0)" goal=5
+  ← type_cases xs goal=6
+  ← rewrite length_def_1 goal=7
+  ← rewrite nat_less_def_1 goal=9
+  ← intro goal=10
+  ← rule false_e goal=12 facts=[11]
+  ← intro u,vv goal=8
+  ← rewrite list_update_zero goal=17
+  ← rewrite nth_cons_zero goal=18
+  ← rewrite count_mset_cons goal=19
+  ← rewrite add_assoc goal=20
+  ← rewrite add_left_comm goal=21
+  ← rewrite add_comm loc="0.1.1" goal=22
+  ← apply_prev goal=5 facts=[6,4]
+  ← intro n goal=2
+  ← intro xs goal=26
+  cut "Suc n < length xs --> count (mset (list_update xs (Suc n) v)) x + (if x = nth xs (Suc n) then 1 else 0) = count (mset xs) x + (if x = v then 1 else 0)" goal=28
+  ← type_cases xs goal=29
+  ← rewrite length_def_1 goal=30
+  ← rewrite nat_less_def_1 goal=32
+  accept false_e goal=33
+  ← intro u,vv goal=31
+  → rewrite length_def_2 target=fact goal=36 facts=[35]
+  → rewrite less_suc_lesseq target=fact goal=36 facts=[37]
+  → rewrite lesseq_suc_less target=fact goal=36 facts=[38]
+  ← inst vv goal=36 facts=[25]
+  → forward goal=36 facts=[40,39]
+  ← rewrite list_update_cons goal=36
+  ← rewrite nth_cons_suc goal=42
+  ← rewrite count_mset_cons goal=43
+  ← rewrite add_assoc goal=44
+  ← rewrite source=prev goal=45 facts=[41]
+  ← apply_prev goal=28 facts=[29,27]
+qed
+
+theorem count_mset_list_update_gen
+  fixes i :: nat, x :: 'a
+  prop !v::'a. !xs::'a list. i < length xs --> count (mset (list_update xs i v)) x + (if x = nth xs i then 1 else 0) = count (mset xs) x + (if x = v then 1 else 0)
+proof
+  ← intro "v, xs" goal=0
+  → forward count_mset_list_update param_i=i param_v=v param_x=x goal=4
+  ← inst xs goal=4 facts=[5]
+  ← apply_prev goal=4 facts=[6,3]
+qed
+
+theorem set_mset_mset
+  fixes xs :: 'a list
+  prop set_mset (mset xs) = set xs
+  [hint_rewrite]
+proof
+  ← induct xs list_induct goal=0
+  ← rewrite mset_def_1 goal=1
+  ← rewrite set_mset_empty_mset goal=3
+  ← rewrite set_def_1 goal=4
+  ← intro x,xs goal=2
+  ← rewrite mset_def_2 goal=8
+  ← rewrite union_mset_comm goal=9
+  ← rewrite set_mset_union_single goal=10
+  ← rewrite set_def_2 goal=11
+  ← rewrite source=prev goal=12 facts=[7]
 qed
 
 theorem mset_finite

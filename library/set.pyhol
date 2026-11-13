@@ -91,6 +91,326 @@ def infinite :: 'a set ⇒ bool = infinite A ⟷ ¬ finite A
 -- (not a parameter) because card_insert needs it.
 def card_inj :: ('a ⇒ 'b) ⇒ 'a set ⇒ bool = card_inj f X ⟷ (finite X --> (!x::'a. !y::'a. x Mem X --> y Mem X --> f x = f y --> x = y) --> card (image f X) = card X) [hint_rewrite]
 
+-- The body of the `THE` in `card_def`, named so that the existence and
+-- uniqueness proof can state the enumeration property directly.
+def card_witness :: 'a set ⇒ nat ⇒ bool = card_witness A n ⟷ (∃f. (∀i. i < n ⟶ f i ∈ A) ∧ (∀a. a ∈ A ⟶ ∃i. i < n ∧ f i = a) ∧ (∀i. ∀j. i < n ⟶ j < n ⟶ f i = f j ⟶ i = j))
+
+-- An enumeration of A of length n, separated from the existential wrapper so
+-- the insertion and removal lemmas can state the three conditions once.
+def is_enum :: (nat ⇒ 'a) ⇒ 'a set ⇒ nat ⇒ bool = is_enum f A n ⟷ (∀i. i < n ⟶ f i ∈ A) ∧ (∀a. a ∈ A ⟶ ∃i. i < n ∧ f i = a) ∧ (∀i. ∀j. i < n ⟶ j < n ⟶ f i = f j ⟶ i = j)
+
+def card_unique :: 'a set ⇒ bool = card_unique A ⟷ (∀n. ∀m. card_witness A n ⟶ card_witness A m ⟶ n = m)
+
+def card_exists :: 'a set ⇒ bool = card_exists A ⟷ (?n. card_witness A n)
+
+-- Swapping two values in an enumeration, used to move the element being
+-- deleted to index zero without reindexing the enumeration itself.
+def swap_value :: 'a ⇒ 'a ⇒ 'a ⇒ 'a = swap_value a b x = (if x = a then b else (if x = b then a else x))
+
+def swap_enum :: (nat ⇒ 'a) ⇒ 'a ⇒ 'a ⇒ nat ⇒ 'a = swap_enum f a b i = swap_value a b (f i)
+
+def tail_enum :: (nat ⇒ 'a) ⇒ nat ⇒ 'a = tail_enum f i = f (Suc i)
+
+fun insert_index :: 'a ⇒ (nat ⇒ 'a) ⇒ nat ⇒ 'a
+  | insert_index a f 0 = a
+  | insert_index a f (Suc k) = f k
+
+theorem swap_value_a
+  fixes a :: 'a, b :: 'a
+  prop swap_value a b a = b
+proof
+  ← rewrite swap_value_def sym=false goal=0
+  cut "a = a" goal=1
+  ← rule eq_refl goal=2
+  ← rewrite if_p goal=1 facts=[2]
+qed
+
+theorem swap_value_b
+  fixes a :: 'a, b :: 'a
+  prop swap_value a b b = a
+proof
+  ← rewrite swap_value_def sym=false goal=0
+  cases "b = a" goal=1
+  ← intro goal=2
+  ← rewrite if_p goal=5 facts=[4]
+  ← intro goal=3
+  ← rewrite if_not_p goal=7 facts=[6]
+  ← rule if_p goal=8
+  ← rule eq_refl goal=9
+qed
+
+theorem swap_value_other
+  fixes a :: 'a, b :: 'a, x :: 'a
+  prop ~(x = a) --> ~(x = b) --> swap_value a b x = x
+proof
+  ← rewrite swap_value_def sym=false goal=0
+  ← intro goal=1
+  ← rewrite if_not_p goal=4 facts=[2]
+  ← rewrite if_not_p goal=5 facts=[3]
+qed
+
+theorem swap_value_invol
+  fixes a :: 'a, b :: 'a, x :: 'a
+  prop swap_value a b (swap_value a b x) = x
+proof
+  cases "x = a" goal=0
+  ← intro goal=1
+  ← rewrite source=prev goal=4 facts=[3]
+  ← rewrite swap_value_a sym=false goal=5
+  ← rule swap_value_b goal=6
+  ← intro goal=2
+  cases "x = b" goal=9
+  ← intro goal=10
+  ← rewrite source=prev goal=13 facts=[12]
+  ← rewrite swap_value_b sym=false goal=14
+  ← rule swap_value_a goal=15
+  ← intro goal=11
+  ← rewrite swap_value_other sym=false goal=18 facts=[8,17]
+  ← rewrite swap_value_other sym=false goal=19 facts=[8,17]
+qed
+
+theorem swap_value_mem
+  fixes A :: 'a set, a :: 'a, b :: 'a, x :: 'a
+  prop a Mem A --> b Mem A --> x Mem A --> swap_value a b x Mem A
+proof
+  ← intro goal=0
+  cases "x = a" goal=4
+  ← intro goal=5
+  ← rewrite source=prev goal=8 facts=[7]
+  ← rewrite swap_value_a sym=false goal=9
+  ← intro goal=6
+  cases "x = b" goal=11
+  ← intro goal=12
+  ← rewrite source=prev goal=15 facts=[14]
+  ← rewrite swap_value_b sym=false goal=16
+  ← intro goal=13
+  ← rewrite swap_value_other sym=false goal=18 facts=[10,17]
+qed
+
+theorem swap_value_same
+  fixes a :: 'a, x :: 'a
+  prop swap_value a a x = x
+proof
+  ← rewrite swap_value_def sym=false goal=0
+  cases "x = a" goal=1
+  ← intro goal=2
+  ← rewrite source=prev goal=5 facts=[4]
+  ← rule if_p goal=6
+  ← rule eq_refl goal=7
+  ← intro goal=3
+  ← rewrite if_not_p goal=10 facts=[9]
+  ← rewrite if_not_p goal=11 facts=[9]
+qed
+
+theorem swap_value_inj
+  fixes a :: 'a, b :: 'a, x :: 'a, y :: 'a
+  prop swap_value a b x = swap_value a b y --> x = y
+proof
+  ← intro goal=0
+  cases "a = b" goal=2
+  ← intro goal=3
+  → rewrite target=fact eq_sym_eq sym=false goal=6 facts=[5]
+  → rewrite target=fact source=prev goal=6 facts=[7,1]
+  → rewrite target=fact swap_value_same sym=false goal=6 facts=[8]
+  ← intro goal=4
+  cases "x = a" goal=10
+  ← intro goal=11
+  → rewrite target=fact source=prev goal=14 facts=[13,1]
+  → rewrite target=fact swap_value_a sym=false goal=14 facts=[15]
+  cases "y = a" goal=14
+  ← intro goal=17
+  ← rewrite source=prev goal=20 facts=[13]
+  ← rewrite source=prev goal=21 facts=[19]
+  ← intro goal=18
+  cases "y = b" goal=24
+  ← intro goal=25
+  → rewrite target=fact source=prev goal=28 facts=[27,16]
+  → rewrite target=fact swap_value_b sym=false goal=28 facts=[29]
+  ← rewrite source=prev goal=28 facts=[13]
+  ← rewrite source=prev goal=31 facts=[27]
+  ← rewrite source=prev goal=32 facts=[30]
+  ← intro goal=26
+  → rewrite target=fact swap_value_other sym=false goal=35 facts=[16,23,34]
+  → rewrite target=fact eq_sym_eq sym=false goal=35 facts=[36]
+  ← rule neg_e_gen param_A="y = b" param_C="x = y" goal=35 facts=[34,37]
+  ← intro goal=12
+  cases "x = b" goal=40
+  ← intro goal=41
+  → rewrite target=fact source=prev goal=44 facts=[43,1]
+  → rewrite target=fact swap_value_b sym=false goal=44 facts=[45]
+  cases "y = a" goal=44
+  ← intro goal=47
+  cut "(y = a) & true" goal=49
+  ← rule conj_i goal=50
+  ← rule true_i goal=51
+  → forward conj_d1 goal=49 facts=[50]
+  → rewrite target=fact source=prev goal=49 facts=[53,46]
+  → rewrite target=fact swap_value_a sym=false goal=49 facts=[54]
+  → rewrite target=fact eq_sym_eq sym=false goal=49 facts=[55]
+  ← rewrite source=prev goal=49 facts=[43]
+  ← rewrite source=prev goal=57 facts=[53]
+  ← intro goal=48
+  cases "y = b" goal=58
+  ← intro goal=59
+  ← rewrite source=prev goal=61 facts=[43]
+  cut "(y = b) & true" goal=62
+  ← rule conj_i goal=63
+  ← rule true_i goal=64
+  → forward conj_d1 goal=62 facts=[63]
+  ← rewrite source=prev goal=62 facts=[65]
+  ← intro goal=60
+  cut "(~(y = a)) & true" goal=66
+  ← rule conj_i goal=67
+  ← rule true_i goal=68
+  → forward conj_d1 goal=66 facts=[67]
+  cut "(~(y = b)) & true" goal=66
+  ← rule conj_i goal=70
+  → forward conj_d1 goal=66 facts=[70]
+  → rewrite target=fact swap_value_other sym=false goal=66 facts=[46,69,71]
+  → rewrite target=fact eq_sym_eq sym=false goal=66 facts=[72]
+  ← rule neg_e_gen param_A="y = a" param_C="x = y" goal=66 facts=[69,73]
+  ← intro goal=42
+  cases "y = a" goal=75
+  ← intro goal=76
+  cut "(~(x = a)) & true" goal=78
+  ← rule conj_i goal=79
+  → forward conj_d1 goal=78 facts=[79]
+  ← rule true_i goal=80
+  cut "(y = a) & true" goal=78
+  ← rule conj_i goal=82
+  → forward conj_d1 goal=78 facts=[82]
+  → rewrite target=fact swap_value_other sym=false goal=78 facts=[1,81,74]
+  → rewrite target=fact source=prev goal=78 facts=[83,84]
+  → rewrite target=fact swap_value_a sym=false goal=78 facts=[85]
+  ← rule neg_e_gen param_A="x = b" param_C="x = y" goal=78 facts=[74,86]
+  ← intro goal=77
+  cases "y = b" goal=87
+  ← intro goal=88
+  cut "(~(x = a)) & true" goal=90
+  ← rule conj_i goal=91
+  → forward conj_d1 goal=90 facts=[91]
+  ← rule true_i goal=92
+  cut "(y = b) & true" goal=90
+  → forward conj_d1 goal=90 facts=[94]
+  → rewrite target=fact swap_value_other sym=false goal=90 facts=[1,93,74]
+  → rewrite target=fact source=prev goal=90 facts=[95,96]
+  → rewrite target=fact swap_value_b sym=false goal=90 facts=[97]
+  ← rule neg_e_gen param_A="x = a" param_C="x = y" goal=90 facts=[93,98]
+  ← rule conj_i goal=94
+  ← intro goal=89
+  cut "(~(x = a)) & true" goal=99
+  ← rule conj_i goal=100
+  → forward conj_d1 goal=99 facts=[100]
+  ← rule true_i goal=101
+  cut "(~(y = a)) & true" goal=99
+  ← rule conj_i goal=103
+  → forward conj_d1 goal=99 facts=[103]
+  cut "(~(y = b)) & true" goal=99
+  ← rule conj_i goal=105
+  → forward conj_d1 goal=99 facts=[105]
+  → rewrite target=fact swap_value_other sym=false goal=99 facts=[1,102,74]
+  → rewrite target=fact eq_sym_eq sym=false goal=99 facts=[107]
+  → rewrite target=fact swap_value_other sym=false goal=99 facts=[108,104,106]
+  ← rewrite source=prev goal=99 facts=[109]
+qed
+
+theorem is_enum_swap_mem
+  fixes f :: nat ⇒ 'a, A :: 'a set, n :: nat, a :: 'a, b :: 'a, i :: nat
+  prop is_enum f A n --> a Mem A --> b Mem A --> i < n --> swap_enum f a b i Mem A
+proof
+  ← intro goal=0
+  → rewrite target=fact is_enum_def sym=false goal=5 facts=[1]
+  → forward conj_d1 goal=5 facts=[6]
+  → forward goal=5 facts=[7,4]
+  ← rewrite swap_enum_def sym=false goal=5
+  ← rule swap_value_mem param_A=A param_a=a param_b=b param_x="f i" goal=9 facts=[2,3,8]
+qed
+
+theorem is_enum_swap_surj
+  fixes f :: nat ⇒ 'a, A :: 'a set, n :: nat, a :: 'a, b :: 'a, y :: 'a
+  prop is_enum f A n --> a Mem A --> b Mem A --> y Mem A --> (?i. i < n & swap_enum f a b i = y)
+proof
+  ← intro goal=0
+  cut "swap_value a b y Mem A" goal=5
+  ← rule swap_value_mem param_A=A param_a=a param_b=b param_x=y goal=6 facts=[2,3,4]
+  → rewrite target=fact is_enum_def sym=false goal=5 facts=[1]
+  → forward conj_d2 goal=5 facts=[8]
+  → forward conj_d1 goal=5 facts=[9]
+  → forward goal=5 facts=[10,7]
+  elim i goal=5 facts=[11]
+  ← inst i goal=14
+  ← rule conj_i goal=15
+  ← rule conj_d1 goal=16 facts=[13]
+  ← rewrite swap_enum_def sym=false goal=17
+  → forward conj_d2 goal=19 facts=[13]
+  ← rewrite source=prev goal=19 facts=[20]
+  ← rule swap_value_invol goal=21
+qed
+
+theorem is_enum_swap_inj
+  fixes f :: nat ⇒ 'a, A :: 'a set, n :: nat, a :: 'a, b :: 'a, i :: nat, j :: nat
+  prop is_enum f A n --> i < n --> j < n --> swap_enum f a b i = swap_enum f a b j --> i = j
+proof
+  ← intro goal=0
+  → rewrite swap_enum_def sym=false target=fact goal=5 facts=[4]
+  → forward swap_value_inj param_a=a param_b=b goal=5 facts=[6]
+  → rewrite target=fact is_enum_def sym=false goal=5 facts=[1]
+  → forward conj_d2 goal=5 facts=[8]
+  → forward conj_d2 goal=5 facts=[9]
+  ← apply_prev goal=5 facts=[10,2,3,7]
+qed
+
+theorem is_enum_swap
+  fixes f :: nat ⇒ 'a, A :: 'a set, n :: nat, a :: 'a, b :: 'a
+  prop is_enum f A n --> a Mem A --> b Mem A --> is_enum (swap_enum f a b) A n
+proof
+  ← intro goal=0
+  ← rewrite is_enum_def sym=false goal=4
+  ← rule conj_i goal=5
+  ← rule conj_i goal=7
+  ← intro i goal=6
+  ← rule is_enum_swap_mem param_f=f param_A=A param_n=n param_a=a param_b=b goal=12 facts=[1,2,3]
+  ← intro y goal=8
+  ← rule is_enum_swap_surj param_f=f param_A=A param_n=n param_a=a param_b=b goal=15 facts=[1,2,3]
+  ← intro i,j goal=9
+  ← rule is_enum_swap_inj param_f=f param_A=A param_n=n param_a=a param_b=b goal=19 facts=[1]
+qed
+
+theorem tail_value_neq
+  fixes f :: nat ⇒ 'a, A :: 'a set, n :: nat, x :: 'a, i :: nat
+  prop is_enum f (insert x A) (Suc n) --> f 0 = x --> i < n --> ~(f (Suc i) = x)
+proof
+  ← intro goal=0
+  ← rule neg_i goal=4
+  ← intro goal=5
+  → rewrite target=fact eq_sym_eq sym=false goal=5 facts=[2]
+  → rewrite target=fact source=prev goal=7 facts=[8,6]
+  cut "Suc i < Suc n" goal=7
+  ← rewrite lt_suc sym=false goal=10
+  → forward less_0 param_n=n goal=7
+  → rewrite target=fact is_enum_def sym=false goal=7 facts=[1]
+  → forward conj_d2 goal=7 facts=[12]
+  → forward conj_d2 goal=7 facts=[13]
+  → forward goal=7 facts=[14,10,11,9]
+  → rewrite target=fact eq_sym_eq sym=false goal=7 facts=[15]
+  → forward nat_zero_Suc_neq param_n=i goal=7
+  ← rule neg_e goal=7 facts=[17,16]
+qed
+
+theorem tail_index_neq_zero
+  fixes f :: nat ⇒ 'a, A :: 'a set, n :: nat, x :: 'a, y :: 'a, i :: nat
+  prop is_enum f (insert x A) (Suc n) --> f 0 = x --> ~(x Mem A) --> f i = y --> y Mem A --> ~(i = 0)
+proof
+  ← intro goal=0
+  ← rule neg_i goal=6
+  ← intro goal=7
+  → rewrite target=fact source=prev goal=9 facts=[8,4]
+  → rewrite target=fact source=prev goal=9 facts=[2,10]
+  → rewrite target=fact eq_sym_eq sym=false goal=9 facts=[11]
+  → rewrite target=fact source=prev goal=9 facts=[12,5]
+  ← rule neg_e goal=9 facts=[3,13]
+qed
+
 theorem member_empty_simp
   fixes x :: 'a
   prop x ∈ ∅ ⟷ false
@@ -107,6 +427,31 @@ theorem member_insert
 proof
   ← rewrite member_def sym=false goal=0
   ← rewrite insert_def sym=false goal=1
+qed
+
+theorem member_insert_elim
+  fixes z :: 'a, x :: 'a, A :: 'a set
+  prop z Mem insert x A --> ~(z = x) --> z Mem A
+proof
+  ← intro goal=0
+  → rewrite target=fact member_insert sym=false goal=3 facts=[1]
+  → rewrite target=fact disj_comm sym=false goal=3 facts=[4]
+  ← rule force_disj_true1 param_A="z Mem A" param_B="z = x" goal=3 facts=[5,2]
+qed
+
+theorem is_enum_tail_mem
+  fixes f :: nat ⇒ 'a, A :: 'a set, n :: nat, x :: 'a, i :: nat
+  prop is_enum f (insert x A) (Suc n) --> f 0 = x --> i < n --> tail_enum f i Mem A
+proof
+  ← intro goal=0
+  cut "Suc i < Suc n" goal=4
+  ← rewrite lt_suc sym=false goal=5
+  → rewrite target=fact is_enum_def sym=false goal=4 facts=[1]
+  → forward conj_d1 goal=4 facts=[6]
+  → forward goal=4 facts=[7,5]
+  → forward tail_value_neq param_f=f param_A=A param_n=n param_x=x param_i=i goal=4 facts=[1,2,3]
+  ← rewrite tail_enum_def sym=false goal=4
+  ← rule member_insert_elim param_z="f (Suc i)" param_x=x param_A=A goal=10 facts=[8,9]
 qed
 
 header "Membership and definitions"
@@ -963,18 +1308,486 @@ qed
 
 header "Cardinality and surjectivity"
 
--- `card` is defined above via `THE n. ...`: A is in bijection with
--- {i. i < n}.  The two equations below are the characteristic recursion for
--- finite sets.  They are theorem statements without proofs in the
--- definition-first phase; proving them needs uniqueness of the witness n
--- (the pigeonhole principle), which is still missing from the library.
+-- These helpers build the enumeration machinery used below to prove the
+-- two cardinality recursion equations from the `THE` definition.
+theorem is_enum_tail_surj
+  fixes f :: nat ⇒ 'a, A :: 'a set, n :: nat, x :: 'a, y :: 'a
+  prop is_enum f (insert x A) (Suc n) --> f 0 = x --> ~(x Mem A) --> y Mem A --> (?i. i < n & tail_enum f i = y)
+proof
+  ← intro goal=0
+  cut "y Mem insert x A" goal=5
+  ← rule subset_e param_A=A param_B="insert x A" param_x=y goal=6
+  ← rule subset_insert param_A=A param_a=x goal=7
+  → rewrite target=fact is_enum_def sym=false goal=5 facts=[1]
+  → forward conj_d2 goal=5 facts=[9]
+  → forward conj_d1 goal=5 facts=[10]
+  → forward goal=5 facts=[11,6]
+  elim i goal=5 facts=[12]
+  → forward conj_d2 goal=15 facts=[14]
+  → forward tail_index_neq_zero param_f=f param_A=A param_n=n param_x=x param_y=y param_i=i goal=15 facts=[1,2,3,16,4]
+  → rewrite target=fact eq_sym_eq sym=false goal=15 facts=[17]
+  → forward lesseq_zero param_n=i goal=15
+  → forward less_lesseq_i param_m="(0::nat)" param_n=i goal=15 facts=[19,18]
+  → forward suc_pre param_n=i goal=15 facts=[20]
+  ← inst "Pre i" goal=15
+  ← rule conj_i goal=22
+  → forward conj_d1 goal=23 facts=[14]
+  → rewrite target=fact eq_sym_eq sym=false goal=23 facts=[21]
+  → rewrite target=fact source=prev goal=23 facts=[26,25]
+  ← rewrite lt_suc sym=true goal=23
+  ← rewrite tail_enum_def sym=false goal=24
+  ← rewrite source=prev goal=28 facts=[21]
+qed
+
+theorem is_enum_tail_inj
+  fixes f :: nat ⇒ 'a, A :: 'a set, n :: nat, x :: 'a, i :: nat, j :: nat
+  prop is_enum f (insert x A) (Suc n) --> i < n --> j < n --> tail_enum f i = tail_enum f j --> i = j
+proof
+  ← intro goal=0
+  → rewrite tail_enum_def sym=false target=fact goal=5 facts=[4]
+  cut "Suc i < Suc n" goal=5
+  ← rewrite lt_suc sym=false goal=7
+  cut "Suc j < Suc n" goal=5
+  ← rewrite lt_suc sym=false goal=8
+  → rewrite target=fact is_enum_def sym=false goal=5 facts=[1]
+  → forward conj_d2 goal=5 facts=[9]
+  → forward conj_d2 goal=5 facts=[10]
+  → forward goal=5 facts=[11,7,8,6]
+  → forward nat_Suc_inject goal=5 facts=[12]
+qed
+
+theorem is_enum_tail
+  fixes f :: nat ⇒ 'a, A :: 'a set, n :: nat, x :: 'a
+  prop is_enum f (insert x A) (Suc n) --> f 0 = x --> ~(x Mem A) --> is_enum (tail_enum f) A n
+proof
+  ← intro goal=0
+  ← rewrite is_enum_def sym=false goal=4
+  ← rule conj_i goal=5
+  ← rule conj_i goal=7
+  ← intro i goal=6
+  ← rule is_enum_tail_mem param_f=f param_A=A param_n=n param_x=x goal=12 facts=[1,2]
+  ← intro y goal=8
+  ← rule is_enum_tail_surj param_f=f param_A=A param_n=n param_x=x goal=15 facts=[1,2,3]
+  ← intro i,j goal=9
+  ← rule is_enum_tail_inj param_f=f param_A=A param_n=n param_x=x goal=19 facts=[1]
+qed
+
+theorem card_def_witness
+  fixes A :: 'a set
+  prop card A = (if finite A then THE n. card_witness A n else 0)
+proof
+  ← rewrite card_def sym=false goal=0
+  ← rewrite card_witness_def sym=false goal=1
+qed
+
+theorem card_witness_empty
+  prop card_witness ({}::'a set) 0
+proof
+  ← rewrite card_witness_def sym=false goal=0
+  ← inst "(%i::nat. (undefined::'a))" goal=1
+  ← rule conj_i goal=2
+  ← rule conj_i goal=4
+  ← rewrite nat_less_def_1 sym=false goal=3
+  ← intro i goal=7
+  ← rule false_e goal=10
+  ← rewrite member_empty_simp sym=false goal=5
+  ← intro a goal=11
+  ← rule false_e goal=13
+  ← rewrite nat_less_def_1 sym=false goal=6
+  ← intro i,j goal=14
+  ← rule false_e goal=17
+qed
+
+theorem card_witness_empty_zero
+  fixes n :: nat
+  prop card_witness ({}::'a set) n --> n = 0
+proof
+  ← induct n nat_induct goal=0
+  ← intro goal=1
+  ← refl goal=4
+  ← intro n goal=2
+  → rewrite card_witness_def sym=false target=fact goal=9 facts=[8]
+  elim f goal=9 facts=[10]
+  → forward conj_d1 goal=13 facts=[12]
+  → forward less_0 param_n=n goal=13
+  → forward goal=13 facts=[14,15]
+  → rewrite target=fact member_empty_simp sym=false goal=13 facts=[16]
+  ← resolve not_false_res goal=13 facts=[17]
+qed
+
+-- The unused equality binds the theorem's type variable when the lemma is
+-- applied by `rule` to a goal whose conclusion does not mention it.
+theorem card_witness_empty_zero_typed
+  fixes n :: nat, x :: 'a
+  prop x = x --> card_witness ({}::'a set) n --> n = 0
+proof
+  ← induct n nat_induct goal=0
+  ← intro goal=1
+  ← refl goal=5
+  ← intro n goal=2
+  → rewrite card_witness_def sym=false target=fact goal=10 facts=[9]
+  elim f goal=10 facts=[11]
+  → forward conj_d1 goal=14 facts=[13]
+  → forward less_0 param_n=n goal=14
+  → forward goal=14 facts=[15,16]
+  → rewrite target=fact member_empty_simp sym=false goal=14 facts=[17]
+  ← resolve not_false_res goal=14 facts=[18]
+qed
+
+theorem insert_index_zero_suc_neq
+  fixes f :: nat ⇒ 'a, A :: 'a set, a :: 'a, n :: nat, l :: nat
+  prop is_enum f A n --> ~(a Mem A) --> Suc l < Suc n --> ~(insert_index a f 0 = insert_index a f (Suc l))
+proof
+  ← intro goal=0
+  ← rule neg_i goal=4
+  ← intro goal=5
+  → rewrite target=fact lt_suc sym=false goal=7 facts=[3]
+  → rewrite insert_index_def_1 sym=false target=fact goal=7 facts=[6]
+  → rewrite insert_index_def_2 sym=false target=fact goal=7 facts=[9]
+  → rewrite target=fact is_enum_def sym=false goal=7 facts=[1]
+  → forward conj_d1 goal=7 facts=[11]
+  → forward goal=7 facts=[12,8]
+  → rewrite target=fact eq_sym_eq sym=false goal=7 facts=[10]
+  → rewrite target=fact source=prev goal=7 facts=[14,13]
+  ← rule neg_e goal=7 facts=[2,15]
+qed
+
+theorem insert_index_suc_zero_neq
+  fixes f :: nat ⇒ 'a, A :: 'a set, a :: 'a, n :: nat, k :: nat
+  prop is_enum f A n --> ~(a Mem A) --> Suc k < Suc n --> ~(insert_index a f (Suc k) = insert_index a f 0)
+proof
+  ← intro goal=0
+  ← rule neg_i goal=4
+  ← intro goal=5
+  → rewrite target=fact lt_suc sym=false goal=7 facts=[3]
+  → rewrite insert_index_def_2 sym=false target=fact goal=7 facts=[6]
+  → rewrite insert_index_def_1 sym=false target=fact goal=7 facts=[9]
+  → rewrite target=fact is_enum_def sym=false goal=7 facts=[1]
+  → forward conj_d1 goal=7 facts=[11]
+  → forward goal=7 facts=[12,8]
+  → rewrite target=fact source=prev goal=7 facts=[10,13]
+  ← rule neg_e goal=7 facts=[2,14]
+qed
+
+theorem insert_index_suc_suc_inj
+  fixes f :: nat ⇒ 'a, A :: 'a set, a :: 'a, n :: nat, k :: nat, l :: nat
+  prop is_enum f A n --> ~(a Mem A) --> Suc k < Suc n --> Suc l < Suc n --> insert_index a f (Suc k) = insert_index a f (Suc l) --> Suc k = Suc l
+proof
+  ← intro goal=0
+  → rewrite target=fact lt_suc sym=false goal=6 facts=[3]
+  → rewrite target=fact lt_suc sym=false goal=6 facts=[4]
+  → rewrite insert_index_def_2 sym=false target=fact goal=6 facts=[5]
+  → rewrite target=fact is_enum_def sym=false goal=6 facts=[1]
+  → forward conj_d2 goal=6 facts=[10]
+  → forward conj_d2 goal=6 facts=[11]
+  → forward goal=6 facts=[12,7,8,9]
+  ← rewrite source=prev goal=6 facts=[13]
+qed
+
+theorem is_enum_insert_index_mem
+  fixes f :: nat ⇒ 'a, A :: 'a set, a :: 'a, n :: nat, i :: nat
+  prop is_enum f A n --> ~(a Mem A) --> i < Suc n --> insert_index a f i Mem insert a A
+proof
+  ← type_cases i goal=0
+  ← intro goal=1
+  ← rewrite insert_index_def_1 sym=false goal=6
+  ← rule mem_insert_self goal=7
+  ← intro k goal=2
+  → rewrite target=fact lt_suc sym=false goal=11 facts=[10]
+  → rewrite target=fact is_enum_def sym=false goal=11 facts=[3]
+  → forward conj_d1 goal=11 facts=[13]
+  → forward goal=11 facts=[14,12]
+  ← rewrite insert_index_def_2 sym=false goal=11
+  ← rule subset_e param_A=A param_B="insert a A" param_x="f k" goal=16
+  ← rule subset_insert param_A=A param_a=a goal=17
+qed
+
+theorem is_enum_insert_index_surj
+  fixes f :: nat ⇒ 'a, A :: 'a set, a :: 'a, n :: nat, y :: 'a
+  prop is_enum f A n --> ~(a Mem A) --> y Mem insert a A --> (?i. i < Suc n & insert_index a f i = y)
+proof
+  ← intro goal=0
+  cases "y = a" goal=4
+  ← intro goal=5
+  ← inst "(0::nat)" goal=8
+  ← rule conj_i goal=9
+  ← rule less_0 param_n=n goal=10
+  ← rewrite insert_index_def_1 sym=false goal=11
+  ← rewrite source=prev goal=13 facts=[7]
+  ← intro goal=6
+  → rewrite target=fact member_insert sym=false goal=16 facts=[3]
+  → rewrite target=fact disj_comm sym=false goal=16 facts=[17]
+  → forward force_disj_true1 goal=16 facts=[18,15]
+  → rewrite target=fact is_enum_def sym=false goal=16 facts=[1]
+  → forward conj_d2 goal=16 facts=[20]
+  → forward conj_d1 goal=16 facts=[21]
+  → forward goal=16 facts=[22,19]
+  elim i goal=16 facts=[23]
+  ← inst "Suc i" goal=26
+  ← rule conj_i goal=27
+  ← rewrite lt_suc sym=false goal=28
+  ← rule conj_d1 param_B="f i = y" goal=30
+  ← rewrite insert_index_def_2 sym=false goal=29
+  ← rule conj_d2 param_A="i < n" goal=31
+qed
+
+theorem is_enum_insert_index_inj
+  fixes f :: nat ⇒ 'a, A :: 'a set, a :: 'a, n :: nat, i :: nat, j :: nat
+  prop is_enum f A n --> ~(a Mem A) --> i < Suc n --> j < Suc n --> insert_index a f i = insert_index a f j --> i = j
+proof
+  ← type_cases i goal=0
+  ← type_cases j goal=1
+  ← type_cases j goal=2
+  ← intro goal=3
+  ← refl goal=11
+  ← intro l goal=4
+  → forward insert_index_zero_suc_neq param_f=f param_A=A param_a=a param_n=n param_l=l goal=16 facts=[7,8,14]
+  ← rule neg_e_gen param_A="insert_index a f 0 = insert_index a f (Suc l)" param_C="0 = Suc l" goal=16 facts=[17,15]
+  ← intro k goal=5
+  → forward insert_index_suc_zero_neq param_f=f param_A=A param_a=a param_n=n param_k=k goal=22 facts=[7,8,20]
+  ← rule neg_e_gen param_A="insert_index a f (Suc k) = insert_index a f 0" param_C="Suc k = 0" goal=22 facts=[23,21]
+  ← intro k,l goal=6
+  ← rule insert_index_suc_suc_inj param_f=f param_A=A param_a=a param_n=n param_k=l param_l=k goal=26 facts=[7,8]
+qed
+
+theorem is_enum_insert_index
+  fixes f :: nat ⇒ 'a, A :: 'a set, a :: 'a, n :: nat
+  prop is_enum f A n --> ~(a Mem A) --> is_enum (insert_index a f) (insert a A) (Suc n)
+proof
+  ← intro goal=0
+  ← rewrite is_enum_def sym=false goal=3
+  ← rule conj_i goal=4
+  ← rule conj_i goal=6
+  ← intro i goal=5
+  ← rule is_enum_insert_index_mem param_f=f param_A=A param_a=a param_n=n goal=11 facts=[1,2]
+  ← intro y goal=7
+  ← rule is_enum_insert_index_surj param_f=f param_A=A param_a=a param_n=n goal=14 facts=[1,2]
+  ← intro i,j goal=8
+  ← rule is_enum_insert_index_inj param_f=f param_A=A param_a=a param_n=n goal=18 facts=[1,2]
+qed
+
+theorem card_witness_is_enum
+  fixes A :: 'a set, n :: nat
+  prop card_witness A n <--> (?f. is_enum f A n)
+proof
+  ← rewrite card_witness_def sym=false goal=0
+  ← rewrite is_enum_def sym=false goal=1
+qed
+
+theorem card_witness_insert
+  fixes A :: 'a set, a :: 'a, n :: nat
+  prop card_witness A n --> ~(a Mem A) --> card_witness (insert a A) (Suc n)
+proof
+  ← intro goal=0
+  → rewrite target=fact card_witness_is_enum sym=false goal=2 facts=[1]
+  elim f goal=3 facts=[4]
+  ← rewrite card_witness_is_enum sym=false goal=7
+  ← inst "insert_index a f" goal=8
+  ← rule is_enum_insert_index param_f=f param_A=A param_a=a param_n=n goal=9 facts=[6,2]
+qed
+
+theorem card_witness_remove
+  fixes A :: 'a set, x :: 'a, n :: nat
+  prop card_witness (insert x A) (Suc n) --> ~(x Mem A) --> card_witness A n
+proof
+  ← intro goal=0
+  → rewrite target=fact card_witness_is_enum sym=false goal=2 facts=[1]
+  elim f goal=3 facts=[4]
+  → rewrite target=fact is_enum_def sym=false goal=7 facts=[6]
+  → forward conj_d1 goal=7 facts=[8]
+  → forward less_0 param_n=n goal=7
+  → forward goal=7 facts=[9,10]
+  → forward mem_insert_self param_x=x param_A=A goal=7
+  → forward is_enum_swap param_f=f param_A="insert x A" param_n="Suc n" param_a="f 0" param_b=x goal=7 facts=[6,11,12]
+  cut "swap_enum f (f 0) x 0 = x" goal=7
+  ← rewrite swap_enum_def sym=false goal=14
+  ← rewrite swap_value_a sym=false goal=15
+  ← rewrite card_witness_is_enum sym=false goal=7
+  ← inst "tail_enum (swap_enum f (f 0) x)" goal=17
+  ← rule is_enum_tail param_f="swap_enum f (f 0) x" param_A=A param_n=n param_x=x goal=18 facts=[13,14,2]
+qed
+
+theorem card_witness_nonzero
+  fixes A :: 'a set, n :: nat, x :: 'a
+  prop x Mem A --> card_witness A n --> ~(n = 0)
+proof
+  ← intro goal=0
+  ← rule neg_i goal=3
+  ← intro goal=4
+  → rewrite target=fact card_witness_def sym=false goal=4 facts=[2]
+  elim f goal=6 facts=[7]
+  → forward conj_d2 goal=10 facts=[9]
+  → forward conj_d1 goal=10 facts=[11]
+  → forward goal=10 facts=[12,1]
+  elim i goal=10 facts=[13]
+  → forward conj_d1 goal=16 facts=[15]
+  → rewrite target=fact source=prev goal=16 facts=[5,17]
+  → rewrite target=fact nat_less_def_1 sym=false goal=16 facts=[18]
+qed
+
+theorem card_unique_empty
+  prop card_unique ({}::'a set)
+proof
+  ← rewrite card_unique_def sym=false goal=0
+  ← intro n,m goal=1
+  cut "n = 0" goal=6
+  ← rule card_witness_empty_zero_typed param_x="(undefined::'a)" goal=7
+  ← rule eq_refl goal=8
+  cut "m = 0" goal=6
+  ← rule card_witness_empty_zero_typed param_x="(undefined::'a)" goal=10
+  ← rewrite source=prev goal=6 facts=[7]
+  ← rewrite source=prev goal=11 facts=[10]
+qed
+
+theorem card_unique_insert
+  fixes B :: 'a set, x :: 'a
+  prop card_unique B --> card_unique (insert x B)
+proof
+  ← intro goal=0
+  → rewrite target=fact card_unique_def sym=false goal=2 facts=[1]
+  ← rewrite card_unique_def sym=false goal=2
+  ← intro n,m goal=4
+  cases "x Mem B" goal=9
+  ← intro goal=10
+  → forward insert_absorb goal=13 facts=[12]
+  → rewrite target=fact source=prev goal=13 facts=[14,7]
+  → rewrite target=fact source=prev goal=13 facts=[14,8]
+  ← apply_prev goal=13 facts=[3,15,16]
+  ← intro goal=11
+  → forward mem_insert_self param_x=x param_A=B goal=18
+  → forward card_witness_nonzero param_A="insert x B" param_n=n param_x=x goal=18 facts=[19,7]
+  → forward card_witness_nonzero param_A="insert x B" param_n=m param_x=x goal=18 facts=[19,8]
+  → rewrite target=fact eq_sym_eq sym=false goal=18 facts=[20]
+  → forward lesseq_zero param_n=n goal=18
+  → forward less_lesseq_i param_m="(0::nat)" param_n=n goal=18 facts=[23,22]
+  → forward suc_pre param_n=n goal=18 facts=[24]
+  → rewrite target=fact eq_sym_eq sym=false goal=18 facts=[21]
+  → forward lesseq_zero param_n=m goal=18
+  → forward less_lesseq_i param_m="(0::nat)" param_n=m goal=18 facts=[27,26]
+  → forward suc_pre param_n=m goal=18 facts=[28]
+  → rewrite target=fact eq_sym_eq sym=false goal=18 facts=[25]
+  → rewrite target=fact source=prev goal=18 facts=[30,7]
+  → forward card_witness_remove param_A=B param_x=x param_n="Pre n" goal=18 facts=[31,17]
+  → rewrite target=fact eq_sym_eq sym=false goal=18 facts=[29]
+  → rewrite target=fact source=prev goal=18 facts=[33,8]
+  → forward card_witness_remove param_A=B param_x=x param_n="Pre m" goal=18 facts=[34,17]
+  ← inst "Pre n" goal=18 facts=[3]
+  ← inst "Pre m" goal=18 facts=[36]
+  → forward goal=18 facts=[37,32,35]
+  ← rewrite source=prev goal=18 facts=[30]
+  ← rewrite source=prev goal=39 facts=[33]
+  ← rewrite source=prev goal=40 facts=[38]
+qed
+
+theorem card_witness_unique
+  fixes A :: 'a set, n :: nat, m :: nat
+  prop finite A --> card_witness A n --> card_witness A m --> n = m
+proof
+  ← intro goal=0
+  → forward finite_induct param_A=A goal=4 facts=[1]
+  ← inst "(card_unique::'a set => bool)" goal=4 facts=[5]
+  cut "card_unique ({}::'a set) & (!x::'a. !B::'a set. card_unique B --> card_unique (insert x B))" goal=4
+  ← rule conj_i goal=7
+  ← rule card_unique_empty goal=8
+  ← intro x,B goal=9
+  ← rule card_unique_insert goal=14 facts=[13]
+  → forward goal=4 facts=[6,7]
+  → rewrite card_unique_def sym=false target=fact goal=4 facts=[16]
+  ← apply_prev goal=4 facts=[17,2,3]
+qed
+
+theorem card_exists_empty
+  prop card_exists ({}::'a set)
+proof
+  ← rewrite card_exists_def sym=false goal=0
+  ← inst "(0::nat)" goal=1
+  ← rule card_witness_empty goal=2
+qed
+
+theorem card_exists_insert
+  fixes B :: 'a set, x :: 'a
+  prop card_exists B --> card_exists (insert x B)
+proof
+  ← intro goal=0
+  → rewrite target=fact card_exists_def sym=false goal=2 facts=[1]
+  elim n goal=2 facts=[3]
+  cases "x Mem B" goal=6
+  ← intro goal=7
+  → forward insert_absorb goal=10 facts=[9]
+  ← rewrite card_exists_def sym=false goal=10
+  ← rewrite source=prev goal=12 facts=[11]
+  ← intro goal=8
+  → forward card_witness_insert param_A=B param_a=x param_n=n goal=14 facts=[5,13]
+  ← rewrite card_exists_def sym=false goal=14
+  ← rule ex_i param_x="Suc n" goal=16 facts=[15]
+qed
+
+theorem card_witness_exists
+  fixes A :: 'a set
+  prop finite A --> card_exists A
+proof
+  ← intro goal=0
+  → forward finite_induct param_A=A goal=2 facts=[1]
+  ← inst "(card_exists::'a set => bool)" goal=2 facts=[3]
+  cut "card_exists ({}::'a set) & (!x::'a. !B::'a set. card_exists B --> card_exists (insert x B))" goal=2
+  ← rule conj_i goal=5
+  ← rule card_exists_empty goal=6
+  ← intro x,B goal=7
+  ← rule card_exists_insert goal=12 facts=[11]
+  ← apply_prev goal=2 facts=[4,5]
+qed
+
+theorem card_witness_card
+  fixes A :: 'a set
+  prop finite A --> card_witness A (card A)
+proof
+  ← intro goal=0
+  → forward card_witness_exists param_A=A goal=2 facts=[1]
+  → rewrite card_exists_def sym=false target=fact goal=2 facts=[3]
+  elim n goal=2 facts=[4]
+  → forward card_def_witness param_A=A goal=7
+  → rewrite target=fact if_p sym=false goal=7 facts=[8,1]
+  cut "card A = n" goal=7
+  ← rewrite source=prev goal=10 facts=[9]
+  ← rule the_equality goal=11 facts=[6]
+  ← intro x goal=12
+  → forward card_witness_unique param_A=A goal=15 facts=[1,14,6]
+  ← rewrite source=prev goal=7 facts=[10]
+qed
+
+-- `card` is defined via `THE n. ...`; `card_witness_unique` supplies the
+-- uniqueness needed by `the_equality`, so both recursion equations follow
+-- directly from the definition.
 theorem card_empty
   fixes A :: 'a set
   prop card ({}::'a set) = 0
+proof
+  ← rewrite card_def_witness sym=false goal=0
+  cut "finite ({}::'a set)" goal=1
+  ← rule finite_empty goal=2
+  ← rewrite if_p goal=1 facts=[2]
+  ← rule the_equality goal=3
+  ← rule card_witness_empty goal=4
+  ← intro n goal=5
+  ← rule card_witness_empty_zero_typed param_x="(undefined::'a)" goal=8
+  ← rule eq_refl goal=9
+qed
 
 theorem card_insert
   fixes A :: 'a set, a :: 'a
   prop finite A --> ~(a Mem A) --> card (insert a A) = Suc (card A)
+proof
+  ← intro goal=0
+  → forward card_witness_card param_A=A goal=3 facts=[1]
+  → forward card_witness_insert param_A=A param_a=a param_n="card A" goal=3 facts=[4,2]
+  → forward card_def_witness param_A="insert a A" goal=3
+  → forward finite_insert_imp param_A=A param_a=a goal=3 facts=[1]
+  → rewrite target=fact if_p sym=false goal=3 facts=[6,7]
+  ← rewrite source=prev goal=3 facts=[8]
+  ← rule the_equality goal=9 facts=[5]
+  ← intro x goal=10
+  → forward card_witness_unique param_A="insert a A" goal=13 facts=[7,12,5]
+qed
 
 -- {i | i < n} is the shape auto2's Dijkstra uses (`verts G = {i. i < size G}`),
 -- so the two facts that make it usable are proved here from the axioms.

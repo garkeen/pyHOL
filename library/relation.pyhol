@@ -153,7 +153,7 @@ theorem per_union_case_12
   prop trans_rel R ⟶ (Pair x y Mem R) ⟶ (Pair y a Mem R & Pair b z Mem R) ⟶ Pair x z Mem per_union R a b
 proof
   ← intro goal=0
-  → rewrite trans_def target=fact goal=4 facts=[1]
+  → rewrite trans_rel_def target=fact goal=4 facts=[1]
   → forward conj_d1 goal=4 facts=[3]
   → forward conj_d2 goal=4 facts=[3]
   → forward goal=4 facts=[5,2,6]
@@ -165,7 +165,7 @@ theorem per_union_case_13
   prop trans_rel R ⟶ (Pair x y Mem R) ⟶ (Pair y b Mem R & Pair a z Mem R) ⟶ Pair x z Mem per_union R a b
 proof
   ← intro goal=0
-  → rewrite trans_def target=fact goal=4 facts=[1]
+  → rewrite trans_rel_def target=fact goal=4 facts=[1]
   → forward conj_d1 goal=4 facts=[3]
   → forward conj_d2 goal=4 facts=[3]
   → forward goal=4 facts=[5,2,6]
@@ -197,7 +197,7 @@ theorem per_union_case_11
   prop trans_rel R ⟶ (Pair x y Mem R) ⟶ (Pair y z Mem R) ⟶ Pair x z Mem per_union R a b
 proof
   ← intro goal=0
-  → rewrite trans_def target=fact goal=4 facts=[1]
+  → rewrite trans_rel_def target=fact goal=4 facts=[1]
   → forward goal=4 facts=[5,2,3]
   ← rule per_union_mem_i1 goal=4 facts=[6]
 qed
@@ -207,7 +207,7 @@ theorem per_union_case_21
   prop trans_rel R ⟶ (Pair x a Mem R & Pair b y Mem R) ⟶ (Pair y z Mem R) ⟶ Pair x z Mem per_union R a b
 proof
   ← intro goal=0
-  → rewrite trans_def target=fact goal=4 facts=[1]
+  → rewrite trans_rel_def target=fact goal=4 facts=[1]
   → forward conj_d1 goal=4 facts=[2]
   → forward conj_d2 goal=4 facts=[2]
   → forward goal=4 facts=[5,7,3]
@@ -219,7 +219,7 @@ theorem per_union_case_23
   prop trans_rel R ⟶ (Pair x a Mem R & Pair b y Mem R) ⟶ (Pair y b Mem R & Pair a z Mem R) ⟶ Pair x z Mem per_union R a b
 proof
   ← intro goal=0
-  → rewrite trans_def target=fact goal=4 facts=[1]
+  → rewrite trans_rel_def target=fact goal=4 facts=[1]
   → forward conj_d1 goal=4 facts=[2]
   → forward conj_d2 goal=4 facts=[3]
   → forward goal=4 facts=[5,6,7]
@@ -231,7 +231,7 @@ theorem per_union_case_31
   prop trans_rel R ⟶ (Pair x b Mem R & Pair a y Mem R) ⟶ (Pair y z Mem R) ⟶ Pair x z Mem per_union R a b
 proof
   ← intro goal=0
-  → rewrite trans_def target=fact goal=4 facts=[1]
+  → rewrite trans_rel_def target=fact goal=4 facts=[1]
   → forward conj_d1 goal=4 facts=[2]
   → forward conj_d2 goal=4 facts=[2]
   → forward goal=4 facts=[5,7,3]
@@ -243,7 +243,7 @@ theorem per_union_case_32
   prop trans_rel R ⟶ (Pair x b Mem R & Pair a y Mem R) ⟶ (Pair y a Mem R & Pair b z Mem R) ⟶ Pair x z Mem per_union R a b
 proof
   ← intro goal=0
-  → rewrite trans_def target=fact goal=4 facts=[1]
+  → rewrite trans_rel_def target=fact goal=4 facts=[1]
   → forward conj_d1 goal=4 facts=[2]
   → forward conj_d2 goal=4 facts=[3]
   → forward goal=4 facts=[5,6,7]
@@ -256,7 +256,7 @@ theorem per_union_is_trans
   [hint_forward]
 proof
   ← intro goal=0
-  ← rewrite trans_def goal=2
+  ← rewrite trans_rel_def goal=2
   ← intro x,y,z goal=3
   → rewrite per_union_iff target=fact goal=9 facts=[7]
   → rewrite per_union_iff target=fact goal=9 facts=[8]
