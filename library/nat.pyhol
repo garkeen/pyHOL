@@ -809,14 +809,218 @@ qed
 theorem bit0_neq
   fixes m :: nat, n :: nat
   prop ~(m = n) --> ~(bit0 m = bit0 n)
+proof
+  cut "!n. bit0 m = bit0 n --> m = n" goal=0
+    #[1] !n. bit0 m = bit0 n --> m = n
+  ← induct m nat_induct goal=1
+    #[2] !n. bit0 0 = bit0 n --> 0 = n
+    #[3] !n. (!n1. bit0 n = bit0 n1 --> n = n1) --> (!n1. bit0 (Suc n) = bit0 n1 --> Suc n = n1)
+  ← intro n goal=2
+    #[4] _VAR n
+    #[5] bit0 0 = bit0 n
+    #[6] 0 = n
+  → rewrite bit0_def sym=false target=fact goal=6 facts=[5]
+    #[7] 0 + 0 = n + n
+  → rewrite nat_plus_def_1 sym=false target=fact goal=6 facts=[7]
+    #[8] 0 = n + n
+  → rewrite eq_sym_eq sym=false target=fact goal=6 facts=[8]
+    #[9] n + n = 0
+  → forward add_is_zero goal=6 facts=[9]
+    #[10] n = 0 & n = 0
+  → forward conj_d1 goal=6 facts=[10]
+    #[11] n = 0
+  → rewrite eq_sym_eq sym=false target=fact goal=6 facts=[11]
+  ← intro k goal=3
+    #[12] _VAR k
+    #[13] !n. bit0 k = bit0 n --> k = n
+    #[14] !n. bit0 (Suc k) = bit0 n --> Suc k = n
+  ← intro n1 goal=14
+    #[15] _VAR n1
+    #[16] bit0 (Suc k) = bit0 n1
+    #[17] Suc k = n1
+  → forward Pre_exhaustive param_p=n1 goal=17
+    #[18] n1 = 0 | (?n. n1 = Suc n)
+  ← rule disj_e goal=17 facts=[18]
+    #[19] n1 = 0 --> Suc k = n1
+    #[20] (?n. n1 = Suc n) --> Suc k = n1
+  ← intro goal=19
+    #[21] n1 = 0
+    #[22] Suc k = n1
+  ← rewrite source=prev goal=22 facts=[21]
+    #[23] Suc k = 0
+  → rewrite source=prev target=fact goal=23 facts=[21,16]
+    #[24] bit0 (Suc k) = bit0 0
+  → rewrite bit0_def sym=false target=fact goal=23 facts=[24]
+    #[25] Suc k + Suc k = 0 + 0
+  → rewrite nat_plus_def_1 sym=false target=fact goal=23 facts=[25]
+    #[26] Suc k + Suc k = 0
+  → rewrite eq_sym_eq sym=false target=fact goal=23 facts=[26]
+    #[27] 0 = Suc k + Suc k
+  → forward nat_zero_Suc_neq param_n=k goal=23
+    #[28] ~(0 = Suc k)
+  → rewrite nat_plus_def_2 sym=false target=fact goal=23 facts=[27]
+    #[29] 0 = Suc (k + Suc k)
+  → forward nat_zero_Suc_neq param_n="Suc (k + k)" goal=23
+    #[30] ~(0 = Suc (Suc (k + k)))
+  → rewrite add_suc_right sym=false target=fact goal=23 facts=[29]
+    #[31] 0 = Suc (Suc (k + k))
+  ← rule neg_e_gen goal=23 facts=[30,31]
+    #[32] Suc k = 0
+  ← intro goal=20
+    #[33] ?n. n1 = Suc n
+    #[34] Suc k = n1
+  elim j goal=34 facts=[33]
+    #[35] _VAR j
+    #[36] n1 = Suc j
+    #[37] Suc k = n1
+  → rewrite source=prev target=fact goal=37 facts=[36,16]
+    #[38] bit0 (Suc k) = bit0 (Suc j)
+  ← rewrite source=prev goal=37 facts=[36]
+    #[39] Suc k = Suc j
+  → rewrite bit1_suc sym=true target=fact goal=39 facts=[38]
+    #[40] Suc (bit1 k) = Suc (bit1 j)
+  → forward nat_Suc_inject goal=39 facts=[40]
+    #[41] bit1 k = bit1 j
+  → rewrite bit0_suc sym=true target=fact goal=39 facts=[41]
+    #[42] Suc (bit0 k) = Suc (bit0 j)
+  → forward nat_Suc_inject goal=39 facts=[42]
+    #[43] bit0 k = bit0 j
+  → inst j target=fact goal=39 facts=[13]
+    #[44] bit0 k = bit0 j --> k = j
+  → forward goal=39 facts=[44,43]
+    #[45] k = j
+  ← rewrite source=prev goal=39 facts=[45]
+    #[46] Suc k = Suc j
+  ← intro goal=0
+    #[47] ~(m = n)
+    #[48] ~(bit0 m = bit0 n)
+  ← rule contrapositive goal=48 facts=[47]
+    #[49] ~~(bit0 m = bit0 n) --> ~~(m = n)
+  ← rewrite double_neg sym=false goal=49
+    #[50] bit0 m = bit0 n --> m = n
+  ← intro goal=50
+    #[51] bit0 m = bit0 n
+    #[52] m = n
+  → inst n target=fact goal=52 facts=[1]
+    #[53] bit0 m = bit0 n --> m = n
+  ← apply_prev goal=52 facts=[53]
+qed
 
 theorem bit1_neq
   fixes m :: nat, n :: nat
   prop ~(m = n) --> ~(bit1 m = bit1 n)
+proof
+  ← intro goal=0
+    #[1] ~(m = n)
+    #[2] ~(bit1 m = bit1 n)
+  ← rule contrapositive goal=2 facts=[1]
+    #[3] ~~(bit1 m = bit1 n) --> ~~(m = n)
+  ← rewrite double_neg sym=false goal=3
+    #[4] bit1 m = bit1 n --> m = n
+  ← intro goal=4
+    #[5] bit1 m = bit1 n
+    #[6] m = n
+  → rewrite bit1_def sym=false target=fact goal=6 facts=[5]
+    #[7] m + m + 1 = n + n + 1
+  → rewrite add_1_right sym=false target=fact goal=6 facts=[7]
+    #[8] Suc (m + m) = Suc (n + n)
+  → forward nat_Suc_inject goal=6 facts=[8]
+    #[9] m + m = n + n
+  → rewrite bit0_def sym=true target=fact goal=6 facts=[9]
+    #[10] bit0 m = bit0 n
+  → forward bit0_neq param_m=m param_n=n goal=6 facts=[1]
+    #[11] ~(bit0 m = bit0 n)
+  ← rule neg_e_gen goal=6 facts=[11,10]
+qed
 
 theorem bit0_bit1_neq
   fixes m :: nat, n :: nat
   prop ~(bit0 m = bit1 n)
+proof
+  ← rewrite bit1_def sym=false goal=0
+    #[1] ~(bit0 m = n + n + 1)
+  ← rewrite add_1_right sym=false goal=1
+    #[2] ~(bit0 m = Suc (n + n))
+  ← rewrite bit0_def sym=true goal=2
+    #[3] ~(bit0 m = Suc (bit0 n))
+  cut "!n. bit0 m = Suc (bit0 n) --> false" goal=3
+    #[4] !n. bit0 m = Suc (bit0 n) --> false
+  ← induct m nat_induct goal=4
+    #[5] !n. bit0 0 = Suc (bit0 n) --> false
+    #[6] !n. (!n1. bit0 n = Suc (bit0 n1) --> false) --> (!n1. bit0 (Suc n) = Suc (bit0 n1) --> false)
+  ← intro n1 goal=5
+    #[7] _VAR n1
+    #[8] bit0 0 = Suc (bit0 n1)
+    #[9] false
+  → rewrite bit0_def sym=false target=fact goal=9 facts=[8]
+    #[10] 0 + 0 = Suc (n1 + n1)
+  → rewrite nat_plus_def_1 sym=false target=fact goal=9 facts=[10]
+    #[11] 0 = Suc (n1 + n1)
+  → forward nat_zero_Suc_neq param_n="bit0 n1" goal=9
+    #[12] ~(0 = Suc (bit0 n1))
+  → forward nat_zero_Suc_neq param_n="n1 + n1" goal=9
+    #[13] ~(0 = Suc (n1 + n1))
+  ← rule neg_e_gen goal=9 facts=[13,11]
+  ← intro k goal=6
+    #[14] _VAR k
+    #[15] !n. bit0 k = Suc (bit0 n) --> false
+    #[16] !n. bit0 (Suc k) = Suc (bit0 n) --> false
+  ← intro n1 goal=16
+    #[17] bit0 (Suc k) = Suc (bit0 n1)
+    #[18] false
+  → rewrite bit1_suc sym=true target=fact goal=18 facts=[17]
+    #[19] Suc (bit1 k) = Suc (bit0 n1)
+  → rewrite bit0_suc sym=true target=fact goal=18 facts=[19]
+    #[20] Suc (Suc (bit0 k)) = Suc (bit0 n1)
+  → forward nat_Suc_inject goal=18 facts=[20]
+    #[21] Suc (bit0 k) = bit0 n1
+  → forward Pre_exhaustive param_p=n1 goal=18
+    #[22] n1 = 0 | (?n. n1 = Suc n)
+  ← rule disj_e goal=18 facts=[22]
+    #[23] n1 = 0 --> false
+    #[24] (?n. n1 = Suc n) --> false
+  ← intro goal=23
+    #[25] n1 = 0
+    #[26] false
+  → rewrite source=prev target=fact goal=26 facts=[25,21]
+    #[27] Suc (bit0 k) = bit0 0
+  → rewrite bit0_def sym=false target=fact goal=26 facts=[27]
+    #[28] Suc (k + k) = 0 + 0
+  → rewrite nat_plus_def_1 sym=false target=fact goal=26 facts=[28]
+    #[29] Suc (k + k) = 0
+  → rewrite eq_sym_eq sym=false target=fact goal=26 facts=[29]
+    #[30] 0 = Suc (k + k)
+  → forward nat_zero_Suc_neq param_n="k + k" goal=26
+    #[31] ~(0 = Suc (k + k))
+  ← rule neg_e_gen goal=26 facts=[31,30]
+    #[32] false
+  ← intro goal=24
+    #[33] ?n. n1 = Suc n
+    #[34] false
+  elim j goal=34 facts=[33]
+    #[35] _VAR j
+    #[36] n1 = Suc j
+    #[37] false
+  → rewrite source=prev target=fact goal=37 facts=[36,21]
+    #[38] Suc (bit0 k) = bit0 (Suc j)
+  → rewrite bit1_suc sym=true target=fact goal=37 facts=[38]
+    #[39] Suc (bit0 k) = Suc (bit1 j)
+  → rewrite bit0_suc sym=true target=fact goal=37 facts=[39]
+    #[40] Suc (bit0 k) = Suc (Suc (bit0 j))
+  → forward nat_Suc_inject goal=37 facts=[40]
+    #[41] bit0 k = Suc (bit0 j)
+  → inst j target=fact goal=37 facts=[15]
+    #[42] bit0 k = Suc (bit0 j) --> false
+  → forward goal=37 facts=[42,41]
+    #[43] false
+  ← rule neg_i goal=3
+    #[44] bit0 m = Suc (bit0 n) --> false
+  ← intro goal=44
+    #[45] bit0 m = Suc (bit0 n)
+    #[46] false
+  ← resolve not_false_res goal=37 facts=[43]
+  ← apply_prev goal=46 facts=[4,45]
+qed
 
 theorem bit0_neq_one
   fixes m :: nat
@@ -3890,6 +4094,74 @@ theorem even_exists_lemma
   fixes n :: nat
   prop (even n --> (?m. n = 2 * m)) & (~(even n) --> (?m. n = Suc (2 * m)))
   [hint_backward]
+proof
+  ← induct n nat_induct goal=0
+    #[1] (even 0 --> (?m::nat. 0 = 2 * m)) & (~(even 0) --> (?m. 0 = Suc (2 * m)))
+    #[2] !n. (even n --> (?m. n = 2 * m)) & (~(even n) --> (?m. n = Suc (2 * m))) --> (even (Suc n) --> (?m. Suc n = 2 * m)) & (~(even (Suc n)) --> (?m. Suc n = Suc (2 * m)))
+  ← rule conj_i goal=1
+    #[3] even 0 --> (?m::nat. 0 = 2 * m)
+    #[4] ~(even 0) --> (?m. 0 = Suc (2 * m))
+  ← intro goal=3
+    #[5] even 0
+    #[6] ?m::nat. 0 = 2 * m
+  ← inst "(0::nat)" goal=6
+    #[7] (0::nat) = 2 * 0
+  ← rewrite mult_0_right sym=false goal=7
+    #[8] (0::nat) = 2 * 0
+  ← intro goal=4
+    #[9] ~(even 0)
+    #[10] ?m. 0 = Suc (2 * m)
+  → rewrite even_def_1 sym=false target=fact goal=10 facts=[9]
+    #[11] ~true
+  → rewrite not_true sym=false target=fact goal=10 facts=[11]
+    #[12] false
+  ← rule false_e goal=10 facts=[12]
+  ← intro k goal=2
+    #[13] _VAR k
+    #[14] (even k --> (?m. k = 2 * m)) & (~(even k) --> (?m. k = Suc (2 * m)))
+    #[15] (even (Suc k) --> (?m. Suc k = 2 * m)) & (~(even (Suc k)) --> (?m. Suc k = Suc (2 * m)))
+  ← rule conj_i goal=15
+    #[16] even (Suc k) --> (?m. Suc k = 2 * m)
+    #[17] ~(even (Suc k)) --> (?m. Suc k = Suc (2 * m))
+  ← rewrite even_def_2 sym=false goal=16
+    #[18] ~(even k) --> (?m. Suc k = 2 * m)
+  ← intro goal=18
+    #[19] ~(even k)
+    #[20] ?m. Suc k = 2 * m
+  → forward conj_d2 goal=20 facts=[14]
+    #[21] ~(even k) --> (?m. k = Suc (2 * m))
+  → forward goal=20 facts=[21,19]
+    #[22] ?m. k = Suc (2 * m)
+  elim m0 goal=20 facts=[22]
+    #[23] _VAR m0
+    #[24] k = Suc (2 * m0)
+    #[25] ?m. Suc k = 2 * m
+  ← inst "Suc m0" goal=25
+    #[26] Suc k = 2 * Suc m0
+  ← rewrite source=prev goal=26 facts=[24]
+    #[27] Suc (Suc (2 * m0)) = 2 * Suc m0
+  nat_norm goal=27
+    #[28] Suc (Suc (2 * m0)) = 2 * Suc m0
+  ← rewrite even_def_2 sym=false goal=17
+    #[29] ~~(even k) --> (?m. Suc k = Suc (2 * m))
+  ← intro goal=29
+    #[30] ~~(even k)
+    #[31] ?m. Suc k = Suc (2 * m)
+  → rewrite double_neg sym=false target=fact goal=31 facts=[30]
+    #[32] even k
+  → forward conj_d1 goal=31 facts=[14]
+    #[33] even k --> (?m. k = 2 * m)
+  → forward goal=31 facts=[33,32]
+    #[34] ?m. k = 2 * m
+  elim m1 goal=31 facts=[34]
+    #[35] _VAR m1
+    #[36] k = 2 * m1
+    #[37] ?m. Suc k = Suc (2 * m)
+  ← inst m1 goal=37
+    #[38] Suc k = Suc (2 * m1)
+  ← rewrite source=prev goal=38 facts=[36]
+    #[39] Suc k = Suc (2 * m1)
+qed
 
 theorem even_exists
   fixes n :: nat
@@ -5092,6 +5364,44 @@ theorem exp_mono_lt_imp
   fixes n :: nat, x :: nat, y :: nat
   prop x < y --> ~(n = 0) --> x ^ n < y ^ n
   [hint_backward,hint_backward1]
+proof
+  ← induct n nat_induct goal=0
+    #[1] x < y --> ~((0::nat) = 0) --> x ^ (0::nat) < y ^ (0::nat)
+    #[2] !n. (x < y --> ~(n = 0) --> x ^ n < y ^ n) --> x < y --> ~(Suc n = 0) --> x ^ Suc n < y ^ Suc n
+  ← intro goal=1
+    #[3] x < y
+    #[4] ~((0::nat) = 0)
+    #[5] x ^ (0::nat) < y ^ (0::nat)
+  → forward eq_refl param_x="(0::nat)" goal=5
+    #[6] (0::nat) = 0
+  ← rule neg_e_gen goal=5 facts=[4,6]
+    #[7] x ^ (0::nat) < y ^ (0::nat)
+  ← intro k goal=2
+    #[8] _VAR k
+    #[9] x < y --> ~(k = 0) --> x ^ k < y ^ k
+    #[10] ~(Suc k = 0)
+    #[11] x ^ Suc k < y ^ Suc k
+  ← rewrite nat_nat_power_def_2 sym=false goal=11
+    #[12] x * x ^ k < y * y ^ k
+  ← cases "k = 0" goal=12
+    #[13] k = 0 --> x * x ^ k < y * y ^ k
+    #[14] ~(k = 0) --> x * x ^ k < y * y ^ k
+  ← intro goal=13
+    #[15] k = 0
+    #[16] x * x ^ k < y * y ^ k
+  ← rewrite source=prev goal=16 facts=[15]
+    #[17] x * x ^ (0::nat) < y * y ^ (0::nat)
+  ← rewrite nat_nat_power_def_1 sym=false goal=17
+    #[18] x * 1 < y * 1
+  ← rewrite mult_1_right sym=false goal=18
+  ← intro goal=14
+    #[19] ~(k = 0)
+    #[20] x * x ^ k < y * y ^ k
+  → forward goal=20 facts=[9,3,19]
+    #[21] x ^ k < y ^ k
+  ← rule lt_mult2 goal=20 facts=[3,21]
+    #[22] x * x ^ k < y * y ^ k
+qed
 
 theorem exp_mono_le
   fixes n :: nat, x :: nat, y :: nat
@@ -5315,6 +5625,102 @@ qed
 theorem nat_max
   fixes P :: nat => bool
   prop (?x. P x) & (?M. !x. P x --> x <= M) <--> (?m. P m & (!x. P x --> x <= m))
+proof
+  ← rule iff_i goal=0
+    #[1] (?x. P x) & (?M. !x. P x --> x <= M) --> (?m. P m & (!x. P x --> x <= m))
+    #[2] (?m. P m & (!x. P x --> x <= m)) --> (?x. P x) & (?M. !x. P x --> x <= M)
+  ← intro goal=1
+    #[3] (?x. P x) & (?M. !x. P x --> x <= M)
+    #[4] ?m. P m & (!x. P x --> x <= m)
+  → forward conj_d1 goal=4 facts=[3]
+    #[5] ?x. P x
+  → forward conj_d2 goal=4 facts=[3]
+    #[6] ?M. !x. P x --> x <= M
+  elim x0 goal=4 facts=[5]
+    #[7] _VAR x0
+    #[8] P x0
+    #[9] ?m. P m & (!x. P x --> x <= m)
+  elim M0 goal=9 facts=[6]
+    #[10] _VAR M0
+    #[11] !x. P x --> x <= M0
+    #[12] ?m. P m & (!x. P x --> x <= m)
+  cut "(!x. P x --> x <= M0) --> (?m. P m & (!x. P x --> x <= m))" goal=12
+    #[13] (!x. P x --> x <= M0) --> (?m. P m & (!x. P x --> x <= m))
+  ← induct M0 nat_induct goal=13
+    #[14] (!x. P x --> x <= 0) --> (?m. P m & (!x. P x --> x <= m))
+    #[15] !n. ((!x. P x --> x <= n) --> (?m. P m & (!x. P x --> x <= m))) --> (!x. P x --> x <= Suc n) --> (?m. P m & (!x. P x --> x <= m))
+  ← intro goal=14
+    #[16] !x. P x --> x <= 0
+    #[17] ?m. P m & (!x. P x --> x <= m)
+  → forward goal=17 facts=[16,8]
+    #[18] x0 <= 0
+  → forward nat_le_zero param_n=x0 goal=17 facts=[18]
+    #[19] x0 = 0
+  ← inst "(0::nat)" goal=17
+    #[20] P 0 & (!x. P x --> x <= 0)
+  ← rule conj_i goal=20
+    #[21] P 0
+  → rewrite eq_sym_eq sym=false target=fact goal=21 facts=[19]
+    #[22] 0 = x0
+  ← rewrite source=prev goal=21 facts=[22]
+  ← intro k goal=15
+    #[23] _VAR k
+    #[24] (!x. P x --> x <= k) --> (?m. P m & (!x. P x --> x <= m))
+    #[25] !x. P x --> x <= Suc k
+    #[26] ?m. P m & (!x. P x --> x <= m)
+  ← cases "P (Suc k)" goal=26
+    #[27] P (Suc k) --> (?m. P m & (!x. P x --> x <= m))
+    #[28] ~(P (Suc k)) --> (?m. P m & (!x. P x --> x <= m))
+  ← intro goal=27
+    #[29] P (Suc k)
+    #[30] ?m. P m & (!x. P x --> x <= m)
+  ← inst "Suc k" goal=30
+    #[31] P (Suc k) & (!x. P x --> x <= Suc k)
+  ← rule conj_i goal=31
+  ← intro goal=28
+    #[32] ~(P (Suc k))
+    #[33] ?m. P m & (!x. P x --> x <= m)
+  cut "!x. P x --> x <= k" goal=33
+    #[34] !x. P x --> x <= k
+  ← intro x goal=34
+    #[35] _VAR x
+    #[36] P x
+    #[37] x <= k
+  → forward goal=37 facts=[25,36]
+    #[38] x <= Suc k
+  → rewrite nat_less_eq_def_2 sym=false target=fact goal=37 facts=[38]
+    #[39] x = Suc k | x <= k
+  ← rule disj_e goal=37 facts=[39]
+    #[40] x = Suc k --> x <= k
+    #[41] x <= k --> x <= k
+  ← intro goal=40
+    #[42] x = Suc k
+    #[43] x <= k
+  → rewrite source=prev target=fact goal=43 facts=[42,36]
+    #[44] P (Suc k)
+  ← rule neg_e_gen goal=43 facts=[32,44]
+    #[45] x <= k
+  → forward goal=33 facts=[24,34]
+  → forward goal=33 facts=[24,34]
+  ← apply_prev goal=33 facts=[24,34]
+  ← apply_prev goal=12 facts=[13,11]
+  ← intro goal=2
+    #[46] ?m. P m & (!x. P x --> x <= m)
+    #[47] (?x. P x) & (?M. !x. P x --> x <= M)
+  elim m0 goal=47 facts=[46]
+    #[48] _VAR m0
+    #[49] P m0 & (!x. P x --> x <= m0)
+    #[50] (?x. P x) & (?M. !x. P x --> x <= M)
+  → forward conj_d1 goal=50 facts=[49]
+    #[51] P m0
+  → forward conj_d2 goal=50 facts=[49]
+    #[52] !x. P x --> x <= m0
+  ← rule conj_i goal=50
+    #[53] ?x. P x
+    #[54] ?M. !x. P x --> x <= M
+  ← inst m0 goal=53
+  ← inst m0 goal=54
+qed
 
 theorem divmod_exist
   fixes m :: nat, n :: nat
@@ -5434,10 +5840,233 @@ proof
   ← rule divmod_exist goal=14
 qed
 
+theorem divmod_uniq_lemma
+  fixes m :: nat, n :: nat, q1 :: nat, q2 :: nat, r1 :: nat, r2 :: nat
+  prop m = q1 * n + r1 --> r1 < n --> m = q2 * n + r2 --> r2 < n --> q1 = q2 & r1 = r2
+  [hint_backward,hint_backward1]
+proof
+  ← intro goal=0
+    #[1] m = q1 * n + r1
+    #[2] r1 < n
+    #[3] m = q2 * n + r2
+    #[4] r2 < n
+    #[5] q1 = q2 & r1 = r2
+  → rewrite source=prev target=fact goal=5 facts=[1,3]
+    #[6] q1 * n + r1 = q2 * n + r2
+  → forward le_cases param_m=q1 param_n=q2 goal=5
+    #[7] q1 <= q2 | q2 <= q1
+  ← rule disj_e goal=5 facts=[7]
+    #[8] q1 <= q2 --> q1 = q2 & r1 = r2
+    #[9] q2 <= q1 --> q1 = q2 & r1 = r2
+  ← intro goal=8
+    #[10] q1 <= q2
+    #[11] q1 = q2 & r1 = r2
+  ← cases "q1 = q2" goal=11
+    #[12] q1 = q2 --> q1 = q2 & r1 = r2
+    #[13] ~(q1 = q2) --> q1 = q2 & r1 = r2
+  ← intro goal=12
+    #[14] q1 = q2
+    #[15] q1 = q2 & r1 = r2
+  ← rule conj_i goal=15
+    #[16] r1 = r2
+  → rewrite source=prev target=fact goal=16 facts=[14,6]
+    #[17] q2 * n + r1 = q2 * n + r2
+  → forward add_cancel_left goal=16 facts=[17]
+    #[18] r1 = r2
+  ← intro goal=13
+    #[19] ~(q1 = q2)
+    #[20] q1 = q2 & r1 = r2
+  → forward conj_i goal=20 facts=[10,19]
+    #[21] q1 <= q2 & ~(q1 = q2)
+  → rewrite less_lesseq sym=true target=fact goal=20 facts=[21]
+    #[22] q1 < q2
+  → rewrite less_exist sym=false target=fact goal=20 facts=[22]
+    #[23] ?d. q2 = q1 + Suc d
+  elim d goal=20 facts=[23]
+    #[24] _VAR d
+    #[25] q2 = q1 + Suc d
+    #[26] q1 = q2 & r1 = r2
+  → rewrite source=prev target=fact goal=26 facts=[25,6]
+    #[27] q1 * n + r1 = (q1 + Suc d) * n + r2
+  → rewrite distrib_r sym=false target=fact goal=26 facts=[27]
+    #[28] q1 * n + r1 = q1 * n + Suc d * n + r2
+  → rewrite add_assoc sym=false target=fact goal=26 facts=[28]
+    #[29] q1 * n + r1 = q1 * n + (Suc d * n + r2)
+  → forward add_cancel_left goal=26 facts=[29]
+    #[30] r1 = Suc d * n + r2
+  → rewrite nat_times_def_2 sym=false target=fact goal=26 facts=[30]
+    #[31] r1 = n + d * n + r2
+  → forward le_add param_m=n param_n="d * n + r2" goal=26
+    #[32] n <= n + (d * n + r2)
+  → rewrite add_assoc sym=false target=fact goal=26 facts=[31]
+    #[33] r1 = n + (d * n + r2)
+  → rewrite eq_sym_eq sym=false target=fact goal=26 facts=[33]
+    #[34] n + (d * n + r2) = r1
+  → rewrite source=prev target=fact goal=26 facts=[34,32]
+    #[35] n <= r1
+  → forward let_trans goal=26 facts=[35,2]
+    #[36] n < n
+  → forward less_irrefl param_n=n goal=26
+    #[37] ~(n < n)
+  ← rule neg_e_gen goal=26 facts=[37,36]
+    #[38] q1 = q2 & r1 = r2
+  ← intro goal=9
+    #[39] q2 <= q1
+    #[40] q1 = q2 & r1 = r2
+  ← cases "q1 = q2" goal=40
+    #[41] q1 = q2 --> q1 = q2 & r1 = r2
+    #[42] ~(q1 = q2) --> q1 = q2 & r1 = r2
+  ← intro goal=41
+    #[43] q1 = q2 & r1 = r2
+  ← rule conj_i goal=43
+    #[44] r1 = r2
+  → rewrite source=prev target=fact goal=44 facts=[14,6]
+  → forward add_cancel_left goal=44 facts=[17]
+  ← intro goal=42
+    #[45] q1 = q2 & r1 = r2
+  → forward conj_i goal=45 facts=[39,19]
+    #[46] q2 <= q1 & ~(q1 = q2)
+  → forward less_lesseq param_m=q2 param_n=q1 goal=45
+    #[47] q2 < q1 <--> q2 <= q1 & ~(q2 = q1)
+  → rewrite eq_sym_eq sym=false target=fact goal=45 facts=[46]
+    #[48] q2 <= q1 & ~(q2 = q1)
+  → forward conj_d1 goal=45 facts=[48]
+    #[49] q2 <= q1
+  → forward conj_d2 goal=45 facts=[48]
+    #[50] ~(q2 = q1)
+  → forward less_lesseq_i param_m=q2 param_n=q1 goal=45 facts=[49,50]
+    #[51] q2 < q1
+  → rewrite less_exist sym=false target=fact goal=45 facts=[51]
+    #[52] ?d. q1 = q2 + Suc d
+  elim d goal=45 facts=[52]
+    #[53] q1 = q2 + Suc d
+    #[54] q1 = q2 & r1 = r2
+  → rewrite source=prev target=fact goal=54 facts=[53,6]
+    #[55] (q2 + Suc d) * n + r1 = q2 * n + r2
+  → rewrite distrib_r sym=false target=fact goal=54 facts=[55]
+    #[56] q2 * n + Suc d * n + r1 = q2 * n + r2
+  → rewrite add_assoc sym=false target=fact goal=54 facts=[56]
+    #[57] q2 * n + (Suc d * n + r1) = q2 * n + r2
+  → forward add_cancel_left goal=54 facts=[57]
+    #[58] Suc d * n + r1 = r2
+  → rewrite nat_times_def_2 sym=false target=fact goal=54 facts=[58]
+    #[59] n + d * n + r1 = r2
+  → rewrite add_assoc sym=false target=fact goal=54 facts=[59]
+    #[60] n + (d * n + r1) = r2
+  → forward le_add param_m=n param_n="d * n + r1" goal=54
+    #[61] n <= n + (d * n + r1)
+  → rewrite source=prev target=fact goal=54 facts=[60,61]
+    #[62] n <= r2
+  → forward let_trans goal=54 facts=[62,4]
+    #[63] n < n
+  ← resolve less_irrefl goal=54 facts=[63]
+qed
+
 theorem division_0
   fixes m :: nat, n :: nat
   prop if n = 0 then m DIV n = 0 ∧ m MOD n = m else m = m DIV n * n + m MOD n ∧ m MOD n < n
   [hint_backward]
+proof
+  ← cases "n = 0" goal=0
+    #[1] n = 0 --> (if n = 0 then m DIV n = 0 & m MOD n = m else m = m DIV n * n + m MOD n & m MOD n < n)
+    #[2] ~(n = 0) --> (if n = 0 then m DIV n = 0 & m MOD n = m else m = m DIV n * n + m MOD n & m MOD n < n)
+  ← intro goal=2
+    #[3] ~(n = 0)
+    #[4] if n = 0 then m DIV n = 0 & m MOD n = m else m = m DIV n * n + m MOD n & m MOD n < n
+  ← rewrite if_not_p sym=false goal=4 facts=[3]
+    #[5] m = m DIV n * n + m MOD n & m MOD n < n
+  ← rewrite nat_divide_def sym=false goal=5
+    #[6] m = (if n = 0 then 0 else THE q. ?r. m = q * n + r & r < n) * n + m MOD n & m MOD n < n
+  ← rewrite nat_modulus_def sym=false goal=6
+    #[7] m = (if n = 0 then 0 else THE q. ?r. m = q * n + r & r < n) * n + (if n = 0 then m else THE r. ?q. m = q * n + r & r < n) & (if n = 0 then m else THE r. ?q. m = q * n + r & r < n) < n
+  ← rewrite if_not_p sym=false goal=7 facts=[3]
+    #[8] m = (THE q. ?r. m = q * n + r & r < n) * n + (THE r. ?q. m = q * n + r & r < n) & (THE r. ?q. m = q * n + r & r < n) < n
+  → forward divmod_exist param_m=m param_n=n goal=8 facts=[3]
+    #[9] ?q. ?r. m = q * n + r & r < n
+  elim q0 goal=8 facts=[9]
+    #[10] _VAR q0
+    #[11] ?r. m = q0 * n + r & r < n
+    #[12] m = (THE q. ?r. m = q * n + r & r < n) * n + (THE r. ?q. m = q * n + r & r < n) & (THE r. ?q. m = q * n + r & r < n) < n
+    #[13] m = (if n = 0 then 0 else THE q. ?r. m = q * n + r & r < n) * n + (if n = 0 then m else THE r. ?q. m = q * n + r & r < n) & (if n = 0 then m else THE r. ?q. m = q * n + r & r < n) < n
+    #[14] m = (if n = 0 then 0 else THE q. ?r. m = q * n + r & r < n) * n + m MOD n & m MOD n < n
+    #[15] m = m DIV n * n + m MOD n & m MOD n < n
+    #[16] if n = 0 then m DIV n = 0 & m MOD n = m else m = m DIV n * n + m MOD n & m MOD n < n
+  elim r0 goal=12 facts=[11]
+    #[17] _VAR r0
+    #[18] m = q0 * n + r0 & r0 < n
+    #[19] m = (THE q. ?r. m = q * n + r & r < n) * n + (THE r. ?q. m = q * n + r & r < n) & (THE r. ?q. m = q * n + r & r < n) < n
+    #[20] m = (if n = 0 then 0 else THE q. ?r. m = q * n + r & r < n) * n + (if n = 0 then m else THE r. ?q. m = q * n + r & r < n) & (if n = 0 then m else THE r. ?q. m = q * n + r & r < n) < n
+    #[21] m = (if n = 0 then 0 else THE q. ?r. m = q * n + r & r < n) * n + m MOD n & m MOD n < n
+    #[22] m = m DIV n * n + m MOD n & m MOD n < n
+    #[23] if n = 0 then m DIV n = 0 & m MOD n = m else m = m DIV n * n + m MOD n & m MOD n < n
+  → forward conj_d1 goal=19 facts=[18]
+    #[24] m = q0 * n + r0
+  → forward conj_d2 goal=19 facts=[18]
+    #[25] r0 < n
+  cut "(THE q. ?r. m = q * n + r & r < n) = q0" goal=19
+    #[26] (THE q. ?r. m = q * n + r & r < n) = q0
+  ← rule the_equality param_P="%q. ?r. m = q * n + r & r < n" param_a=q0 goal=26
+    #[27] !q. (?r. m = q * n + r & r < n) --> q = q0
+  ← intro x goal=27
+    #[28] _VAR x
+    #[29] ?r. m = x * n + r & r < n
+    #[30] x = q0
+  elim r1 goal=30 facts=[29]
+    #[31] _VAR r1
+    #[32] m = x * n + r1 & r1 < n
+    #[33] x = q0
+  → forward conj_d1 goal=33 facts=[32]
+    #[34] m = x * n + r1
+  → forward conj_d2 goal=33 facts=[32]
+    #[35] r1 < n
+  → forward divmod_uniq_lemma param_m=m param_n=n param_q1=x param_q2=q0 param_r1=r1 param_r2=r0 goal=33 facts=[34,35,24,25]
+    #[36] x = q0 & r1 = r0
+  ← rule conj_d1 goal=33 facts=[36]
+    #[37] x = q0
+  ← rewrite source=prev goal=19 facts=[26]
+    #[38] m = q0 * n + (THE r. ?q. m = q * n + r & r < n) & (THE r. ?q. m = q * n + r & r < n) < n
+  cut "(THE r. ?q. m = q * n + r & r < n) = r0" goal=38
+    #[39] (THE r. ?q. m = q * n + r & r < n) = r0
+  ← rule the_equality param_P="%r. ?q. m = q * n + r & r < n" param_a=r0 goal=39
+    #[40] ?q. m = q * n + r0 & r0 < n
+    #[41] !r. (?q. m = q * n + r & r < n) --> r = r0
+  ← inst q0 goal=40
+  ← intro y goal=41
+    #[42] _VAR y
+    #[43] ?q. m = q * n + y & y < n
+    #[44] y = r0
+  elim q1 goal=44 facts=[43]
+    #[45] _VAR q1
+    #[46] m = q1 * n + y & y < n
+    #[47] y = r0
+  → forward conj_d1 goal=47 facts=[46]
+    #[48] m = q1 * n + y
+  → forward conj_d2 goal=47 facts=[46]
+    #[49] y < n
+  → forward divmod_uniq_lemma param_m=m param_n=n param_q1=q1 param_q2=q0 param_r1=y param_r2=r0 goal=47 facts=[48,49,24,25]
+    #[50] q1 = q0 & y = r0
+  ← rule conj_d2 goal=47 facts=[50]
+    #[51] y = r0
+  ← rewrite source=prev goal=38 facts=[39]
+  ← intro goal=1
+    #[52] n = 0
+    #[53] if n = 0 then m DIV n = 0 & m MOD n = m else m = m DIV n * n + m MOD n & m MOD n < n
+  ← rewrite if_p sym=false goal=53 facts=[52]
+    #[54] m DIV n = 0 & m MOD n = m
+  ← rewrite nat_divide_def sym=false goal=54
+    #[55] (if n = 0 then 0 else THE q. ?r. m = q * n + r & r < n) = 0 & m MOD n = m
+  ← rewrite nat_modulus_def sym=false goal=55
+    #[56] (if n = 0 then 0 else THE q. ?r. m = q * n + r & r < n) = 0 & (if n = 0 then m else THE r. ?q. m = q * n + r & r < n) = m
+  ← rewrite if_p sym=false goal=56 facts=[52]
+    #[57] (0::nat) = 0 & m = m
+  ← rule conj_i goal=57
+    #[58] (0::nat) = 0
+    #[59] m = m
+  ← refl goal=58
+    #[60] (0::nat) = 0
+  ← refl goal=59
+    #[61] m = m
+qed
 
 theorem division
   fixes m :: nat, n :: nat
@@ -5627,11 +6256,6 @@ proof
     #[12] n = 0
   ← rewrite nat_less_eq_def_1 sym=false goal=11
 qed
-
-theorem divmod_uniq_lemma
-  fixes m :: nat, n :: nat, q1 :: nat, q2 :: nat, r1 :: nat, r2 :: nat
-  prop m = q1 * n + r1 --> r1 < n --> m = q2 * n + r2 --> r2 < n --> q1 = q2 & r1 = r2
-  [hint_backward,hint_backward1]
 
 theorem divmod_uniq
   fixes m :: nat, n :: nat, q :: nat, r :: nat
@@ -5945,6 +6569,47 @@ theorem div_le
   fixes m :: nat, n :: nat
   prop m DIV n <= m
   [hint_backward]
+proof
+  ← cases "n = 0" goal=0
+    #[1] n = 0 --> m DIV n <= m
+    #[2] ~(n = 0) --> m DIV n <= m
+  ← intro goal=1
+    #[3] n = 0
+    #[4] m DIV n <= m
+  ← rewrite source=prev goal=4 facts=[3]
+    #[5] m DIV 0 <= m
+  ← rewrite div_zero sym=false goal=5
+    #[6] 0 <= m
+  ← rule le_0 goal=6
+    #[7] 0 <= m
+  ← intro goal=2
+    #[8] ~(n = 0)
+    #[9] m DIV n <= m
+  → forward division param_m=m param_n=n goal=9 facts=[8]
+    #[10] m = m DIV n * n + m MOD n & m MOD n < n
+  → forward conj_d1 goal=9 facts=[10]
+    #[11] m = m DIV n * n + m MOD n
+  → forward le_1_1 param_n=n goal=9 facts=[8]
+    #[12] 0 < n
+  cut "1 <= n" goal=9
+    #[13] 1 <= n
+  ← rewrite nat_one_def sym=false goal=13
+    #[14] Suc 0 <= n
+  ← rewrite lesseq_suc_less sym=false goal=14
+  → forward less_eq_refl param_n="m DIV n" goal=9
+    #[15] m DIV n <= m DIV n
+  → forward le_mult2 goal=9 facts=[15,13]
+    #[16] m DIV n * 1 <= m DIV n * n
+  → rewrite mult_1_right sym=false target=fact goal=9 facts=[16]
+    #[17] m DIV n <= m DIV n * n
+  → forward le_add param_m="m DIV n * n" param_n="m MOD n" goal=9
+    #[18] m DIV n * n <= m DIV n * n + m MOD n
+  → forward less_eq_trans goal=9 facts=[17,18]
+    #[19] m DIV n <= m DIV n * n + m MOD n
+  → rewrite eq_sym_eq sym=false target=fact goal=9 facts=[11]
+    #[20] m DIV n * n + m MOD n = m
+  → rewrite source=prev target=fact goal=9 facts=[20,19]
+qed
 
 theorem div_mul_le
   fixes m :: nat, n :: nat
@@ -7265,6 +7930,14 @@ theorem div_mult_add4
   fixes a :: nat, b :: nat, n :: nat
   prop ~(n = 0) --> (b + n * a) DIV n = b DIV n + a
   [hint_backward]
+proof
+  ← intro goal=0
+    #[1] ~(n = 0)
+    #[2] (b + n * a) DIV n = b DIV n + a
+  ← rewrite mult_comm sym=false goal=2
+    #[3] (b + a * n) DIV n = b DIV n + a
+  ← rule div_mult_add3 goal=3 facts=[1]
+qed
 
 theorem mod_add_mod
   fixes a :: nat, b :: nat, n :: nat

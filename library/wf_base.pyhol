@@ -659,7 +659,7 @@ theorem wfrec_h_adm
 proof
   ← unfold adm_wf_def goal=0
     #[1] !f. !g. !x. (!z. R z x --> f z = g z) --> wfrec_h R H f x = wfrec_h R H g x
-  ← unfold wfrec_H_def goal=1
+  ← unfold wfrec_h_def goal=1
     #[2] !f. !g. !x. (!z. R z x --> f z = g z) --> H (cut f R x) x = H (cut g R x) x
   ← intro "f1, g1, x1" goal=2
     #[3] _VAR f1

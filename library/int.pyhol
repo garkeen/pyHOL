@@ -9,7 +9,177 @@ quotient int (mk_int, dest_int) int_rel
 
 def int_class :: (nat, nat) prod ⇒ int = int_class p = mk_int (λq. int_rel p q)
 
-def int_rep :: int ⇒ (nat, nat) prod = int_rep x = (THE p. dest_int x p)
+def int_rep :: int ⇒ (nat, nat) prod = int_rep x = (SOME p. dest_int x p)
+
+-- `int_rel` is an equivalence relation, and every class is nonempty.
+
+theorem int_rel_refl
+  fixes p :: (nat, nat) prod
+  prop int_rel p p
+proof
+  ← rewrite int_rel_def goal=0
+qed
+
+theorem int_rel_sym
+  fixes p :: (nat, nat) prod, q :: (nat, nat) prod
+  prop int_rel p q ⟶ int_rel q p
+proof
+  ← intro goal=0
+  → rewrite target=fact int_rel_def sym=false goal=2 facts=[1]
+  ← rewrite int_rel_def goal=2
+  ← rewrite source=prev goal=4 facts=[3]
+qed
+
+theorem int_rel_trans
+  fixes p :: (nat, nat) prod, q :: (nat, nat) prod, r :: (nat, nat) prod
+  prop int_rel p q ⟶ int_rel q r ⟶ int_rel p r
+proof
+  ← intro goal=0
+  → rewrite target=fact int_rel_def sym=false goal=3 facts=[1]
+  → rewrite target=fact int_rel_def sym=false goal=3 facts=[2]
+  ← rewrite int_rel_def goal=3
+  cut "(fst p + snd r) + (snd q + fst q) = (fst r + snd p) + (snd q + fst q)" goal=6
+  cut "(fst p + snd r) + (snd q + fst q) = (fst p + snd q) + (snd r + fst q)" goal=7
+  ← nat_norm goal=8
+  ← rewrite source=prev goal=7 facts=[9]
+  ← rewrite source=prev goal=10 facts=[4]
+  cut "(fst q + snd p) + (snd r + fst q) = (fst q + snd r) + (snd p + fst q)" goal=11
+  ← nat_norm goal=12
+  ← rewrite source=prev goal=11 facts=[13]
+  ← rewrite source=prev goal=14 facts=[5]
+  ← nat_norm goal=15
+  ← rule add_cancel_right goal=6 facts=[7] param_z="snd q + fst q"
+qed
+
+-- Every value has a class representative, so its class is nonempty.
+
+theorem int_rep_class
+  fixes x :: int
+  prop ∃p. dest_int x = int_rel p
+proof
+  cut "(∃p. dest_int x = int_rel p) ⟷ (dest_int (mk_int (dest_int x)) = dest_int x)" goal=0
+  cut "dest_int (mk_int (dest_int x)) = dest_int x" goal=0
+  → forward int_abs_rep param_a=x goal=2
+  ← rewrite source=prev goal=2 facts=[3]
+  → forward int_rep_abs param_s="dest_int x" goal=1
+  ← rewrite source=prev goal=0 facts=[1]
+  ← apply_prev goal=1 facts=[4]
+qed
+
+theorem int_class_nonempty
+  fixes x :: int
+  prop ∃p. dest_int x p
+proof
+  → forward int_rep_class param_x=x goal=0
+  ← rule ex_e goal=0 facts=[1]
+  ← intro a goal=2
+  ← inst a goal=5
+  ← rewrite source=prev goal=6 facts=[4]
+  ← rule int_rel_refl goal=7
+qed
+
+-- A class representative is a member of the class.
+
+theorem int_rep_mem
+  fixes x :: int
+  prop dest_int x (int_rep x)
+proof
+  ← rewrite int_rep_def goal=0
+  → forward int_class_nonempty param_x=x goal=1
+  ← rule ex_e goal=1 facts=[2]
+  ← intro a goal=3
+  → forward some_i goal=6 facts=[5]
+qed
+
+-- The class of a pair is its `int_rel` class.
+
+theorem int_class_rel
+  fixes p :: (nat, nat) prod, q :: (nat, nat) prod
+  prop int_rel p q ⟶ int_class p = int_class q
+proof
+  ← intro goal=0
+  ← rewrite int_class_def goal=2
+  cut "int_rel p = int_rel q" goal=3
+  ← rule extension goal=4
+  ← intro x goal=5
+  ← rule iff_i goal=7
+  ← intro goal=8
+  → forward int_rel_sym goal=11 facts=[1]
+  → forward int_rel_trans goal=11 facts=[12,10]
+  ← intro goal=9
+  → forward int_rel_trans goal=14 facts=[1,13]
+  ← rewrite eta_conversion sym=false goal=3
+  ← rewrite source=prev goal=15 facts=[4]
+qed
+
+theorem int_dest_class
+  fixes p :: (nat, nat) prod
+  prop dest_int (int_class p) = int_rel p
+proof
+  ← rewrite int_class_def goal=0
+  ← rewrite eta_conversion sym=false goal=1
+  → forward int_rep_abs param_s="int_rel p" goal=2
+  cut "(∃x. int_rel p = int_rel x) ⟷ (dest_int (mk_int (int_rel p)) = int_rel p)" goal=2
+  cut "∃x. int_rel p = int_rel x" goal=2
+  ← inst p goal=5
+  ← rule eq_refl goal=6
+  ← apply_prev goal=4 facts=[3]
+  → rewrite target=fact source=prev goal=2 facts=[4,5]
+qed
+
+theorem int_rep_class_rel
+  fixes p :: (nat, nat) prod
+  prop int_rel p (int_rep (int_class p))
+proof
+  cut "dest_int (int_class p) (int_rep (int_class p))" goal=0
+  ← rule int_rep_mem goal=1
+  → rewrite target=fact int_dest_class sym=false goal=0 facts=[1]
+qed
+
+theorem int_class_inj
+  fixes p :: (nat, nat) prod, q :: (nat, nat) prod
+  prop int_class p = int_class q ⟶ int_rel p q
+proof
+  ← intro goal=0
+  cut "dest_int (int_class p) = dest_int (int_class q)" goal=2
+  ← rewrite source=prev goal=3 facts=[1]
+  → rewrite target=fact int_dest_class sym=false goal=2 facts=[3]
+  ← rewrite source=prev goal=2 facts=[4]
+  ← rule int_rel_refl goal=5
+qed
+
+theorem int_class_eq
+  fixes p :: (nat, nat) prod, q :: (nat, nat) prod
+  prop int_class p = int_class q ⟷ int_rel p q
+proof
+  ← rule iff_i goal=0
+  ← intro goal=1
+  ← rule int_class_inj goal=4 facts=[3]
+  ← intro goal=2
+  ← rule int_class_rel goal=6 facts=[5]
+qed
+
+theorem int_class_rep
+  fixes x :: int
+  prop int_class (int_rep x) = x
+proof
+  → forward int_rep_mem param_x=x goal=0
+  → forward int_rep_class param_x=x goal=0
+  → forward int_abs_rep param_a=x goal=0
+  ← rule ex_e goal=0 facts=[2]
+  ← intro a goal=4
+  → rewrite target=fact source=prev goal=7 facts=[6,1]
+  → forward int_rel_sym goal=7 facts=[8]
+  cut "int_class (int_rep x) = int_class a" goal=7
+  ← rule int_class_rel goal=10 facts=[9]
+  ← rewrite source=prev goal=7 facts=[10]
+  cut "int_rel a = dest_int x" goal=11
+  ← rewrite source=prev goal=12 facts=[6]
+  ← rewrite int_class_def goal=11
+  ← rewrite eta_conversion sym=false goal=13
+  ← rewrite source=prev goal=14 facts=[12]
+  ← rewrite source=prev goal=15 facts=[3]
+qed
 
 def of_nat :: nat ⇒ int = of_nat n = int_class (Pair n 0)
 
@@ -37,6 +207,626 @@ def less_eq :: int ⇒ int ⇒ bool = x ≤ y ⟷ fst (int_rep x) + snd (int_rep
 
 def less :: int ⇒ int ⇒ bool = x < y ⟷ x ≤ y ∧ ¬(x = y)
 
+-- The quotient is eliminated by choosing a representative: every integer is
+-- the class of its representative.
+
+theorem int_class_induct
+  fixes P :: int ⇒ bool
+  prop (∀p. P (int_class p)) ⟶ (∀x. P x)
+proof
+  ← intro goal=0
+  ← intro x goal=2
+  → forward int_class_rep param_x=x goal=4
+  cut "x = int_class (int_rep x)" goal=4
+  ← rewrite eq_sym_eq sym=false goal=6
+  ← rewrite source=prev goal=4 facts=[6]
+  ← apply_prev goal=7 facts=[1]
+qed
+
+-- Computation rules on class representatives.
+
+theorem int_zero_class
+  prop (0::int) = int_class (Pair 0 0)
+proof
+  ← rewrite int_zero_def goal=0
+  ← rewrite int_of_nat_def goal=1
+qed
+
+theorem int_one_class
+  prop (1::int) = int_class (Pair 1 0)
+proof
+  ← rewrite int_one_def goal=0
+  ← rewrite int_of_nat_def goal=1
+qed
+
+theorem int_add_class
+  fixes p :: (nat, nat) prod, q :: (nat, nat) prod
+  prop int_class p + int_class q = int_class (Pair (fst p + fst q) (snd p + snd q))
+proof
+  ← rewrite int_plus_def goal=0
+  ← rule int_class_rel goal=1
+  ← rewrite int_rel_def goal=2
+  ← rewrite fst_def_1 goal=3
+  ← rewrite snd_def_1 goal=4
+  → forward int_rep_class_rel param_p=p goal=5
+  → forward int_rep_class_rel param_p=q goal=5
+  → rewrite target=fact int_rel_def sym=false goal=5 facts=[6]
+  → rewrite target=fact int_rel_def sym=false goal=5 facts=[7]
+  cut "(fst p + fst q) + (snd (int_rep (int_class p)) + snd (int_rep (int_class q))) = (fst p + snd (int_rep (int_class p))) + (fst q + snd (int_rep (int_class q)))" goal=5
+  ← nat_norm goal=10
+  cut "(fst p + snd (int_rep (int_class p))) + (fst q + snd (int_rep (int_class q))) = (fst (int_rep (int_class p)) + snd p) + (fst q + snd (int_rep (int_class q)))" goal=5
+  ← rewrite source=prev goal=11 facts=[8]
+  cut "(fst (int_rep (int_class p)) + snd p) + (fst q + snd (int_rep (int_class q))) = (fst (int_rep (int_class p)) + snd p) + (snd q + fst (int_rep (int_class q)))" goal=5
+  ← rewrite source=prev goal=12 facts=[9]
+  ← nat_norm goal=13
+  cut "(fst (int_rep (int_class p)) + snd p) + (snd q + fst (int_rep (int_class q))) = (fst (int_rep (int_class p)) + fst (int_rep (int_class q))) + (snd p + snd q)" goal=5
+  ← nat_norm goal=14
+  ← rewrite source=prev goal=5 facts=[10]
+  ← rewrite source=prev goal=15 facts=[11]
+  ← rewrite source=prev goal=16 facts=[12]
+  ← rewrite source=prev goal=17 facts=[14]
+qed
+
+theorem nat_add_rearrange_l
+  fixes a :: nat, b :: nat, e :: nat, h :: nat
+  prop (a + e) + (b + h) = (a + b) + (e + h)
+proof
+  nat_norm goal=0
+qed
+
+theorem nat_add_rearrange_r
+  fixes a :: nat, b :: nat, g :: nat, f :: nat
+  prop (a + g) + (b + f) = (a + b) + (g + f)
+proof
+  nat_norm goal=0
+qed
+
+theorem nat_le_shift
+  fixes a :: nat, b :: nat, a2 :: nat, b2 :: nat, c :: nat, d :: nat
+  prop a + b2 = a2 + b --> (a + d <= c + b <--> a2 + d <= c + b2)
+proof
+  ← intro goal=0
+    #[1] a + b2 = a2 + b
+    #[2] a + d <= c + b <--> a2 + d <= c + b2
+  ← rule iff_i goal=2
+    #[3] a + d <= c + b --> a2 + d <= c + b2
+    #[4] a2 + d <= c + b2 --> a + d <= c + b
+  ← intro goal=3
+    #[5] a + d <= c + b
+    #[6] a2 + d <= c + b2
+  → forward less_eq_refl param_n=b2 goal=6
+    #[7] b2 <= b2
+  → forward le_add2 goal=6 facts=[5,7]
+    #[8] a + d + b2 <= c + b + b2
+  cut "a + d + b2 = (a + b2) + d" goal=6
+    #[9] a + d + b2 = a + b2 + d
+  nat_norm goal=9
+    #[10] a + d + b2 = a + b2 + d
+  cut "(a + b2) + d = b + (a2 + d)" goal=6
+    #[11] a + b2 + d = b + (a2 + d)
+  ← rewrite source=prev goal=11 facts=[1]
+    #[12] a2 + b + d = b + (a2 + d)
+  nat_norm goal=12
+    #[13] a2 + b + d = b + (a2 + d)
+  → rewrite source=prev target=fact goal=6 facts=[10,8]
+    #[14] a + b2 + d <= c + b + b2
+  → rewrite source=prev target=fact goal=6 facts=[1,14]
+    #[15] a2 + b + d <= c + b + b2
+  → rewrite source=prev target=fact goal=6 facts=[13,15]
+    #[16] b + (a2 + d) <= c + b + b2
+  cut "c + b + b2 = b + (c + b2)" goal=6
+    #[17] c + b + b2 = b + (c + b2)
+  nat_norm goal=17
+    #[18] c + b + b2 = b + (c + b2)
+  → rewrite source=prev target=fact goal=6 facts=[18,16]
+    #[19] b + (a2 + d) <= b + (c + b2)
+  → rewrite le_add_lcancel sym=false target=fact goal=6 facts=[19]
+  ← intro goal=4
+    #[20] a2 + d <= c + b2
+    #[21] a + d <= c + b
+  → forward less_eq_refl param_n=b goal=21
+    #[22] b <= b
+  → forward le_add2 goal=21 facts=[20,22]
+    #[23] a2 + d + b <= c + b2 + b
+  → rewrite eq_sym_eq sym=false target=fact goal=21 facts=[1]
+    #[24] a2 + b = a + b2
+  cut "a2 + d + b = (a2 + b) + d" goal=21
+    #[25] a2 + d + b = a2 + b + d
+  nat_norm goal=25
+    #[26] a2 + d + b = a2 + b + d
+  cut "(a2 + b) + d = b2 + (a + d)" goal=21
+    #[27] a2 + b + d = b2 + (a + d)
+  ← rewrite source=prev goal=27 facts=[24]
+    #[28] a + b2 + d = b2 + (a + d)
+  nat_norm goal=28
+    #[29] a + b2 + d = b2 + (a + d)
+  cut "c + b2 + b = c + b + b2" goal=21
+    #[30] c + b2 + b = c + b + b2
+  nat_norm goal=30
+    #[31] c + b2 + b = c + b + b2
+  cut "c + b + b2 = b2 + (c + b)" goal=21
+    #[32] c + b + b2 = b2 + (c + b)
+  nat_norm goal=32
+    #[33] c + b + b2 = b2 + (c + b)
+  → rewrite source=prev target=fact goal=21 facts=[26,23]
+    #[34] a2 + b + d <= c + b2 + b
+  → rewrite source=prev target=fact goal=21 facts=[27,34]
+    #[35] b2 + (a + d) <= c + b2 + b
+  → rewrite source=prev target=fact goal=21 facts=[31,35]
+    #[36] b2 + (a + d) <= c + b + b2
+  → rewrite source=prev target=fact goal=21 facts=[33,36]
+    #[37] b2 + (a + d) <= b2 + (c + b)
+  → rewrite le_add_lcancel sym=false target=fact goal=21 facts=[37]
+qed
+
+theorem nat_le_shift2
+  fixes a :: nat, b :: nat, a2 :: nat, b2 :: nat, c :: nat, d :: nat
+  prop a + b2 = a2 + b --> (c + a <= b + d <--> c + a2 <= b2 + d)
+proof
+  ← intro goal=0
+    #[1] a + b2 = a2 + b
+    #[2] c + a <= b + d <--> c + a2 <= b2 + d
+  ← rule iff_i goal=2
+    #[3] c + a <= b + d --> c + a2 <= b2 + d
+    #[4] c + a2 <= b2 + d --> c + a <= b + d
+  ← intro goal=3
+    #[5] c + a <= b + d
+    #[6] c + a2 <= b2 + d
+  → forward less_eq_refl param_n=b2 goal=6
+    #[7] b2 <= b2
+  → forward le_add2 goal=6 facts=[5,7]
+    #[8] c + a + b2 <= b + d + b2
+  cut "c + a + b2 = c + (a + b2)" goal=6
+    #[9] c + a + b2 = c + (a + b2)
+  nat_norm goal=9
+    #[10] c + a + b2 = c + (a + b2)
+  cut "c + (a + b2) = (c + a2) + b" goal=6
+    #[11] c + (a + b2) = c + a2 + b
+  ← rewrite source=prev goal=11 facts=[1]
+    #[12] c + (a2 + b) = c + a2 + b
+  nat_norm goal=12
+    #[13] c + (a2 + b) = c + a2 + b
+  cut "b + d + b2 = (d + b2) + b" goal=6
+    #[14] b + d + b2 = d + b2 + b
+  nat_norm goal=14
+    #[15] b + d + b2 = d + b2 + b
+  → rewrite source=prev target=fact goal=6 facts=[10,8]
+    #[16] c + (a + b2) <= b + d + b2
+  → rewrite source=prev target=fact goal=6 facts=[11,16]
+    #[17] c + a2 + b <= b + d + b2
+  → rewrite source=prev target=fact goal=6 facts=[15,17]
+    #[18] c + a2 + b <= d + b2 + b
+  cut "c + a2 + b = b + (c + a2)" goal=6
+    #[19] c + a2 + b = b + (c + a2)
+  nat_norm goal=19
+    #[20] c + a2 + b = b + (c + a2)
+  cut "d + b2 + b = b + (d + b2)" goal=6
+    #[21] d + b2 + b = b + (d + b2)
+  nat_norm goal=21
+    #[22] d + b2 + b = b + (d + b2)
+  → rewrite source=prev target=fact goal=6 facts=[20,18]
+    #[23] b + (c + a2) <= d + b2 + b
+  → rewrite source=prev target=fact goal=6 facts=[22,23]
+    #[24] b + (c + a2) <= b + (d + b2)
+  → rewrite le_add_lcancel sym=false target=fact goal=6 facts=[24]
+    #[25] c + a2 <= d + b2
+  → rewrite add_comm sym=false target=fact goal=6 facts=[25]
+    #[26] a2 + c <= b2 + d
+  → rewrite add_comm loc=1 target=fact goal=6 facts=[25]
+  cut "d + b2 = b2 + d" goal=6
+    #[27] d + b2 = b2 + d
+  ← rule add_comm param_x=d param_y=b2 goal=27
+    #[28] d + b2 = b2 + d
+  → rewrite source=prev target=fact goal=6 facts=[28,25]
+  ← intro goal=4
+    #[29] c + a2 <= b2 + d
+    #[30] c + a <= b + d
+  → forward less_eq_refl param_n=b goal=30
+    #[31] b <= b
+  → forward le_add2 goal=30 facts=[29,31]
+    #[32] c + a2 + b <= b2 + d + b
+  → rewrite eq_sym_eq sym=false target=fact goal=30 facts=[1]
+    #[33] a2 + b = a + b2
+  cut "c + a2 + b = c + (a2 + b)" goal=30
+    #[34] c + a2 + b = c + (a2 + b)
+  nat_norm goal=34
+    #[35] c + a2 + b = c + (a2 + b)
+  cut "c + (a2 + b) = c + a + b2" goal=30
+    #[36] c + (a2 + b) = c + a + b2
+  ← rewrite source=prev goal=36 facts=[33]
+    #[37] c + (a + b2) = c + a + b2
+  nat_norm goal=37
+    #[38] c + (a + b2) = c + a + b2
+  cut "b2 + d + b = b + d + b2" goal=30
+    #[39] b2 + d + b = b + d + b2
+  nat_norm goal=39
+    #[40] b2 + d + b = b + d + b2
+  cut "c + a + b2 = b2 + (c + a)" goal=30
+    #[41] c + a + b2 = b2 + (c + a)
+  nat_norm goal=41
+    #[42] c + a + b2 = b2 + (c + a)
+  cut "b + d + b2 = b2 + (b + d)" goal=30
+    #[43] b + d + b2 = b2 + (b + d)
+  nat_norm goal=43
+    #[44] b + d + b2 = b2 + (b + d)
+  → rewrite source=prev target=fact goal=30 facts=[35,32]
+    #[45] c + (a2 + b) <= b2 + d + b
+  → rewrite source=prev target=fact goal=30 facts=[36,45]
+    #[46] c + a + b2 <= b2 + d + b
+  → rewrite source=prev target=fact goal=30 facts=[40,46]
+    #[47] c + a + b2 <= b + d + b2
+  → rewrite source=prev target=fact goal=30 facts=[42,47]
+    #[48] b2 + (c + a) <= b + d + b2
+  → rewrite source=prev target=fact goal=30 facts=[44,48]
+    #[49] b2 + (c + a) <= b2 + (b + d)
+  → rewrite le_add_lcancel sym=false target=fact goal=30 facts=[49]
+qed
+
+theorem int_le_class
+  fixes p :: (nat, nat) prod, q :: (nat, nat) prod
+  prop int_class p <= int_class q <--> fst p + snd q <= fst q + snd p
+proof
+  ← rewrite int_less_eq_def goal=0
+    #[1] fst (int_rep (int_class p)) + snd (int_rep (int_class q)) <= fst (int_rep (int_class q)) + snd (int_rep (int_class p)) <--> fst p + snd q <= fst q + snd p
+  cut "fst p + snd (int_rep (int_class q)) <= fst (int_rep (int_class q)) + snd p <--> fst (int_rep (int_class p)) + snd (int_rep (int_class q)) <= fst (int_rep (int_class q)) + snd (int_rep (int_class p))" goal=1
+    #[2] fst p + snd (int_rep (int_class q)) <= fst (int_rep (int_class q)) + snd p <--> fst (int_rep (int_class p)) + snd (int_rep (int_class q)) <= fst (int_rep (int_class q)) + snd (int_rep (int_class p))
+  cut "fst p + snd (int_rep (int_class p)) = fst (int_rep (int_class p)) + snd p" goal=2
+    #[3] fst p + snd (int_rep (int_class p)) = fst (int_rep (int_class p)) + snd p
+  ← rewrite int_rel_def sym=true goal=3
+    #[4] int_rel p (int_rep (int_class p))
+  ← rule int_rep_class_rel param_p=p goal=4
+  ← rule nat_le_shift param_a="fst p" param_a2="fst (int_rep (int_class p))" param_b="snd p" param_b2="snd (int_rep (int_class p))" param_c="fst (int_rep (int_class q))" param_d="snd (int_rep (int_class q))" goal=2 facts=[3]
+  cut "fst p + snd (int_rep (int_class q)) <= fst (int_rep (int_class q)) + snd p <--> fst p + snd q <= fst q + snd p" goal=1
+    #[5] fst p + snd (int_rep (int_class q)) <= fst (int_rep (int_class q)) + snd p <--> fst p + snd q <= fst q + snd p
+  cut "snd (int_rep (int_class q)) + fst q = snd q + fst (int_rep (int_class q))" goal=5
+    #[6] snd (int_rep (int_class q)) + fst q = snd q + fst (int_rep (int_class q))
+  ← rewrite add_comm goal=6
+    #[7] fst q + snd (int_rep (int_class q)) = fst (int_rep (int_class q)) + snd q
+  ← rule nat_le_shift2 param_a="snd (int_rep (int_class q))" param_a2="snd q" param_b="fst (int_rep (int_class q))" param_b2="fst q" param_c="fst p" param_d="snd p" goal=5 facts=[6]
+  ← rewrite int_rel_def sym=true goal=7
+    #[8] int_rel q (int_rep (int_class q))
+  ← rule int_rep_class_rel param_p=q goal=8
+  → rewrite eq_sym_eq sym=false target=fact goal=1 facts=[2]
+    #[9] fst (int_rep (int_class p)) + snd (int_rep (int_class q)) <= fst (int_rep (int_class q)) + snd (int_rep (int_class p)) <--> fst p + snd (int_rep (int_class q)) <= fst (int_rep (int_class q)) + snd p
+  ← rewrite source=prev goal=1 facts=[9]
+qed
+
+-- Cancellation and the additive inverse (needed for `minus`).
+
+theorem int_rel_mul_left
+  fixes p :: (nat, nat) prod, q :: (nat, nat) prod, r :: (nat, nat) prod
+  prop int_rel p q --> int_rel (Pair (fst p * fst r + snd p * snd r) (fst p * snd r + snd p * fst r)) (Pair (fst q * fst r + snd q * snd r) (fst q * snd r + snd q * fst r))
+proof
+  ← intro goal=0
+    #[1] int_rel p q
+    #[2] int_rel (Pair (fst p * fst r + snd p * snd r) (fst p * snd r + snd p * fst r)) (Pair (fst q * fst r + snd q * snd r) (fst q * snd r + snd q * fst r))
+  → rewrite int_rel_def sym=false target=fact goal=2 facts=[1]
+    #[3] fst p + snd q = fst q + snd p
+  ← rewrite int_rel_def goal=2
+    #[4] fst (Pair (fst p * fst r + snd p * snd r) (fst p * snd r + snd p * fst r)) + snd (Pair (fst q * fst r + snd q * snd r) (fst q * snd r + snd q * fst r)) = fst (Pair (fst q * fst r + snd q * snd r) (fst q * snd r + snd q * fst r)) + snd (Pair (fst p * fst r + snd p * snd r) (fst p * snd r + snd p * fst r))
+  ← rewrite fst_def_1 goal=4
+    #[5] fst p * fst r + snd p * snd r + snd (Pair (fst q * fst r + snd q * snd r) (fst q * snd r + snd q * fst r)) = fst q * fst r + snd q * snd r + snd (Pair (fst p * fst r + snd p * snd r) (fst p * snd r + snd p * fst r))
+  ← rewrite snd_def_1 goal=5
+    #[6] fst p * fst r + snd p * snd r + (fst q * snd r + snd q * fst r) = fst q * fst r + snd q * snd r + (fst p * snd r + snd p * fst r)
+  → forward le_cases param_m="fst p" param_n="fst q" goal=6
+    #[7] fst p <= fst q | fst q <= fst p
+  ← rule disj_e goal=6 facts=[7]
+    #[8] fst p <= fst q --> fst p * fst r + snd p * snd r + (fst q * snd r + snd q * fst r) = fst q * fst r + snd q * snd r + (fst p * snd r + snd p * fst r)
+    #[9] fst q <= fst p --> fst p * fst r + snd p * snd r + (fst q * snd r + snd q * fst r) = fst q * fst r + snd q * snd r + (fst p * snd r + snd p * fst r)
+  ← intro goal=8
+    #[10] fst p <= fst q
+    #[11] fst p * fst r + snd p * snd r + (fst q * snd r + snd q * fst r) = fst q * fst r + snd q * snd r + (fst p * snd r + snd p * fst r)
+  → rewrite less_eq_exist sym=false target=fact goal=11 facts=[10]
+    #[12] ?p1. fst q = fst p + p1
+  elim k goal=11 facts=[12]
+    #[13] _VAR k
+    #[14] fst q = fst p + k
+    #[15] fst p * fst r + snd p * snd r + (fst q * snd r + snd q * fst r) = fst q * fst r + snd q * snd r + (fst p * snd r + snd p * fst r)
+  → rewrite source=prev target=fact goal=15 facts=[14,3]
+    #[16] fst p + snd q = fst p + k + snd p
+  → rewrite add_assoc sym=false target=fact goal=15 facts=[16]
+    #[17] fst p + snd q = fst p + (k + snd p)
+  → forward add_cancel_left goal=15 facts=[17]
+    #[18] snd q = k + snd p
+  → rewrite add_comm sym=false target=fact goal=15 facts=[18]
+    #[19] snd q = snd p + k
+  ← rewrite source=prev goal=15 facts=[14]
+    #[20] fst p * fst r + snd p * snd r + ((fst p + k) * snd r + snd q * fst r) = (fst p + k) * fst r + snd q * snd r + (fst p * snd r + snd p * fst r)
+  ← rewrite source=prev goal=20 facts=[19]
+    #[21] fst p * fst r + snd p * snd r + ((fst p + k) * snd r + (snd p + k) * fst r) = (fst p + k) * fst r + (snd p + k) * snd r + (fst p * snd r + snd p * fst r)
+  nat_norm goal=21
+    #[22] fst p * fst r + snd p * snd r + ((fst p + k) * snd r + (snd p + k) * fst r) = (fst p + k) * fst r + (snd p + k) * snd r + (fst p * snd r + snd p * fst r)
+  ← intro goal=9
+    #[23] fst q <= fst p
+    #[24] fst p * fst r + snd p * snd r + (fst q * snd r + snd q * fst r) = fst q * fst r + snd q * snd r + (fst p * snd r + snd p * fst r)
+  → rewrite less_eq_exist sym=false target=fact goal=24 facts=[23]
+    #[25] ?p1. fst p = fst q + p1
+  elim k goal=24 facts=[25]
+    #[26] fst p = fst q + k
+    #[27] fst p * fst r + snd p * snd r + (fst q * snd r + snd q * fst r) = fst q * fst r + snd q * snd r + (fst p * snd r + snd p * fst r)
+  → rewrite source=prev target=fact goal=27 facts=[26,3]
+    #[28] fst q + k + snd q = fst q + snd p
+  → rewrite add_assoc sym=false target=fact goal=27 facts=[28]
+    #[29] fst q + (k + snd q) = fst q + snd p
+  → forward add_cancel_left goal=27 facts=[29]
+    #[30] k + snd q = snd p
+  → rewrite eq_sym_eq sym=false target=fact goal=27 facts=[30]
+    #[31] snd p = k + snd q
+  → rewrite add_comm sym=false target=fact goal=27 facts=[31]
+    #[32] snd p = snd q + k
+  ← rewrite source=prev goal=27 facts=[26]
+    #[33] (fst q + k) * fst r + snd p * snd r + (fst q * snd r + snd q * fst r) = fst q * fst r + snd q * snd r + ((fst q + k) * snd r + snd p * fst r)
+  ← rewrite source=prev goal=33 facts=[32]
+    #[34] (fst q + k) * fst r + (snd q + k) * snd r + (fst q * snd r + snd q * fst r) = fst q * fst r + snd q * snd r + ((fst q + k) * snd r + (snd q + k) * fst r)
+  nat_norm goal=34
+    #[35] (fst q + k) * fst r + (snd q + k) * snd r + (fst q * snd r + snd q * fst r) = fst q * fst r + snd q * snd r + ((fst q + k) * snd r + (snd q + k) * fst r)
+qed
+
+theorem int_rel_mul_comm
+  fixes p :: (nat, nat) prod, q :: (nat, nat) prod
+  prop int_rel (Pair (fst p * fst q + snd p * snd q) (fst p * snd q + snd p * fst q)) (Pair (fst q * fst p + snd q * snd p) (fst q * snd p + snd q * fst p))
+proof
+  ← rewrite int_rel_def goal=0
+    #[1] fst (Pair (fst p * fst q + snd p * snd q) (fst p * snd q + snd p * fst q)) + snd (Pair (fst q * fst p + snd q * snd p) (fst q * snd p + snd q * fst p)) = fst (Pair (fst q * fst p + snd q * snd p) (fst q * snd p + snd q * fst p)) + snd (Pair (fst p * fst q + snd p * snd q) (fst p * snd q + snd p * fst q))
+  ← rewrite fst_def_1 goal=1
+    #[2] fst p * fst q + snd p * snd q + snd (Pair (fst q * fst p + snd q * snd p) (fst q * snd p + snd q * fst p)) = fst q * fst p + snd q * snd p + snd (Pair (fst p * fst q + snd p * snd q) (fst p * snd q + snd p * fst q))
+  ← rewrite snd_def_1 goal=2
+    #[3] fst p * fst q + snd p * snd q + (fst q * snd p + snd q * fst p) = fst q * fst p + snd q * snd p + (fst p * snd q + snd p * fst q)
+  nat_norm goal=3
+qed
+
+theorem int_mul_class
+  fixes p :: (nat, nat) prod, q :: (nat, nat) prod
+  prop int_class p * int_class q = int_class (Pair (fst p * fst q + snd p * snd q) (fst p * snd q + snd p * fst q))
+proof
+  ← rewrite int_times_def goal=0
+    #[1] int_class (Pair (fst (int_rep (int_class p)) * fst (int_rep (int_class q)) + snd (int_rep (int_class p)) * snd (int_rep (int_class q))) (fst (int_rep (int_class p)) * snd (int_rep (int_class q)) + snd (int_rep (int_class p)) * fst (int_rep (int_class q)))) = int_class (Pair (fst p * fst q + snd p * snd q) (fst p * snd q + snd p * fst q))
+  ← rule int_class_rel goal=1
+    #[2] int_rel (Pair (fst (int_rep (int_class p)) * fst (int_rep (int_class q)) + snd (int_rep (int_class p)) * snd (int_rep (int_class q))) (fst (int_rep (int_class p)) * snd (int_rep (int_class q)) + snd (int_rep (int_class p)) * fst (int_rep (int_class q)))) (Pair (fst p * fst q + snd p * snd q) (fst p * snd q + snd p * fst q))
+  → forward int_rep_class_rel param_p=p goal=2
+    #[3] int_rel p (int_rep (int_class p))
+  → forward int_rep_class_rel param_p=q goal=2
+    #[4] int_rel q (int_rep (int_class q))
+  cut "int_rel (Pair (fst (int_rep (int_class p)) * fst (int_rep (int_class q)) + snd (int_rep (int_class p)) * snd (int_rep (int_class q))) (fst (int_rep (int_class p)) * snd (int_rep (int_class q)) + snd (int_rep (int_class p)) * fst (int_rep (int_class q)))) (Pair (fst p * fst (int_rep (int_class q)) + snd p * snd (int_rep (int_class q))) (fst p * snd (int_rep (int_class q)) + snd p * fst (int_rep (int_class q))))" goal=2
+    #[5] int_rel (Pair (fst (int_rep (int_class p)) * fst (int_rep (int_class q)) + snd (int_rep (int_class p)) * snd (int_rep (int_class q))) (fst (int_rep (int_class p)) * snd (int_rep (int_class q)) + snd (int_rep (int_class p)) * fst (int_rep (int_class q)))) (Pair (fst p * fst (int_rep (int_class q)) + snd p * snd (int_rep (int_class q))) (fst p * snd (int_rep (int_class q)) + snd p * fst (int_rep (int_class q))))
+  → forward int_rel_sym goal=5 facts=[3]
+    #[6] int_rel (int_rep (int_class p)) p
+  → forward int_rel_sym goal=5 facts=[4]
+    #[7] int_rel (int_rep (int_class q)) q
+  ← rule int_rel_mul_left param_p="int_rep (int_class p)" param_q=p param_r="int_rep (int_class q)" goal=5 facts=[6]
+  cut "int_rel (Pair (fst p * fst (int_rep (int_class q)) + snd p * snd (int_rep (int_class q))) (fst p * snd (int_rep (int_class q)) + snd p * fst (int_rep (int_class q)))) (Pair (fst (int_rep (int_class q)) * fst p + snd (int_rep (int_class q)) * snd p) (fst (int_rep (int_class q)) * snd p + snd (int_rep (int_class q)) * fst p))" goal=2
+    #[8] int_rel (Pair (fst p * fst (int_rep (int_class q)) + snd p * snd (int_rep (int_class q))) (fst p * snd (int_rep (int_class q)) + snd p * fst (int_rep (int_class q)))) (Pair (fst (int_rep (int_class q)) * fst p + snd (int_rep (int_class q)) * snd p) (fst (int_rep (int_class q)) * snd p + snd (int_rep (int_class q)) * fst p))
+  ← rule int_rel_mul_comm param_p=p param_q="int_rep (int_class q)" goal=8
+  cut "int_rel (Pair (fst (int_rep (int_class q)) * fst p + snd (int_rep (int_class q)) * snd p) (fst (int_rep (int_class q)) * snd p + snd (int_rep (int_class q)) * fst p)) (Pair (fst q * fst p + snd q * snd p) (fst q * snd p + snd q * fst p))" goal=2
+    #[9] int_rel (Pair (fst (int_rep (int_class q)) * fst p + snd (int_rep (int_class q)) * snd p) (fst (int_rep (int_class q)) * snd p + snd (int_rep (int_class q)) * fst p)) (Pair (fst q * fst p + snd q * snd p) (fst q * snd p + snd q * fst p))
+  ← rule int_rel_mul_left param_p="int_rep (int_class q)" param_q=q param_r=p goal=9 facts=[7]
+  cut "int_rel (Pair (fst q * fst p + snd q * snd p) (fst q * snd p + snd q * fst p)) (Pair (fst p * fst q + snd p * snd q) (fst p * snd q + snd p * fst q))" goal=2
+    #[10] int_rel (Pair (fst q * fst p + snd q * snd p) (fst q * snd p + snd q * fst p)) (Pair (fst p * fst q + snd p * snd q) (fst p * snd q + snd p * fst q))
+  ← rule int_rel_mul_comm param_p=q param_q=p goal=10
+  → forward int_rel_trans goal=2 facts=[5,8]
+    #[11] int_rel (Pair (fst (int_rep (int_class p)) * fst (int_rep (int_class q)) + snd (int_rep (int_class p)) * snd (int_rep (int_class q))) (fst (int_rep (int_class p)) * snd (int_rep (int_class q)) + snd (int_rep (int_class p)) * fst (int_rep (int_class q)))) (Pair (fst (int_rep (int_class q)) * fst p + snd (int_rep (int_class q)) * snd p) (fst (int_rep (int_class q)) * snd p + snd (int_rep (int_class q)) * fst p))
+  → forward int_rel_trans goal=2 facts=[11,9]
+    #[12] int_rel (Pair (fst (int_rep (int_class p)) * fst (int_rep (int_class q)) + snd (int_rep (int_class p)) * snd (int_rep (int_class q))) (fst (int_rep (int_class p)) * snd (int_rep (int_class q)) + snd (int_rep (int_class p)) * fst (int_rep (int_class q)))) (Pair (fst q * fst p + snd q * snd p) (fst q * snd p + snd q * fst p))
+  → forward int_rel_trans goal=2 facts=[12,10]
+qed
+
+theorem int_mul_1_l
+  fixes n :: int
+  prop 1 * n = n
+proof
+  → forward int_class_rep param_x=n goal=0
+    #[1] int_class (int_rep n) = n
+  → forward int_one_class goal=0
+    #[2] 1 = int_class (Pair 1 0)
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[1]
+    #[3] n = int_class (int_rep n)
+  ← rewrite source=prev goal=0 facts=[2]
+    #[4] int_class (Pair 1 0) * n = n
+  ← rewrite source=prev goal=4 facts=[3]
+    #[5] int_class (Pair 1 0) * int_class (int_rep n) = int_class (int_rep n)
+  ← rewrite int_mul_class goal=5
+    #[6] int_class (Pair (fst (Pair 1 (0::nat)) * fst (int_rep n) + snd (Pair (1::nat) 0) * snd (int_rep n)) (fst (Pair 1 (0::nat)) * snd (int_rep n) + snd (Pair (1::nat) 0) * fst (int_rep n))) = int_class (int_rep n)
+  ← rule int_class_rel goal=6
+    #[7] int_rel (Pair (fst (Pair 1 (0::nat)) * fst (int_rep n) + snd (Pair (1::nat) 0) * snd (int_rep n)) (fst (Pair 1 (0::nat)) * snd (int_rep n) + snd (Pair (1::nat) 0) * fst (int_rep n))) (int_rep n)
+  ← rewrite int_rel_def goal=7
+    #[8] fst (Pair (fst (Pair 1 (0::nat)) * fst (int_rep n) + snd (Pair (1::nat) 0) * snd (int_rep n)) (fst (Pair 1 (0::nat)) * snd (int_rep n) + snd (Pair (1::nat) 0) * fst (int_rep n))) + snd (int_rep n) = fst (int_rep n) + snd (Pair (fst (Pair 1 (0::nat)) * fst (int_rep n) + snd (Pair (1::nat) 0) * snd (int_rep n)) (fst (Pair 1 (0::nat)) * snd (int_rep n) + snd (Pair (1::nat) 0) * fst (int_rep n)))
+  ← rewrite fst_def_1 goal=8
+    #[9] fst (Pair 1 (0::nat)) * fst (int_rep n) + snd (Pair (1::nat) 0) * snd (int_rep n) + snd (int_rep n) = fst (int_rep n) + snd (Pair (1 * fst (int_rep n) + snd (Pair (1::nat) 0) * snd (int_rep n)) (1 * snd (int_rep n) + snd (Pair (1::nat) 0) * fst (int_rep n)))
+  ← rewrite snd_def_1 goal=9
+    #[10] fst (Pair 1 (0::nat)) * fst (int_rep n) + 0 * snd (int_rep n) + snd (int_rep n) = fst (int_rep n) + (1 * snd (int_rep n) + snd (Pair (1::nat) 0) * fst (int_rep n))
+  ← rewrite fst_def_1 goal=10
+    #[11] 1 * fst (int_rep n) + 0 * snd (int_rep n) + snd (int_rep n) = fst (int_rep n) + (1 * snd (int_rep n) + snd (Pair (1::nat) 0) * fst (int_rep n))
+  ← rewrite snd_def_1 goal=11
+    #[12] 1 * fst (int_rep n) + 0 * snd (int_rep n) + snd (int_rep n) = fst (int_rep n) + (1 * snd (int_rep n) + 0 * fst (int_rep n))
+  nat_norm goal=12
+qed
+
+theorem int_add_inverse
+  fixes x :: int
+  prop x + int_class (Pair (snd (int_rep x)) (fst (int_rep x))) = 0
+proof
+  → forward int_class_rep param_x=x goal=0
+    #[1] int_class (int_rep x) = x
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[1]
+    #[2] x = int_class (int_rep x)
+  → forward int_zero_class goal=0
+    #[3] 0 = int_class (Pair 0 0)
+  ← rewrite source=prev goal=0 facts=[3]
+    #[4] x + int_class (Pair (snd (int_rep x)) (fst (int_rep x))) = int_class (Pair 0 0)
+  ← rewrite source=prev goal=4 facts=[2]
+    #[5] int_class (int_rep x) + int_class (Pair (snd (int_rep (int_class (int_rep x)))) (fst (int_rep (int_class (int_rep x))))) = int_class (Pair 0 0)
+  ← rewrite int_add_class goal=5
+    #[6] int_class (Pair (fst (int_rep x) + fst (Pair (snd (int_rep (int_class (int_rep x)))) (fst (int_rep (int_class (int_rep x)))))) (snd (int_rep x) + snd (Pair (snd (int_rep (int_class (int_rep x)))) (fst (int_rep (int_class (int_rep x))))))) = int_class (Pair 0 0)
+  ← rule int_class_rel goal=6
+    #[7] int_rel (Pair (fst (int_rep x) + fst (Pair (snd (int_rep (int_class (int_rep x)))) (fst (int_rep (int_class (int_rep x)))))) (snd (int_rep x) + snd (Pair (snd (int_rep (int_class (int_rep x)))) (fst (int_rep (int_class (int_rep x))))))) (Pair 0 0)
+  ← rewrite int_rel_def goal=7
+    #[8] fst (Pair (fst (int_rep x) + fst (Pair (snd (int_rep (int_class (int_rep x)))) (fst (int_rep (int_class (int_rep x)))))) (snd (int_rep x) + snd (Pair (snd (int_rep (int_class (int_rep x)))) (fst (int_rep (int_class (int_rep x))))))) + snd (Pair (0::nat) 0) = fst (Pair 0 (0::nat)) + snd (Pair (fst (int_rep x) + fst (Pair (snd (int_rep (int_class (int_rep x)))) (fst (int_rep (int_class (int_rep x)))))) (snd (int_rep x) + snd (Pair (snd (int_rep (int_class (int_rep x)))) (fst (int_rep (int_class (int_rep x)))))))
+  ← rewrite fst_def_1 goal=8
+    #[9] fst (int_rep x) + fst (Pair (snd (int_rep (int_class (int_rep x)))) (fst (int_rep (int_class (int_rep x))))) + snd (Pair (0::nat) 0) = 0 + snd (Pair (fst (int_rep x) + snd (int_rep (int_class (int_rep x)))) (snd (int_rep x) + snd (Pair (snd (int_rep (int_class (int_rep x)))) (fst (int_rep (int_class (int_rep x)))))))
+  ← rewrite snd_def_1 goal=9
+    #[10] fst (int_rep x) + fst (Pair (snd (int_rep (int_class (int_rep x)))) (fst (int_rep (int_class (int_rep x))))) + 0 = 0 + (snd (int_rep x) + snd (Pair (snd (int_rep (int_class (int_rep x)))) (fst (int_rep (int_class (int_rep x))))))
+  ← rewrite fst_def_1 goal=10
+    #[11] fst (int_rep x) + snd (int_rep (int_class (int_rep x))) + 0 = 0 + (snd (int_rep x) + snd (Pair (snd (int_rep (int_class (int_rep x)))) (fst (int_rep (int_class (int_rep x))))))
+  ← rewrite snd_def_1 goal=11
+    #[12] fst (int_rep x) + snd (int_rep (int_class (int_rep x))) + 0 = 0 + (snd (int_rep x) + fst (int_rep (int_class (int_rep x))))
+  → forward int_rep_class_rel param_p="int_rep x" goal=12
+    #[13] int_rel (int_rep x) (int_rep (int_class (int_rep x)))
+  → rewrite int_rel_def sym=false target=fact goal=12 facts=[13]
+    #[14] fst (int_rep x) + snd (int_rep (int_class (int_rep x))) = fst (int_rep (int_class (int_rep x))) + snd (int_rep x)
+  ← rewrite source=prev goal=12 facts=[14]
+    #[15] fst (int_rep (int_class (int_rep x))) + snd (int_rep x) + 0 = 0 + (snd (int_rep x) + fst (int_rep (int_class (int_rep x))))
+  nat_norm goal=15
+qed
+
+theorem int_add_cancel_left
+  fixes x :: int, y :: int, z :: int
+  prop x + y = x + z ⟶ y = z
+proof
+  ← intro goal=0
+    #[1] x + y = x + z
+    #[2] y = z
+  → forward int_class_rep param_x=x goal=2
+    #[3] int_class (int_rep x) = x
+  → forward int_class_rep param_x=y goal=2
+    #[4] int_class (int_rep y) = y
+  → forward int_class_rep param_x=z goal=2
+    #[5] int_class (int_rep z) = z
+  cut "int_class (int_rep x) + int_class (int_rep y) = int_class (int_rep x) + int_class (int_rep z)" goal=2
+    #[6] int_class (int_rep x) + int_class (int_rep y) = int_class (int_rep x) + int_class (int_rep z)
+  ← rewrite source=prev goal=6 facts=[3]
+    #[7] x + int_class (int_rep y) = x + int_class (int_rep z)
+  ← rewrite source=prev goal=7 facts=[4]
+    #[8] x + y = x + int_class (int_rep z)
+  ← rewrite source=prev goal=8 facts=[5]
+  → rewrite int_add_class sym=false target=fact goal=2 facts=[6]
+    #[9] int_class (Pair (fst (int_rep x) + fst (int_rep y)) (snd (int_rep x) + snd (int_rep y))) = int_class (Pair (fst (int_rep x) + fst (int_rep z)) (snd (int_rep x) + snd (int_rep z)))
+  → forward int_class_inj goal=2 facts=[9]
+    #[10] int_rel (Pair (fst (int_rep x) + fst (int_rep y)) (snd (int_rep x) + snd (int_rep y))) (Pair (fst (int_rep x) + fst (int_rep z)) (snd (int_rep x) + snd (int_rep z)))
+  → rewrite int_rel_def sym=false target=fact goal=2 facts=[10]
+    #[11] fst (Pair (fst (int_rep x) + fst (int_rep y)) (snd (int_rep x) + snd (int_rep y))) + snd (Pair (fst (int_rep x) + fst (int_rep z)) (snd (int_rep x) + snd (int_rep z))) = fst (Pair (fst (int_rep x) + fst (int_rep z)) (snd (int_rep x) + snd (int_rep z))) + snd (Pair (fst (int_rep x) + fst (int_rep y)) (snd (int_rep x) + snd (int_rep y)))
+  → rewrite fst_def_1 sym=false target=fact goal=2 facts=[11]
+    #[12] fst (int_rep x) + fst (int_rep y) + snd (Pair (fst (int_rep x) + fst (int_rep z)) (snd (int_rep x) + snd (int_rep z))) = fst (int_rep x) + fst (int_rep z) + snd (Pair (fst (int_rep x) + fst (int_rep y)) (snd (int_rep x) + snd (int_rep y)))
+  → rewrite snd_def_1 sym=false target=fact goal=2 facts=[12]
+    #[13] fst (int_rep x) + fst (int_rep y) + (snd (int_rep x) + snd (int_rep z)) = fst (int_rep x) + fst (int_rep z) + (snd (int_rep x) + snd (int_rep y))
+  → rewrite nat_add_rearrange_l sym=false target=fact goal=2 facts=[13]
+    #[14] fst (int_rep x) + snd (int_rep x) + (fst (int_rep y) + snd (int_rep z)) = fst (int_rep x) + snd (int_rep x) + (fst (int_rep z) + snd (int_rep y))
+  → forward add_cancel_left goal=2 facts=[14]
+    #[15] fst (int_rep y) + snd (int_rep z) = fst (int_rep z) + snd (int_rep y)
+  → rewrite int_rel_def sym=true target=fact goal=2 facts=[15]
+    #[16] int_rel (int_rep y) (int_rep z)
+  → forward int_class_rel goal=2 facts=[16]
+    #[17] int_class (int_rep y) = int_class (int_rep z)
+  → rewrite eq_sym_eq sym=false target=fact goal=2 facts=[4]
+    #[18] y = int_class (int_rep y)
+  → rewrite eq_sym_eq sym=false target=fact goal=2 facts=[5]
+    #[19] z = int_class (int_rep z)
+  ← rewrite source=prev goal=2 facts=[18]
+    #[20] int_class (int_rep y) = z
+  ← rewrite source=prev goal=20 facts=[19]
+qed
+
+theorem int_add_comm
+  fixes x :: int, y :: int
+  prop x + y = y + x
+proof
+  ← rewrite int_plus_def goal=0
+    #[1] int_class (Pair (fst (int_rep x) + fst (int_rep y)) (snd (int_rep x) + snd (int_rep y))) = int_class (Pair (fst (int_rep y) + fst (int_rep x)) (snd (int_rep y) + snd (int_rep x)))
+  ← rule int_class_rel goal=1
+    #[2] int_rel (Pair (fst (int_rep x) + fst (int_rep y)) (snd (int_rep x) + snd (int_rep y))) (Pair (fst (int_rep y) + fst (int_rep x)) (snd (int_rep y) + snd (int_rep x)))
+  ← rewrite int_rel_def goal=2
+    #[3] fst (Pair (fst (int_rep x) + fst (int_rep y)) (snd (int_rep x) + snd (int_rep y))) + snd (Pair (fst (int_rep y) + fst (int_rep x)) (snd (int_rep y) + snd (int_rep x))) = fst (Pair (fst (int_rep y) + fst (int_rep x)) (snd (int_rep y) + snd (int_rep x))) + snd (Pair (fst (int_rep x) + fst (int_rep y)) (snd (int_rep x) + snd (int_rep y)))
+  ← rewrite fst_def_1 goal=3
+    #[4] fst (int_rep x) + fst (int_rep y) + snd (Pair (fst (int_rep y) + fst (int_rep x)) (snd (int_rep y) + snd (int_rep x))) = fst (int_rep y) + fst (int_rep x) + snd (Pair (fst (int_rep x) + fst (int_rep y)) (snd (int_rep x) + snd (int_rep y)))
+  ← rewrite snd_def_1 goal=4
+    #[5] fst (int_rep x) + fst (int_rep y) + (snd (int_rep y) + snd (int_rep x)) = fst (int_rep y) + fst (int_rep x) + (snd (int_rep x) + snd (int_rep y))
+  nat_norm goal=5
+qed
+
+theorem int_add_cancel_right
+  fixes x :: int, y :: int, z :: int
+  prop x + z = y + z ⟶ x = y
+proof
+  ← intro goal=0
+    #[1] x + z = y + z
+    #[2] x = y
+  → rewrite int_add_comm sym=false target=fact goal=2 facts=[1]
+    #[3] z + x = z + y
+  ← rule int_add_cancel_left goal=2 facts=[3]
+qed
+
+theorem int_uminus_add
+  fixes x :: int
+  prop x + -x = 0
+proof
+  cut "-x = int_class (Pair (snd (int_rep x)) (fst (int_rep x)))" goal=0
+    #[1] -x = int_class (Pair (snd (int_rep x)) (fst (int_rep x)))
+  ← rewrite uminus_def goal=1
+    #[2] (THE y. x + y = 0) = int_class (Pair (snd (int_rep x)) (fst (int_rep x)))
+  ← rule the_equality param_P="%y. x + y = 0" param_a="int_class (Pair (snd (int_rep x)) (fst (int_rep x)))" goal=2
+    #[3] x + int_class (Pair (snd (int_rep x)) (fst (int_rep x))) = 0
+    #[4] !y. x + y = 0 --> y = int_class (Pair (snd (int_rep x)) (fst (int_rep x)))
+  ← rule int_add_inverse param_x=x goal=3
+  ← intro y goal=4
+    #[5] _VAR y
+    #[6] x + y = 0
+    #[7] y = int_class (Pair (snd (int_rep x)) (fst (int_rep x)))
+  → forward int_add_inverse param_x=x goal=7
+  cut "x + y = x + int_class (Pair (snd (int_rep x)) (fst (int_rep x)))" goal=7
+    #[8] x + y = x + int_class (Pair (snd (int_rep x)) (fst (int_rep x)))
+  ← rewrite source=prev goal=8 facts=[6]
+    #[9] 0 = x + int_class (Pair (snd (int_rep x)) (fst (int_rep x)))
+  ← rule int_add_cancel_left goal=7 facts=[8]
+  ← rewrite source=prev goal=9 facts=[3]
+    #[10] 0 = x + int_class (Pair (snd (int_rep x)) (fst (int_rep x)))
+  ← rewrite source=prev goal=0 facts=[1]
+qed
+
+theorem int_uminus_unique
+  fixes x :: int, y :: int
+  prop x + y = 0 ⟶ y = -x
+proof
+  ← intro goal=0
+    #[1] x + y = 0
+    #[2] y = -x
+  → forward int_uminus_add param_x=x goal=2
+    #[3] x + -x = 0
+  cut "x + y = x + -x" goal=2
+    #[4] x + y = x + -x
+  ← rewrite source=prev goal=4 facts=[1]
+    #[5] 0 = x + -x
+  ← rule int_add_cancel_left goal=2 facts=[4]
+  ← rewrite source=prev goal=5 facts=[3]
+    #[6] 0 = x + -x
+qed
+
+theorem int_neg_class
+  fixes p :: (nat, nat) prod
+  prop - int_class p = int_class (Pair (snd p) (fst p))
+proof
+  cut "int_class p + int_class (Pair (snd p) (fst p)) = 0" goal=0
+    #[1] int_class p + int_class (Pair (snd p) (fst p)) = 0
+  ← rewrite int_add_class goal=1
+    #[2] int_class (Pair (fst p + fst (Pair (snd p) (fst p))) (snd p + snd (Pair (snd p) (fst p)))) = 0
+  ← rewrite int_zero_class goal=2
+    #[3] int_class (Pair (fst p + fst (Pair (snd p) (fst p))) (snd p + snd (Pair (snd p) (fst p)))) = int_class (Pair 0 0)
+  ← rule int_class_rel goal=3
+    #[4] int_rel (Pair (fst p + fst (Pair (snd p) (fst p))) (snd p + snd (Pair (snd p) (fst p)))) (Pair 0 0)
+  ← rewrite int_rel_def goal=4
+    #[5] fst (Pair (fst p + fst (Pair (snd p) (fst p))) (snd p + snd (Pair (snd p) (fst p)))) + snd (Pair (0::nat) 0) = fst (Pair 0 (0::nat)) + snd (Pair (fst p + fst (Pair (snd p) (fst p))) (snd p + snd (Pair (snd p) (fst p))))
+  ← rewrite fst_def_1 goal=5
+    #[6] fst p + fst (Pair (snd p) (fst p)) + snd (Pair (0::nat) 0) = 0 + snd (Pair (fst p + snd p) (snd p + snd (Pair (snd p) (fst p))))
+  ← rewrite snd_def_1 goal=6
+    #[7] fst p + fst (Pair (snd p) (fst p)) + 0 = 0 + (snd p + snd (Pair (snd p) (fst p)))
+  ← rewrite fst_def_1 goal=7
+    #[8] fst p + snd p + 0 = 0 + (snd p + snd (Pair (snd p) (fst p)))
+  ← rewrite snd_def_1 goal=8
+    #[9] fst p + snd p + 0 = 0 + (snd p + fst p)
+  nat_norm goal=9
+  → forward int_uminus_unique param_x="int_class p" param_y="int_class (Pair (snd p) (fst p))" goal=0 facts=[1]
+    #[10] int_class (Pair (snd p) (fst p)) = -(int_class p)
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[10]
+qed
+
 -- The order layer of `int`, plus the class instances that discharge what
 -- `'a::linorder` injects (mirroring `nat_preorder`/`nat_order`/`nat_linorder`/
 -- `nat_linorder_lt`/`nat_linorder_lt_le` in library/order.pyhol).  `type int`
@@ -49,49 +839,165 @@ theorem int_le_refl
   fixes x :: int
   prop x <= x
 proof
-  ← z3 goal=0
+  ← rewrite int_less_eq_def goal=0
+    #[1] fst (int_rep x) + snd (int_rep x) <= fst (int_rep x) + snd (int_rep x)
+  ← rule less_eq_refl goal=1
 qed
 
 theorem int_le_antisym
   fixes x :: int, y :: int
   prop x <= y & y <= x <--> x = y
 proof
-  ← z3 goal=0
+  ← rule iff_i goal=0
+    #[1] x <= y & y <= x --> x = y
+    #[2] x = y --> x <= y & y <= x
+  ← intro goal=1
+    #[3] x <= y & y <= x
+    #[4] x = y
+  → forward conj_d1 goal=4 facts=[3]
+    #[5] x <= y
+  → forward conj_d2 goal=4 facts=[3]
+    #[6] y <= x
+  → rewrite int_less_eq_def sym=false target=fact goal=4 facts=[5]
+    #[7] fst (int_rep x) + snd (int_rep y) <= fst (int_rep y) + snd (int_rep x)
+  → rewrite int_less_eq_def sym=false target=fact goal=4 facts=[6]
+    #[8] fst (int_rep y) + snd (int_rep x) <= fst (int_rep x) + snd (int_rep y)
+  → forward conj_i goal=4 facts=[7,8]
+    #[9] fst (int_rep x) + snd (int_rep y) <= fst (int_rep y) + snd (int_rep x) & fst (int_rep y) + snd (int_rep x) <= fst (int_rep x) + snd (int_rep y)
+  → rewrite le_antisym sym=false target=fact goal=4 facts=[9]
+    #[10] fst (int_rep x) + snd (int_rep y) = fst (int_rep y) + snd (int_rep x)
+  → rewrite int_rel_def sym=true target=fact goal=4 facts=[10]
+    #[11] int_rel (int_rep x) (int_rep y)
+  → forward int_class_rel goal=4 facts=[11]
+    #[12] int_class (int_rep x) = int_class (int_rep y)
+  → forward int_class_rep param_x=x goal=4
+    #[13] int_class (int_rep x) = x
+  → forward int_class_rep param_x=y goal=4
+    #[14] int_class (int_rep y) = y
+  → rewrite eq_sym_eq sym=false target=fact goal=4 facts=[13]
+    #[15] x = int_class (int_rep x)
+  → rewrite eq_sym_eq sym=false target=fact goal=4 facts=[14]
+    #[16] y = int_class (int_rep y)
+  ← rewrite source=prev goal=4 facts=[15]
+    #[17] int_class (int_rep x) = y
+  ← rewrite source=prev goal=17 facts=[16]
+  ← intro goal=2
+    #[18] x = y
+    #[19] x <= y & y <= x
+  ← rewrite source=prev goal=19 facts=[18]
+    #[20] y <= y & y <= y
+  ← rule conj_i goal=20
+    #[21] y <= y
+  ← rule int_le_refl param_x=y goal=21
+    #[22] y <= y
 qed
 
 theorem int_le_trans
   fixes x :: int, y :: int, z :: int
   prop x <= y --> y <= z --> x <= z
 proof
-  ← z3 goal=0
+  ← intro goal=0
+    #[1] x <= y
+    #[2] y <= z
+    #[3] x <= z
+  ← rewrite int_less_eq_def goal=3
+    #[4] fst (int_rep x) + snd (int_rep z) <= fst (int_rep z) + snd (int_rep x)
+  cut "(fst (int_rep x) + snd (int_rep y)) <= (fst (int_rep y) + snd (int_rep x))" goal=4
+    #[5] fst (int_rep x) + snd (int_rep y) <= fst (int_rep y) + snd (int_rep x)
+  ← rewrite int_less_eq_def sym=true goal=5
+  cut "(fst (int_rep y) + snd (int_rep z)) <= (fst (int_rep z) + snd (int_rep y))" goal=4
+    #[6] fst (int_rep y) + snd (int_rep z) <= fst (int_rep z) + snd (int_rep y)
+  ← rewrite int_less_eq_def sym=true goal=6
+  cut "(fst (int_rep x) + snd (int_rep y)) + (fst (int_rep y) + snd (int_rep z)) <= (fst (int_rep y) + snd (int_rep x)) + (fst (int_rep z) + snd (int_rep y))" goal=4
+    #[7] fst (int_rep x) + snd (int_rep y) + (fst (int_rep y) + snd (int_rep z)) <= fst (int_rep y) + snd (int_rep x) + (fst (int_rep z) + snd (int_rep y))
+  ← rule le_add2 goal=7 facts=[5,6]
+  cut "(fst (int_rep x) + snd (int_rep y)) + (fst (int_rep y) + snd (int_rep z)) = (fst (int_rep y) + snd (int_rep y)) + (fst (int_rep x) + snd (int_rep z))" goal=4
+    #[8] fst (int_rep x) + snd (int_rep y) + (fst (int_rep y) + snd (int_rep z)) = fst (int_rep y) + snd (int_rep y) + (fst (int_rep x) + snd (int_rep z))
+  nat_norm goal=8
+    #[9] fst (int_rep x) + snd (int_rep y) + (fst (int_rep y) + snd (int_rep z)) = fst (int_rep y) + snd (int_rep y) + (fst (int_rep x) + snd (int_rep z))
+  cut "(fst (int_rep y) + snd (int_rep x)) + (fst (int_rep z) + snd (int_rep y)) = (fst (int_rep y) + snd (int_rep y)) + (fst (int_rep z) + snd (int_rep x))" goal=4
+    #[10] fst (int_rep y) + snd (int_rep x) + (fst (int_rep z) + snd (int_rep y)) = fst (int_rep y) + snd (int_rep y) + (fst (int_rep z) + snd (int_rep x))
+  nat_norm goal=10
+    #[11] fst (int_rep y) + snd (int_rep x) + (fst (int_rep z) + snd (int_rep y)) = fst (int_rep y) + snd (int_rep y) + (fst (int_rep z) + snd (int_rep x))
+  → rewrite source=prev target=fact goal=4 facts=[9,7]
+    #[12] fst (int_rep y) + snd (int_rep y) + (fst (int_rep x) + snd (int_rep z)) <= fst (int_rep y) + snd (int_rep x) + (fst (int_rep z) + snd (int_rep y))
+  → rewrite source=prev target=fact goal=4 facts=[11,12]
+    #[13] fst (int_rep y) + snd (int_rep y) + (fst (int_rep x) + snd (int_rep z)) <= fst (int_rep y) + snd (int_rep y) + (fst (int_rep z) + snd (int_rep x))
+  → rewrite le_add_lcancel sym=false target=fact goal=4 facts=[13]
 qed
 
 theorem int_le_total
   fixes x :: int, y :: int
   prop x <= y | y <= x
 proof
-  ← z3 goal=0
+  ← rewrite int_less_eq_def goal=0
+    #[1] fst (int_rep x) + snd (int_rep y) <= fst (int_rep y) + snd (int_rep x) | fst (int_rep y) + snd (int_rep x) <= fst (int_rep x) + snd (int_rep y)
+  ← rule le_cases goal=1
 qed
 
 theorem int_lt_irrefl
   fixes x :: int
   prop ~(x < x)
 proof
-  ← z3 goal=0
+  ← rewrite int_less_def goal=0
+    #[1] ~(x <= x & ~(x = x))
+  ← rule neg_i goal=1
+    #[2] x <= x & ~(x = x) --> false
+  ← intro goal=2
+    #[3] x <= x & ~(x = x)
+    #[4] false
+  → forward eq_refl param_x=x goal=4
+    #[5] x = x
+  → forward conj_d2 goal=4 facts=[3]
+    #[6] ~(x = x)
+  ← rule neg_e_gen goal=4 facts=[6,5]
 qed
 
 theorem int_lt_trans
   fixes x :: int, y :: int, z :: int
   prop x < y --> y < z --> x < z
 proof
-  ← z3 goal=0
-qed
-
-theorem int_lt_cases
-  fixes x :: int, y :: int
-  prop x < y | y < x | x = y
-proof
-  ← z3 goal=0
+  ← intro goal=0
+    #[1] x < y
+    #[2] y < z
+    #[3] x < z
+  cut "x <= y & ~(x = y)" goal=3
+    #[4] x <= y & ~(x = y)
+  ← rewrite int_less_def sym=true goal=4
+  cut "y <= z & ~(y = z)" goal=3
+    #[5] y <= z & ~(y = z)
+  ← rewrite int_less_def sym=true goal=5
+  → forward conj_d1 goal=3 facts=[4]
+    #[6] x <= y
+  → forward conj_d1 goal=3 facts=[5]
+    #[7] y <= z
+  → forward conj_d2 goal=3 facts=[4]
+    #[8] ~(x = y)
+  → forward conj_d2 goal=3 facts=[5]
+    #[9] ~(y = z)
+  cut "x <= z" goal=3
+    #[10] x <= z
+  ← rule int_le_trans goal=10 facts=[6,7]
+  cut "~(x = z)" goal=3
+    #[11] ~(x = z)
+  ← rule neg_i goal=11
+    #[12] x = z --> false
+  ← intro goal=12
+    #[13] x = z
+    #[14] false
+  → rewrite source=prev target=fact goal=14 facts=[13,6]
+    #[15] z <= y
+  → forward conj_i goal=14 facts=[15,7]
+    #[16] z <= y & y <= z
+  cut "y = z" goal=14
+    #[17] y = z
+  ← rewrite int_le_antisym sym=true goal=17
+    #[18] y <= z & z <= y
+  ← rule conj_i goal=18 facts=[7,15]
+  ← rule neg_e_gen goal=14 facts=[9,17]
+  ← rewrite int_less_def goal=3
+    #[19] x <= z & ~(x = z)
+  ← rule conj_i goal=19
 qed
 
 theorem int_lt_le
@@ -99,53 +1005,162 @@ theorem int_lt_le
   prop x < y <--> x <= y & ~(x = y)
   [hint_rewrite]
 proof
-  ← z3 goal=0
+  ← rewrite int_less_def goal=0
+qed
+
+theorem int_lt_cases
+  fixes x :: int, y :: int
+  prop x < y | y < x | x = y
+proof
+  → forward int_le_total param_x=x param_y=y goal=0
+    #[1] x <= y | y <= x
+  ← rule disj_e goal=0 facts=[1]
+    #[2] x <= y --> x < y | y < x | x = y
+    #[3] y <= x --> x < y | y < x | x = y
+  ← intro goal=2
+    #[4] x <= y
+    #[5] x < y | y < x | x = y
+  ← cases "x = y" goal=5
+    #[6] x = y --> x < y | y < x | x = y
+    #[7] ~(x = y) --> x < y | y < x | x = y
+  ← intro goal=6
+    #[8] x = y
+    #[9] x < y | y < x | x = y
+  ← rule disj_i2 goal=9
+    #[10] y < x | x = y
+  ← rule disj_i2 goal=10
+  ← intro goal=7
+    #[11] ~(x = y)
+    #[12] x < y | y < x | x = y
+  cut "x < y" goal=12
+    #[13] x < y
+  ← rule disj_i1 goal=12 facts=[13]
+  ← rewrite int_lt_le sym=false goal=13
+    #[14] x <= y & ~(x = y)
+  ← rule conj_i goal=14 facts=[4,11]
+  ← intro goal=3
+    #[15] y <= x
+    #[16] x < y | y < x | x = y
+  ← cases "x = y" goal=16
+    #[17] x = y --> x < y | y < x | x = y
+    #[18] ~(x = y) --> x < y | y < x | x = y
+  ← intro goal=17
+    #[19] x < y | y < x | x = y
+  ← rule disj_i2 goal=19
+    #[20] y < x | x = y
+  ← rule disj_i2 goal=20
+  ← intro goal=18
+    #[21] x < y | y < x | x = y
+  → rewrite eq_sym_eq sym=false target=fact goal=21 facts=[11]
+    #[22] ~(y = x)
+  cut "y < x" goal=21
+    #[23] y < x
+  ← rewrite int_lt_le sym=false goal=23
+    #[24] y <= x & ~(y = x)
+  ← rule conj_i goal=24 facts=[15,22]
+  ← rule disj_i2 goal=21
+    #[25] y < x | x = y
+  ← rule disj_i1 goal=25
 qed
 
 theorem int_preorder
   prop preorder (less_eq :: int ⇒ int ⇒ bool)
 proof
-  ← rewrite preorder_def sym=false goal=0
+  ← rewrite preorder_def goal=0
     #[1] (!x::int. x <= x) & (!x::int. !y. !z. x <= y --> y <= z --> x <= z)
-  ← z3 goal=1
+  ← rule conj_i goal=1
+    #[2] !x::int. x <= x
+    #[3] !x::int. !y. !z. x <= y --> y <= z --> x <= z
+  ← intro x goal=2
+    #[4] _VAR x
+    #[5] x <= x
+  ← rule int_le_refl param_x=x goal=5
+  ← intro x,y,z goal=3
+    #[6] _VAR y
+    #[7] _VAR z
+    #[8] x <= y
+    #[9] y <= z
+    #[10] x <= z
+  ← rule int_le_trans goal=10 facts=[8,9]
 qed
 
 theorem int_order
   prop order (less_eq :: int ⇒ int ⇒ bool)
 proof
-  ← rewrite order_def sym=false goal=0
+  ← rewrite order_def goal=0
     #[1] preorder (less_eq::int => int => bool) & (!x::int. !y. x <= y --> y <= x --> x = y)
-  ← rewrite preorder_def sym=false goal=1
-    #[2] ((!x::int. x <= x) & (!x::int. !y. !z. x <= y --> y <= z --> x <= z)) & (!x::int. !y. x <= y --> y <= x --> x = y)
-  ← z3 goal=2
+  ← rule conj_i goal=1
+    #[2] preorder (less_eq::int => int => bool)
+    #[3] !x::int. !y. x <= y --> y <= x --> x = y
+  ← rule int_preorder goal=2
+  ← intro x,y goal=3
+    #[4] _VAR x
+    #[5] _VAR y
+    #[6] x <= y
+    #[7] y <= x
+    #[8] x = y
+  ← rewrite int_le_antisym sym=true goal=8
+    #[9] x <= y & y <= x
+  ← rule conj_i goal=9
 qed
 
 theorem int_linorder
   prop linorder (less_eq :: int ⇒ int ⇒ bool)
 proof
-  ← rewrite linorder_def sym=false goal=0
+  ← rewrite linorder_def goal=0
     #[1] order (less_eq::int => int => bool) & (!x::int. !y. x <= y | y <= x)
-  ← rewrite order_def sym=false goal=1
-    #[2] (preorder (less_eq::int => int => bool) & (!x::int. !y. x <= y --> y <= x --> x = y)) & (!x::int. !y. x <= y | y <= x)
-  ← rewrite preorder_def sym=false goal=2
-    #[3] (((!x::int. x <= x) & (!x::int. !y. !z. x <= y --> y <= z --> x <= z)) & (!x::int. !y. x <= y --> y <= x --> x = y)) & (!x::int. !y. x <= y | y <= x)
-  ← z3 goal=3
+  ← rule conj_i goal=1
+    #[2] order (less_eq::int => int => bool)
+    #[3] !x::int. !y. x <= y | y <= x
+  ← rule int_order goal=2
+  ← intro x,y goal=3
+    #[4] _VAR x
+    #[5] _VAR y
+    #[6] x <= y | y <= x
+  ← rule int_le_total param_x=x param_y=y goal=6
 qed
 
 theorem int_linorder_lt
   prop linorder_lt (less :: int ⇒ int ⇒ bool)
 proof
-  ← rewrite linorder_lt_def sym=false goal=0
+  ← rewrite linorder_lt_def goal=0
     #[1] (!x::int. ~(x < x)) & (!x::int. !y. !z. x < y --> y < z --> x < z) & (!x::int. !y. x < y | y < x | x = y)
-  ← z3 goal=1
+  ← rule conj_i goal=1
+    #[2] !x::int. ~(x < x)
+    #[3] (!x::int. !y. !z. x < y --> y < z --> x < z) & (!x::int. !y. x < y | y < x | x = y)
+  ← intro x goal=2
+    #[4] _VAR x
+    #[5] ~(x < x)
+  ← rule int_lt_irrefl param_x=x goal=5
+  ← rule conj_i goal=3
+    #[6] !x::int. !y. !z. x < y --> y < z --> x < z
+    #[7] !x::int. !y. x < y | y < x | x = y
+  ← intro x,y,z goal=6
+    #[8] _VAR y
+    #[9] _VAR z
+    #[10] x < y
+    #[11] y < z
+    #[12] x < z
+  ← intro x,y goal=7
+    #[13] x < y | y < x | x = y
+  ← rule int_lt_cases param_x=x param_y=y goal=13
+  ← rule int_lt_trans goal=12 facts=[10,11]
 qed
 
 theorem int_linorder_lt_le
   prop linorder_lt_le (less_eq :: int ⇒ int ⇒ bool) (less :: int ⇒ int ⇒ bool)
 proof
-  ← rewrite linorder_lt_le_def sym=false goal=0
+  ← rewrite linorder_lt_le_def goal=0
     #[1] !x::int. !y. x < y --> x <= y
-  ← z3 goal=1
+  ← intro x,y goal=1
+    #[2] _VAR x
+    #[3] _VAR y
+    #[4] x < y
+    #[5] x <= y
+  cut "x <= y & ~(x = y)" goal=5
+    #[6] x <= y & ~(x = y)
+  ← rewrite int_lt_le sym=true goal=6
+  → forward conj_d1 goal=5 facts=[6]
 qed
 
 -- End-to-end use of the instance (the `nat_le_refl` pattern in
@@ -164,20 +1179,100 @@ theorem int_add_assoc
   fixes x :: int, y :: int, z :: int
   prop x + (y + z) = x + y + z
 proof
-  ← z3 goal=0
+  → forward int_class_rep param_x=x goal=0
+    #[1] int_class (int_rep x) = x
+  → forward int_class_rep param_x=y goal=0
+    #[2] int_class (int_rep y) = y
+  → forward int_class_rep param_x=z goal=0
+    #[3] int_class (int_rep z) = z
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[1]
+    #[4] x = int_class (int_rep x)
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[2]
+    #[5] y = int_class (int_rep y)
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[3]
+    #[6] z = int_class (int_rep z)
+  ← rewrite source=prev goal=0 facts=[4]
+    #[7] int_class (int_rep x) + (y + z) = int_class (int_rep x) + y + z
+  ← rewrite source=prev goal=7 facts=[5]
+    #[8] int_class (int_rep x) + (int_class (int_rep y) + z) = int_class (int_rep x) + int_class (int_rep y) + z
+  ← rewrite source=prev goal=8 facts=[6]
+    #[9] int_class (int_rep x) + (int_class (int_rep y) + int_class (int_rep z)) = int_class (int_rep x) + int_class (int_rep y) + int_class (int_rep z)
+  ← rewrite int_add_class goal=9
+    #[10] int_class (int_rep x) + int_class (Pair (fst (int_rep y) + fst (int_rep z)) (snd (int_rep y) + snd (int_rep z))) = int_class (Pair (fst (int_rep x) + fst (int_rep y)) (snd (int_rep x) + snd (int_rep y))) + int_class (int_rep z)
+  ← rewrite int_add_class goal=10
+    #[11] int_class (Pair (fst (int_rep x) + fst (Pair (fst (int_rep y) + fst (int_rep z)) (snd (int_rep y) + snd (int_rep z)))) (snd (int_rep x) + snd (Pair (fst (int_rep y) + fst (int_rep z)) (snd (int_rep y) + snd (int_rep z))))) = int_class (Pair (fst (Pair (fst (int_rep x) + fst (int_rep y)) (snd (int_rep x) + snd (int_rep y))) + fst (int_rep z)) (snd (Pair (fst (int_rep x) + fst (int_rep y)) (snd (int_rep x) + snd (int_rep y))) + snd (int_rep z)))
+  ← rule int_class_rel goal=11
+    #[12] int_rel (Pair (fst (int_rep x) + fst (Pair (fst (int_rep y) + fst (int_rep z)) (snd (int_rep y) + snd (int_rep z)))) (snd (int_rep x) + snd (Pair (fst (int_rep y) + fst (int_rep z)) (snd (int_rep y) + snd (int_rep z))))) (Pair (fst (Pair (fst (int_rep x) + fst (int_rep y)) (snd (int_rep x) + snd (int_rep y))) + fst (int_rep z)) (snd (Pair (fst (int_rep x) + fst (int_rep y)) (snd (int_rep x) + snd (int_rep y))) + snd (int_rep z)))
+  ← rewrite int_rel_def goal=12
+    #[13] fst (Pair (fst (int_rep x) + fst (Pair (fst (int_rep y) + fst (int_rep z)) (snd (int_rep y) + snd (int_rep z)))) (snd (int_rep x) + snd (Pair (fst (int_rep y) + fst (int_rep z)) (snd (int_rep y) + snd (int_rep z))))) + snd (Pair (fst (Pair (fst (int_rep x) + fst (int_rep y)) (snd (int_rep x) + snd (int_rep y))) + fst (int_rep z)) (snd (Pair (fst (int_rep x) + fst (int_rep y)) (snd (int_rep x) + snd (int_rep y))) + snd (int_rep z))) = fst (Pair (fst (Pair (fst (int_rep x) + fst (int_rep y)) (snd (int_rep x) + snd (int_rep y))) + fst (int_rep z)) (snd (Pair (fst (int_rep x) + fst (int_rep y)) (snd (int_rep x) + snd (int_rep y))) + snd (int_rep z))) + snd (Pair (fst (int_rep x) + fst (Pair (fst (int_rep y) + fst (int_rep z)) (snd (int_rep y) + snd (int_rep z)))) (snd (int_rep x) + snd (Pair (fst (int_rep y) + fst (int_rep z)) (snd (int_rep y) + snd (int_rep z)))))
+  ← rewrite fst_def_1 goal=13
+    #[14] fst (int_rep x) + fst (Pair (fst (int_rep y) + fst (int_rep z)) (snd (int_rep y) + snd (int_rep z))) + snd (Pair (fst (int_rep x) + fst (int_rep y) + fst (int_rep z)) (snd (Pair (fst (int_rep x) + fst (int_rep y)) (snd (int_rep x) + snd (int_rep y))) + snd (int_rep z))) = fst (Pair (fst (int_rep x) + fst (int_rep y)) (snd (int_rep x) + snd (int_rep y))) + fst (int_rep z) + snd (Pair (fst (int_rep x) + (fst (int_rep y) + fst (int_rep z))) (snd (int_rep x) + snd (Pair (fst (int_rep y) + fst (int_rep z)) (snd (int_rep y) + snd (int_rep z)))))
+  ← rewrite snd_def_1 goal=14
+    #[15] fst (int_rep x) + fst (Pair (fst (int_rep y) + fst (int_rep z)) (snd (int_rep y) + snd (int_rep z))) + (snd (Pair (fst (int_rep x) + fst (int_rep y)) (snd (int_rep x) + snd (int_rep y))) + snd (int_rep z)) = fst (Pair (fst (int_rep x) + fst (int_rep y)) (snd (int_rep x) + snd (int_rep y))) + fst (int_rep z) + (snd (int_rep x) + snd (Pair (fst (int_rep y) + fst (int_rep z)) (snd (int_rep y) + snd (int_rep z))))
+  ← rewrite fst_def_1 goal=15
+    #[16] fst (int_rep x) + (fst (int_rep y) + fst (int_rep z)) + (snd (Pair (fst (int_rep x) + fst (int_rep y)) (snd (int_rep x) + snd (int_rep y))) + snd (int_rep z)) = fst (int_rep x) + fst (int_rep y) + fst (int_rep z) + (snd (int_rep x) + snd (Pair (fst (int_rep y) + fst (int_rep z)) (snd (int_rep y) + snd (int_rep z))))
+  ← rewrite snd_def_1 goal=16
+    #[17] fst (int_rep x) + (fst (int_rep y) + fst (int_rep z)) + (snd (int_rep x) + snd (int_rep y) + snd (int_rep z)) = fst (int_rep x) + fst (int_rep y) + fst (int_rep z) + (snd (int_rep x) + (snd (int_rep y) + snd (int_rep z)))
+  nat_norm goal=17
 qed
-
-theorem int_add_comm
-  fixes x :: int, y :: int
-  prop x + y = y + x
 
 theorem int_mult_assoc
   fixes x :: int, y :: int, z :: int
   prop x * (y * z) = x * y * z
+proof
+  → forward int_class_rep param_x=x goal=0
+    #[1] int_class (int_rep x) = x
+  → forward int_class_rep param_x=y goal=0
+    #[2] int_class (int_rep y) = y
+  → forward int_class_rep param_x=z goal=0
+    #[3] int_class (int_rep z) = z
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[1]
+    #[4] x = int_class (int_rep x)
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[2]
+    #[5] y = int_class (int_rep y)
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[3]
+    #[6] z = int_class (int_rep z)
+  ← rewrite source=prev goal=0 facts=[4]
+    #[7] int_class (int_rep x) * (y * z) = int_class (int_rep x) * y * z
+  ← rewrite source=prev goal=7 facts=[5]
+    #[8] int_class (int_rep x) * (int_class (int_rep y) * z) = int_class (int_rep x) * int_class (int_rep y) * z
+  ← rewrite source=prev goal=8 facts=[6]
+    #[9] int_class (int_rep x) * (int_class (int_rep y) * int_class (int_rep z)) = int_class (int_rep x) * int_class (int_rep y) * int_class (int_rep z)
+  ← rewrite int_mul_class goal=9
+    #[10] int_class (int_rep x) * int_class (Pair (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z))) = int_class (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) * int_class (int_rep z)
+  ← rewrite int_mul_class goal=10
+    #[11] int_class (Pair (fst (int_rep x) * fst (Pair (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z))) + snd (int_rep x) * snd (Pair (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z)))) (fst (int_rep x) * snd (Pair (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z))) + snd (int_rep x) * fst (Pair (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z))))) = int_class (Pair (fst (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) * fst (int_rep z) + snd (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) * snd (int_rep z)) (fst (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) * snd (int_rep z) + snd (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) * fst (int_rep z)))
+  ← rule int_class_rel goal=11
+    #[12] int_rel (Pair (fst (int_rep x) * fst (Pair (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z))) + snd (int_rep x) * snd (Pair (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z)))) (fst (int_rep x) * snd (Pair (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z))) + snd (int_rep x) * fst (Pair (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z))))) (Pair (fst (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) * fst (int_rep z) + snd (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) * snd (int_rep z)) (fst (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) * snd (int_rep z) + snd (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) * fst (int_rep z)))
+  ← rewrite int_rel_def goal=12
+    #[13] fst (Pair (fst (int_rep x) * fst (Pair (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z))) + snd (int_rep x) * snd (Pair (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z)))) (fst (int_rep x) * snd (Pair (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z))) + snd (int_rep x) * fst (Pair (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z))))) + snd (Pair (fst (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) * fst (int_rep z) + snd (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) * snd (int_rep z)) (fst (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) * snd (int_rep z) + snd (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) * fst (int_rep z))) = fst (Pair (fst (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) * fst (int_rep z) + snd (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) * snd (int_rep z)) (fst (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) * snd (int_rep z) + snd (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) * fst (int_rep z))) + snd (Pair (fst (int_rep x) * fst (Pair (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z))) + snd (int_rep x) * snd (Pair (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z)))) (fst (int_rep x) * snd (Pair (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z))) + snd (int_rep x) * fst (Pair (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z)))))
+  ← rewrite fst_def_1 goal=13
+    #[14] fst (int_rep x) * fst (Pair (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z))) + snd (int_rep x) * snd (Pair (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z))) + snd (Pair ((fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) * fst (int_rep z) + snd (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) * snd (int_rep z)) ((fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) * snd (int_rep z) + snd (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) * fst (int_rep z))) = fst (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) * fst (int_rep z) + snd (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) * snd (int_rep z) + snd (Pair (fst (int_rep x) * (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) + snd (int_rep x) * snd (Pair (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z)))) (fst (int_rep x) * snd (Pair (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z))) + snd (int_rep x) * (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z))))
+  ← rewrite snd_def_1 goal=14
+    #[15] fst (int_rep x) * fst (Pair (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z))) + snd (int_rep x) * (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z)) + ((fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) * snd (int_rep z) + snd (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) * fst (int_rep z)) = fst (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) * fst (int_rep z) + (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y)) * snd (int_rep z) + (fst (int_rep x) * snd (Pair (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z))) + snd (int_rep x) * (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)))
+  ← rewrite fst_def_1 goal=15
+    #[16] fst (int_rep x) * (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) + snd (int_rep x) * (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z)) + ((fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) * snd (int_rep z) + snd (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) * fst (int_rep z)) = (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) * fst (int_rep z) + (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y)) * snd (int_rep z) + (fst (int_rep x) * snd (Pair (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z))) + snd (int_rep x) * (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)))
+  ← rewrite snd_def_1 goal=16
+    #[17] fst (int_rep x) * (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)) + snd (int_rep x) * (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z)) + ((fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) * snd (int_rep z) + (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y)) * fst (int_rep z)) = (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) * fst (int_rep z) + (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y)) * snd (int_rep z) + (fst (int_rep x) * (fst (int_rep y) * snd (int_rep z) + snd (int_rep y) * fst (int_rep z)) + snd (int_rep x) * (fst (int_rep y) * fst (int_rep z) + snd (int_rep y) * snd (int_rep z)))
+  nat_norm goal=17
+qed
 
 theorem int_mult_comm
   fixes x :: int, y :: int
   prop x * y = y * x
+proof
+  ← rewrite int_times_def goal=0
+    #[1] int_class (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) = int_class (Pair (fst (int_rep y) * fst (int_rep x) + snd (int_rep y) * snd (int_rep x)) (fst (int_rep y) * snd (int_rep x) + snd (int_rep y) * fst (int_rep x)))
+  ← rule int_class_rel goal=1
+    #[2] int_rel (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) (Pair (fst (int_rep y) * fst (int_rep x) + snd (int_rep y) * snd (int_rep x)) (fst (int_rep y) * snd (int_rep x) + snd (int_rep y) * fst (int_rep x)))
+  ← rewrite int_rel_def goal=2
+    #[3] fst (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))) + snd (Pair (fst (int_rep y) * fst (int_rep x) + snd (int_rep y) * snd (int_rep x)) (fst (int_rep y) * snd (int_rep x) + snd (int_rep y) * fst (int_rep x))) = fst (Pair (fst (int_rep y) * fst (int_rep x) + snd (int_rep y) * snd (int_rep x)) (fst (int_rep y) * snd (int_rep x) + snd (int_rep y) * fst (int_rep x))) + snd (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y)))
+  ← rewrite fst_def_1 goal=3
+    #[4] fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y) + snd (Pair (fst (int_rep y) * fst (int_rep x) + snd (int_rep y) * snd (int_rep x)) (fst (int_rep y) * snd (int_rep x) + snd (int_rep y) * fst (int_rep x))) = fst (int_rep y) * fst (int_rep x) + snd (int_rep y) * snd (int_rep x) + snd (Pair (fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y)) (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y)))
+  ← rewrite snd_def_1 goal=4
+    #[5] fst (int_rep x) * fst (int_rep y) + snd (int_rep x) * snd (int_rep y) + (fst (int_rep y) * snd (int_rep x) + snd (int_rep y) * fst (int_rep x)) = fst (int_rep y) * fst (int_rep x) + snd (int_rep y) * snd (int_rep x) + (fst (int_rep x) * snd (int_rep y) + snd (int_rep x) * fst (int_rep y))
+  nat_norm goal=5
+qed
 
 theorem add_opp_r
   fixes m :: int, n :: int
@@ -218,6 +1313,35 @@ theorem opp_add_distr
 theorem opp_sub_distr
   fixes m :: int, n :: int
   prop -(n - m) = -n + m
+proof
+  → forward int_class_rep param_x=n goal=0
+    #[1] int_class (int_rep n) = n
+  → forward int_class_rep param_x=m goal=0
+    #[2] int_class (int_rep m) = m
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[1]
+    #[3] n = int_class (int_rep n)
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[2]
+    #[4] m = int_class (int_rep m)
+  ← rewrite source=prev goal=0 facts=[3]
+    #[5] -(int_class (int_rep n) - m) = -(int_class (int_rep n)) + m
+  ← rewrite source=prev goal=5 facts=[4]
+    #[6] -(int_class (int_rep n) - int_class (int_rep m)) = -(int_class (int_rep n)) + int_class (int_rep m)
+  ← rewrite int_minus_def goal=6
+    #[7] -(int_class (int_rep n) + -(int_class (int_rep m))) = -(int_class (int_rep n)) + int_class (int_rep m)
+  ← rewrite int_neg_class goal=7
+    #[8] -(int_class (int_rep n) + int_class (Pair (snd (int_rep m)) (fst (int_rep m)))) = int_class (Pair (snd (int_rep n)) (fst (int_rep n))) + int_class (int_rep m)
+  ← rewrite int_add_class goal=8
+    #[9] -(int_class (Pair (fst (int_rep n) + fst (Pair (snd (int_rep m)) (fst (int_rep m)))) (snd (int_rep n) + snd (Pair (snd (int_rep m)) (fst (int_rep m)))))) = int_class (Pair (fst (Pair (snd (int_rep n)) (fst (int_rep n))) + fst (int_rep m)) (snd (Pair (snd (int_rep n)) (fst (int_rep n))) + snd (int_rep m)))
+  ← rewrite int_neg_class goal=9
+    #[10] int_class (Pair (snd (Pair (fst (int_rep n) + fst (Pair (snd (int_rep m)) (fst (int_rep m)))) (snd (int_rep n) + snd (Pair (snd (int_rep m)) (fst (int_rep m)))))) (fst (Pair (fst (int_rep n) + fst (Pair (snd (int_rep m)) (fst (int_rep m)))) (snd (int_rep n) + snd (Pair (snd (int_rep m)) (fst (int_rep m))))))) = int_class (Pair (fst (Pair (snd (int_rep n)) (fst (int_rep n))) + fst (int_rep m)) (snd (Pair (snd (int_rep n)) (fst (int_rep n))) + snd (int_rep m)))
+  ← rewrite fst_def_1 goal=10
+    #[11] int_class (Pair (snd (Pair (fst (int_rep n) + snd (int_rep m)) (snd (int_rep n) + snd (Pair (snd (int_rep m)) (fst (int_rep m)))))) (fst (int_rep n) + fst (Pair (snd (int_rep m)) (fst (int_rep m))))) = int_class (Pair (snd (int_rep n) + fst (int_rep m)) (snd (Pair (snd (int_rep n)) (fst (int_rep n))) + snd (int_rep m)))
+  ← rewrite snd_def_1 goal=11
+    #[12] int_class (Pair (snd (int_rep n) + snd (Pair (snd (int_rep m)) (fst (int_rep m)))) (fst (int_rep n) + fst (Pair (snd (int_rep m)) (fst (int_rep m))))) = int_class (Pair (snd (int_rep n) + fst (int_rep m)) (fst (int_rep n) + snd (int_rep m)))
+  ← rewrite fst_def_1 goal=12
+    #[13] int_class (Pair (snd (int_rep n) + snd (Pair (snd (int_rep m)) (fst (int_rep m)))) (fst (int_rep n) + snd (int_rep m))) = int_class (Pair (snd (int_rep n) + fst (int_rep m)) (fst (int_rep n) + snd (int_rep m)))
+  ← rewrite snd_def_1 goal=13
+qed
 
 theorem opp_inj
   fixes m :: int, n :: int
@@ -294,10 +1418,6 @@ theorem int_sub_move_0_r
 theorem add_simpl_l
   fixes m :: int, n :: int
   prop n + m - n = m
-
-theorem add_simpl_r
-  fixes m :: int, n :: int
-  prop n + m - m = n
 
 theorem sub_simpl_l
   fixes m :: int, n :: int
@@ -514,6 +1634,33 @@ theorem nonpos_nonneg_cases
 theorem int_mul_0_r
   fixes n :: int
   prop n * 0 = 0
+proof
+  → forward int_class_rep param_x=n goal=0
+    #[1] int_class (int_rep n) = n
+  → forward int_zero_class goal=0
+    #[2] 0 = int_class (Pair 0 0)
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[1]
+    #[3] n = int_class (int_rep n)
+  ← rewrite source=prev goal=0 facts=[3]
+    #[4] int_class (int_rep n) * 0 = 0
+  ← rewrite source=prev goal=4 facts=[2]
+    #[5] int_class (int_rep n) * int_class (Pair 0 0) = int_class (Pair 0 0)
+  ← rewrite int_mul_class goal=5
+    #[6] int_class (Pair (fst (int_rep n) * fst (Pair 0 (0::nat)) + snd (int_rep n) * snd (Pair (0::nat) 0)) (fst (int_rep n) * snd (Pair (0::nat) 0) + snd (int_rep n) * fst (Pair 0 (0::nat)))) = int_class (Pair 0 0)
+  ← rule int_class_rel goal=6
+    #[7] int_rel (Pair (fst (int_rep n) * fst (Pair 0 (0::nat)) + snd (int_rep n) * snd (Pair (0::nat) 0)) (fst (int_rep n) * snd (Pair (0::nat) 0) + snd (int_rep n) * fst (Pair 0 (0::nat)))) (Pair 0 0)
+  ← rewrite int_rel_def goal=7
+    #[8] fst (Pair (fst (int_rep n) * fst (Pair 0 (0::nat)) + snd (int_rep n) * snd (Pair (0::nat) 0)) (fst (int_rep n) * snd (Pair (0::nat) 0) + snd (int_rep n) * fst (Pair 0 (0::nat)))) + snd (Pair (0::nat) 0) = fst (Pair 0 (0::nat)) + snd (Pair (fst (int_rep n) * fst (Pair 0 (0::nat)) + snd (int_rep n) * snd (Pair (0::nat) 0)) (fst (int_rep n) * snd (Pair (0::nat) 0) + snd (int_rep n) * fst (Pair 0 (0::nat))))
+  ← rewrite fst_def_1 goal=8
+    #[9] fst (int_rep n) * fst (Pair 0 (0::nat)) + snd (int_rep n) * snd (Pair (0::nat) 0) + snd (Pair (0::nat) 0) = 0 + snd (Pair (fst (int_rep n) * 0 + snd (int_rep n) * snd (Pair (0::nat) 0)) (fst (int_rep n) * snd (Pair (0::nat) 0) + snd (int_rep n) * 0))
+  ← rewrite snd_def_1 goal=9
+    #[10] fst (int_rep n) * fst (Pair 0 (0::nat)) + snd (int_rep n) * 0 + 0 = 0 + (fst (int_rep n) * snd (Pair (0::nat) 0) + snd (int_rep n) * 0)
+  ← rewrite fst_def_1 goal=10
+    #[11] fst (int_rep n) * 0 + snd (int_rep n) * 0 + 0 = 0 + (fst (int_rep n) * snd (Pair (0::nat) 0) + snd (int_rep n) * 0)
+  ← rewrite snd_def_1 goal=11
+    #[12] fst (int_rep n) * 0 + snd (int_rep n) * 0 + 0 = 0 + (fst (int_rep n) * 0 + snd (int_rep n) * 0)
+  nat_norm goal=12
+qed
 
 theorem int_mul_add_distr_r
   fixes m :: int, n :: int, p :: int
@@ -522,14 +1669,76 @@ theorem int_mul_add_distr_r
 theorem int_mul_add_distr_l
   fixes m :: int, n :: int, p :: int
   prop n * (m + p) = n * m + n * p
-
-theorem int_mul_1_l
-  fixes n :: int
-  prop 1 * n = n
+proof
+  → forward int_class_rep param_x=n goal=0
+    #[1] int_class (int_rep n) = n
+  → forward int_class_rep param_x=m goal=0
+    #[2] int_class (int_rep m) = m
+  → forward int_class_rep param_x=p goal=0
+    #[3] int_class (int_rep p) = p
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[1]
+    #[4] n = int_class (int_rep n)
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[2]
+    #[5] m = int_class (int_rep m)
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[3]
+    #[6] p = int_class (int_rep p)
+  ← rewrite source=prev goal=0 facts=[4]
+    #[7] int_class (int_rep n) * (m + p) = int_class (int_rep n) * m + int_class (int_rep n) * p
+  ← rewrite source=prev goal=7 facts=[5]
+    #[8] int_class (int_rep n) * (int_class (int_rep m) + p) = int_class (int_rep n) * int_class (int_rep m) + int_class (int_rep n) * p
+  ← rewrite source=prev goal=8 facts=[6]
+    #[9] int_class (int_rep n) * (int_class (int_rep m) + int_class (int_rep p)) = int_class (int_rep n) * int_class (int_rep m) + int_class (int_rep n) * int_class (int_rep p)
+  ← rewrite int_add_class goal=9
+    #[10] int_class (int_rep n) * int_class (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))) = int_class (int_rep n) * int_class (int_rep m) + int_class (int_rep n) * int_class (int_rep p)
+  ← rewrite int_mul_class goal=10
+    #[11] int_class (Pair (fst (int_rep n) * fst (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))) + snd (int_rep n) * snd (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p)))) (fst (int_rep n) * snd (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))) + snd (int_rep n) * fst (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))))) = int_class (Pair (fst (int_rep n) * fst (int_rep m) + snd (int_rep n) * snd (int_rep m)) (fst (int_rep n) * snd (int_rep m) + snd (int_rep n) * fst (int_rep m))) + int_class (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p)))
+  ← rewrite int_add_class goal=11
+    #[12] int_class (Pair (fst (int_rep n) * fst (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))) + snd (int_rep n) * snd (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p)))) (fst (int_rep n) * snd (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))) + snd (int_rep n) * fst (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))))) = int_class (Pair (fst (Pair (fst (int_rep n) * fst (int_rep m) + snd (int_rep n) * snd (int_rep m)) (fst (int_rep n) * snd (int_rep m) + snd (int_rep n) * fst (int_rep m))) + fst (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p)))) (snd (Pair (fst (int_rep n) * fst (int_rep m) + snd (int_rep n) * snd (int_rep m)) (fst (int_rep n) * snd (int_rep m) + snd (int_rep n) * fst (int_rep m))) + snd (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p)))))
+  ← rule int_class_rel goal=12
+    #[13] int_rel (Pair (fst (int_rep n) * fst (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))) + snd (int_rep n) * snd (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p)))) (fst (int_rep n) * snd (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))) + snd (int_rep n) * fst (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))))) (Pair (fst (Pair (fst (int_rep n) * fst (int_rep m) + snd (int_rep n) * snd (int_rep m)) (fst (int_rep n) * snd (int_rep m) + snd (int_rep n) * fst (int_rep m))) + fst (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p)))) (snd (Pair (fst (int_rep n) * fst (int_rep m) + snd (int_rep n) * snd (int_rep m)) (fst (int_rep n) * snd (int_rep m) + snd (int_rep n) * fst (int_rep m))) + snd (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p)))))
+  ← rewrite int_rel_def goal=13
+    #[14] fst (Pair (fst (int_rep n) * fst (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))) + snd (int_rep n) * snd (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p)))) (fst (int_rep n) * snd (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))) + snd (int_rep n) * fst (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))))) + snd (Pair (fst (Pair (fst (int_rep n) * fst (int_rep m) + snd (int_rep n) * snd (int_rep m)) (fst (int_rep n) * snd (int_rep m) + snd (int_rep n) * fst (int_rep m))) + fst (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p)))) (snd (Pair (fst (int_rep n) * fst (int_rep m) + snd (int_rep n) * snd (int_rep m)) (fst (int_rep n) * snd (int_rep m) + snd (int_rep n) * fst (int_rep m))) + snd (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p))))) = fst (Pair (fst (Pair (fst (int_rep n) * fst (int_rep m) + snd (int_rep n) * snd (int_rep m)) (fst (int_rep n) * snd (int_rep m) + snd (int_rep n) * fst (int_rep m))) + fst (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p)))) (snd (Pair (fst (int_rep n) * fst (int_rep m) + snd (int_rep n) * snd (int_rep m)) (fst (int_rep n) * snd (int_rep m) + snd (int_rep n) * fst (int_rep m))) + snd (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p))))) + snd (Pair (fst (int_rep n) * fst (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))) + snd (int_rep n) * snd (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p)))) (fst (int_rep n) * snd (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))) + snd (int_rep n) * fst (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p)))))
+  ← rewrite fst_def_1 goal=14
+    #[15] fst (int_rep n) * fst (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))) + snd (int_rep n) * snd (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))) + snd (Pair (fst (int_rep n) * fst (int_rep m) + snd (int_rep n) * snd (int_rep m) + (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p))) (snd (Pair (fst (int_rep n) * fst (int_rep m) + snd (int_rep n) * snd (int_rep m)) (fst (int_rep n) * snd (int_rep m) + snd (int_rep n) * fst (int_rep m))) + snd (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p))))) = fst (Pair (fst (int_rep n) * fst (int_rep m) + snd (int_rep n) * snd (int_rep m)) (fst (int_rep n) * snd (int_rep m) + snd (int_rep n) * fst (int_rep m))) + fst (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p))) + snd (Pair (fst (int_rep n) * (fst (int_rep m) + fst (int_rep p)) + snd (int_rep n) * snd (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p)))) (fst (int_rep n) * snd (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))) + snd (int_rep n) * (fst (int_rep m) + fst (int_rep p))))
+  ← rewrite snd_def_1 goal=15
+    #[16] fst (int_rep n) * fst (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))) + snd (int_rep n) * (snd (int_rep m) + snd (int_rep p)) + (snd (Pair (fst (int_rep n) * fst (int_rep m) + snd (int_rep n) * snd (int_rep m)) (fst (int_rep n) * snd (int_rep m) + snd (int_rep n) * fst (int_rep m))) + snd (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p)))) = fst (Pair (fst (int_rep n) * fst (int_rep m) + snd (int_rep n) * snd (int_rep m)) (fst (int_rep n) * snd (int_rep m) + snd (int_rep n) * fst (int_rep m))) + fst (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p))) + (fst (int_rep n) * snd (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))) + snd (int_rep n) * (fst (int_rep m) + fst (int_rep p)))
+  ← rewrite fst_def_1 goal=16
+    #[17] fst (int_rep n) * (fst (int_rep m) + fst (int_rep p)) + snd (int_rep n) * (snd (int_rep m) + snd (int_rep p)) + (snd (Pair (fst (int_rep n) * fst (int_rep m) + snd (int_rep n) * snd (int_rep m)) (fst (int_rep n) * snd (int_rep m) + snd (int_rep n) * fst (int_rep m))) + snd (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p)))) = fst (int_rep n) * fst (int_rep m) + snd (int_rep n) * snd (int_rep m) + (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) + (fst (int_rep n) * snd (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))) + snd (int_rep n) * (fst (int_rep m) + fst (int_rep p)))
+  ← rewrite snd_def_1 goal=17
+    #[18] fst (int_rep n) * (fst (int_rep m) + fst (int_rep p)) + snd (int_rep n) * (snd (int_rep m) + snd (int_rep p)) + (fst (int_rep n) * snd (int_rep m) + snd (int_rep n) * fst (int_rep m) + (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p))) = fst (int_rep n) * fst (int_rep m) + snd (int_rep n) * snd (int_rep m) + (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) + (fst (int_rep n) * (snd (int_rep m) + snd (int_rep p)) + snd (int_rep n) * (fst (int_rep m) + fst (int_rep p)))
+  nat_norm goal=18
+qed
 
 theorem int_mul_1_r
   fixes n :: int
   prop n * 1 = n
+proof
+  → forward int_class_rep param_x=n goal=0
+    #[1] int_class (int_rep n) = n
+  → forward int_one_class goal=0
+    #[2] 1 = int_class (Pair 1 0)
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[1]
+    #[3] n = int_class (int_rep n)
+  ← rewrite source=prev goal=0 facts=[3]
+    #[4] int_class (int_rep n) * 1 = int_class (int_rep n)
+  ← rewrite source=prev goal=4 facts=[2]
+    #[5] int_class (int_rep n) * int_class (Pair 1 0) = int_class (int_rep n)
+  ← rewrite int_mul_class goal=5
+    #[6] int_class (Pair (fst (int_rep n) * fst (Pair 1 (0::nat)) + snd (int_rep n) * snd (Pair (1::nat) 0)) (fst (int_rep n) * snd (Pair (1::nat) 0) + snd (int_rep n) * fst (Pair 1 (0::nat)))) = int_class (int_rep n)
+  ← rule int_class_rel goal=6
+    #[7] int_rel (Pair (fst (int_rep n) * fst (Pair 1 (0::nat)) + snd (int_rep n) * snd (Pair (1::nat) 0)) (fst (int_rep n) * snd (Pair (1::nat) 0) + snd (int_rep n) * fst (Pair 1 (0::nat)))) (int_rep n)
+  ← rewrite int_rel_def goal=7
+    #[8] fst (Pair (fst (int_rep n) * fst (Pair 1 (0::nat)) + snd (int_rep n) * snd (Pair (1::nat) 0)) (fst (int_rep n) * snd (Pair (1::nat) 0) + snd (int_rep n) * fst (Pair 1 (0::nat)))) + snd (int_rep n) = fst (int_rep n) + snd (Pair (fst (int_rep n) * fst (Pair 1 (0::nat)) + snd (int_rep n) * snd (Pair (1::nat) 0)) (fst (int_rep n) * snd (Pair (1::nat) 0) + snd (int_rep n) * fst (Pair 1 (0::nat))))
+  ← rewrite fst_def_1 goal=8
+    #[9] fst (int_rep n) * fst (Pair 1 (0::nat)) + snd (int_rep n) * snd (Pair (1::nat) 0) + snd (int_rep n) = fst (int_rep n) + snd (Pair (fst (int_rep n) * 1 + snd (int_rep n) * snd (Pair (1::nat) 0)) (fst (int_rep n) * snd (Pair (1::nat) 0) + snd (int_rep n) * 1))
+  ← rewrite snd_def_1 goal=9
+    #[10] fst (int_rep n) * fst (Pair 1 (0::nat)) + snd (int_rep n) * 0 + snd (int_rep n) = fst (int_rep n) + (fst (int_rep n) * snd (Pair (1::nat) 0) + snd (int_rep n) * 1)
+  ← rewrite fst_def_1 goal=10
+    #[11] fst (int_rep n) * 1 + snd (int_rep n) * 0 + snd (int_rep n) = fst (int_rep n) + (fst (int_rep n) * snd (Pair (1::nat) 0) + snd (int_rep n) * 1)
+  ← rewrite snd_def_1 goal=11
+    #[12] fst (int_rep n) * 1 + snd (int_rep n) * 0 + snd (int_rep n) = fst (int_rep n) + (fst (int_rep n) * 0 + snd (int_rep n) * 1)
+  nat_norm goal=12
+qed
 
 theorem mul_shuffle0
   fixes m :: int, n :: int, p :: int
@@ -590,10 +1799,77 @@ theorem int_power_add
 theorem int_add_0_right
   fixes n :: int
   prop n + 0 = n
+proof
+  → forward int_class_rep param_x=n goal=0
+    #[1] int_class (int_rep n) = n
+  → forward int_zero_class goal=0
+    #[2] 0 = int_class (Pair 0 0)
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[1]
+    #[3] n = int_class (int_rep n)
+  ← rewrite source=prev goal=0 facts=[3]
+    #[4] int_class (int_rep n) + 0 = int_class (int_rep n)
+  ← rewrite source=prev goal=4 facts=[2]
+    #[5] int_class (int_rep n) + int_class (Pair 0 0) = int_class (int_rep n)
+  ← rewrite int_add_class goal=5
+    #[6] int_class (Pair (fst (int_rep n) + fst (Pair 0 (0::nat))) (snd (int_rep n) + snd (Pair (0::nat) 0))) = int_class (int_rep n)
+  ← rule int_class_rel goal=6
+    #[7] int_rel (Pair (fst (int_rep n) + fst (Pair 0 (0::nat))) (snd (int_rep n) + snd (Pair (0::nat) 0))) (int_rep n)
+  ← rewrite int_rel_def goal=7
+    #[8] fst (Pair (fst (int_rep n) + fst (Pair 0 (0::nat))) (snd (int_rep n) + snd (Pair (0::nat) 0))) + snd (int_rep n) = fst (int_rep n) + snd (Pair (fst (int_rep n) + fst (Pair 0 (0::nat))) (snd (int_rep n) + snd (Pair (0::nat) 0)))
+  ← rewrite fst_def_1 goal=8
+    #[9] fst (int_rep n) + fst (Pair 0 (0::nat)) + snd (int_rep n) = fst (int_rep n) + snd (Pair (fst (int_rep n) + 0) (snd (int_rep n) + snd (Pair (0::nat) 0)))
+  ← rewrite snd_def_1 goal=9
+    #[10] fst (int_rep n) + fst (Pair 0 (0::nat)) + snd (int_rep n) = fst (int_rep n) + (snd (int_rep n) + snd (Pair (0::nat) 0))
+  ← rewrite fst_def_1 goal=10
+    #[11] fst (int_rep n) + 0 + snd (int_rep n) = fst (int_rep n) + (snd (int_rep n) + snd (Pair (0::nat) 0))
+  ← rewrite snd_def_1 goal=11
+    #[12] fst (int_rep n) + 0 + snd (int_rep n) = fst (int_rep n) + (snd (int_rep n) + 0)
+  nat_norm goal=12
+qed
+
+theorem add_simpl_r
+  fixes m :: int, n :: int
+  prop n + m - m = n
+proof
+  ← rewrite int_minus_def goal=0
+    #[1] n + m + -m = n
+  ← rewrite int_add_assoc sym=true goal=1
+    #[2] n + (m + -m) = n
+  ← rewrite int_uminus_add goal=2
+    #[3] n + 0 = n
+  ← rewrite int_add_0_right goal=3
+qed
 
 theorem int_add_0_left
   fixes n :: int
   prop 0 + n = n
+proof
+  → forward int_class_rep param_x=n goal=0
+    #[1] int_class (int_rep n) = n
+  → forward int_zero_class goal=0
+    #[2] 0 = int_class (Pair 0 0)
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[1]
+    #[3] n = int_class (int_rep n)
+  ← rewrite source=prev goal=0 facts=[2]
+    #[4] int_class (Pair 0 0) + n = n
+  ← rewrite source=prev goal=4 facts=[3]
+    #[5] int_class (Pair 0 0) + int_class (int_rep n) = int_class (int_rep n)
+  ← rewrite int_add_class goal=5
+    #[6] int_class (Pair (fst (Pair 0 (0::nat)) + fst (int_rep n)) (snd (Pair (0::nat) 0) + snd (int_rep n))) = int_class (int_rep n)
+  ← rule int_class_rel goal=6
+    #[7] int_rel (Pair (fst (Pair 0 (0::nat)) + fst (int_rep n)) (snd (Pair (0::nat) 0) + snd (int_rep n))) (int_rep n)
+  ← rewrite int_rel_def goal=7
+    #[8] fst (Pair (fst (Pair 0 (0::nat)) + fst (int_rep n)) (snd (Pair (0::nat) 0) + snd (int_rep n))) + snd (int_rep n) = fst (int_rep n) + snd (Pair (fst (Pair 0 (0::nat)) + fst (int_rep n)) (snd (Pair (0::nat) 0) + snd (int_rep n)))
+  ← rewrite fst_def_1 goal=8
+    #[9] fst (Pair 0 (0::nat)) + fst (int_rep n) + snd (int_rep n) = fst (int_rep n) + snd (Pair (0 + fst (int_rep n)) (snd (Pair (0::nat) 0) + snd (int_rep n)))
+  ← rewrite snd_def_1 goal=9
+    #[10] fst (Pair 0 (0::nat)) + fst (int_rep n) + snd (int_rep n) = fst (int_rep n) + (snd (Pair (0::nat) 0) + snd (int_rep n))
+  ← rewrite fst_def_1 goal=10
+    #[11] 0 + fst (int_rep n) + snd (int_rep n) = fst (int_rep n) + (snd (Pair (0::nat) 0) + snd (int_rep n))
+  ← rewrite snd_def_1 goal=11
+    #[12] 0 + fst (int_rep n) + snd (int_rep n) = fst (int_rep n) + (0 + snd (int_rep n))
+  nat_norm goal=12
+qed
 
 theorem int_sub_n_0
   fixes n :: int
@@ -602,18 +1878,174 @@ theorem int_sub_n_0
 theorem int_mul_0_l
   fixes n :: int
   prop 0 * n = 0
+proof
+  → forward int_class_rep param_x=n goal=0
+    #[1] int_class (int_rep n) = n
+  → forward int_zero_class goal=0
+    #[2] 0 = int_class (Pair 0 0)
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[1]
+    #[3] n = int_class (int_rep n)
+  ← rewrite source=prev goal=0 facts=[2]
+    #[4] int_class (Pair 0 0) * n = int_class (Pair 0 0)
+  ← rewrite source=prev goal=4 facts=[3]
+    #[5] int_class (Pair 0 0) * int_class (int_rep n) = int_class (Pair 0 0)
+  ← rewrite int_mul_class goal=5
+    #[6] int_class (Pair (fst (Pair 0 (0::nat)) * fst (int_rep n) + snd (Pair (0::nat) 0) * snd (int_rep n)) (fst (Pair 0 (0::nat)) * snd (int_rep n) + snd (Pair (0::nat) 0) * fst (int_rep n))) = int_class (Pair 0 0)
+  ← rule int_class_rel goal=6
+    #[7] int_rel (Pair (fst (Pair 0 (0::nat)) * fst (int_rep n) + snd (Pair (0::nat) 0) * snd (int_rep n)) (fst (Pair 0 (0::nat)) * snd (int_rep n) + snd (Pair (0::nat) 0) * fst (int_rep n))) (Pair 0 0)
+  ← rewrite int_rel_def goal=7
+    #[8] fst (Pair (fst (Pair 0 (0::nat)) * fst (int_rep n) + snd (Pair (0::nat) 0) * snd (int_rep n)) (fst (Pair 0 (0::nat)) * snd (int_rep n) + snd (Pair (0::nat) 0) * fst (int_rep n))) + snd (Pair (0::nat) 0) = fst (Pair 0 (0::nat)) + snd (Pair (fst (Pair 0 (0::nat)) * fst (int_rep n) + snd (Pair (0::nat) 0) * snd (int_rep n)) (fst (Pair 0 (0::nat)) * snd (int_rep n) + snd (Pair (0::nat) 0) * fst (int_rep n)))
+  ← rewrite fst_def_1 goal=8
+    #[9] fst (Pair 0 (0::nat)) * fst (int_rep n) + snd (Pair (0::nat) 0) * snd (int_rep n) + snd (Pair (0::nat) 0) = 0 + snd (Pair (0 * fst (int_rep n) + snd (Pair (0::nat) 0) * snd (int_rep n)) (0 * snd (int_rep n) + snd (Pair (0::nat) 0) * fst (int_rep n)))
+  ← rewrite snd_def_1 goal=9
+    #[10] fst (Pair 0 (0::nat)) * fst (int_rep n) + 0 * snd (int_rep n) + 0 = 0 + (0 * snd (int_rep n) + snd (Pair (0::nat) 0) * fst (int_rep n))
+  ← rewrite fst_def_1 goal=10
+    #[11] 0 * fst (int_rep n) + 0 * snd (int_rep n) + 0 = 0 + (0 * snd (int_rep n) + snd (Pair (0::nat) 0) * fst (int_rep n))
+  ← rewrite snd_def_1 goal=11
+    #[12] 0 * fst (int_rep n) + 0 * snd (int_rep n) + 0 = 0 + (0 * snd (int_rep n) + 0 * fst (int_rep n))
+  nat_norm goal=12
+qed
 
 theorem int_pow_1_r
   fixes n :: int
   prop n ^ (1::nat) = n
 
-theorem int_less
-  fixes m :: int, n :: int
-  prop m < n <--> m - n < 0
-
 theorem int_leq
   fixes m :: int, n :: int
   prop m <= n <--> m - n <= 0
+proof
+  → forward int_class_rep param_x=m goal=0
+    #[1] int_class (int_rep m) = m
+  → forward int_class_rep param_x=n goal=0
+    #[2] int_class (int_rep n) = n
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[1]
+    #[3] m = int_class (int_rep m)
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[2]
+    #[4] n = int_class (int_rep n)
+  ← rewrite source=prev goal=0 facts=[3]
+    #[5] int_class (int_rep m) <= n <--> int_class (int_rep m) - n <= 0
+  ← rewrite source=prev goal=5 facts=[4]
+    #[6] int_class (int_rep m) <= int_class (int_rep n) <--> int_class (int_rep m) - int_class (int_rep n) <= 0
+  ← rewrite int_le_class goal=6
+    #[7] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m) <--> int_class (int_rep m) - int_class (int_rep n) <= 0
+  ← rewrite int_minus_def goal=7
+    #[8] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m) <--> int_class (int_rep m) + -(int_class (int_rep n)) <= 0
+  ← rewrite int_neg_class goal=8
+    #[9] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m) <--> int_class (int_rep m) + int_class (Pair (snd (int_rep n)) (fst (int_rep n))) <= 0
+  ← rewrite int_add_class goal=9
+    #[10] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m) <--> int_class (Pair (fst (int_rep m) + fst (Pair (snd (int_rep n)) (fst (int_rep n)))) (snd (int_rep m) + snd (Pair (snd (int_rep n)) (fst (int_rep n))))) <= 0
+  ← rewrite int_zero_class goal=10
+    #[11] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m) <--> int_class (Pair (fst (int_rep m) + fst (Pair (snd (int_rep n)) (fst (int_rep n)))) (snd (int_rep m) + snd (Pair (snd (int_rep n)) (fst (int_rep n))))) <= int_class (Pair 0 0)
+  ← rewrite int_le_class goal=11
+    #[12] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m) <--> fst (Pair (fst (int_rep m) + fst (Pair (snd (int_rep n)) (fst (int_rep n)))) (snd (int_rep m) + snd (Pair (snd (int_rep n)) (fst (int_rep n))))) + snd (Pair (0::nat) 0) <= fst (Pair 0 (0::nat)) + snd (Pair (fst (int_rep m) + fst (Pair (snd (int_rep n)) (fst (int_rep n)))) (snd (int_rep m) + snd (Pair (snd (int_rep n)) (fst (int_rep n)))))
+  ← rewrite fst_def_1 goal=12
+    #[13] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m) <--> fst (int_rep m) + fst (Pair (snd (int_rep n)) (fst (int_rep n))) + snd (Pair (0::nat) 0) <= 0 + snd (Pair (fst (int_rep m) + snd (int_rep n)) (snd (int_rep m) + snd (Pair (snd (int_rep n)) (fst (int_rep n)))))
+  ← rewrite snd_def_1 goal=13
+    #[14] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m) <--> fst (int_rep m) + fst (Pair (snd (int_rep n)) (fst (int_rep n))) + 0 <= 0 + (snd (int_rep m) + snd (Pair (snd (int_rep n)) (fst (int_rep n))))
+  ← rewrite fst_def_1 goal=14
+    #[15] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m) <--> fst (int_rep m) + snd (int_rep n) + 0 <= 0 + (snd (int_rep m) + snd (Pair (snd (int_rep n)) (fst (int_rep n))))
+  ← rewrite snd_def_1 goal=15
+    #[16] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m) <--> fst (int_rep m) + snd (int_rep n) + 0 <= 0 + (snd (int_rep m) + fst (int_rep n))
+  ← rewrite add_0_right goal=16
+    #[17] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m) <--> fst (int_rep m) + snd (int_rep n) <= 0 + (snd (int_rep m) + fst (int_rep n))
+  ← rewrite nat_plus_def_1 goal=17
+    #[18] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m) <--> fst (int_rep m) + snd (int_rep n) <= snd (int_rep m) + fst (int_rep n)
+  ← rule iff_i goal=18
+    #[19] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m) --> fst (int_rep m) + snd (int_rep n) <= snd (int_rep m) + fst (int_rep n)
+    #[20] fst (int_rep m) + snd (int_rep n) <= snd (int_rep m) + fst (int_rep n) --> fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m)
+  ← intro goal=19
+    #[21] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m)
+    #[22] fst (int_rep m) + snd (int_rep n) <= snd (int_rep m) + fst (int_rep n)
+  cut "fst (int_rep n) + snd (int_rep m) = snd (int_rep m) + fst (int_rep n)" goal=22
+    #[23] fst (int_rep n) + snd (int_rep m) = snd (int_rep m) + fst (int_rep n)
+  ← rule add_comm param_x="fst (int_rep n)" param_y="snd (int_rep m)" goal=23
+    #[24] fst (int_rep n) + snd (int_rep m) = snd (int_rep m) + fst (int_rep n)
+  → rewrite source=prev target=fact goal=22 facts=[24,21]
+  ← intro goal=20
+    #[25] fst (int_rep m) + snd (int_rep n) <= snd (int_rep m) + fst (int_rep n)
+    #[26] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m)
+  cut "snd (int_rep m) + fst (int_rep n) = fst (int_rep n) + snd (int_rep m)" goal=26
+    #[27] snd (int_rep m) + fst (int_rep n) = fst (int_rep n) + snd (int_rep m)
+  ← rule add_comm param_x="snd (int_rep m)" param_y="fst (int_rep n)" goal=27
+    #[28] snd (int_rep m) + fst (int_rep n) = fst (int_rep n) + snd (int_rep m)
+  ← rewrite add_comm loc=1 goal=26
+qed
+
+theorem int_sub_eq_0
+  fixes m :: int, n :: int
+  prop m - n = 0 <--> m = n
+proof
+  ← rule iff_i goal=0
+    #[1] m - n = 0 --> m = n
+    #[2] m = n --> m - n = 0
+  ← intro goal=1
+    #[3] m - n = 0
+    #[4] m = n
+  → rewrite int_minus_def sym=false target=fact goal=4 facts=[3]
+    #[5] m + -n = 0
+  → forward int_uminus_add param_x=n goal=4
+    #[6] n + -n = 0
+  cut "m + -n = n + -n" goal=4
+    #[7] m + -n = n + -n
+  ← rewrite source=prev goal=7 facts=[5]
+    #[8] 0 = n + -n
+  ← rewrite source=prev goal=8 facts=[6]
+    #[9] 0 = n + -n
+  ← rule int_add_cancel_right goal=4 facts=[7]
+  ← intro goal=2
+    #[10] m = n
+    #[11] m - n = 0
+  ← rewrite int_minus_def goal=11
+    #[12] m + -n = 0
+  ← rewrite source=prev goal=12 facts=[10]
+    #[13] n + -n = 0
+  ← rule int_uminus_add param_x=n goal=13
+qed
+
+theorem int_less
+  fixes m :: int, n :: int
+  prop m < n <--> m - n < 0
+proof
+  ← rule iff_i goal=0
+    #[1] m < n --> m - n < 0
+    #[2] m - n < 0 --> m < n
+  ← intro goal=1
+    #[3] m < n
+    #[4] m - n < 0
+  → rewrite int_less_def sym=false target=fact goal=2 facts=[1]
+    #[5] m <= n & ~(m = n) --> m - n <= 0 & ~(m - n = 0)
+  cut "m <= n & ~(m = n)" goal=4
+    #[6] m <= n & ~(m = n)
+  ← rewrite int_less_def sym=true goal=6
+  → forward conj_d1 goal=4 facts=[6]
+    #[7] m <= n
+  → forward conj_d2 goal=4 facts=[6]
+    #[8] ~(m = n)
+  → rewrite int_leq sym=false target=fact goal=4 facts=[7]
+    #[9] m - n <= 0
+  → rewrite int_sub_eq_0 sym=true target=fact goal=4 facts=[8]
+    #[10] ~(m - n = 0)
+  ← rewrite int_less_def goal=4
+    #[11] m - n <= 0 & ~(m - n = 0)
+  ← rule conj_i goal=11 facts=[9,10]
+  ← intro goal=2
+    #[12] m - n < 0
+    #[13] m < n
+  cut "m - n <= 0 & ~(m - n = 0)" goal=13
+    #[14] m - n <= 0 & ~(m - n = 0)
+  ← rewrite int_less_def sym=true goal=14
+  → forward conj_d1 goal=13 facts=[14]
+    #[15] m - n <= 0
+  → forward conj_d2 goal=13 facts=[14]
+    #[16] ~(m - n = 0)
+  → rewrite int_leq sym=true target=fact goal=13 facts=[15]
+    #[17] m <= n
+  → rewrite int_sub_eq_0 sym=false target=fact goal=13 facts=[16]
+    #[18] ~(m = n)
+  ← rewrite int_less_def goal=13
+    #[19] m <= n & ~(m = n)
+  ← rule conj_i goal=19 facts=[17,18]
+qed
 
 theorem int_gt
   fixes m :: int, n :: int
@@ -623,9 +2055,54 @@ theorem int_geq
   fixes m :: int, n :: int
   prop m >= n <--> m - n >= 0
 
-theorem int_lesseq_0
-  fixes m :: int, n :: int
-  prop m <= 0 <--> m < 1
+theorem int_lt_succ_le
+  fixes x :: int, y :: int
+  prop x < y <--> x + 1 <= y
+proof
+  → forward int_class_rep param_x=x goal=0
+    #[1] int_class (int_rep x) = x
+  → forward int_class_rep param_x=y goal=0
+    #[2] int_class (int_rep y) = y
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[1]
+    #[3] x = int_class (int_rep x)
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[2]
+    #[4] y = int_class (int_rep y)
+  ← rewrite source=prev goal=0 facts=[3]
+    #[5] int_class (int_rep x) < y <--> int_class (int_rep x) + 1 <= y
+  ← rewrite source=prev goal=5 facts=[4]
+    #[6] int_class (int_rep x) < int_class (int_rep y) <--> int_class (int_rep x) + 1 <= int_class (int_rep y)
+  → forward int_one_class goal=6
+    #[7] 1 = int_class (Pair 1 0)
+  ← rewrite source=prev goal=6 facts=[7]
+    #[8] int_class (int_rep x) < int_class (int_rep y) <--> int_class (int_rep x) + int_class (Pair 1 0) <= int_class (int_rep y)
+  ← rewrite int_add_class goal=8
+    #[9] int_class (int_rep x) < int_class (int_rep y) <--> int_class (Pair (fst (int_rep x) + fst (Pair 1 (0::nat))) (snd (int_rep x) + snd (Pair (1::nat) 0))) <= int_class (int_rep y)
+  ← rewrite int_less_def goal=9
+    #[10] int_class (int_rep x) <= int_class (int_rep y) & ~(int_class (int_rep x) = int_class (int_rep y)) <--> int_class (Pair (fst (int_rep x) + fst (Pair 1 (0::nat))) (snd (int_rep x) + snd (Pair (1::nat) 0))) <= int_class (int_rep y)
+  ← rewrite int_class_eq goal=10
+    #[11] int_class (int_rep x) <= int_class (int_rep y) & ~(int_rel (int_rep x) (int_rep y)) <--> int_class (Pair (fst (int_rep x) + fst (Pair 1 (0::nat))) (snd (int_rep x) + snd (Pair (1::nat) 0))) <= int_class (int_rep y)
+  ← rewrite int_rel_def goal=11
+    #[12] int_class (int_rep x) <= int_class (int_rep y) & ~(fst (int_rep x) + snd (int_rep y) = fst (int_rep y) + snd (int_rep x)) <--> int_class (Pair (fst (int_rep x) + fst (Pair 1 (0::nat))) (snd (int_rep x) + snd (Pair (1::nat) 0))) <= int_class (int_rep y)
+  ← rewrite int_le_class goal=12
+    #[13] fst (int_rep x) + snd (int_rep y) <= fst (int_rep y) + snd (int_rep x) & ~(fst (int_rep x) + snd (int_rep y) = fst (int_rep y) + snd (int_rep x)) <--> fst (Pair (fst (int_rep x) + fst (Pair 1 (0::nat))) (snd (int_rep x) + snd (Pair (1::nat) 0))) + snd (int_rep y) <= fst (int_rep y) + snd (Pair (fst (int_rep x) + fst (Pair 1 (0::nat))) (snd (int_rep x) + snd (Pair (1::nat) 0)))
+  ← rewrite fst_def_1 goal=13
+    #[14] fst (int_rep x) + snd (int_rep y) <= fst (int_rep y) + snd (int_rep x) & ~(fst (int_rep x) + snd (int_rep y) = fst (int_rep y) + snd (int_rep x)) <--> fst (int_rep x) + fst (Pair 1 (0::nat)) + snd (int_rep y) <= fst (int_rep y) + snd (Pair (fst (int_rep x) + 1) (snd (int_rep x) + snd (Pair (1::nat) 0)))
+  ← rewrite snd_def_1 goal=14
+    #[15] fst (int_rep x) + snd (int_rep y) <= fst (int_rep y) + snd (int_rep x) & ~(fst (int_rep x) + snd (int_rep y) = fst (int_rep y) + snd (int_rep x)) <--> fst (int_rep x) + fst (Pair 1 (0::nat)) + snd (int_rep y) <= fst (int_rep y) + (snd (int_rep x) + snd (Pair (1::nat) 0))
+  ← rewrite fst_def_1 goal=15
+    #[16] fst (int_rep x) + snd (int_rep y) <= fst (int_rep y) + snd (int_rep x) & ~(fst (int_rep x) + snd (int_rep y) = fst (int_rep y) + snd (int_rep x)) <--> fst (int_rep x) + 1 + snd (int_rep y) <= fst (int_rep y) + (snd (int_rep x) + snd (Pair (1::nat) 0))
+  ← rewrite snd_def_1 goal=16
+    #[17] fst (int_rep x) + snd (int_rep y) <= fst (int_rep y) + snd (int_rep x) & ~(fst (int_rep x) + snd (int_rep y) = fst (int_rep y) + snd (int_rep x)) <--> fst (int_rep x) + 1 + snd (int_rep y) <= fst (int_rep y) + (snd (int_rep x) + 0)
+  ← rewrite add_0_right goal=17
+    #[18] fst (int_rep x) + snd (int_rep y) <= fst (int_rep y) + snd (int_rep x) & ~(fst (int_rep x) + snd (int_rep y) = fst (int_rep y) + snd (int_rep x)) <--> fst (int_rep x) + 1 + snd (int_rep y) <= fst (int_rep y) + snd (int_rep x)
+  ← rewrite add_1_right goal=18
+    #[19] fst (int_rep x) + snd (int_rep y) <= fst (int_rep y) + snd (int_rep x) & ~(fst (int_rep x) + snd (int_rep y) = fst (int_rep y) + snd (int_rep x)) <--> Suc (fst (int_rep x)) + snd (int_rep y) <= fst (int_rep y) + snd (int_rep x)
+  ← rewrite nat_plus_def_2 goal=19
+    #[20] fst (int_rep x) + snd (int_rep y) <= fst (int_rep y) + snd (int_rep x) & ~(fst (int_rep x) + snd (int_rep y) = fst (int_rep y) + snd (int_rep x)) <--> Suc (fst (int_rep x) + snd (int_rep y)) <= fst (int_rep y) + snd (int_rep x)
+  ← rewrite less_lesseq sym=true goal=20
+    #[21] fst (int_rep x) + snd (int_rep y) < fst (int_rep y) + snd (int_rep x) <--> Suc (fst (int_rep x) + snd (int_rep y)) <= fst (int_rep y) + snd (int_rep x)
+  ← rewrite lesseq_suc_less sym=true goal=21
+qed
 
 theorem int_greater_less
   fixes m :: int
@@ -646,6 +2123,121 @@ theorem int_neg_mul_less
 theorem int_pos_mul_less_eq
   fixes c :: int, m :: int, n :: int
   prop c > 0 --> m <= n <--> c * m <= c * n
+proof
+  ← intro goal=0
+    #[1] c > 0
+    #[2] m <= n <--> c * m <= c * n
+  → forward int_class_rep param_x=c goal=1
+    #[3] int_class (int_rep c) = c
+  → forward int_le_refl param_x=c goal=1
+    #[4] c <= c
+  → rewrite greater_def sym=false target=fact goal=2 facts=[1]
+    #[5] 0 < c
+  → rewrite int_lt_succ_le sym=false target=fact goal=2 facts=[5]
+    #[6] 0 + 1 <= c
+  → forward int_one_class goal=2
+    #[7] 1 = int_class (Pair 1 0)
+  → rewrite int_add_0_left sym=false target=fact goal=2 facts=[6]
+    #[8] 1 <= c
+  → rewrite eq_sym_eq sym=false target=fact goal=2 facts=[3]
+    #[9] c = int_class (int_rep c)
+  → rewrite source=prev target=fact goal=2 facts=[7,8]
+    #[10] int_class (Pair 1 0) <= c
+  → rewrite source=prev target=fact goal=2 facts=[9,10]
+    #[11] int_class (Pair 1 0) <= int_class (int_rep c)
+  → rewrite int_le_class sym=false target=fact goal=2 facts=[11]
+    #[12] fst (Pair 1 (0::nat)) + snd (int_rep c) <= fst (int_rep c) + snd (Pair (1::nat) 0)
+  → rewrite fst_def_1 sym=false target=fact goal=2 facts=[12]
+    #[13] 1 + snd (int_rep c) <= fst (int_rep c) + snd (Pair (1::nat) 0)
+  → rewrite snd_def_1 sym=false target=fact goal=2 facts=[13]
+    #[14] 1 + snd (int_rep c) <= fst (int_rep c) + 0
+  → rewrite add_0_right sym=false target=fact goal=2 facts=[14]
+    #[15] 1 + snd (int_rep c) <= fst (int_rep c)
+  → rewrite add_1_left sym=false target=fact goal=2 facts=[15]
+    #[16] Suc (snd (int_rep c)) <= fst (int_rep c)
+  → rewrite lesseq_suc_less sym=false target=fact goal=2 facts=[16]
+    #[17] snd (int_rep c) < fst (int_rep c)
+  → rewrite less_exist sym=false target=fact goal=2 facts=[17]
+    #[18] ?d. fst (int_rep c) = snd (int_rep c) + Suc d
+  elim d goal=2 facts=[18]
+    #[19] _VAR d
+    #[20] fst (int_rep c) = snd (int_rep c) + Suc d
+    #[21] m <= n <--> c * m <= c * n
+  cut "c = int_class (Pair (Suc d) 0)" goal=21
+    #[22] c = int_class (Pair (Suc d) 0)
+  ← rewrite source=prev goal=22 facts=[9]
+    #[23] int_class (int_rep c) = int_class (Pair (Suc d) 0)
+  ← rewrite int_class_eq goal=23
+    #[24] int_rel (int_rep c) (Pair (Suc d) 0)
+  ← rewrite int_rel_def goal=24
+    #[25] fst (int_rep c) + snd (Pair (Suc d) 0) = fst (Pair (Suc d) (0::nat)) + snd (int_rep c)
+  ← rewrite snd_def_1 goal=25
+    #[26] fst (int_rep c) + 0 = fst (Pair (Suc d) (0::nat)) + snd (int_rep c)
+  ← rewrite fst_def_1 goal=26
+    #[27] fst (int_rep c) + 0 = Suc d + snd (int_rep c)
+  ← rewrite add_0_right goal=27
+    #[28] fst (int_rep c) = Suc d + snd (int_rep c)
+  ← rewrite source=prev goal=28 facts=[20]
+    #[29] snd (int_rep c) + Suc d = Suc d + snd (int_rep c)
+  nat_norm goal=29
+    #[30] snd (int_rep c) + Suc d = Suc d + snd (int_rep c)
+  → forward int_class_rep param_x=m goal=21
+    #[31] int_class (int_rep m) = m
+  → forward int_class_rep param_x=n goal=21
+    #[32] int_class (int_rep n) = n
+  → rewrite eq_sym_eq sym=false target=fact goal=21 facts=[31]
+    #[33] m = int_class (int_rep m)
+  → rewrite eq_sym_eq sym=false target=fact goal=21 facts=[32]
+    #[34] n = int_class (int_rep n)
+  ← rewrite source=prev goal=21 facts=[22]
+    #[35] m <= n <--> int_class (Pair (Suc d) 0) * m <= int_class (Pair (Suc d) 0) * n
+  ← rewrite source=prev goal=35 facts=[33]
+    #[36] int_class (int_rep m) <= n <--> int_class (Pair (Suc d) 0) * int_class (int_rep m) <= int_class (Pair (Suc d) 0) * n
+  ← rewrite source=prev goal=36 facts=[34]
+    #[37] int_class (int_rep m) <= int_class (int_rep n) <--> int_class (Pair (Suc d) 0) * int_class (int_rep m) <= int_class (Pair (Suc d) 0) * int_class (int_rep n)
+  ← rewrite int_mul_class goal=37
+    #[38] int_class (int_rep m) <= int_class (int_rep n) <--> int_class (Pair (fst (Pair (Suc d) (0::nat)) * fst (int_rep m) + snd (Pair (Suc d) 0) * snd (int_rep m)) (fst (Pair (Suc d) (0::nat)) * snd (int_rep m) + snd (Pair (Suc d) 0) * fst (int_rep m))) <= int_class (Pair (fst (Pair (Suc d) (0::nat)) * fst (int_rep n) + snd (Pair (Suc d) 0) * snd (int_rep n)) (fst (Pair (Suc d) (0::nat)) * snd (int_rep n) + snd (Pair (Suc d) 0) * fst (int_rep n)))
+  ← rewrite fst_def_1 goal=38
+    #[39] int_class (int_rep m) <= int_class (int_rep n) <--> int_class (Pair (Suc d * fst (int_rep m) + snd (Pair (Suc d) 0) * snd (int_rep m)) (Suc d * snd (int_rep m) + snd (Pair (Suc d) 0) * fst (int_rep m))) <= int_class (Pair (Suc d * fst (int_rep n) + snd (Pair (Suc d) 0) * snd (int_rep n)) (Suc d * snd (int_rep n) + snd (Pair (Suc d) 0) * fst (int_rep n)))
+  ← rewrite snd_def_1 goal=39
+    #[40] int_class (int_rep m) <= int_class (int_rep n) <--> int_class (Pair (Suc d * fst (int_rep m) + 0 * snd (int_rep m)) (Suc d * snd (int_rep m) + 0 * fst (int_rep m))) <= int_class (Pair (Suc d * fst (int_rep n) + 0 * snd (int_rep n)) (Suc d * snd (int_rep n) + 0 * fst (int_rep n)))
+  ← rewrite nat_times_def_1 goal=40
+    #[41] int_class (int_rep m) <= int_class (int_rep n) <--> int_class (Pair (Suc d * fst (int_rep m) + 0) (Suc d * snd (int_rep m) + 0)) <= int_class (Pair (Suc d * fst (int_rep n) + 0) (Suc d * snd (int_rep n) + 0))
+  ← rewrite add_0_right goal=41
+    #[42] int_class (int_rep m) <= int_class (int_rep n) <--> int_class (Pair (Suc d * fst (int_rep m)) (Suc d * snd (int_rep m))) <= int_class (Pair (Suc d * fst (int_rep n)) (Suc d * snd (int_rep n)))
+  ← rewrite int_le_class goal=42
+    #[43] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m) <--> fst (Pair (Suc d * fst (int_rep m)) (Suc d * snd (int_rep m))) + snd (Pair (Suc d * fst (int_rep n)) (Suc d * snd (int_rep n))) <= fst (Pair (Suc d * fst (int_rep n)) (Suc d * snd (int_rep n))) + snd (Pair (Suc d * fst (int_rep m)) (Suc d * snd (int_rep m)))
+  ← rewrite fst_def_1 goal=43
+    #[44] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m) <--> Suc d * fst (int_rep m) + snd (Pair (Suc d * fst (int_rep n)) (Suc d * snd (int_rep n))) <= Suc d * fst (int_rep n) + snd (Pair (Suc d * fst (int_rep m)) (Suc d * snd (int_rep m)))
+  ← rewrite snd_def_1 goal=44
+    #[45] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m) <--> Suc d * fst (int_rep m) + Suc d * snd (int_rep n) <= Suc d * fst (int_rep n) + Suc d * snd (int_rep m)
+  ← rewrite distrib_l sym=true goal=45
+    #[46] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m) <--> Suc d * (fst (int_rep m) + snd (int_rep n)) <= Suc d * (fst (int_rep n) + snd (int_rep m))
+  ← rewrite le_mult_lcancel goal=46
+    #[47] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m) <--> Suc d = 0 | fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m)
+  ← rule iff_i goal=47
+    #[48] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m) --> Suc d = 0 | fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m)
+    #[49] Suc d = 0 | fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m) --> fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m)
+  ← intro goal=48
+    #[50] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m)
+    #[51] Suc d = 0 | fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m)
+  ← rule disj_i2 goal=51
+  ← intro goal=49
+    #[52] Suc d = 0 | fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m)
+    #[53] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m)
+  ← rule disj_e goal=53 facts=[52]
+    #[54] Suc d = 0 --> fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m)
+    #[55] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m) --> fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m)
+  ← intro goal=54
+    #[56] Suc d = 0
+    #[57] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m)
+  → rewrite eq_sym_eq sym=false target=fact goal=57 facts=[56]
+    #[58] 0 = Suc d
+  → forward nat_zero_Suc_neq param_n=d goal=57
+    #[59] ~(0 = Suc d)
+  ← rule neg_e_gen goal=57 facts=[59,58]
+    #[60] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m)
+qed
 
 theorem int_neg_mul_less_eq
   fixes c :: int, m :: int, n :: int
@@ -722,10 +2314,85 @@ theorem int_geq_mul_pos
 theorem int_leq_pair_plus
   fixes a :: int, b :: int, c :: int, d :: int
   prop a <= b --> c <= d --> a + c <= b + d
+proof
+  ← intro goal=0
+    #[1] a <= b
+    #[2] c <= d
+    #[3] a + c <= b + d
+  → forward int_class_rep param_x=a goal=1
+    #[4] int_class (int_rep a) = a
+  → forward int_class_rep param_x=b goal=1
+    #[5] int_class (int_rep b) = b
+  → forward int_class_rep param_x=c goal=1
+    #[6] int_class (int_rep c) = c
+  → forward int_class_rep param_x=d goal=1
+    #[7] int_class (int_rep d) = d
+  → rewrite eq_sym_eq sym=false target=fact goal=3 facts=[4]
+    #[8] a = int_class (int_rep a)
+  → rewrite eq_sym_eq sym=false target=fact goal=3 facts=[5]
+    #[9] b = int_class (int_rep b)
+  → rewrite eq_sym_eq sym=false target=fact goal=3 facts=[6]
+    #[10] c = int_class (int_rep c)
+  → rewrite eq_sym_eq sym=false target=fact goal=3 facts=[7]
+    #[11] d = int_class (int_rep d)
+  → rewrite source=prev target=fact goal=3 facts=[8,1]
+    #[12] int_class (int_rep a) <= b
+  → rewrite source=prev target=fact goal=3 facts=[9,12]
+    #[13] int_class (int_rep a) <= int_class (int_rep b)
+  → rewrite source=prev target=fact goal=3 facts=[10,2]
+    #[14] int_class (int_rep c) <= d
+  → rewrite source=prev target=fact goal=3 facts=[11,14]
+    #[15] int_class (int_rep c) <= int_class (int_rep d)
+  → rewrite int_le_class sym=false target=fact goal=3 facts=[13]
+    #[16] fst (int_rep a) + snd (int_rep b) <= fst (int_rep b) + snd (int_rep a)
+  → rewrite int_le_class sym=false target=fact goal=3 facts=[15]
+    #[17] fst (int_rep c) + snd (int_rep d) <= fst (int_rep d) + snd (int_rep c)
+  ← rewrite source=prev goal=3 facts=[8]
+    #[18] int_class (int_rep a) + c <= b + d
+  ← rewrite source=prev goal=18 facts=[9]
+    #[19] int_class (int_rep a) + c <= int_class (int_rep b) + d
+  ← rewrite source=prev goal=19 facts=[10]
+    #[20] int_class (int_rep a) + int_class (int_rep c) <= int_class (int_rep b) + d
+  ← rewrite source=prev goal=20 facts=[11]
+    #[21] int_class (int_rep a) + int_class (int_rep c) <= int_class (int_rep b) + int_class (int_rep d)
+  ← rewrite int_add_class goal=21
+    #[22] int_class (Pair (fst (int_rep a) + fst (int_rep c)) (snd (int_rep a) + snd (int_rep c))) <= int_class (Pair (fst (int_rep b) + fst (int_rep d)) (snd (int_rep b) + snd (int_rep d)))
+  ← rewrite int_le_class goal=22
+    #[23] fst (Pair (fst (int_rep a) + fst (int_rep c)) (snd (int_rep a) + snd (int_rep c))) + snd (Pair (fst (int_rep b) + fst (int_rep d)) (snd (int_rep b) + snd (int_rep d))) <= fst (Pair (fst (int_rep b) + fst (int_rep d)) (snd (int_rep b) + snd (int_rep d))) + snd (Pair (fst (int_rep a) + fst (int_rep c)) (snd (int_rep a) + snd (int_rep c)))
+  ← rewrite fst_def_1 goal=23
+    #[24] fst (int_rep a) + fst (int_rep c) + snd (Pair (fst (int_rep b) + fst (int_rep d)) (snd (int_rep b) + snd (int_rep d))) <= fst (int_rep b) + fst (int_rep d) + snd (Pair (fst (int_rep a) + fst (int_rep c)) (snd (int_rep a) + snd (int_rep c)))
+  ← rewrite snd_def_1 goal=24
+    #[25] fst (int_rep a) + fst (int_rep c) + (snd (int_rep b) + snd (int_rep d)) <= fst (int_rep b) + fst (int_rep d) + (snd (int_rep a) + snd (int_rep c))
+  → forward le_add2 goal=25 facts=[16,17]
+    #[26] fst (int_rep a) + snd (int_rep b) + (fst (int_rep c) + snd (int_rep d)) <= fst (int_rep b) + snd (int_rep a) + (fst (int_rep d) + snd (int_rep c))
+  cut "(fst (int_rep a) + snd (int_rep b)) + (fst (int_rep c) + snd (int_rep d)) = fst (int_rep a) + fst (int_rep c) + (snd (int_rep b) + snd (int_rep d))" goal=25
+    #[27] fst (int_rep a) + snd (int_rep b) + (fst (int_rep c) + snd (int_rep d)) = fst (int_rep a) + fst (int_rep c) + (snd (int_rep b) + snd (int_rep d))
+  nat_norm goal=27
+    #[28] fst (int_rep a) + snd (int_rep b) + (fst (int_rep c) + snd (int_rep d)) = fst (int_rep a) + fst (int_rep c) + (snd (int_rep b) + snd (int_rep d))
+  cut "(fst (int_rep b) + snd (int_rep a)) + (fst (int_rep d) + snd (int_rep c)) = fst (int_rep b) + fst (int_rep d) + (snd (int_rep a) + snd (int_rep c))" goal=25
+    #[29] fst (int_rep b) + snd (int_rep a) + (fst (int_rep d) + snd (int_rep c)) = fst (int_rep b) + fst (int_rep d) + (snd (int_rep a) + snd (int_rep c))
+  nat_norm goal=29
+    #[30] fst (int_rep b) + snd (int_rep a) + (fst (int_rep d) + snd (int_rep c)) = fst (int_rep b) + fst (int_rep d) + (snd (int_rep a) + snd (int_rep c))
+  → rewrite source=prev target=fact goal=25 facts=[28,26]
+    #[31] fst (int_rep a) + fst (int_rep c) + (snd (int_rep b) + snd (int_rep d)) <= fst (int_rep b) + snd (int_rep a) + (fst (int_rep d) + snd (int_rep c))
+  → rewrite source=prev target=fact goal=25 facts=[30,31]
+qed
 
 theorem int_leq_mul_pos
   fixes a :: int, u :: int, x :: int
   prop x <= u --> a > 0 --> a * x <= a * u
+proof
+  ← intro goal=0
+    #[1] x <= u
+    #[2] a > 0
+    #[3] a * x <= a * u
+  cut "x <= u <--> a * x <= a * u" goal=3
+    #[4] x <= u <--> a * x <= a * u
+  ← rule int_pos_mul_less_eq param_c=a param_m=x param_n=u goal=4
+  → rewrite eq_sym_eq sym=false target=fact goal=3 facts=[4]
+    #[5] a * x <= a * u <--> x <= u
+  ← rewrite source=prev goal=3 facts=[5]
+qed
 
 theorem int_geq_mul_less
   fixes a :: int, l :: int, x :: int
@@ -815,9 +2482,23 @@ theorem int_zero_less_eq_neg
 proof
   ← intro goal=0
     #[1] x < 0
-    #[2] 0 ≤ x
+    #[2] 0 <= x
     #[3] false
-  ← z3 goal=3 facts=[2,1]
+  cut "x <= 0 & ~(x = 0)" goal=3
+    #[4] x <= 0 & ~(x = 0)
+  ← rewrite int_lt_le sym=true goal=4
+  → forward conj_d1 goal=3 facts=[4]
+    #[5] x <= 0
+  cut "0 = x" goal=3
+    #[6] 0 = x
+  ← rewrite int_le_antisym sym=true goal=6
+    #[7] 0 <= x & x <= 0
+  ← rule conj_i goal=7 facts=[2,5]
+  → rewrite eq_sym_eq sym=false target=fact goal=3 facts=[6]
+    #[8] x = 0
+  → rewrite source=prev target=fact goal=3 facts=[8,1]
+    #[9] (0::int) < 0
+  ← resolve int_lt_irrefl goal=3 facts=[9]
 qed
 
 theorem int_pos_neg_eq_0
@@ -867,6 +2548,21 @@ theorem int_simp_less
 theorem int_simp_leq
   fixes c :: int, x :: int
   prop c > 0 --> c * x <= 0 <--> x <= 0
+proof
+  ← intro goal=0
+    #[1] c > 0
+    #[2] c * x <= 0 <--> x <= 0
+  cut "x <= 0 <--> c * x <= c * 0" goal=2
+    #[3] x <= 0 <--> c * x <= c * 0
+  ← rule int_pos_mul_less_eq param_c=c param_m=x param_n="(0::int)" goal=3
+  cut "c * 0 = 0" goal=2
+    #[4] c * 0 = 0
+  ← rule int_mul_0_r param_x=c goal=4
+    #[5] c * 0 = 0
+  → rewrite source=prev target=fact goal=2 facts=[5,3]
+    #[6] x <= 0 <--> c * x <= 0
+  → rewrite eq_sym_eq sym=false target=fact goal=2 facts=[6]
+qed
 
 theorem int_pos_neq_zero
   fixes x :: int
@@ -879,6 +2575,36 @@ theorem int_neg_neq_zero
 theorem int_less_to_leq
   fixes x :: int, y :: int
   prop x < y <--> x <= y - 1
+proof
+  ← rewrite int_lt_succ_le goal=0
+    #[1] x + 1 <= y <--> x <= y - 1
+  ← rewrite int_leq goal=1
+    #[2] x + 1 - y <= 0 <--> x - (y - 1) <= 0
+  cut "x + 1 - y = x - (y - 1)" goal=2
+    #[3] x + 1 - y = x - (y - 1)
+  ← rewrite int_minus_def goal=3
+    #[4] x + 1 + -y = x + -(y - 1)
+  ← rewrite opp_sub_distr goal=4
+    #[5] x + 1 + -y = x + (-y + 1)
+  ← rewrite int_add_assoc sym=true goal=5
+    #[6] x + (1 + -y) = x + (-y + 1)
+  ← rewrite int_add_comm loc=0.1.1 goal=6
+  ← rewrite source=prev goal=2 facts=[3]
+qed
+
+theorem int_lesseq_0
+  fixes m :: int, n :: int
+  prop m <= 0 <--> m < 1
+proof
+  ← rewrite int_less_to_leq goal=0
+    #[1] m <= 0 <--> m <= 1 - 1
+  cut "(1::int) - 1 = (0::int)" goal=1
+    #[2] (1::int) - 1 = 0
+  ← rewrite int_minus_def goal=2
+    #[3] (1::int) + -1 = 0
+  ← rule int_uminus_add param_x="(1::int)" goal=3
+  ← rewrite source=prev goal=1 facts=[2]
+qed
 
 theorem int_gt_to_geq
   fixes x :: int, y :: int

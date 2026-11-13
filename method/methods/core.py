@@ -39,10 +39,22 @@ def _can_prove_match(fact_th, target_th):
     facts can close concrete goals and alpha-variants. Used for EXPLICIT
     auto-close only; the kernel soundness check (kernel Thm.can_prove)
     is deliberately left strict.
+
+    Matching alone is not enough: the matcher's equality case ignores the
+    target's head, so `m = n` can match `m <= n`. Apply the instantiation
+    and require the resulting theorem to prove the target exactly.
     """
-    if not matcher.can_first_order_match(fact_th.prop, target_th.prop):
+    if not set(fact_th.hyps).issubset(set(target_th.hyps)):
         return False
-    return set(fact_th.hyps).issubset(set(target_th.hyps))
+    try:
+        inst = matcher.first_order_match(fact_th.prop, target_th.prop)
+    except matcher.MatchException:
+        return False
+    try:
+        th = Thm.substitution(inst, Thm.subst_type(inst.tyinst, fact_th))
+    except Exception:
+        return False
+    return th.can_prove(target_th)
 
 
 def _branch_label(prop, covered_prop):

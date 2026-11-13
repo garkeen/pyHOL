@@ -41,12 +41,12 @@ F 和 D 不是第三、第四条债务轴：F 是"能不能写"的机制前提�
 
 ## 1. 当前状态看板
 
-> 数据日期：2026-11-12。静态统计来自当前工作区；全库 `VALID/UNPROVED`
+> 数据日期：2026-11-13。静态统计来自当前工作区；全库 `VALID/UNPROVED`
 > 快照仍未生成，A5/A6 的定向重放状态见 §3.2 与下方验证状态。
 
 | 轨道 | 机制 | 内容覆盖 | 验证 |
 |---|---|---|---|
-| **L** | 基础逻辑/集合/序/数系/列表/良基可用；`int`/`rat`/`real` 已用 quotient，`topology`/`net` 已 typeabbrev | 98 个 `.pyhol`；4,759 条 theorem；4 条显式 axiom；890 个 z3 步分布在 22 个文件；手写 snake_case 已由 `naming_test` 约束，并列 API 与后缀语义仍见 §10.3、§10.4 | 新理论可加载；尚无全库独立重放快照 |
+| **L** | 基础逻辑/集合/序/数系/列表/良基可用；`int`/`rat`/`real` 已用 quotient，`int_rep`/`rat_rep` 已改为取类成员，`topology`/`net` 已 typeabbrev | 98 个 `.pyhol`；4,932 条 theorem；4 条显式 axiom；875 个 z3 步分布在 22 个文件；手写 snake_case 已由 `naming_test` 约束，并列 API 与后缀语义仍见 §10.3、§10.4 | 新理论可加载；全库独立重放快照仍缺；nat/order 定向重放已全绿，rat/int 仍有未证条目 |
 | **A** | A5/A6 的模块和声明名已铺开；堆模型、分离逻辑、各实例已有定义 | A5 14 个文件、398 条源 theorem；A6 16 个目标文件、254 条 theorem；`heap`/`mem`/`hoare` 基础设施另有 27 条（20 条 proof） | relation 20 条与 lists_ex 18 条已重放；lists_ex 另有 15 条 `UNPROVED` 账本；其余 A5 文件与 A6 目标文件 0 条 proof；A5/A6 合计 652 条源 theorem，当前干净重放 38 条 |
 | **F** | F7 部分；F8/F9 为长期项 | 单函数 `size_change` 已接入搜索；`fun_cases`、完整 scnp、`partial_function` 不在当前范围 | 样本需按 §8 重放复核 |
 | **D** | §5.1 的静默失败清单 | 见 §5 | 修复后每项需回归测试 |
@@ -62,8 +62,10 @@ HOL 库还有大量未证/公理/z3 步，A5/A6 的证明债仍未清。
 - `mset_list_swap` 与 `set_list_swap` 已补并重放；`arrays_ex` 新增 `multiset` 依赖，`list_swap_test` 绿。
 - `set` 的 `card_empty`/`card_insert` 已证明并重放；`less_than_card` 等 8 条基数引理随之变绿。`set_test` 与 `definition_test` 已改为断言 `VALID`。
 - `heap` 的 6 条 `heap_encode` 实例律已证明并重放；pair 编码的辅助引理也全部 `VALID`，`heap_encode_test` 绿。
-- `order_test` 仍红：`order` 的 6 条 `DEP_FAILED` 来自 `nat` 的 261 条 `DEP_FAILED` / 10 条 `UNPROVED`；本轮未改 `nat`/`order`。
-- 全库仍有 890 个显式 z3 步，分布在 22 个文件；4,759 条 theorem 中 495 条使用 z3，2,217 条有 proof 的 theorem 里真正无 z3 的 proof 为 1,722 条。`z3_audit.py --check` 当前有意为红灯。
+- `nat` 已全绿：342 VALID / 0 DEP_FAILED / 0 UNPROVED / 0 STEP_FAILED；`order_test` 5 passed。
+- `int` 的表示层已修（`int_rep` 用 `SOME`），当前 76 VALID / 160 UNPROVED / 0 STEP_FAILED / 0 DEP_FAILED；`int_gcd` 仍是 z3。
+- `rat` 的表示层已修（`rat_norm` + `SOME`），五条序实例已 VALID；当前 112 VALID / 24 UNPROVED / 0 STEP_FAILED / 0 DEP_FAILED。剩余逆/除法的一部分、序同余、abs、of_int/integer、dense/archimedean。
+- 全库仍有 875 个显式 z3 步，分布在 22 个文件；4,932 条 theorem 中 480 条使用 z3，2,446 条有 proof 的 theorem 里真正无 z3 的 proof 为 1,966 条。`z3_audit.py --check` 当前仍为红灯。
 
 ## 2. 债务 L：相对参考 HOL 库
 
@@ -84,7 +86,7 @@ HOL 库还有大量未证/公理/z3 步，A5/A6 的证明债仍未清。
 
 ### 2.3 未证内容：z3 步
 
-全库当前 **890 个显式 z3 步，分布在 22 个文件**。这些是"当年找不到的引理"
+全库当前 **875 个显式 z3 步，分布在 22 个文件**。这些是"当年找不到的引理"
 的直接证据；基础库禁用 `simp`/`auto`/`norm`/`z3`，每一步都要换成手写证明。
 `nat.pyhol` 已经是 0，可作为替换范式。
 
@@ -97,11 +99,11 @@ HOL 库还有大量未证/公理/z3 步，A5/A6 的证明债仍未清。
 | `trig_exp_log` | 37 | `realintegral` | 34 |
 | `metric` | 25 | `gcd` | 20 |
 | `realanalysis` | 19 | `lcm` | 18 |
-| `int` | 16 | `products` | 14 |
+| `int` | 1 | `products` | 14 |
 | `iterate` | 12 | `misc` | 12 |
 | `trig_sin_cos` | 11 | `realset` | 6 |
 | `hoare` | 2 | `floor` | 1 |
-| | | **合计** | **890** |
+| | | **合计** | **875** |
 
 替换时用仓库根目录的 `z3_audit.py` 做静态审计：它不注入 z3 后端，只扫描
 `library/*.pyhol` 中的显式 `← z3` 步并按文件计数；`python z3_audit.py --check`
@@ -114,15 +116,13 @@ HOL 库还有大量未证/公理/z3 步，A5/A6 的证明债仍未清。
 
 - `list`/`multiset`：若干运算只有定义、没有引理；`mset_list_swap`、
   `set_list_swap` 已补，其他运算的引理仍需按使用情况继续补。
-- `rat`：`rat_rel` 只把正分母对关联起来，而 `rat_rep` 对非唯一的类谓词用
-  `THE`，取到的代表不保证在类里；`rat_preorder`/`rat_order`/`rat_linorder`/
-  `rat_linorder_lt`/`rat_linorder_lt_le` 因此不是“缺证明”，而是当前表示层
-  不支持。需要一般化修 `rat_rel`（全等价关系并把零分母并入零类）与
-  `rat_rep`（用 `SOME` 或规范代表），再补实例律；不要用特判或公理绕过。
-- `int`：同一表示层问题也存在。`int_rep = THE p. dest_int x p` 对非唯一的
-  等价类取任意代表；`int` 的 180 条算术 theorem 大多未证，且部分在任意代表
-  下不成立。rat 的序实例证明会依赖 int 算术引理，因此修 rat 前必须先修 int
-  的代表选择并补出所需的 int 算术闭包；只在 rat 内部特判或加公理都不算完成。
+- `rat`：表示层已修（`rat_rel` 全等价并把零分母并入零类，`rat_rep` 用
+  `SOME` + `rat_norm`），五条序实例已 VALID；当前 112 VALID / 24 UNPROVED。
+  剩余逆/除法里的 `rat_inverse_mult_distrib`、`rat_mul_add_distr_l`/
+  `rat_divide_add`，以及 abs、序同余、`of_int`/`integer`、dense/archimedean。
+- `int`：表示层已修（`int_rep` 用 `SOME`），环运算、序、加减消去、正乘单调
+  和 rat 需要的依赖闭包已 VALID；当前 76 VALID / 160 UNPROVED，`int_gcd`
+  仍是 z3。剩余主要是幂/整除/减法细节和 `int_gcd` 的手写证明。
 - `filter` / `metric` / `topology`：三套网/滤子/开集接口没有统一。
 - `integral` / `realintegral`：两套积分 API 并存，命名不同。
 
@@ -254,13 +254,13 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 
 ## 6. 路线图
 
-1. **补机制**：`THE`/`SOME` 的前置条件；`rat` 表示层的选择子/零分母处理。
+1. **补机制**：`THE`/`SOME` 的前置条件；`int`/`rat` 剩余的算术层。
 2. **决定并列分支归属**：`integral`/`realintegral`、`filter`/`metric`、
    `topology`/`metric`。
 3. **F7 可用部分完成**：`<c>_cases`/`<c>_elims` 已发射；`fun_cases` 命令和布尔特化登记为超出范围；F8/F9 为长期项。
-4. **清 890 个 z3 步**：基础库的 z3 步逐条换成手写证明；用根目录
+4. **清 875 个 z3 步**：基础库的 z3 步逐条换成手写证明；用根目录
    `z3_audit.py --check` 做可重复 gate。
-5. **最后处理 2,542 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
+5. **最后处理 2,486 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
 
 ## 7. 总验收
 
@@ -374,13 +374,13 @@ python -m repl.client --port 8854 "<command>" "<command>"
 
 ### 10.1 规模与分层
 
-当前 `library/` 共 **98 个 `.pyhol`**，静态抽取到约 **5,786 条声明**：
+当前 `library/` 共 **98 个 `.pyhol`**，静态抽取到约 **5,969 条声明**：
 
 | 类别 | 数量 |
 |---|---:|
-| `theorem` | 4,759 |
-| `def` | 659 |
-| `fun` | 274 |
+| `theorem` | 4,932 |
+| `def` | 667 |
+| `fun` | 276 |
 | `datatype` | 44 |
 | `typeabbrev` | 12 |
 | `const` | 14 |
@@ -389,7 +389,7 @@ python -m repl.client --port 8854 "<command>" "<command>"
 | `class` | 5 |
 | `quotient` | 3 |
 
-其中 `theorem` 里 **2,217 条有 `proof`，2,542 条没有**；另有 **890 个
+其中 `theorem` 里 **2,446 条有 `proof`，2,486 条没有**；另有 **875 个
 `← z3` 步**。这说明当前“定义层完成”不等于“内容可验证”，证明债仍然是主体。
 
 按职责可分成八组（每组文件数相加为 98）：
@@ -445,8 +445,8 @@ python -m repl.client --port 8854 "<command>" "<command>"
   `set`/`topology`/`filter`/`multiset` 用 `typeabbrev`
   是透明别名，不是带不变量的子类型。
 - **5 个 class**：`ord`/`preorder`/`order`/`linorder` 是谓词化的序类，
-  `nat`/`int`/`real`/`rat` 有实例定理（`rat` 的五条实例定理受表示层阻塞）；
-  `heap` 的 6 条 `heap_encode` 实例定理已证明。
+  `nat`/`int`/`real`/`rat` 有实例定理；`rat` 的五条序实例已证明，
+  表示层已修；`heap` 的 6 条 `heap_encode` 实例定理已证明。
 - **`THE`/`SOME`/`undefined`**：`gcd`、`dist`、`integral`、`real_integral`、
   `floor`、`netlimit`、`log`、`pi`、`sqrt`、`lattice` 的 `sup_set`/`inf_set`、
   `itset` 等都用选择算子总化；`bst.del_min Tip`、`interval_tree.it_del_min Tip`
@@ -455,8 +455,8 @@ python -m repl.client --port 8854 "<command>" "<command>"
 
 ### 10.7 清理顺序
 
-1. **补机制**：`THE`/`SOME` 的存在唯一性前置条件；`rat` 表示层的选择子/零分母处理。
+1. **补机制**：`THE`/`SOME` 的存在唯一性前置条件；`int`/`rat` 剩余的算术层。
 2. **决定并列分支的归属**：`integral`/`realintegral`、`filter`/`metric`、
    `topology`/`metric`。
-3. **清 890 个 z3 步**：基础库的 z3 步逐条换成手写证明。
-4. **最后处理 2,542 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
+3. **清 875 个 z3 步**：基础库的 z3 步逐条换成手写证明。
+4. **最后处理 2,486 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。

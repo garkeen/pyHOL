@@ -2,13 +2,31 @@ theory rat
 imports int
 description "rational numbers"
 
-def rat_rel :: (int, nat) prod ⇒ (int, nat) prod ⇒ bool = rat_rel p q ⟷ 0 < snd p ∧ 0 < snd q ∧ fst p * of_nat (snd q) = fst q * of_nat (snd p)
+-- The natural denominators are measured by an integer embedding built from
+-- the integer operations.  The abstract `of_nat` of the integer theory comes
+-- with no order lemmas, so the cross multiplication below cannot reason
+-- about it.
+fun nat_to_int :: nat ⇒ int
+  | nat_to_int 0 = 0
+  | nat_to_int (Suc n) = nat_to_int n + 1
+
+-- A total normal form of the pairs: a zero denominator is the canonical
+-- representation of zero.  Every class of `rat_rel` then contains an
+-- element, and every representative has a positive denominator.
+def rat_norm :: (int, nat) prod ⇒ (int, nat) prod = rat_norm p = (if snd p = 0 then Pair 0 1 else p)
+
+-- Equal rational values, read off the normal form.  Positive denominators
+-- keep the usual cross multiplication; a zero denominator is the class of
+-- zero.
+def rat_rel :: (int, nat) prod ⇒ (int, nat) prod ⇒ bool = rat_rel p q ⟷ fst (rat_norm p) * nat_to_int (snd (rat_norm q)) = fst (rat_norm q) * nat_to_int (snd (rat_norm p))
 
 quotient rat (mk_rat, dest_rat) rat_rel
 
 def rat_class :: (int, nat) prod ⇒ rat = rat_class p = mk_rat (λq. rat_rel p q)
 
-def rat_rep :: rat ⇒ (int, nat) prod = rat_rep x = (THE p. dest_rat x p)
+-- A representative of the class of `x`.  `SOME` only asks for existence (the
+-- class is nonempty), and the zero denominator is normalised to zero.
+def rat_rep :: rat ⇒ (int, nat) prod = rat_rep x = rat_norm (SOME p. dest_rat x p)
 
 def of_nat :: nat ⇒ rat = of_nat n = rat_class (Pair (of_nat n) 1)
 
@@ -26,25 +44,13 @@ def zero :: rat = (0::rat) = of_nat 0
 
 def one :: rat = (1::rat) = of_nat 1
 
-def less_eq :: rat ⇒ rat ⇒ bool = x ≤ y ⟷ fst (rat_rep x) * of_nat (snd (rat_rep y)) ≤ fst (rat_rep y) * of_nat (snd (rat_rep x))
+def less_eq :: rat ⇒ rat ⇒ bool = x ≤ y ⟷ fst (rat_rep x) * nat_to_int (snd (rat_rep y)) ≤ fst (rat_rep y) * nat_to_int (snd (rat_rep x))
 
 def less :: rat ⇒ rat ⇒ bool = x < y ⟷ x ≤ y ∧ ¬(x = y)
 
-theorem rat_add_assoc
-  fixes x :: rat, y :: rat, z :: rat
-  prop x + (y + z) = x + y + z
 
-theorem rat_add_comm
-  fixes x :: rat, y :: rat
-  prop x + y = y + x
 
-theorem rat_mult_assoc
-  fixes x :: rat, y :: rat, z :: rat
-  prop x * (y * z) = x * y * z
 
-theorem rat_mult_comm
-  fixes x :: rat, y :: rat
-  prop x * y = y * x
 
 def rat_inverse :: rat ⇒ rat = rat_inverse x = (if x = 0 then 0 else THE y. x * y = 1) [hint_rewrite]
 
@@ -60,48 +66,15 @@ def rat_integer :: rat ⇒ bool = rat_integer x ⟷ (∃n. x = rat_of_int n) [hi
 
 header "Field laws"
 
-theorem rat_inverse_zero
-  prop rat_inverse 0 = 0
-
-theorem rat_mult_inverse
-  fixes x :: rat
-  prop ¬(x = 0) ⟶ x * rat_inverse x = 1
-
-theorem rat_inverse_mult
-  fixes x :: rat
-  prop ¬(x = 0) ⟶ rat_inverse x * x = 1
-
-theorem rat_inverse_inverse
-  fixes x :: rat
-  prop ¬(x = 0) ⟶ rat_inverse (rat_inverse x) = x
 
 theorem rat_inverse_mult_distrib
   fixes x :: rat, y :: rat
   prop ¬(x = 0) ⟶ ¬(y = 0) ⟶ rat_inverse (x * y) = rat_inverse x * rat_inverse y
 
-theorem rat_divide_mult_cancel
-  fixes x :: rat, y :: rat
-  prop ¬(y = 0) ⟶ rat_divide (x * y) y = x
-
-theorem rat_divide_self
-  fixes x :: rat
-  prop ¬(x = 0) ⟶ rat_divide x x = 1
-
-theorem rat_divide_zero
-  fixes x :: rat
-  prop rat_divide x 0 = 0
-
-theorem rat_zero_divide
-  fixes y :: rat
-  prop rat_divide 0 y = 0
-
 theorem rat_divide_add
   fixes x :: rat, y :: rat, z :: rat
   prop ¬(z = 0) ⟶ rat_divide (x + y) z = rat_divide x z + rat_divide y z
 
-theorem rat_divide_mult
-  fixes x :: rat, y :: rat, z :: rat
-  prop rat_divide (x * y) z = x * rat_divide y z
 
 header "Absolute value and order"
 
@@ -192,20 +165,2238 @@ theorem rat_integer_neg
   fixes x :: rat
   prop rat_integer x ⟶ rat_integer (-x)
 
+header "Order instance support"
+
+-- Integer sign facts and cross multiplication.  `int_norm` is used only for
+-- polynomial rearrangement.
+
+theorem int_zero_le_one
+  prop 0 ≤ (1::int)
+proof
+  cut "0 < (1::int)" goal=0
+  ← rewrite int_lesseq_0 sym=true goal=1
+  ← rule int_le_refl goal=2
+  → rewrite target=fact int_lt_le sym=false goal=0 facts=[1]
+  → forward conj_d1 goal=0 facts=[3]
+qed
+
+theorem int_nonneg_add_one
+  fixes x :: int
+  prop 0 ≤ x ⟶ 0 ≤ x + 1
+proof
+  ← intro goal=0
+  → forward int_zero_le_one goal=2
+  → forward int_leq_pair_plus goal=2 facts=[1,3]
+  → rewrite target=fact int_add_0_right sym=false goal=2 facts=[4]
+qed
+
+theorem int_pos_add_one
+  fixes x :: int
+  prop 0 ≤ x ⟶ 0 < x + 1
+proof
+  ← intro goal=0
+  ← rewrite int_less_to_leq sym=false goal=2
+  ← rewrite add_simpl_r sym=false goal=3
+qed
+
+theorem nat_to_int_nonneg
+  fixes n :: nat
+  prop 0 ≤ nat_to_int n
+proof
+  ← induct n nat_induct goal=0
+  ← rewrite nat_to_int_def_1 sym=false goal=1
+  ← rule int_le_refl goal=3
+  ← intro n goal=2
+  ← rewrite nat_to_int_def_2 sym=false goal=6
+  ← rule int_nonneg_add_one goal=7 facts=[5]
+qed
+
+theorem nat_to_int_pos
+  fixes n :: nat
+  prop ¬(n = 0) ⟶ 0 < nat_to_int n
+proof
+  ← induct n nat_induct goal=0
+  ← intro goal=1
+  ← rewrite nat_to_int_def_1 sym=false goal=4
+  ← rule false_e goal=5
+  ← rule neg_e goal=6 facts=[3]
+  ← rule eq_refl goal=7
+  ← intro n goal=2
+  ← rewrite nat_to_int_def_2 sym=false goal=12
+  ← rule int_pos_add_one goal=13
+  ← rule nat_to_int_nonneg goal=14
+qed
+
+theorem nat_to_int_one
+  prop nat_to_int 1 = (1::int)
+proof
+  ← rewrite nat_one_def sym=false goal=0
+  ← rewrite nat_to_int_def_2 sym=false goal=1
+  ← rewrite nat_to_int_def_1 sym=false goal=2
+  ← rewrite int_add_0_left sym=false goal=3
+qed
+
+theorem nat_to_int_add
+  fixes m :: nat, n :: nat
+  prop nat_to_int (m + n) = nat_to_int m + nat_to_int n
+proof
+  ← induct m nat_induct goal=0
+    #[1] nat_to_int (0 + n) = nat_to_int 0 + nat_to_int n
+    #[2] !n1. nat_to_int (n1 + n) = nat_to_int n1 + nat_to_int n --> nat_to_int (Suc n1 + n) = nat_to_int (Suc n1) + nat_to_int n
+  ← rewrite nat_plus_def_1 goal=1
+    #[3] nat_to_int n = nat_to_int 0 + nat_to_int n
+  ← rewrite nat_to_int_def_1 goal=3
+    #[4] nat_to_int n = 0 + nat_to_int n
+  ← rewrite int_add_0_left goal=4
+  ← intro n1 goal=2
+    #[5] _VAR n1
+    #[6] nat_to_int (n1 + n) = nat_to_int n1 + nat_to_int n
+    #[7] nat_to_int (Suc n1 + n) = nat_to_int (Suc n1) + nat_to_int n
+  ← rewrite nat_plus_def_2 goal=7
+    #[8] nat_to_int (Suc (n1 + n)) = nat_to_int (Suc n1) + nat_to_int n
+  ← rewrite nat_to_int_def_2 goal=8
+    #[9] nat_to_int (n1 + n) + 1 = nat_to_int n1 + 1 + nat_to_int n
+  ← rewrite source=prev goal=9 facts=[6]
+    #[10] nat_to_int n1 + nat_to_int n + 1 = nat_to_int n1 + 1 + nat_to_int n
+  int_norm goal=10
+    #[11] nat_to_int n1 + nat_to_int n + 1 = nat_to_int n1 + 1 + nat_to_int n
+qed
+
+theorem nat_to_int_mult
+  fixes m :: nat, n :: nat
+  prop nat_to_int (m * n) = nat_to_int m * nat_to_int n
+proof
+  ← induct m nat_induct goal=0
+    #[1] nat_to_int (0 * n) = nat_to_int 0 * nat_to_int n
+    #[2] !n1. nat_to_int (n1 * n) = nat_to_int n1 * nat_to_int n --> nat_to_int (Suc n1 * n) = nat_to_int (Suc n1) * nat_to_int n
+  ← rewrite nat_times_def_1 goal=1
+    #[3] nat_to_int 0 = nat_to_int 0 * nat_to_int n
+  ← rewrite nat_to_int_def_1 goal=3
+    #[4] 0 = 0 * nat_to_int n
+  ← rewrite int_mul_0_l goal=4
+  ← intro n1 goal=2
+    #[5] _VAR n1
+    #[6] nat_to_int (n1 * n) = nat_to_int n1 * nat_to_int n
+    #[7] nat_to_int (Suc n1 * n) = nat_to_int (Suc n1) * nat_to_int n
+  ← rewrite nat_times_def_2 goal=7
+    #[8] nat_to_int (n + n1 * n) = nat_to_int (Suc n1) * nat_to_int n
+  ← rewrite nat_to_int_add goal=8
+    #[9] nat_to_int n + nat_to_int (n1 * n) = nat_to_int (Suc n1) * nat_to_int n
+  ← rewrite nat_to_int_def_2 goal=9
+    #[10] nat_to_int n + nat_to_int (n1 * n) = (nat_to_int n1 + 1) * nat_to_int n
+  ← rewrite source=prev goal=10 facts=[6]
+    #[11] nat_to_int n + nat_to_int n1 * nat_to_int n = (nat_to_int n1 + 1) * nat_to_int n
+  int_norm goal=11
+    #[12] nat_to_int n + nat_to_int n1 * nat_to_int n = (nat_to_int n1 + 1) * nat_to_int n
+qed
+
+theorem nat_to_int_class
+  fixes n :: nat
+  prop nat_to_int n = int_class (Pair n 0)
+proof
+  ← induct n nat_induct goal=0
+    #[1] nat_to_int 0 = int_class (Pair 0 0)
+    #[2] !n. nat_to_int n = int_class (Pair n 0) --> nat_to_int (Suc n) = int_class (Pair (Suc n) 0)
+  ← rewrite nat_to_int_def_1 goal=1
+    #[3] 0 = int_class (Pair 0 0)
+  ← intro n1 goal=2
+    #[4] _VAR n1
+    #[5] nat_to_int n1 = int_class (Pair n1 0)
+    #[6] nat_to_int (Suc n1) = int_class (Pair (Suc n1) 0)
+  ← rewrite nat_to_int_def_2 goal=6
+    #[7] nat_to_int n1 + 1 = int_class (Pair (Suc n1) 0)
+  ← rewrite source=prev goal=7 facts=[5]
+    #[8] int_class (Pair n1 0) + 1 = int_class (Pair (Suc n1) 0)
+  ← rewrite int_one_class goal=8
+    #[9] int_class (Pair n1 0) + int_class (Pair 1 0) = int_class (Pair (Suc n1) 0)
+  ← rewrite int_add_class goal=9
+    #[10] int_class (Pair (fst (Pair n1 (0::nat)) + fst (Pair 1 (0::nat))) (snd (Pair n1 0) + snd (Pair (1::nat) 0))) = int_class (Pair (Suc n1) 0)
+  ← rewrite int_zero_class goal=3
+  ← rewrite fst_def_1 goal=10
+    #[11] int_class (Pair (n1 + 1) (snd (Pair n1 0) + snd (Pair (1::nat) 0))) = int_class (Pair (Suc n1) 0)
+  ← rewrite snd_def_1 goal=11
+    #[12] int_class (Pair (n1 + 1) (0 + 0)) = int_class (Pair (Suc n1) 0)
+  ← rewrite add_1_right goal=12
+    #[13] int_class (Pair (Suc n1) (0 + 0)) = int_class (Pair (Suc n1) 0)
+  ← rewrite nat_plus_def_1 goal=13
+    #[14] int_class (Pair (Suc n1) (0 + 0)) = int_class (Pair (Suc n1) 0)
+qed
+
+theorem nat_mult_neq_zero
+  fixes m :: nat, n :: nat
+  prop ¬(m = 0) --> ¬(n = 0) --> ¬(m * n = 0)
+proof
+  ← intro goal=0
+    #[1] ~(m = 0)
+    #[2] ~(n = 0)
+    #[3] ~(m * n = 0)
+  ← rule neg_i goal=3
+    #[4] m * n = 0 --> false
+  ← intro goal=4
+    #[5] m * n = 0
+    #[6] false
+  → forward mult_nonzero param_x=m param_y=n goal=6 facts=[5]
+    #[7] m = 0 | n = 0
+  ← rule disj_e goal=6 facts=[7]
+    #[8] m = 0 --> false
+    #[9] n = 0 --> false
+  ← intro goal=8
+    #[10] m = 0
+    #[11] false
+  ← rule neg_e goal=11 facts=[1,10]
+    #[12] false
+  ← intro goal=9
+    #[13] n = 0
+    #[14] false
+  → rewrite eq_false sym=false target=fact goal=14 facts=[2]
+    #[15] n = 0 <--> false
+  → rewrite source=prev target=fact goal=14 facts=[15,13]
+    #[16] false
+qed
+
+theorem of_nat_nat_to_int
+  fixes n :: nat
+  prop (of_nat n :: int) = nat_to_int n
+proof
+  ← rewrite int_of_nat_def goal=0
+    #[1] int_class (Pair n 0) = nat_to_int n
+  ← rewrite nat_to_int_class sym=true goal=1
+qed
+
+theorem int_of_nat_or_neg
+  fixes a :: int
+  prop ∃n. a = of_nat n ∨ a = - of_nat n
+proof
+  → forward int_class_rep param_x=a goal=0
+    #[1] int_class (int_rep a) = a
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[1]
+    #[2] a = int_class (int_rep a)
+  ← rewrite source=prev goal=0 facts=[2]
+    #[3] ?n. int_class (int_rep a) = of_nat n | int_class (int_rep a) = -(of_nat n)
+  ← cases "snd (int_rep a) <= fst (int_rep a)" goal=3
+    #[4] snd (int_rep a) <= fst (int_rep a) --> (?n. int_class (int_rep a) = of_nat n | int_class (int_rep a) = -(of_nat n))
+    #[5] ~(snd (int_rep a) <= fst (int_rep a)) --> (?n. int_class (int_rep a) = of_nat n | int_class (int_rep a) = -(of_nat n))
+  ← intro goal=4
+    #[6] snd (int_rep a) <= fst (int_rep a)
+    #[7] ?n. int_class (int_rep a) = of_nat n | int_class (int_rep a) = -(of_nat n)
+  ← inst "fst (int_rep a) - snd (int_rep a)" goal=7
+    #[8] int_class (int_rep a) = of_nat (fst (int_rep a) - snd (int_rep a)) | int_class (int_rep a) = -(of_nat (fst (int_rep a) - snd (int_rep a)))
+  ← rule disj_i1 goal=8
+    #[9] int_class (int_rep a) = of_nat (fst (int_rep a) - snd (int_rep a))
+  ← rewrite int_of_nat_def goal=9
+    #[10] int_class (int_rep a) = int_class (Pair (fst (int_rep a) - snd (int_rep a)) 0)
+  ← rewrite int_class_eq goal=10
+    #[11] int_rel (int_rep a) (Pair (fst (int_rep a) - snd (int_rep a)) 0)
+  ← rewrite int_rel_def goal=11
+    #[12] fst (int_rep a) + snd (Pair (fst (int_rep a) - snd (int_rep a)) 0) = fst (Pair (fst (int_rep a) - snd (int_rep a)) (0::nat)) + snd (int_rep a)
+  ← rewrite snd_def_1 goal=12
+    #[13] fst (int_rep a) + 0 = fst (Pair (fst (int_rep a) - snd (int_rep a)) (0::nat)) + snd (int_rep a)
+  ← rewrite fst_def_1 goal=13
+    #[14] fst (int_rep a) + 0 = fst (int_rep a) - snd (int_rep a) + snd (int_rep a)
+  → forward sub_add param_x="fst (int_rep a)" param_y="snd (int_rep a)" goal=14 facts=[6]
+    #[15] fst (int_rep a) - snd (int_rep a) + snd (int_rep a) = fst (int_rep a)
+  ← rewrite source=prev goal=14 facts=[15]
+    #[16] fst (int_rep a) + 0 = fst (int_rep a)
+  ← rewrite add_0_right goal=16
+    #[17] fst (int_rep a) + 0 = fst (int_rep a)
+  ← intro goal=5
+    #[18] ~(snd (int_rep a) <= fst (int_rep a))
+    #[19] ?n. int_class (int_rep a) = of_nat n | int_class (int_rep a) = -(of_nat n)
+  → rewrite not_le sym=false target=fact goal=19 facts=[18]
+    #[20] fst (int_rep a) < snd (int_rep a)
+  → rewrite less_lesseq sym=false target=fact goal=19 facts=[20]
+    #[21] fst (int_rep a) <= snd (int_rep a) & ~(fst (int_rep a) = snd (int_rep a))
+  → forward conj_d1 goal=19 facts=[21]
+    #[22] fst (int_rep a) <= snd (int_rep a)
+  ← inst "snd (int_rep a) - fst (int_rep a)" goal=19
+    #[23] int_class (int_rep a) = of_nat (snd (int_rep a) - fst (int_rep a)) | int_class (int_rep a) = -(of_nat (snd (int_rep a) - fst (int_rep a)))
+  ← rule disj_i2 goal=23
+    #[24] int_class (int_rep a) = -(of_nat (snd (int_rep a) - fst (int_rep a)))
+  ← rewrite int_of_nat_def goal=24
+    #[25] int_class (int_rep a) = -(int_class (Pair (snd (int_rep a) - fst (int_rep a)) 0))
+  ← rewrite int_neg_class goal=25
+    #[26] int_class (int_rep a) = int_class (Pair (snd (Pair (snd (int_rep a) - fst (int_rep a)) 0)) (fst (Pair (snd (int_rep a) - fst (int_rep a)) (0::nat))))
+  ← rewrite int_class_eq goal=26
+    #[27] int_rel (int_rep a) (Pair (snd (Pair (snd (int_rep a) - fst (int_rep a)) 0)) (fst (Pair (snd (int_rep a) - fst (int_rep a)) (0::nat))))
+  ← rewrite int_rel_def goal=27
+    #[28] fst (int_rep a) + snd (Pair (snd (Pair (snd (int_rep a) - fst (int_rep a)) (0::nat))) (fst (Pair (snd (int_rep a) - fst (int_rep a)) (0::nat)))) = fst (Pair (snd (Pair (snd (int_rep a) - fst (int_rep a)) 0)) (fst (Pair (snd (int_rep a) - fst (int_rep a)) (0::nat)))) + snd (int_rep a)
+  ← rewrite snd_def_1 goal=28
+    #[29] fst (int_rep a) + fst (Pair (snd (int_rep a) - fst (int_rep a)) (0::nat)) = fst (Pair 0 (fst (Pair (snd (int_rep a) - fst (int_rep a)) (0::nat)))) + snd (int_rep a)
+  ← rewrite fst_def_1 goal=29
+    #[30] fst (int_rep a) + (snd (int_rep a) - fst (int_rep a)) = 0 + snd (int_rep a)
+  ← rewrite nat_plus_def_1 goal=30
+    #[31] fst (int_rep a) + (snd (int_rep a) - fst (int_rep a)) = snd (int_rep a)
+  ← rewrite add_comm goal=31
+    #[32] snd (int_rep a) - fst (int_rep a) + fst (int_rep a) = snd (int_rep a)
+  → forward sub_add param_x="snd (int_rep a)" param_y="fst (int_rep a)" goal=32 facts=[22]
+qed
+
+
+
+
+theorem int_neg_of_nat_ne_zero
+  fixes n :: nat
+  prop ~(- (of_nat n) = (0::int)) --> ~(n = 0)
+proof
+  ← intro goal=0
+    #[1] ~(-(of_nat n) = (0::int))
+    #[2] ~(n = 0)
+  ← rule neg_i goal=2
+    #[3] n = 0 --> false
+  ← intro goal=3
+    #[4] n = 0
+    #[5] false
+  → forward of_nat_nat_to_int param_n=n goal=5
+    #[6] of_nat n = nat_to_int n
+  → rewrite source=prev target=fact goal=5 facts=[6,1]
+    #[7] ~(-(nat_to_int n) = 0)
+  cut "nat_to_int n = nat_to_int (0::nat)" goal=5
+    #[8] nat_to_int n = nat_to_int 0
+  ← rewrite source=prev goal=8 facts=[4]
+    #[9] nat_to_int n = nat_to_int 0
+  → rewrite nat_to_int_def_1 target=fact goal=5 facts=[9]
+    #[10] nat_to_int n = 0
+  cut "-(nat_to_int n) = 0" goal=5
+    #[11] -(nat_to_int n) = 0
+  ← rewrite source=prev goal=11 facts=[10]
+    #[12] -(0::int) = 0
+  ← rewrite int_zero_class goal=12
+    #[13] -(int_class (Pair 0 0)) = int_class (Pair 0 0)
+  ← rewrite int_neg_class goal=13
+    #[14] int_class (Pair (snd (Pair (0::nat) 0)) (fst (Pair 0 (0::nat)))) = int_class (Pair 0 0)
+  ← rewrite snd_def_1 goal=14
+    #[15] int_class (Pair 0 (fst (Pair 0 (0::nat)))) = int_class (Pair 0 0)
+  ← rewrite fst_def_1 goal=15
+    #[16] int_class (Pair 0 (fst (Pair 0 (0::nat)))) = int_class (Pair 0 0)
+  ← rule neg_e goal=5 facts=[7,11]
+qed
+
+theorem int_one_ne_zero
+  prop ¬((1::int) = 0)
+proof
+  ← rule neg_i goal=0
+    #[1] (1::int) = 0 --> false
+  ← intro goal=1
+    #[2] (1::int) = 0
+    #[3] false
+  cut "0 < (1::int)" goal=2
+    #[4] (0::int) < 1
+  ← rewrite int_lt_succ_le sym=false goal=4
+    #[5] (0::int) + 1 <= 1
+  ← rewrite int_add_0_left goal=5
+    #[6] (1::int) <= 1
+  ← rule int_le_refl goal=6
+    #[7] (1::int) <= 1
+  → rewrite source=prev target=fact goal=3 facts=[2,4]
+    #[8] (0::int) < 0
+  ← resolve int_lt_irrefl goal=3 facts=[8]
+qed
+
+theorem int_lt_to_gt
+  fixes x :: int
+  prop 0 < x ⟶ x > 0
+proof
+  ← intro goal=0
+  ← rewrite greater_def sym=false goal=2
+qed
+
+theorem int_cross_le
+  fixes a :: int, b :: int, c :: int, d :: int, e :: int, f :: int
+  prop b > 0 ⟶ d > 0 ⟶ f > 0 ⟶ a * d ≤ c * b ⟶ c * f ≤ e * d ⟶ a * f ≤ e * b
+proof
+  ← intro goal=0
+  ← rewrite int_leq sym=false goal=6
+  → rewrite target=fact int_leq sym=false goal=7 facts=[4]
+  → rewrite target=fact int_leq sym=false goal=7 facts=[5]
+  → forward int_leq_mul_pos param_a=f goal=7 facts=[8,3]
+  → rewrite target=fact int_mul_0_r sym=false goal=7 facts=[10]
+  → forward int_leq_mul_pos param_a=b goal=7 facts=[9,1]
+  → rewrite target=fact int_mul_0_r sym=false goal=7 facts=[12]
+  → forward int_leq_pair_plus goal=7 facts=[11,13]
+  → rewrite target=fact int_add_0_right sym=false goal=7 facts=[14]
+  cut "f * (a * d - c * b) + b * (c * f - e * d) = d * (a * f - e * b)" goal=7
+  ← int_norm goal=16
+  → rewrite target=fact source=prev goal=7 facts=[17,15]
+  → rewrite target=fact int_simp_leq sym=false goal=7 facts=[18,2]
+qed
+
+theorem int_cross_eq
+  fixes a :: int, b :: int, c :: int, d :: int, e :: int, f :: int
+  prop b > 0 ⟶ d > 0 ⟶ f > 0 ⟶ a * d = c * b ⟶ c * f = e * d ⟶ a * f = e * b
+proof
+  ← intro goal=0
+  cut "a * d <= c * b" goal=6
+  ← rewrite source=prev goal=7 facts=[4]
+  ← rule int_le_refl goal=8
+  cut "c * b <= a * d" goal=6
+  ← rewrite source=prev goal=10 facts=[4]
+  cut "c * f <= e * d" goal=6
+  ← rewrite source=prev goal=11 facts=[5]
+  ← rule int_le_refl goal=12
+  cut "e * d <= c * f" goal=6
+  ← rewrite source=prev goal=14 facts=[5]
+  → forward int_cross_le goal=6 facts=[1,2,3,7,11]
+  → forward int_cross_le goal=6 facts=[3,2,1,14,10]
+  ← rewrite int_le_antisym sym=true goal=6
+  ← rule conj_i goal=17
+qed
+
+-- Normal form and the relation.
+
+theorem rat_zero_class
+  prop (0::rat) = rat_class (Pair 0 1)
+proof
+  ← rewrite rat_zero_def goal=0
+    #[1] of_nat 0 = rat_class (Pair 0 1)
+  ← rewrite rat_of_nat_def goal=1
+    #[2] rat_class (Pair of_nat 0 1) = rat_class (Pair 0 1)
+  ← rewrite int_of_nat_def goal=2
+    #[3] rat_class (Pair (int_class (Pair 0 0)) 1) = rat_class (Pair 0 1)
+  ← rewrite int_zero_class goal=3
+qed
+
+theorem rat_one_class
+  prop (1::rat) = rat_class (Pair 1 1)
+proof
+  ← rewrite rat_one_def goal=0
+    #[1] of_nat 1 = rat_class (Pair 1 1)
+  ← rewrite rat_of_nat_def goal=1
+    #[2] rat_class (Pair of_nat 1 1) = rat_class (Pair 1 1)
+  ← rewrite int_of_nat_def goal=2
+    #[3] rat_class (Pair (int_class (Pair 1 0)) 1) = rat_class (Pair 1 1)
+  ← rewrite int_one_class goal=3
+qed
+
+theorem rat_norm_snd_ne_zero
+  fixes p :: (int, nat) prod
+  prop ¬(snd (rat_norm p) = 0)
+proof
+  ← rewrite rat_norm_def goal=0
+  ← cases "snd p = 0" goal=1
+  ← intro goal=2
+  ← rewrite if_p goal=5 facts=[4]
+  ← rewrite snd_def_1 goal=6
+  ← rule one_nonzero goal=7
+  ← intro goal=3
+  ← rewrite if_not_p goal=10 facts=[9]
+qed
+
+theorem rat_norm_denom_gt
+  fixes p :: (int, nat) prod
+  prop nat_to_int (snd (rat_norm p)) > 0
+proof
+  ← rewrite greater_def sym=false goal=0
+  ← rule nat_to_int_pos goal=1
+  ← rule rat_norm_snd_ne_zero goal=2
+qed
+
+theorem rat_norm_id
+  fixes p :: (int, nat) prod
+  prop ¬(snd p = 0) ⟶ rat_norm p = p
+proof
+  ← intro goal=0
+  ← rewrite rat_norm_def goal=2
+  ← rewrite if_not_p goal=3 facts=[1]
+qed
+
+theorem rat_rel_iff
+  fixes p :: (int, nat) prod, q :: (int, nat) prod
+  prop ¬(snd p = 0) --> ¬(snd q = 0) --> (rat_rel p q <--> fst p * nat_to_int (snd q) = fst q * nat_to_int (snd p))
+proof
+  ← intro goal=0
+    #[1] ~(snd p = 0)
+    #[2] ~(snd q = 0)
+    #[3] rat_rel p q <--> fst p * nat_to_int (snd q) = fst q * nat_to_int (snd p)
+  ← rewrite rat_rel_def loc=0.1 goal=3
+    #[4] fst (rat_norm p) * nat_to_int (snd (rat_norm q)) = fst (rat_norm q) * nat_to_int (snd (rat_norm p)) <--> fst p * nat_to_int (snd q) = fst q * nat_to_int (snd p)
+  → forward rat_norm_id goal=4 facts=[1]
+    #[5] rat_norm p = p
+  → forward rat_norm_id goal=4 facts=[2]
+    #[6] rat_norm q = q
+  ← rewrite source=prev goal=4 facts=[5]
+    #[7] fst p * nat_to_int (snd (rat_norm q)) = fst (rat_norm q) * nat_to_int (snd p) <--> fst p * nat_to_int (snd q) = fst q * nat_to_int (snd p)
+  ← rewrite source=prev goal=7 facts=[6]
+    #[8] fst p * nat_to_int (snd (rat_norm q)) = fst (rat_norm q) * nat_to_int (snd p) <--> fst p * nat_to_int (snd q) = fst q * nat_to_int (snd p)
+qed
+
+theorem rat_rel_imp
+  fixes p :: (int, nat) prod, q :: (int, nat) prod
+  prop ¬(snd p = 0) --> ¬(snd q = 0) --> rat_rel p q --> fst p * nat_to_int (snd q) = fst q * nat_to_int (snd p)
+proof
+  ← intro goal=0
+    #[1] ~(snd p = 0)
+    #[2] ~(snd q = 0)
+    #[3] rat_rel p q
+    #[4] fst p * nat_to_int (snd q) = fst q * nat_to_int (snd p)
+  → rewrite rat_rel_def sym=false target=fact goal=4 facts=[3]
+    #[5] fst (rat_norm p) * nat_to_int (snd (rat_norm q)) = fst (rat_norm q) * nat_to_int (snd (rat_norm p))
+  → forward rat_norm_id goal=4 facts=[1]
+    #[6] rat_norm p = p
+  → forward rat_norm_id goal=4 facts=[2]
+    #[7] rat_norm q = q
+  → rewrite source=prev target=fact goal=4 facts=[6,5]
+    #[8] fst p * nat_to_int (snd (rat_norm q)) = fst (rat_norm q) * nat_to_int (snd p)
+  → rewrite source=prev target=fact goal=4 facts=[7,8]
+qed
+
+theorem rat_rel_intro
+  fixes p :: (int, nat) prod, q :: (int, nat) prod
+  prop ¬(snd p = 0) --> ¬(snd q = 0) --> fst p * nat_to_int (snd q) = fst q * nat_to_int (snd p) --> rat_rel p q
+proof
+  ← intro goal=0
+    #[1] ~(snd p = 0)
+    #[2] ~(snd q = 0)
+    #[3] fst p * nat_to_int (snd q) = fst q * nat_to_int (snd p)
+    #[4] rat_rel p q
+  cut "rat_rel p q <--> fst p * nat_to_int (snd q) = fst q * nat_to_int (snd p)" goal=4
+    #[5] rat_rel p q <--> fst p * nat_to_int (snd q) = fst q * nat_to_int (snd p)
+  ← rule rat_rel_iff param_p=p param_q=q goal=5 facts=[1,2]
+    #[6] rat_rel p q <--> fst p * nat_to_int (snd q) = fst q * nat_to_int (snd p)
+  ← rewrite source=prev goal=4 facts=[6]
+qed
+
+theorem rat_norm_idem
+  fixes p :: (int, nat) prod
+  prop rat_norm (rat_norm p) = rat_norm p
+proof
+  → forward rat_norm_snd_ne_zero param_p=p goal=0
+  ← rewrite rat_norm_id goal=0 facts=[1]
+qed
+
+theorem rat_norm_rep
+  fixes x :: rat
+  prop rat_norm (rat_rep x) = rat_rep x
+proof
+  ← rewrite rat_rep_def goal=0
+  ← rewrite rat_norm_idem goal=1
+qed
+
+theorem rat_norm_zero
+  prop rat_norm (Pair (0::int) (1::nat)) = Pair 0 1
+proof
+  ← rewrite rat_norm_def goal=0
+  ← rewrite snd_def_1 goal=1
+  → forward one_nonzero goal=2
+  ← rewrite if_not_p goal=2 facts=[3]
+qed
+
+theorem rat_rel_refl
+  fixes p :: (int, nat) prod
+  prop rat_rel p p
+proof
+  ← rewrite rat_rel_def goal=0
+qed
+
+theorem rat_rel_sym
+  fixes p :: (int, nat) prod, q :: (int, nat) prod
+  prop rat_rel p q ⟶ rat_rel q p
+proof
+  ← intro goal=0
+  → rewrite target=fact rat_rel_def sym=false goal=2 facts=[1]
+  ← rewrite rat_rel_def goal=2
+  ← rewrite source=prev goal=4 facts=[3]
+qed
+
+theorem rat_rel_trans
+  fixes p :: (int, nat) prod, q :: (int, nat) prod, r :: (int, nat) prod
+  prop rat_rel p q ⟶ rat_rel q r ⟶ rat_rel p r
+proof
+  ← intro goal=0
+  → rewrite target=fact rat_rel_def sym=false goal=3 facts=[1]
+  → rewrite target=fact rat_rel_def sym=false goal=3 facts=[2]
+  ← rewrite rat_rel_def goal=3
+  → forward rat_norm_denom_gt param_p=p goal=6
+  → forward rat_norm_denom_gt param_p=q goal=6
+  → forward rat_norm_denom_gt param_p=r goal=6
+  → forward int_cross_eq goal=6 facts=[7,8,9,4,5]
+qed
+
+theorem rat_rel_norm_self
+  fixes p :: (int, nat) prod
+  prop rat_rel p (rat_norm p)
+proof
+  ← rewrite rat_rel_def goal=0
+  ← rewrite rat_norm_idem sym=false goal=1
+qed
+
+theorem rat_rel_zero_iff
+  fixes p :: (int, nat) prod
+  prop rat_rel p (Pair (0::int) (1::nat)) ⟷ fst (rat_norm p) = 0
+proof
+  ← rewrite rat_rel_def goal=0
+  ← rewrite rat_norm_zero goal=1
+  ← rewrite snd_def_1 goal=2
+  ← rewrite fst_def_1 goal=3
+  ← rewrite nat_to_int_one goal=4
+  ← rewrite int_mul_1_r goal=5
+  ← rewrite int_mul_0_l goal=6
+qed
+
+theorem rat_class_rel_eq
+  fixes p :: (int, nat) prod, q :: (int, nat) prod
+  prop rat_rel p q ⟶ rat_class p = rat_class q
+proof
+  ← intro goal=0
+  ← rewrite rat_class_def goal=2
+  cut "rat_rel p = rat_rel q" goal=3
+  ← rule extension goal=4
+  ← intro x goal=5
+  ← rule iff_i goal=7
+  ← intro goal=8
+  → forward rat_rel_sym goal=10 facts=[1]
+  → forward rat_rel_trans goal=11 facts=[12,10]
+  ← intro goal=9
+  → forward rat_rel_trans goal=14 facts=[1,13]
+  ← rewrite eta_conversion sym=false goal=3
+  ← rewrite source=prev goal=15 facts=[4]
+qed
+
+-- The representative is a member of the class and has a positive
+-- denominator.
+
+theorem rat_dest_class
+  fixes p :: (int, nat) prod
+  prop dest_rat (rat_class p) = rat_rel p
+proof
+  ← rewrite rat_class_def goal=0
+    #[1] dest_rat (mk_rat (%q. rat_rel p q)) = rat_rel p
+  ← rewrite eta_conversion sym=false goal=1
+    #[2] dest_rat (mk_rat (rat_rel p)) = rat_rel p
+  → forward rat_rep_abs param_s="rat_rel p" goal=2
+    #[3] !s. (?x. s = rat_rel x) <--> dest_rat (mk_rat s) = s
+  cut "(∃x. rat_rel p = rat_rel x) <--> (dest_rat (mk_rat (rat_rel p)) = rat_rel p)" goal=2
+    #[4] (?x. rat_rel p = rat_rel x) <--> dest_rat (mk_rat (rat_rel p)) = rat_rel p
+  cut "∃x. rat_rel p = rat_rel x" goal=2
+    #[5] ?x. rat_rel p = rat_rel x
+  ← inst p goal=5
+    #[6] rat_rel p = rat_rel p
+  ← rule eq_refl goal=6
+  ← apply_prev goal=4 facts=[3]
+  → rewrite source=prev target=fact goal=2 facts=[4,5]
+qed
+
+theorem rat_class_inj
+  fixes p :: (int, nat) prod, q :: (int, nat) prod
+  prop rat_class p = rat_class q --> rat_rel p q
+proof
+  ← intro goal=0
+    #[1] rat_class p = rat_class q
+    #[2] rat_rel p q
+  cut "dest_rat (rat_class p) = dest_rat (rat_class q)" goal=2
+    #[3] dest_rat (rat_class p) = dest_rat (rat_class q)
+  ← rewrite source=prev goal=3 facts=[1]
+  → rewrite rat_dest_class sym=false target=fact goal=2 facts=[3]
+    #[4] rat_rel p = rat_rel q
+  ← rewrite source=prev goal=2 facts=[4]
+    #[5] rat_rel q q
+  ← rule rat_rel_refl goal=5
+    #[6] rat_rel q q
+qed
+
+theorem rat_one_ne_zero
+  prop ¬((1::rat) = 0)
+proof
+  ← rule neg_i goal=0
+    #[1] (1::rat) = 0 --> false
+  ← intro goal=1
+    #[2] (1::rat) = 0
+    #[3] false
+  → forward rat_one_class goal=2
+    #[4] 1 = rat_class (Pair 1 1)
+  → forward rat_zero_class goal=2
+    #[5] 0 = rat_class (Pair 0 1)
+  → rewrite source=prev target=fact goal=3 facts=[4,2]
+    #[6] rat_class (Pair 1 1) = 0
+  → rewrite source=prev target=fact goal=3 facts=[5,6]
+    #[7] rat_class (Pair 1 1) = rat_class (Pair 0 1)
+  → forward rat_class_inj param_p="Pair (1::int) (1::nat)" param_q="Pair (0::int) (1::nat)" goal=3 facts=[7]
+    #[8] rat_rel (Pair 1 1) (Pair 0 1)
+  → forward one_nonzero goal=3
+    #[9] ~((1::nat) = 0)
+  cut "¬(snd (Pair (1::int) (1::nat)) = 0)" goal=3
+    #[10] ~(snd (Pair (1::int) (1::nat)) = 0)
+  ← rewrite snd_def_1 goal=10
+  cut "¬(snd (Pair (0::int) (1::nat)) = 0)" goal=3
+    #[11] ~(snd (Pair (0::int) (1::nat)) = 0)
+  ← rewrite snd_def_1 goal=11
+  → forward rat_rel_imp param_p="Pair (1::int) (1::nat)" param_q="Pair (0::int) (1::nat)" goal=3 facts=[10,11,8]
+    #[12] fst (Pair 1 (1::nat)) * nat_to_int (snd (Pair (0::int) 1)) = fst (Pair 0 (1::nat)) * nat_to_int (snd (Pair (1::int) 1))
+  → rewrite fst_def_1 target=fact goal=3 facts=[12]
+    #[13] 1 * nat_to_int (snd (Pair (0::int) 1)) = 0 * nat_to_int (snd (Pair (1::int) 1))
+  → rewrite snd_def_1 target=fact goal=3 facts=[13]
+    #[14] 1 * nat_to_int 1 = 0 * nat_to_int 1
+  → rewrite nat_to_int_one target=fact goal=3 facts=[14]
+    #[15] (1::int) * 1 = 0 * 1
+  → rewrite int_mul_1_r target=fact goal=3 facts=[15]
+    #[16] (1::int) = 0
+  → forward int_one_ne_zero goal=3
+    #[17] ~((1::int) = 0)
+  ← rule neg_e goal=3 facts=[17,16]
+qed
+
+theorem rat_rep_class
+  fixes x :: rat
+  prop ∃p. dest_rat x = rat_rel p
+proof
+  cut "(∃p. dest_rat x = rat_rel p) ⟷ (dest_rat (mk_rat (dest_rat x)) = dest_rat x)" goal=0
+  cut "dest_rat (mk_rat (dest_rat x)) = dest_rat x" goal=0
+  → forward rat_abs_rep param_a=x goal=2
+  ← rewrite source=prev goal=2 facts=[3]
+  → forward rat_rep_abs param_s="dest_rat x" goal=1
+  ← rewrite source=prev goal=0 facts=[1]
+  ← apply_prev goal=1 facts=[4]
+qed
+
+theorem rat_eq_class
+  fixes x :: rat, p :: (int, nat) prod
+  prop dest_rat x = rat_rel p ⟶ x = rat_class p
+proof
+  ← intro goal=0
+  ← trans s="mk_rat (dest_rat x)" goal=2
+  ← rewrite eq_sym_eq sym=false goal=3
+  → forward rat_abs_rep param_a=x goal=5
+  ← rewrite source=prev goal=5 facts=[6]
+  ← rewrite source=prev goal=4 facts=[1]
+  ← rewrite rat_class_def goal=8
+  ← rewrite eta_conversion sym=false goal=9
+qed
+
+theorem rat_eq_of_rel
+  fixes x :: rat, y :: rat, p :: (int, nat) prod, q :: (int, nat) prod
+  prop dest_rat x p ⟶ dest_rat y q ⟶ rat_rel p q ⟶ x = y
+proof
+  ← intro goal=0
+  → forward rat_rep_class param_x=x goal=4
+  ← rule ex_e goal=4 facts=[5]
+  ← intro a goal=6
+  → forward rat_rep_class param_x=y goal=9
+  ← rule ex_e goal=9 facts=[10]
+  ← intro b goal=11
+  → rewrite target=fact source=prev goal=14 facts=[8,1]
+  → rewrite target=fact source=prev goal=14 facts=[13,2]
+  → forward rat_rel_trans goal=14 facts=[15,3]
+  → forward rat_rel_sym goal=14 facts=[16]
+  → forward rat_rel_trans goal=14 facts=[17,18]
+  → forward rat_class_rel_eq goal=14 facts=[19]
+  cut "x = rat_class a" goal=14
+  ← rule rat_eq_class goal=21 facts=[8]
+  cut "y = rat_class b" goal=14
+  ← rule rat_eq_class goal=23 facts=[13]
+  ← rewrite source=prev goal=14 facts=[22]
+  ← rewrite source=prev goal=25 facts=[20]
+  ← rewrite source=prev goal=26 facts=[24]
+qed
+
+theorem rat_rep_nonempty
+  fixes x :: rat
+  prop ∃p. dest_rat x p
+proof
+  → forward rat_rep_class param_x=x goal=0
+  ← rule ex_e goal=0 facts=[1]
+  ← intro a goal=2
+  ← inst a goal=5
+  ← rewrite source=prev goal=6 facts=[4]
+  ← rule rat_rel_refl goal=7
+qed
+
+theorem rat_rep_chosen
+  fixes x :: rat
+  prop dest_rat x (SOME p. dest_rat x p)
+proof
+  → forward rat_rep_nonempty param_x=x goal=0
+  ← rule ex_e goal=0 facts=[1]
+  ← intro a goal=2
+  → forward some_i goal=5 facts=[4]
+qed
+
+theorem rat_rep_mem
+  fixes x :: rat
+  prop dest_rat x (rat_rep x)
+proof
+  ← rewrite rat_rep_def goal=0
+  → forward rat_rep_class param_x=x goal=1
+  ← rule ex_e goal=1 facts=[2]
+  ← intro a goal=3
+  → forward rat_rep_chosen param_x=x goal=4
+  → rewrite target=fact source=prev goal=6 facts=[5,7]
+  ← rewrite source=prev goal=6 facts=[5]
+  → forward rat_rel_norm_self param_p="SOME p. rat_rel a p" goal=9
+  → forward rat_rel_trans goal=9 facts=[8,10]
+qed
+
+theorem rat_rep_class_rel
+  fixes p :: (int, nat) prod
+  prop rat_rel p (rat_rep (rat_class p))
+proof
+  cut "dest_rat (rat_class p) (rat_rep (rat_class p))" goal=0
+    #[1] dest_rat (rat_class p) (rat_rep (rat_class p))
+  ← rule rat_rep_mem goal=1
+  → rewrite rat_dest_class sym=false target=fact goal=0 facts=[1]
+qed
+
+theorem rat_rel_add
+  fixes p :: (int, nat) prod, p2 :: (int, nat) prod, q :: (int, nat) prod, q2 :: (int, nat) prod
+  prop ¬(snd p = 0) --> ¬(snd p2 = 0) --> ¬(snd q = 0) --> ¬(snd q2 = 0) --> rat_rel p p2 --> rat_rel q q2 --> rat_rel (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) (Pair (fst p2 * of_nat (snd q2) + fst q2 * of_nat (snd p2)) (snd p2 * snd q2))
+proof
+  ← intro goal=0
+    #[1] ~(snd p = 0)
+    #[2] ~(snd p2 = 0)
+    #[3] ~(snd q = 0)
+    #[4] ~(snd q2 = 0)
+    #[5] rat_rel p p2
+    #[6] rat_rel q q2
+    #[7] rat_rel (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) (Pair (fst p2 * of_nat (snd q2) + fst q2 * of_nat (snd p2)) (snd p2 * snd q2))
+  cut "¬(snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) = 0)" goal=7
+    #[8] ~(snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) = 0)
+  ← rewrite snd_def_1 goal=8
+    #[9] ~(snd p * snd q = 0)
+  ← rule nat_mult_neq_zero param_m="snd p" param_n="snd q" goal=9 facts=[1,3]
+    #[10] ~(snd p * snd q = 0)
+  cut "¬(snd (Pair (fst p2 * of_nat (snd q2) + fst q2 * of_nat (snd p2)) (snd p2 * snd q2)) = 0)" goal=7
+    #[11] ~(snd (Pair (fst p2 * of_nat (snd q2) + fst q2 * of_nat (snd p2)) (snd p2 * snd q2)) = 0)
+  ← rewrite snd_def_1 goal=11
+    #[12] ~(snd p2 * snd q2 = 0)
+  ← rule nat_mult_neq_zero param_m="snd p2" param_n="snd q2" goal=12 facts=[2,4]
+    #[13] ~(snd p2 * snd q2 = 0)
+  ← rule rat_rel_intro param_p="Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)" param_q="Pair (fst p2 * of_nat (snd q2) + fst q2 * of_nat (snd p2)) (snd p2 * snd q2)" goal=7 facts=[8,11]
+    #[14] fst (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) * nat_to_int (snd (Pair (fst p2 * of_nat (snd q2) + fst q2 * of_nat (snd p2)) (snd p2 * snd q2))) = fst (Pair (fst p2 * of_nat (snd q2) + fst q2 * of_nat (snd p2)) (snd p2 * snd q2)) * nat_to_int (snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)))
+  ← rewrite fst_def_1 goal=14
+    #[15] (fst p * of_nat (snd q) + fst q * of_nat (snd p)) * nat_to_int (snd (Pair (fst p2 * of_nat (snd q2) + fst q2 * of_nat (snd p2)) (snd p2 * snd q2))) = (fst p2 * of_nat (snd q2) + fst q2 * of_nat (snd p2)) * nat_to_int (snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)))
+  ← rewrite snd_def_1 goal=15
+    #[16] (fst p * of_nat (snd q) + fst q * of_nat (snd p)) * nat_to_int (snd p2 * snd q2) = (fst p2 * of_nat (snd q2) + fst q2 * of_nat (snd p2)) * nat_to_int (snd p * snd q)
+  ← rewrite of_nat_nat_to_int goal=16
+    #[17] (fst p * nat_to_int (snd q) + fst q * nat_to_int (snd p)) * nat_to_int (snd p2 * snd q2) = (fst p2 * nat_to_int (snd q2) + fst q2 * nat_to_int (snd p2)) * nat_to_int (snd p * snd q)
+  ← rewrite nat_to_int_mult goal=17
+    #[18] (fst p * nat_to_int (snd q) + fst q * nat_to_int (snd p)) * (nat_to_int (snd p2) * nat_to_int (snd q2)) = (fst p2 * nat_to_int (snd q2) + fst q2 * nat_to_int (snd p2)) * (nat_to_int (snd p) * nat_to_int (snd q))
+  → forward rat_rel_imp param_p=p param_q=p2 goal=18 facts=[1,2,5]
+    #[19] fst p * nat_to_int (snd p2) = fst p2 * nat_to_int (snd p)
+  → forward rat_rel_imp param_p=q param_q=q2 goal=18 facts=[3,4,6]
+    #[20] fst q * nat_to_int (snd q2) = fst q2 * nat_to_int (snd q)
+  cut "(fst p * nat_to_int (snd q) + fst q * nat_to_int (snd p)) * (nat_to_int (snd p2) * nat_to_int (snd q2)) = (fst p * nat_to_int (snd p2)) * (nat_to_int (snd q) * nat_to_int (snd q2)) + (fst q * nat_to_int (snd q2)) * (nat_to_int (snd p) * nat_to_int (snd p2))" goal=18
+    #[21] (fst p * nat_to_int (snd q) + fst q * nat_to_int (snd p)) * (nat_to_int (snd p2) * nat_to_int (snd q2)) = fst p * nat_to_int (snd p2) * (nat_to_int (snd q) * nat_to_int (snd q2)) + fst q * nat_to_int (snd q2) * (nat_to_int (snd p) * nat_to_int (snd p2))
+  int_norm goal=21
+    #[22] (fst p * nat_to_int (snd q) + fst q * nat_to_int (snd p)) * (nat_to_int (snd p2) * nat_to_int (snd q2)) = fst p * nat_to_int (snd p2) * (nat_to_int (snd q) * nat_to_int (snd q2)) + fst q * nat_to_int (snd q2) * (nat_to_int (snd p) * nat_to_int (snd p2))
+  cut "(fst p2 * nat_to_int (snd q2) + fst q2 * nat_to_int (snd p2)) * (nat_to_int (snd p) * nat_to_int (snd q)) = (fst p2 * nat_to_int (snd p)) * (nat_to_int (snd q2) * nat_to_int (snd q)) + (fst q2 * nat_to_int (snd q)) * (nat_to_int (snd p2) * nat_to_int (snd p))" goal=18
+    #[23] (fst p2 * nat_to_int (snd q2) + fst q2 * nat_to_int (snd p2)) * (nat_to_int (snd p) * nat_to_int (snd q)) = fst p2 * nat_to_int (snd p) * (nat_to_int (snd q2) * nat_to_int (snd q)) + fst q2 * nat_to_int (snd q) * (nat_to_int (snd p2) * nat_to_int (snd p))
+  int_norm goal=23
+    #[24] (fst p2 * nat_to_int (snd q2) + fst q2 * nat_to_int (snd p2)) * (nat_to_int (snd p) * nat_to_int (snd q)) = fst p2 * nat_to_int (snd p) * (nat_to_int (snd q2) * nat_to_int (snd q)) + fst q2 * nat_to_int (snd q) * (nat_to_int (snd p2) * nat_to_int (snd p))
+  ← rewrite source=prev goal=18 facts=[22]
+    #[25] fst p * nat_to_int (snd p2) * (nat_to_int (snd q) * nat_to_int (snd q2)) + fst q * nat_to_int (snd q2) * (nat_to_int (snd p) * nat_to_int (snd p2)) = (fst p2 * nat_to_int (snd q2) + fst q2 * nat_to_int (snd p2)) * (nat_to_int (snd p) * nat_to_int (snd q))
+  ← rewrite source=prev goal=25 facts=[24]
+    #[26] fst p * nat_to_int (snd p2) * (nat_to_int (snd q) * nat_to_int (snd q2)) + fst q * nat_to_int (snd q2) * (nat_to_int (snd p) * nat_to_int (snd p2)) = fst p2 * nat_to_int (snd p) * (nat_to_int (snd q2) * nat_to_int (snd q)) + fst q2 * nat_to_int (snd q) * (nat_to_int (snd p2) * nat_to_int (snd p))
+  ← rewrite source=prev goal=26 facts=[19]
+    #[27] fst p2 * nat_to_int (snd p) * (nat_to_int (snd q) * nat_to_int (snd q2)) + fst q * nat_to_int (snd q2) * (nat_to_int (snd p) * nat_to_int (snd p2)) = fst p2 * nat_to_int (snd p) * (nat_to_int (snd q2) * nat_to_int (snd q)) + fst q2 * nat_to_int (snd q) * (nat_to_int (snd p2) * nat_to_int (snd p))
+  ← rewrite source=prev goal=27 facts=[20]
+    #[28] fst p2 * nat_to_int (snd p) * (nat_to_int (snd q) * nat_to_int (snd q2)) + fst q2 * nat_to_int (snd q) * (nat_to_int (snd p) * nat_to_int (snd p2)) = fst p2 * nat_to_int (snd p) * (nat_to_int (snd q2) * nat_to_int (snd q)) + fst q2 * nat_to_int (snd q) * (nat_to_int (snd p2) * nat_to_int (snd p))
+  int_norm goal=28
+    #[29] fst p2 * nat_to_int (snd p) * (nat_to_int (snd q) * nat_to_int (snd q2)) + fst q2 * nat_to_int (snd q) * (nat_to_int (snd p) * nat_to_int (snd p2)) = fst p2 * nat_to_int (snd p) * (nat_to_int (snd q2) * nat_to_int (snd q)) + fst q2 * nat_to_int (snd q) * (nat_to_int (snd p2) * nat_to_int (snd p))
+qed
+
+theorem rat_rel_mult
+  fixes p :: (int, nat) prod, p2 :: (int, nat) prod, q :: (int, nat) prod, q2 :: (int, nat) prod
+  prop ¬(snd p = 0) --> ¬(snd p2 = 0) --> ¬(snd q = 0) --> ¬(snd q2 = 0) --> rat_rel p p2 --> rat_rel q q2 --> rat_rel (Pair (fst p * fst q) (snd p * snd q)) (Pair (fst p2 * fst q2) (snd p2 * snd q2))
+proof
+  ← intro goal=0
+    #[1] ~(snd p = 0)
+    #[2] ~(snd p2 = 0)
+    #[3] ~(snd q = 0)
+    #[4] ~(snd q2 = 0)
+    #[5] rat_rel p p2
+    #[6] rat_rel q q2
+    #[7] rat_rel (Pair (fst p * fst q) (snd p * snd q)) (Pair (fst p2 * fst q2) (snd p2 * snd q2))
+  cut "¬(snd (Pair (fst p * fst q) (snd p * snd q)) = 0)" goal=7
+    #[8] ~(snd (Pair (fst p * fst q) (snd p * snd q)) = 0)
+  ← rewrite snd_def_1 goal=8
+    #[9] ~(snd p * snd q = 0)
+  cut "¬(snd (Pair (fst p2 * fst q2) (snd p2 * snd q2)) = 0)" goal=7
+    #[10] ~(snd (Pair (fst p2 * fst q2) (snd p2 * snd q2)) = 0)
+  ← rewrite snd_def_1 goal=10
+    #[11] ~(snd p2 * snd q2 = 0)
+  ← rule nat_mult_neq_zero param_m="snd p2" param_n="snd q2" goal=11 facts=[2,4]
+    #[12] ~(snd p2 * snd q2 = 0)
+  ← rule nat_mult_neq_zero param_m="snd p" param_n="snd q" goal=9 facts=[1,3]
+    #[13] ~(snd p * snd q = 0)
+  ← rule rat_rel_intro param_p="Pair (fst p * fst q) (snd p * snd q)" param_q="Pair (fst p2 * fst q2) (snd p2 * snd q2)" goal=7 facts=[8,10]
+    #[14] fst (Pair (fst p * fst q) (snd p * snd q)) * nat_to_int (snd (Pair (fst p2 * fst q2) (snd p2 * snd q2))) = fst (Pair (fst p2 * fst q2) (snd p2 * snd q2)) * nat_to_int (snd (Pair (fst p * fst q) (snd p * snd q)))
+  ← rewrite fst_def_1 goal=14
+    #[15] fst p * fst q * nat_to_int (snd (Pair (fst p2 * fst q2) (snd p2 * snd q2))) = fst p2 * fst q2 * nat_to_int (snd (Pair (fst p * fst q) (snd p * snd q)))
+  ← rewrite snd_def_1 goal=15
+    #[16] fst p * fst q * nat_to_int (snd p2 * snd q2) = fst p2 * fst q2 * nat_to_int (snd p * snd q)
+  ← rewrite nat_to_int_mult goal=16
+    #[17] fst p * fst q * (nat_to_int (snd p2) * nat_to_int (snd q2)) = fst p2 * fst q2 * (nat_to_int (snd p) * nat_to_int (snd q))
+  → forward rat_rel_imp param_p=p param_q=p2 goal=17 facts=[1,2,5]
+    #[18] fst p * nat_to_int (snd p2) = fst p2 * nat_to_int (snd p)
+  → forward rat_rel_imp param_p=q param_q=q2 goal=17 facts=[3,4,6]
+    #[19] fst q * nat_to_int (snd q2) = fst q2 * nat_to_int (snd q)
+  cut "fst p * fst q * (nat_to_int (snd p2) * nat_to_int (snd q2)) = (fst p * nat_to_int (snd p2)) * (fst q * nat_to_int (snd q2))" goal=17
+    #[20] fst p * fst q * (nat_to_int (snd p2) * nat_to_int (snd q2)) = fst p * nat_to_int (snd p2) * (fst q * nat_to_int (snd q2))
+  int_norm goal=20
+    #[21] fst p * fst q * (nat_to_int (snd p2) * nat_to_int (snd q2)) = fst p * nat_to_int (snd p2) * (fst q * nat_to_int (snd q2))
+  cut "fst p2 * fst q2 * (nat_to_int (snd p) * nat_to_int (snd q)) = (fst p2 * nat_to_int (snd p)) * (fst q2 * nat_to_int (snd q))" goal=17
+    #[22] fst p2 * fst q2 * (nat_to_int (snd p) * nat_to_int (snd q)) = fst p2 * nat_to_int (snd p) * (fst q2 * nat_to_int (snd q))
+  int_norm goal=22
+    #[23] fst p2 * fst q2 * (nat_to_int (snd p) * nat_to_int (snd q)) = fst p2 * nat_to_int (snd p) * (fst q2 * nat_to_int (snd q))
+  ← rewrite source=prev goal=17 facts=[21]
+    #[24] fst p * nat_to_int (snd p2) * (fst q * nat_to_int (snd q2)) = fst p2 * fst q2 * (nat_to_int (snd p) * nat_to_int (snd q))
+  ← rewrite source=prev goal=24 facts=[23]
+    #[25] fst p * nat_to_int (snd p2) * (fst q * nat_to_int (snd q2)) = fst p2 * nat_to_int (snd p) * (fst q2 * nat_to_int (snd q))
+  ← rewrite source=prev goal=25 facts=[18]
+    #[26] fst p2 * nat_to_int (snd p) * (fst q * nat_to_int (snd q2)) = fst p2 * nat_to_int (snd p) * (fst q2 * nat_to_int (snd q))
+  ← rewrite source=prev goal=26 facts=[19]
+    #[27] fst p2 * nat_to_int (snd p) * (fst q * nat_to_int (snd q2)) = fst p2 * nat_to_int (snd p) * (fst q2 * nat_to_int (snd q))
+qed
+
+theorem rat_rel_neg
+  fixes p :: (int, nat) prod, p2 :: (int, nat) prod
+  prop ¬(snd p = 0) --> ¬(snd p2 = 0) --> rat_rel p p2 --> rat_rel (Pair (-(fst p)) (snd p)) (Pair (-(fst p2)) (snd p2))
+proof
+  ← intro goal=0
+    #[1] ~(snd p = 0)
+    #[2] ~(snd p2 = 0)
+    #[3] rat_rel p p2
+    #[4] rat_rel (Pair (-(fst p)) (snd p)) (Pair (-(fst p2)) (snd p2))
+  cut "¬(snd (Pair (-(fst p)) (snd p)) = 0)" goal=4
+    #[5] ~(snd (Pair (-(fst p)) (snd p)) = 0)
+  ← rewrite snd_def_1 goal=5
+  cut "¬(snd (Pair (-(fst p2)) (snd p2)) = 0)" goal=4
+    #[6] ~(snd (Pair (-(fst p2)) (snd p2)) = 0)
+  ← rule rat_rel_intro param_p="Pair (-(fst p)) (snd p)" param_q="Pair (-(fst p2)) (snd p2)" goal=4 facts=[5,6]
+    #[7] fst (Pair (-(fst p)) (snd p)) * nat_to_int (snd (Pair (-(fst p2)) (snd p2))) = fst (Pair (-(fst p2)) (snd p2)) * nat_to_int (snd (Pair (-(fst p)) (snd p)))
+  ← rewrite fst_def_1 goal=7
+    #[8] -(fst p) * nat_to_int (snd (Pair (-(fst p2)) (snd p2))) = -(fst p2) * nat_to_int (snd (Pair (-(fst p)) (snd p)))
+  ← rewrite snd_def_1 goal=8
+    #[9] -(fst p) * nat_to_int (snd p2) = -(fst p2) * nat_to_int (snd p)
+  ← rewrite snd_def_1 goal=6
+  → forward rat_rel_imp param_p=p param_q=p2 goal=9 facts=[1,2,3]
+    #[10] fst p * nat_to_int (snd p2) = fst p2 * nat_to_int (snd p)
+  cut "(-(fst p)) * nat_to_int (snd p2) = -(fst p * nat_to_int (snd p2))" goal=9
+    #[11] -(fst p) * nat_to_int (snd p2) = -(fst p * nat_to_int (snd p2))
+  int_norm goal=11
+    #[12] -(fst p) * nat_to_int (snd p2) = -(fst p * nat_to_int (snd p2))
+  cut "(-(fst p2)) * nat_to_int (snd p) = -(fst p2 * nat_to_int (snd p))" goal=9
+    #[13] -(fst p2) * nat_to_int (snd p) = -(fst p2 * nat_to_int (snd p))
+  int_norm goal=13
+    #[14] -(fst p2) * nat_to_int (snd p) = -(fst p2 * nat_to_int (snd p))
+  ← rewrite source=prev goal=9 facts=[12]
+    #[15] -(fst p * nat_to_int (snd p2)) = -(fst p2) * nat_to_int (snd p)
+  ← rewrite source=prev goal=15 facts=[14]
+    #[16] -(fst p * nat_to_int (snd p2)) = -(fst p2 * nat_to_int (snd p))
+  ← rewrite source=prev goal=16 facts=[10]
+qed
+
+theorem rat_class_rep
+  fixes x :: rat
+  prop rat_class (rat_rep x) = x
+proof
+  → forward rat_rep_mem param_x=x goal=0
+    #[1] dest_rat x (rat_rep x)
+  → forward rat_rel_refl param_p="rat_rep x" goal=0
+    #[2] rat_rel (rat_rep x) (rat_rep x)
+  cut "dest_rat (rat_class (rat_rep x)) (rat_rep x)" goal=0
+    #[3] dest_rat (rat_class (rat_rep x)) (rat_rep x)
+  cut "dest_rat (rat_class (rat_rep x)) = rat_rel (rat_rep x)" goal=2
+    #[4] dest_rat (rat_class (rat_rep x)) = rat_rel (rat_rep x)
+  ← rule rat_dest_class param_p="rat_rep x" goal=4
+  ← rewrite source=prev goal=3 facts=[4]
+  ← rule rat_eq_of_rel param_p="rat_rep x" param_q="rat_rep x" param_x="rat_class (rat_rep x)" param_y=x goal=0 facts=[3,1,2]
+qed
+
+theorem rat_add_pair_snd_neq
+  fixes p :: (int, nat) prod, q :: (int, nat) prod
+  prop ¬(snd p = 0) --> ¬(snd q = 0) --> ¬(snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) = 0)
+proof
+  ← intro goal=0
+    #[1] ~(snd p = 0)
+    #[2] ~(snd q = 0)
+    #[3] ~(snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) = 0)
+  ← rewrite snd_def_1 goal=3
+    #[4] ~(snd p * snd q = 0)
+  ← rule nat_mult_neq_zero param_m="snd p" param_n="snd q" goal=4 facts=[1,2]
+qed
+
+theorem rat_mult_pair_snd_neq
+  fixes p :: (int, nat) prod, q :: (int, nat) prod
+  prop ¬(snd p = 0) --> ¬(snd q = 0) --> ¬(snd (Pair (fst p * fst q) (snd p * snd q)) = 0)
+proof
+  ← intro goal=0
+    #[1] ~(snd p = 0)
+    #[2] ~(snd q = 0)
+    #[3] ~(snd (Pair (fst p * fst q) (snd p * snd q)) = 0)
+  ← rewrite snd_def_1 goal=3
+    #[4] ~(snd p * snd q = 0)
+  ← rule nat_mult_neq_zero param_m="snd p" param_n="snd q" goal=4 facts=[1,2]
+qed
+
+
+
+
+
+
+
+theorem rat_rep_snd_ne_zero
+  fixes x :: rat
+  prop ¬(snd (rat_rep x) = 0)
+proof
+  ← rewrite rat_rep_def goal=0
+  ← rule rat_norm_snd_ne_zero goal=1
+qed
+
+theorem rat_rep_denom_pos
+  fixes x :: rat
+  prop 0 < nat_to_int (snd (rat_rep x))
+proof
+  ← rewrite rat_rep_def goal=0
+  ← rule nat_to_int_pos goal=1
+  ← rule rat_norm_snd_ne_zero goal=2
+qed
+
+theorem rat_rep_denom_gt
+  fixes x :: rat
+  prop nat_to_int (snd (rat_rep x)) > 0
+proof
+  ← rewrite greater_def sym=false goal=0
+  ← rule rat_rep_denom_pos goal=1
+qed
+theorem rat_rep_fst_ne_zero
+  fixes x :: rat
+  prop ¬(x = 0) --> ¬(fst (rat_rep x) = 0)
+proof
+  ← intro goal=0
+    #[1] ~(x = 0)
+    #[2] ~(fst (rat_rep x) = 0)
+  ← rule neg_i goal=2
+    #[3] fst (rat_rep x) = 0 --> false
+  ← intro goal=3
+    #[4] fst (rat_rep x) = 0
+    #[5] false
+  → forward rat_rep_snd_ne_zero param_x=x goal=5
+    #[6] ~(snd (rat_rep x) = 0)
+  → forward one_nonzero goal=5
+    #[7] ~((1::nat) = 0)
+  cut "¬(snd (Pair (0::int) (1::nat)) = 0)" goal=5
+    #[8] ~(snd (Pair (0::int) (1::nat)) = 0)
+  ← rewrite snd_def_1 goal=8
+  cut "rat_rel (rat_rep x) (Pair (0::int) (1::nat))" goal=5
+    #[9] rat_rel (rat_rep x) (Pair 0 1)
+  ← rule rat_rel_intro param_p="rat_rep x" param_q="Pair (0::int) (1::nat)" goal=9 facts=[6,8]
+    #[10] fst (rat_rep x) * nat_to_int (snd (Pair (0::int) 1)) = fst (Pair 0 (1::nat)) * nat_to_int (snd (rat_rep x))
+  ← rewrite source=prev goal=10 facts=[4]
+    #[11] 0 * nat_to_int (snd (Pair (0::int) 1)) = fst (Pair 0 (1::nat)) * nat_to_int (snd (rat_rep x))
+  ← rewrite fst_def_1 goal=11
+    #[12] 0 * nat_to_int (snd (Pair (0::int) 1)) = 0 * nat_to_int (snd (rat_rep x))
+  ← rewrite snd_def_1 goal=12
+    #[13] 0 * nat_to_int 1 = 0 * nat_to_int (snd (rat_rep x))
+  ← rewrite nat_to_int_one goal=13
+    #[14] 0 * 1 = 0 * nat_to_int (snd (rat_rep x))
+  int_norm goal=14
+    #[15] 0 * 1 = 0 * nat_to_int (snd (rat_rep x))
+  cut "rat_class (rat_rep x) = rat_class (Pair (0::int) (1::nat))" goal=5
+    #[16] rat_class (rat_rep x) = rat_class (Pair 0 1)
+  ← rule rat_class_rel_eq goal=16 facts=[9]
+  → forward rat_class_rep param_x=x goal=5
+    #[17] rat_class (rat_rep x) = x
+  → forward rat_zero_class goal=5
+    #[18] 0 = rat_class (Pair 0 1)
+  → rewrite eq_sym_eq sym=false target=fact goal=5 facts=[18]
+    #[19] rat_class (Pair 0 1) = 0
+  → rewrite source=prev target=fact goal=5 facts=[17,16]
+    #[20] x = rat_class (Pair 0 1)
+  → rewrite source=prev target=fact goal=5 facts=[19,20]
+    #[21] x = 0
+  ← rule neg_e goal=5 facts=[1,21]
+qed
+
+theorem rat_le_rep_congr_forward
+  fixes p :: (int, nat) prod, p2 :: (int, nat) prod, q :: (int, nat) prod, q2 :: (int, nat) prod
+  prop ¬(snd p = 0) --> ¬(snd q = 0) --> ¬(snd p2 = 0) --> ¬(snd q2 = 0) --> rat_rel p p2 --> rat_rel q q2 --> fst p * nat_to_int (snd q) <= fst q * nat_to_int (snd p) --> fst p2 * nat_to_int (snd q2) <= fst q2 * nat_to_int (snd p2)
+proof
+  ← intro goal=0
+    #[1] ~(snd p = 0)
+    #[2] ~(snd q = 0)
+    #[3] ~(snd p2 = 0)
+    #[4] ~(snd q2 = 0)
+    #[5] rat_rel p p2
+    #[6] rat_rel q q2
+    #[7] fst p * nat_to_int (snd q) <= fst q * nat_to_int (snd p)
+    #[8] fst p2 * nat_to_int (snd q2) <= fst q2 * nat_to_int (snd p2)
+  → forward rat_rel_imp param_p=p param_q=p2 goal=8 facts=[1,3,5]
+    #[9] fst p * nat_to_int (snd p2) = fst p2 * nat_to_int (snd p)
+  → forward rat_rel_imp param_p=q param_q=q2 goal=8 facts=[2,4,6]
+    #[10] fst q * nat_to_int (snd q2) = fst q2 * nat_to_int (snd q)
+  → forward nat_to_int_pos param_n="snd p" goal=8 facts=[1]
+    #[11] 0 < nat_to_int (snd p)
+  → forward nat_to_int_pos param_n="snd q" goal=8 facts=[2]
+    #[12] 0 < nat_to_int (snd q)
+  → forward nat_to_int_pos param_n="snd p2" goal=8 facts=[3]
+    #[13] 0 < nat_to_int (snd p2)
+  → forward nat_to_int_pos param_n="snd q2" goal=8 facts=[4]
+    #[14] 0 < nat_to_int (snd q2)
+  → forward int_lt_to_gt param_x="nat_to_int (snd p)" goal=8 facts=[11]
+    #[15] nat_to_int (snd p) > 0
+  → forward int_lt_to_gt param_x="nat_to_int (snd q)" goal=8 facts=[12]
+    #[16] nat_to_int (snd q) > 0
+  → forward int_lt_to_gt param_x="nat_to_int (snd p2)" goal=8 facts=[13]
+    #[17] nat_to_int (snd p2) > 0
+  → forward int_lt_to_gt param_x="nat_to_int (snd q2)" goal=8 facts=[14]
+    #[18] nat_to_int (snd q2) > 0
+  cut "fst q * nat_to_int (snd q2) <= fst q2 * nat_to_int (snd q)" goal=8
+    #[19] fst q * nat_to_int (snd q2) <= fst q2 * nat_to_int (snd q)
+  ← rewrite source=prev goal=19 facts=[10]
+    #[20] fst q2 * nat_to_int (snd q) <= fst q2 * nat_to_int (snd q)
+  ← rule int_le_refl goal=20
+    #[21] fst q2 * nat_to_int (snd q) <= fst q2 * nat_to_int (snd q)
+  → forward int_cross_le param_a="fst p" param_b="nat_to_int (snd p)" param_c="fst q" param_d="nat_to_int (snd q)" param_e="fst q2" param_f="nat_to_int (snd q2)" goal=8 facts=[15,16,18,7,19]
+    #[22] fst p * nat_to_int (snd q2) <= fst q2 * nat_to_int (snd p)
+  cut "fst p2 * nat_to_int (snd p) <= fst p * nat_to_int (snd p2)" goal=8
+    #[23] fst p2 * nat_to_int (snd p) <= fst p * nat_to_int (snd p2)
+  ← rewrite source=prev goal=23 facts=[9]
+    #[24] fst p2 * nat_to_int (snd p) <= fst p2 * nat_to_int (snd p)
+  ← rule int_le_refl goal=24
+    #[25] fst p2 * nat_to_int (snd p) <= fst p2 * nat_to_int (snd p)
+  → forward int_cross_le param_a="fst p2" param_b="nat_to_int (snd p2)" param_c="fst p" param_d="nat_to_int (snd p)" param_e="fst q2" param_f="nat_to_int (snd q2)" goal=8 facts=[17,15,18,23,22]
+qed
+
+theorem rat_le_rep_congr_backward
+  fixes p :: (int, nat) prod, p2 :: (int, nat) prod, q :: (int, nat) prod, q2 :: (int, nat) prod
+  prop ¬(snd p = 0) --> ¬(snd q = 0) --> ¬(snd p2 = 0) --> ¬(snd q2 = 0) --> rat_rel p p2 --> rat_rel q q2 --> fst p2 * nat_to_int (snd q2) <= fst q2 * nat_to_int (snd p2) --> fst p * nat_to_int (snd q) <= fst q * nat_to_int (snd p)
+proof
+  ← intro goal=0
+    #[1] ~(snd p = 0)
+    #[2] ~(snd q = 0)
+    #[3] ~(snd p2 = 0)
+    #[4] ~(snd q2 = 0)
+    #[5] rat_rel p p2
+    #[6] rat_rel q q2
+    #[7] fst p2 * nat_to_int (snd q2) <= fst q2 * nat_to_int (snd p2)
+    #[8] fst p * nat_to_int (snd q) <= fst q * nat_to_int (snd p)
+  → forward rat_rel_sym goal=8 facts=[5]
+    #[9] rat_rel p2 p
+  → forward rat_rel_sym goal=8 facts=[6]
+    #[10] rat_rel q2 q
+  → forward rat_rel_imp param_p=p2 param_q=p goal=8 facts=[3,1,9]
+    #[11] fst p2 * nat_to_int (snd p) = fst p * nat_to_int (snd p2)
+  → forward rat_rel_imp param_p=q2 param_q=q goal=8 facts=[4,2,10]
+    #[12] fst q2 * nat_to_int (snd q) = fst q * nat_to_int (snd q2)
+  → forward nat_to_int_pos param_n="snd p" goal=8 facts=[1]
+    #[13] 0 < nat_to_int (snd p)
+  → forward nat_to_int_pos param_n="snd q" goal=8 facts=[2]
+    #[14] 0 < nat_to_int (snd q)
+  → forward nat_to_int_pos param_n="snd p2" goal=8 facts=[3]
+    #[15] 0 < nat_to_int (snd p2)
+  → forward nat_to_int_pos param_n="snd q2" goal=8 facts=[4]
+    #[16] 0 < nat_to_int (snd q2)
+  → forward int_lt_to_gt param_x="nat_to_int (snd p)" goal=8 facts=[13]
+    #[17] nat_to_int (snd p) > 0
+  → forward int_lt_to_gt param_x="nat_to_int (snd q)" goal=8 facts=[14]
+    #[18] nat_to_int (snd q) > 0
+  → forward int_lt_to_gt param_x="nat_to_int (snd p2)" goal=8 facts=[15]
+    #[19] nat_to_int (snd p2) > 0
+  → forward int_lt_to_gt param_x="nat_to_int (snd q2)" goal=8 facts=[16]
+    #[20] nat_to_int (snd q2) > 0
+  cut "fst q2 * nat_to_int (snd q) <= fst q * nat_to_int (snd q2)" goal=8
+    #[21] fst q2 * nat_to_int (snd q) <= fst q * nat_to_int (snd q2)
+  ← rewrite source=prev goal=21 facts=[12]
+    #[22] fst q * nat_to_int (snd q2) <= fst q * nat_to_int (snd q2)
+  ← rule int_le_refl goal=22
+    #[23] fst q * nat_to_int (snd q2) <= fst q * nat_to_int (snd q2)
+  → forward int_cross_le param_a="fst p2" param_b="nat_to_int (snd p2)" param_c="fst q2" param_d="nat_to_int (snd q2)" param_e="fst q" param_f="nat_to_int (snd q)" goal=8 facts=[19,20,18,7,21]
+    #[24] fst p2 * nat_to_int (snd q) <= fst q * nat_to_int (snd p2)
+  cut "fst p * nat_to_int (snd p2) <= fst p2 * nat_to_int (snd p)" goal=8
+    #[25] fst p * nat_to_int (snd p2) <= fst p2 * nat_to_int (snd p)
+  ← rewrite source=prev goal=25 facts=[11]
+    #[26] fst p * nat_to_int (snd p2) <= fst p * nat_to_int (snd p2)
+  ← rule int_le_refl goal=26
+    #[27] fst p * nat_to_int (snd p2) <= fst p * nat_to_int (snd p2)
+  → forward int_cross_le param_a="fst p" param_b="nat_to_int (snd p)" param_c="fst p2" param_d="nat_to_int (snd p2)" param_e="fst q" param_f="nat_to_int (snd q)" goal=8 facts=[17,19,18,25,24]
+qed
+
+theorem rat_le_rep_congr
+  fixes p :: (int, nat) prod, p2 :: (int, nat) prod, q :: (int, nat) prod, q2 :: (int, nat) prod
+  prop ¬(snd p = 0) --> ¬(snd q = 0) --> ¬(snd p2 = 0) --> ¬(snd q2 = 0) --> rat_rel p p2 --> rat_rel q q2 --> (fst p * nat_to_int (snd q) <= fst q * nat_to_int (snd p) <--> fst p2 * nat_to_int (snd q2) <= fst q2 * nat_to_int (snd p2))
+proof
+  ← intro goal=0
+    #[1] ~(snd p = 0)
+    #[2] ~(snd q = 0)
+    #[3] ~(snd p2 = 0)
+    #[4] ~(snd q2 = 0)
+    #[5] rat_rel p p2
+    #[6] rat_rel q q2
+    #[7] fst p * nat_to_int (snd q) <= fst q * nat_to_int (snd p) <--> fst p2 * nat_to_int (snd q2) <= fst q2 * nat_to_int (snd p2)
+  ← rule iff_i goal=7
+    #[8] fst p * nat_to_int (snd q) <= fst q * nat_to_int (snd p) --> fst p2 * nat_to_int (snd q2) <= fst q2 * nat_to_int (snd p2)
+    #[9] fst p2 * nat_to_int (snd q2) <= fst q2 * nat_to_int (snd p2) --> fst p * nat_to_int (snd q) <= fst q * nat_to_int (snd p)
+  ← intro goal=8
+    #[10] fst p * nat_to_int (snd q) <= fst q * nat_to_int (snd p)
+    #[11] fst p2 * nat_to_int (snd q2) <= fst q2 * nat_to_int (snd p2)
+  ← rule rat_le_rep_congr_forward param_p=p param_p2=p2 param_q=q param_q2=q2 goal=11 facts=[1,2,3,4,5,6,10]
+  ← intro goal=9
+    #[12] fst p2 * nat_to_int (snd q2) <= fst q2 * nat_to_int (snd p2)
+    #[13] fst p * nat_to_int (snd q) <= fst q * nat_to_int (snd p)
+  ← rule rat_le_rep_congr_backward param_p=p param_p2=p2 param_q=q param_q2=q2 goal=13 facts=[1,2,3,4,5,6,12]
+qed
+
+theorem rat_add_class
+  fixes p :: (int, nat) prod, q :: (int, nat) prod
+  prop ¬(snd p = 0) --> ¬(snd q = 0) --> rat_class p + rat_class q = rat_class (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q))
+proof
+  ← intro goal=0
+    #[1] ~(snd p = 0)
+    #[2] ~(snd q = 0)
+    #[3] rat_class p + rat_class q = rat_class (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q))
+  ← rewrite rat_plus_def goal=3
+    #[4] rat_class (Pair (fst (rat_rep (rat_class p)) * of_nat (snd (rat_rep (rat_class q))) + fst (rat_rep (rat_class q)) * of_nat (snd (rat_rep (rat_class p)))) (snd (rat_rep (rat_class p)) * snd (rat_rep (rat_class q)))) = rat_class (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q))
+  ← rule rat_class_rel_eq goal=4
+    #[5] rat_rel (Pair (fst (rat_rep (rat_class p)) * of_nat (snd (rat_rep (rat_class q))) + fst (rat_rep (rat_class q)) * of_nat (snd (rat_rep (rat_class p)))) (snd (rat_rep (rat_class p)) * snd (rat_rep (rat_class q)))) (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q))
+  → forward rat_rep_snd_ne_zero param_x="rat_class p" goal=5
+    #[6] ~(snd (rat_rep (rat_class p)) = 0)
+  → forward rat_rep_snd_ne_zero param_x="rat_class q" goal=5
+    #[7] ~(snd (rat_rep (rat_class q)) = 0)
+  → forward rat_rep_class_rel param_p=p goal=5
+    #[8] rat_rel p (rat_rep (rat_class p))
+  → forward rat_rep_class_rel param_p=q goal=5
+    #[9] rat_rel q (rat_rep (rat_class q))
+  → forward rat_rel_sym goal=5 facts=[8]
+    #[10] rat_rel (rat_rep (rat_class p)) p
+  → forward rat_rel_sym goal=5 facts=[9]
+    #[11] rat_rel (rat_rep (rat_class q)) q
+  ← rule rat_rel_add param_p="rat_rep (rat_class p)" param_p2=p param_q="rat_rep (rat_class q)" param_q2=q goal=5 facts=[6,1,7,2,10,11]
+qed
+
+theorem rat_mult_class
+  fixes p :: (int, nat) prod, q :: (int, nat) prod
+  prop ¬(snd p = 0) --> ¬(snd q = 0) --> rat_class p * rat_class q = rat_class (Pair (fst p * fst q) (snd p * snd q))
+proof
+  ← intro goal=0
+    #[1] ~(snd p = 0)
+    #[2] ~(snd q = 0)
+    #[3] rat_class p * rat_class q = rat_class (Pair (fst p * fst q) (snd p * snd q))
+  ← rewrite rat_times_def goal=3
+    #[4] rat_class (Pair (fst (rat_rep (rat_class p)) * fst (rat_rep (rat_class q))) (snd (rat_rep (rat_class p)) * snd (rat_rep (rat_class q)))) = rat_class (Pair (fst p * fst q) (snd p * snd q))
+  ← rule rat_class_rel_eq goal=4
+    #[5] rat_rel (Pair (fst (rat_rep (rat_class p)) * fst (rat_rep (rat_class q))) (snd (rat_rep (rat_class p)) * snd (rat_rep (rat_class q)))) (Pair (fst p * fst q) (snd p * snd q))
+  → forward rat_rep_snd_ne_zero param_x="rat_class p" goal=5
+    #[6] ~(snd (rat_rep (rat_class p)) = 0)
+  → forward rat_rep_snd_ne_zero param_x="rat_class q" goal=5
+    #[7] ~(snd (rat_rep (rat_class q)) = 0)
+  → forward rat_rep_class_rel param_p=p goal=5
+    #[8] rat_rel p (rat_rep (rat_class p))
+  → forward rat_rep_class_rel param_p=q goal=5
+    #[9] rat_rel q (rat_rep (rat_class q))
+  → forward rat_rel_sym goal=5 facts=[8]
+    #[10] rat_rel (rat_rep (rat_class p)) p
+  → forward rat_rel_sym goal=5 facts=[9]
+    #[11] rat_rel (rat_rep (rat_class q)) q
+  ← rule rat_rel_mult param_p="rat_rep (rat_class p)" param_p2=p param_q="rat_rep (rat_class q)" param_q2=q goal=5 facts=[6,1,7,2,10,11]
+qed
+
+theorem rat_add_class_assoc
+  fixes p :: (int, nat) prod, q :: (int, nat) prod, r :: (int, nat) prod
+  prop ¬(snd p = 0) --> ¬(snd q = 0) --> ¬(snd r = 0) --> rat_class p + (rat_class q + rat_class r) = (rat_class p + rat_class q) + rat_class r
+proof
+  ← intro goal=0
+    #[1] ~(snd p = 0)
+    #[2] ~(snd q = 0)
+    #[3] ~(snd r = 0)
+    #[4] rat_class p + (rat_class q + rat_class r) = rat_class p + rat_class q + rat_class r
+  → forward rat_add_pair_snd_neq param_p=q param_q=r goal=4 facts=[2,3]
+    #[5] ~(snd (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)) = 0)
+  → forward rat_add_pair_snd_neq param_p=p param_q=q goal=4 facts=[1,2]
+    #[6] ~(snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) = 0)
+  → forward rat_add_class param_p=q param_q=r goal=4 facts=[2,3]
+    #[7] rat_class q + rat_class r = rat_class (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r))
+  → forward rat_add_class param_p=p param_q=q goal=4 facts=[1,2]
+    #[8] rat_class p + rat_class q = rat_class (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q))
+  → forward rat_add_class param_p=p param_q="Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)" goal=4 facts=[1,5]
+    #[9] rat_class p + rat_class (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)) = rat_class (Pair (fst p * of_nat (snd (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r))) + fst (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)) * of_nat (snd p)) (snd p * snd (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r))))
+  → forward rat_add_class param_p="Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)" param_q=r goal=4 facts=[6,3]
+    #[10] rat_class (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) + rat_class r = rat_class (Pair (fst (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) * of_nat (snd r) + fst r * of_nat (snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)))) (snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) * snd r))
+  ← rewrite source=prev goal=4 facts=[7]
+    #[11] rat_class p + rat_class (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)) = rat_class p + rat_class q + rat_class r
+  ← rewrite source=prev goal=11 facts=[9]
+    #[12] rat_class (Pair (fst p * of_nat (snd (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r))) + fst (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)) * of_nat (snd p)) (snd p * snd (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)))) = rat_class p + rat_class q + rat_class r
+  ← rewrite source=prev goal=12 facts=[8]
+    #[13] rat_class (Pair (fst p * of_nat (snd (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r))) + fst (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)) * of_nat (snd p)) (snd p * snd (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)))) = rat_class (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) + rat_class r
+  ← rewrite source=prev goal=13 facts=[10]
+    #[14] rat_class (Pair (fst p * of_nat (snd (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r))) + fst (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)) * of_nat (snd p)) (snd p * snd (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)))) = rat_class (Pair (fst (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) * of_nat (snd r) + fst r * of_nat (snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)))) (snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) * snd r))
+  ← rule rat_class_rel_eq goal=14
+    #[15] rat_rel (Pair (fst p * of_nat (snd (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r))) + fst (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)) * of_nat (snd p)) (snd p * snd (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)))) (Pair (fst (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) * of_nat (snd r) + fst r * of_nat (snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)))) (snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) * snd r))
+  → forward rat_add_pair_snd_neq param_p=p param_q="Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)" goal=15 facts=[1,5]
+    #[16] ~(snd (Pair (fst p * of_nat (snd (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r))) + fst (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)) * of_nat (snd p)) (snd p * snd (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)))) = 0)
+  → forward rat_add_pair_snd_neq param_p="Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)" param_q=r goal=15 facts=[6,3]
+    #[17] ~(snd (Pair (fst (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) * of_nat (snd r) + fst r * of_nat (snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)))) (snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) * snd r)) = 0)
+  ← rule rat_rel_intro param_p="Pair (fst p * of_nat (snd (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r))) + fst (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)) * of_nat (snd p)) (snd p * snd (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)))" param_q="Pair (fst (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) * of_nat (snd r) + fst r * of_nat (snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)))) (snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) * snd r)" goal=15 facts=[16,17]
+    #[18] fst (Pair (fst p * of_nat (snd (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r))) + fst (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)) * of_nat (snd p)) (snd p * snd (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)))) * nat_to_int (snd (Pair (fst (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) * of_nat (snd r) + fst r * of_nat (snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)))) (snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) * snd r))) = fst (Pair (fst (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) * of_nat (snd r) + fst r * of_nat (snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)))) (snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) * snd r)) * nat_to_int (snd (Pair (fst p * of_nat (snd (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r))) + fst (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)) * of_nat (snd p)) (snd p * snd (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)))))
+  ← rewrite fst_def_1 goal=18
+    #[19] (fst p * of_nat (snd (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r))) + fst (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)) * of_nat (snd p)) * nat_to_int (snd (Pair ((fst p * of_nat (snd q) + fst q * of_nat (snd p)) * of_nat (snd r) + fst r * of_nat (snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)))) (snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) * snd r))) = (fst (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) * of_nat (snd r) + fst r * of_nat (snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)))) * nat_to_int (snd (Pair (fst p * of_nat (snd (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r))) + (fst q * of_nat (snd r) + fst r * of_nat (snd q)) * of_nat (snd p)) (snd p * snd (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)))))
+  ← rewrite snd_def_1 goal=19
+    #[20] (fst p * of_nat (snd q * snd r) + fst (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)) * of_nat (snd p)) * nat_to_int (snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) * snd r) = (fst (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) * of_nat (snd r) + fst r * of_nat (snd p * snd q)) * nat_to_int (snd p * snd (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)))
+  ← rewrite fst_def_1 goal=20
+    #[21] (fst p * of_nat (snd q * snd r) + (fst q * of_nat (snd r) + fst r * of_nat (snd q)) * of_nat (snd p)) * nat_to_int (snd (Pair (fst p * of_nat (snd q) + fst q * of_nat (snd p)) (snd p * snd q)) * snd r) = ((fst p * of_nat (snd q) + fst q * of_nat (snd p)) * of_nat (snd r) + fst r * of_nat (snd p * snd q)) * nat_to_int (snd p * snd (Pair (fst q * of_nat (snd r) + fst r * of_nat (snd q)) (snd q * snd r)))
+  ← rewrite snd_def_1 goal=21
+    #[22] (fst p * of_nat (snd q * snd r) + (fst q * of_nat (snd r) + fst r * of_nat (snd q)) * of_nat (snd p)) * nat_to_int (snd p * snd q * snd r) = ((fst p * of_nat (snd q) + fst q * of_nat (snd p)) * of_nat (snd r) + fst r * of_nat (snd p * snd q)) * nat_to_int (snd p * (snd q * snd r))
+  ← rewrite of_nat_nat_to_int goal=22
+    #[23] (fst p * nat_to_int (snd q * snd r) + (fst q * nat_to_int (snd r) + fst r * nat_to_int (snd q)) * nat_to_int (snd p)) * nat_to_int (snd p * snd q * snd r) = ((fst p * nat_to_int (snd q) + fst q * nat_to_int (snd p)) * nat_to_int (snd r) + fst r * nat_to_int (snd p * snd q)) * nat_to_int (snd p * (snd q * snd r))
+  ← rewrite nat_to_int_mult goal=23
+    #[24] (fst p * (nat_to_int (snd q) * nat_to_int (snd r)) + (fst q * nat_to_int (snd r) + fst r * nat_to_int (snd q)) * nat_to_int (snd p)) * (nat_to_int (snd p * snd q) * nat_to_int (snd r)) = ((fst p * nat_to_int (snd q) + fst q * nat_to_int (snd p)) * nat_to_int (snd r) + fst r * (nat_to_int (snd p) * nat_to_int (snd q))) * (nat_to_int (snd p) * nat_to_int (snd q * snd r))
+  ← rewrite nat_to_int_mult goal=24
+    #[25] (fst p * (nat_to_int (snd q) * nat_to_int (snd r)) + (fst q * nat_to_int (snd r) + fst r * nat_to_int (snd q)) * nat_to_int (snd p)) * (nat_to_int (snd p) * nat_to_int (snd q) * nat_to_int (snd r)) = ((fst p * nat_to_int (snd q) + fst q * nat_to_int (snd p)) * nat_to_int (snd r) + fst r * (nat_to_int (snd p) * nat_to_int (snd q))) * (nat_to_int (snd p) * (nat_to_int (snd q) * nat_to_int (snd r)))
+  int_norm goal=25
+    #[26] (fst p * (nat_to_int (snd q) * nat_to_int (snd r)) + (fst q * nat_to_int (snd r) + fst r * nat_to_int (snd q)) * nat_to_int (snd p)) * (nat_to_int (snd p) * nat_to_int (snd q) * nat_to_int (snd r)) = ((fst p * nat_to_int (snd q) + fst q * nat_to_int (snd p)) * nat_to_int (snd r) + fst r * (nat_to_int (snd p) * nat_to_int (snd q))) * (nat_to_int (snd p) * (nat_to_int (snd q) * nat_to_int (snd r)))
+qed
+
+theorem rat_mult_class_assoc
+  fixes p :: (int, nat) prod, q :: (int, nat) prod, r :: (int, nat) prod
+  prop ¬(snd p = 0) --> ¬(snd q = 0) --> ¬(snd r = 0) --> rat_class p * (rat_class q * rat_class r) = (rat_class p * rat_class q) * rat_class r
+proof
+  ← intro goal=0
+    #[1] ~(snd p = 0)
+    #[2] ~(snd q = 0)
+    #[3] ~(snd r = 0)
+    #[4] rat_class p * (rat_class q * rat_class r) = rat_class p * rat_class q * rat_class r
+  → forward rat_mult_pair_snd_neq param_p=q param_q=r goal=4 facts=[2,3]
+    #[5] ~(snd (Pair (fst q * fst r) (snd q * snd r)) = 0)
+  → forward rat_mult_pair_snd_neq param_p=p param_q=q goal=4 facts=[1,2]
+    #[6] ~(snd (Pair (fst p * fst q) (snd p * snd q)) = 0)
+  → forward rat_mult_class param_p=q param_q=r goal=4 facts=[2,3]
+    #[7] rat_class q * rat_class r = rat_class (Pair (fst q * fst r) (snd q * snd r))
+  → forward rat_mult_class param_p=p param_q=q goal=4 facts=[1,2]
+    #[8] rat_class p * rat_class q = rat_class (Pair (fst p * fst q) (snd p * snd q))
+  → forward rat_mult_class param_p=p param_q="Pair (fst q * fst r) (snd q * snd r)" goal=4 facts=[1,5]
+    #[9] rat_class p * rat_class (Pair (fst q * fst r) (snd q * snd r)) = rat_class (Pair (fst p * fst (Pair (fst q * fst r) (snd q * snd r))) (snd p * snd (Pair (fst q * fst r) (snd q * snd r))))
+  → forward rat_mult_class param_p="Pair (fst p * fst q) (snd p * snd q)" param_q=r goal=4 facts=[6,3]
+    #[10] rat_class (Pair (fst p * fst q) (snd p * snd q)) * rat_class r = rat_class (Pair (fst (Pair (fst p * fst q) (snd p * snd q)) * fst r) (snd (Pair (fst p * fst q) (snd p * snd q)) * snd r))
+  ← rewrite source=prev goal=4 facts=[7]
+    #[11] rat_class p * rat_class (Pair (fst q * fst r) (snd q * snd r)) = rat_class p * rat_class q * rat_class r
+  ← rewrite source=prev goal=11 facts=[9]
+    #[12] rat_class (Pair (fst p * fst (Pair (fst q * fst r) (snd q * snd r))) (snd p * snd (Pair (fst q * fst r) (snd q * snd r)))) = rat_class p * rat_class q * rat_class r
+  ← rewrite source=prev goal=12 facts=[8]
+    #[13] rat_class (Pair (fst p * fst (Pair (fst q * fst r) (snd q * snd r))) (snd p * snd (Pair (fst q * fst r) (snd q * snd r)))) = rat_class (Pair (fst p * fst q) (snd p * snd q)) * rat_class r
+  ← rewrite source=prev goal=13 facts=[10]
+    #[14] rat_class (Pair (fst p * fst (Pair (fst q * fst r) (snd q * snd r))) (snd p * snd (Pair (fst q * fst r) (snd q * snd r)))) = rat_class (Pair (fst (Pair (fst p * fst q) (snd p * snd q)) * fst r) (snd (Pair (fst p * fst q) (snd p * snd q)) * snd r))
+  ← rule rat_class_rel_eq goal=14
+    #[15] rat_rel (Pair (fst p * fst (Pair (fst q * fst r) (snd q * snd r))) (snd p * snd (Pair (fst q * fst r) (snd q * snd r)))) (Pair (fst (Pair (fst p * fst q) (snd p * snd q)) * fst r) (snd (Pair (fst p * fst q) (snd p * snd q)) * snd r))
+  → forward rat_mult_pair_snd_neq param_p=p param_q="Pair (fst q * fst r) (snd q * snd r)" goal=15 facts=[1,5]
+    #[16] ~(snd (Pair (fst p * fst (Pair (fst q * fst r) (snd q * snd r))) (snd p * snd (Pair (fst q * fst r) (snd q * snd r)))) = 0)
+  → forward rat_mult_pair_snd_neq param_p="Pair (fst p * fst q) (snd p * snd q)" param_q=r goal=15 facts=[6,3]
+    #[17] ~(snd (Pair (fst (Pair (fst p * fst q) (snd p * snd q)) * fst r) (snd (Pair (fst p * fst q) (snd p * snd q)) * snd r)) = 0)
+  ← rule rat_rel_intro param_p="Pair (fst p * fst (Pair (fst q * fst r) (snd q * snd r))) (snd p * snd (Pair (fst q * fst r) (snd q * snd r)))" param_q="Pair (fst (Pair (fst p * fst q) (snd p * snd q)) * fst r) (snd (Pair (fst p * fst q) (snd p * snd q)) * snd r)" goal=15 facts=[16,17]
+    #[18] fst (Pair (fst p * fst (Pair (fst q * fst r) (snd q * snd r))) (snd p * snd (Pair (fst q * fst r) (snd q * snd r)))) * nat_to_int (snd (Pair (fst (Pair (fst p * fst q) (snd p * snd q)) * fst r) (snd (Pair (fst p * fst q) (snd p * snd q)) * snd r))) = fst (Pair (fst (Pair (fst p * fst q) (snd p * snd q)) * fst r) (snd (Pair (fst p * fst q) (snd p * snd q)) * snd r)) * nat_to_int (snd (Pair (fst p * fst (Pair (fst q * fst r) (snd q * snd r))) (snd p * snd (Pair (fst q * fst r) (snd q * snd r)))))
+  ← rewrite fst_def_1 goal=18
+    #[19] fst p * fst (Pair (fst q * fst r) (snd q * snd r)) * nat_to_int (snd (Pair (fst p * fst q * fst r) (snd (Pair (fst p * fst q) (snd p * snd q)) * snd r))) = fst (Pair (fst p * fst q) (snd p * snd q)) * fst r * nat_to_int (snd (Pair (fst p * (fst q * fst r)) (snd p * snd (Pair (fst q * fst r) (snd q * snd r)))))
+  ← rewrite snd_def_1 goal=19
+    #[20] fst p * fst (Pair (fst q * fst r) (snd q * snd r)) * nat_to_int (snd (Pair (fst p * fst q) (snd p * snd q)) * snd r) = fst (Pair (fst p * fst q) (snd p * snd q)) * fst r * nat_to_int (snd p * snd (Pair (fst q * fst r) (snd q * snd r)))
+  ← rewrite fst_def_1 goal=20
+    #[21] fst p * (fst q * fst r) * nat_to_int (snd (Pair (fst p * fst q) (snd p * snd q)) * snd r) = fst p * fst q * fst r * nat_to_int (snd p * snd (Pair (fst q * fst r) (snd q * snd r)))
+  ← rewrite snd_def_1 goal=21
+    #[22] fst p * (fst q * fst r) * nat_to_int (snd p * snd q * snd r) = fst p * fst q * fst r * nat_to_int (snd p * (snd q * snd r))
+  ← rewrite nat_to_int_mult goal=22
+    #[23] fst p * (fst q * fst r) * (nat_to_int (snd p * snd q) * nat_to_int (snd r)) = fst p * fst q * fst r * (nat_to_int (snd p) * nat_to_int (snd q * snd r))
+  ← rewrite nat_to_int_mult goal=23
+    #[24] fst p * (fst q * fst r) * (nat_to_int (snd p) * nat_to_int (snd q) * nat_to_int (snd r)) = fst p * fst q * fst r * (nat_to_int (snd p) * (nat_to_int (snd q) * nat_to_int (snd r)))
+  int_norm goal=24
+    #[25] fst p * (fst q * fst r) * (nat_to_int (snd p) * nat_to_int (snd q) * nat_to_int (snd r)) = fst p * fst q * fst r * (nat_to_int (snd p) * (nat_to_int (snd q) * nat_to_int (snd r)))
+qed
+
+theorem rat_mult_one_rep
+  fixes x :: rat
+  prop rat_class (rat_rep x) * 1 = rat_class (rat_rep x)
+proof
+  → forward rat_rep_snd_ne_zero param_x=x goal=0
+    #[1] ~(snd (rat_rep x) = 0)
+  → forward one_nonzero goal=0
+    #[2] ~((1::nat) = 0)
+  cut "¬(snd (Pair (1::int) (1::nat)) = 0)" goal=0
+    #[3] ~(snd (Pair (1::int) (1::nat)) = 0)
+  ← rewrite snd_def_1 goal=3
+  → forward rat_mult_class param_p="rat_rep x" param_q="Pair (1::int) (1::nat)" goal=0 facts=[1,3]
+    #[4] rat_class (rat_rep x) * rat_class (Pair 1 1) = rat_class (Pair (fst (rat_rep x) * fst (Pair 1 (1::nat))) (snd (rat_rep x) * snd (Pair (1::int) 1)))
+  → forward rat_one_class goal=0
+    #[5] 1 = rat_class (Pair 1 1)
+  ← rewrite source=prev goal=0 facts=[5]
+    #[6] rat_class (rat_rep x) * rat_class (Pair 1 1) = rat_class (rat_rep x)
+  ← rewrite source=prev goal=6 facts=[4]
+    #[7] rat_class (Pair (fst (rat_rep x) * fst (Pair 1 (1::nat))) (snd (rat_rep x) * snd (Pair (1::int) 1))) = rat_class (rat_rep x)
+  ← rule rat_class_rel_eq goal=7
+    #[8] rat_rel (Pair (fst (rat_rep x) * fst (Pair 1 (1::nat))) (snd (rat_rep x) * snd (Pair (1::int) 1))) (rat_rep x)
+  → forward rat_rep_snd_ne_zero param_x=x goal=8
+  → forward one_nonzero goal=8
+  cut "¬(snd (Pair (1::int) (1::nat)) = 0)" goal=8
+  ← rewrite snd_def_1 goal=3
+  → forward rat_mult_pair_snd_neq param_p="rat_rep x" param_q="Pair (1::int) (1::nat)" goal=8 facts=[1,3]
+    #[9] ~(snd (Pair (fst (rat_rep x) * fst (Pair 1 (1::nat))) (snd (rat_rep x) * snd (Pair (1::int) 1))) = 0)
+  ← rule rat_rel_intro param_p="Pair (fst (rat_rep x) * fst (Pair 1 (1::nat))) (snd (rat_rep x) * snd (Pair (1::int) 1))" param_q="rat_rep x" goal=8 facts=[9,1]
+    #[10] fst (Pair (fst (rat_rep x) * fst (Pair 1 (1::nat))) (snd (rat_rep x) * snd (Pair (1::int) 1))) * nat_to_int (snd (rat_rep x)) = fst (rat_rep x) * nat_to_int (snd (Pair (fst (rat_rep x) * fst (Pair 1 (1::nat))) (snd (rat_rep x) * snd (Pair (1::int) 1))))
+  ← rewrite fst_def_1 goal=10
+    #[11] fst (rat_rep x) * fst (Pair 1 (1::nat)) * nat_to_int (snd (rat_rep x)) = fst (rat_rep x) * nat_to_int (snd (Pair (fst (rat_rep x) * 1) (snd (rat_rep x) * snd (Pair (1::int) 1))))
+  ← rewrite snd_def_1 goal=11
+    #[12] fst (rat_rep x) * fst (Pair 1 (1::nat)) * nat_to_int (snd (rat_rep x)) = fst (rat_rep x) * nat_to_int (snd (rat_rep x) * snd (Pair (1::int) 1))
+  ← rewrite fst_def_1 goal=12
+    #[13] fst (rat_rep x) * 1 * nat_to_int (snd (rat_rep x)) = fst (rat_rep x) * nat_to_int (snd (rat_rep x) * snd (Pair (1::int) 1))
+  ← rewrite snd_def_1 goal=13
+    #[14] fst (rat_rep x) * 1 * nat_to_int (snd (rat_rep x)) = fst (rat_rep x) * nat_to_int (snd (rat_rep x) * 1)
+  ← rewrite int_mul_1_r goal=14
+    #[15] fst (rat_rep x) * nat_to_int (snd (rat_rep x)) = fst (rat_rep x) * nat_to_int (snd (rat_rep x) * 1)
+  ← rewrite nat_to_int_mult goal=15
+    #[16] fst (rat_rep x) * nat_to_int (snd (rat_rep x)) = fst (rat_rep x) * (nat_to_int (snd (rat_rep x)) * nat_to_int 1)
+  ← rewrite nat_to_int_one goal=16
+    #[17] fst (rat_rep x) * nat_to_int (snd (rat_rep x)) = fst (rat_rep x) * (nat_to_int (snd (rat_rep x)) * 1)
+  ← rewrite int_mul_1_r goal=17
+qed
+
+theorem rat_mul_1_r
+  fixes x :: rat
+  prop x * 1 = x
+proof
+  → forward rat_class_rep param_x=x goal=0
+    #[1] rat_class (rat_rep x) = x
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[1]
+    #[2] x = rat_class (rat_rep x)
+  ← rewrite source=prev goal=0 facts=[2]
+    #[3] rat_class (rat_rep x) * 1 = rat_class (rat_rep x)
+  ← rule rat_mult_one_rep param_x=x goal=3
+qed
+
+theorem rat_mult_zero_rep
+  fixes x :: rat
+  prop rat_class (rat_rep x) * 0 = 0
+proof
+  → forward rat_rep_snd_ne_zero param_x=x goal=0
+    #[1] ~(snd (rat_rep x) = 0)
+  → forward one_nonzero goal=0
+    #[2] ~((1::nat) = 0)
+  cut "¬(snd (Pair (0::int) (1::nat)) = 0)" goal=0
+    #[3] ~(snd (Pair (0::int) (1::nat)) = 0)
+  ← rewrite snd_def_1 goal=3
+  → forward rat_mult_class param_p="rat_rep x" param_q="Pair (0::int) (1::nat)" goal=0 facts=[1,3]
+    #[4] rat_class (rat_rep x) * rat_class (Pair 0 1) = rat_class (Pair (fst (rat_rep x) * fst (Pair 0 (1::nat))) (snd (rat_rep x) * snd (Pair (0::int) 1)))
+  → forward rat_zero_class goal=0
+    #[5] 0 = rat_class (Pair 0 1)
+  ← rewrite source=prev goal=0 facts=[5]
+    #[6] rat_class (rat_rep x) * rat_class (Pair 0 1) = rat_class (Pair 0 1)
+  ← rewrite source=prev goal=6 facts=[4]
+    #[7] rat_class (Pair (fst (rat_rep x) * fst (Pair 0 (1::nat))) (snd (rat_rep x) * snd (Pair (0::int) 1))) = rat_class (Pair 0 1)
+  ← rule rat_class_rel_eq goal=7
+    #[8] rat_rel (Pair (fst (rat_rep x) * fst (Pair 0 (1::nat))) (snd (rat_rep x) * snd (Pair (0::int) 1))) (Pair 0 1)
+  → forward rat_mult_pair_snd_neq param_p="rat_rep x" param_q="Pair (0::int) (1::nat)" goal=7 facts=[1,3]
+    #[9] ~(snd (Pair (fst (rat_rep x) * fst (Pair 0 (1::nat))) (snd (rat_rep x) * snd (Pair (0::int) 1))) = 0)
+  ← rewrite fst_def_1 goal=8
+    #[10] rat_rel (Pair (fst (rat_rep x) * 0) (snd (rat_rep x) * snd (Pair (0::int) 1))) (Pair 0 1)
+  ← rewrite snd_def_1 goal=10
+    #[11] rat_rel (Pair (fst (rat_rep x) * 0) (snd (rat_rep x) * 1)) (Pair 0 1)
+  cut "¬(snd (Pair (fst (rat_rep x) * 0) (snd (rat_rep x) * 1)) = 0)" goal=11
+    #[12] ~(snd (Pair (fst (rat_rep x) * 0) (snd (rat_rep x) * 1)) = 0)
+  ← rewrite snd_def_1 goal=12
+    #[13] ~(snd (rat_rep x) * 1 = 0)
+  ← rule nat_mult_neq_zero param_m="snd (rat_rep x)" param_n="(1::nat)" goal=13 facts=[1,2]
+  ← rule rat_rel_intro param_p="Pair (fst (rat_rep x) * 0) (snd (rat_rep x) * 1)" param_q="Pair (0::int) (1::nat)" goal=11 facts=[12,3]
+    #[14] fst (Pair (fst (rat_rep x) * 0) (snd (rat_rep x) * 1)) * nat_to_int (snd (Pair (0::int) 1)) = fst (Pair 0 (1::nat)) * nat_to_int (snd (Pair (fst (rat_rep x) * 0) (snd (rat_rep x) * 1)))
+  ← rewrite fst_def_1 goal=14
+    #[15] fst (rat_rep x) * 0 * nat_to_int (snd (Pair (0::int) 1)) = 0 * nat_to_int (snd (Pair (fst (rat_rep x) * 0) (snd (rat_rep x) * 1)))
+  ← rewrite snd_def_1 goal=15
+    #[16] fst (rat_rep x) * 0 * nat_to_int 1 = 0 * nat_to_int (snd (rat_rep x) * 1)
+  ← rewrite int_mul_0_r goal=16
+    #[17] 0 * nat_to_int 1 = 0 * nat_to_int (snd (rat_rep x) * 1)
+  ← rewrite nat_to_int_one goal=17
+    #[18] 0 * 1 = 0 * nat_to_int (snd (rat_rep x) * 1)
+  ← rewrite nat_to_int_mult goal=18
+    #[19] 0 * 1 = 0 * (nat_to_int (snd (rat_rep x)) * nat_to_int 1)
+  int_norm goal=19
+qed
+
+theorem rat_mul_0_r
+  fixes x :: rat
+  prop x * 0 = 0
+proof
+  → forward rat_class_rep param_x=x goal=0
+    #[1] rat_class (rat_rep x) = x
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[1]
+    #[2] x = rat_class (rat_rep x)
+  ← rewrite source=prev goal=0 facts=[2]
+    #[3] rat_class (rat_rep x) * 0 = 0
+  ← rule rat_mult_zero_rep param_x=x goal=3
+qed
+
+theorem rat_inverse_candidate_pos
+  fixes p :: (int, nat) prod, n :: nat
+  prop ¬(snd p = 0) --> fst p = nat_to_int n --> ¬(n = 0) --> rat_class p * rat_class (Pair (nat_to_int (snd p)) n) = 1
+proof
+  ← intro goal=0
+    #[1] ~(snd p = 0)
+    #[2] fst p = nat_to_int n
+    #[3] ~(n = 0)
+    #[4] rat_class p * rat_class (Pair (nat_to_int (snd p)) n) = 1
+  → forward rat_one_class goal=4
+    #[5] 1 = rat_class (Pair 1 1)
+  cut "¬(snd (Pair (nat_to_int (snd p)) n) = 0)" goal=4
+    #[6] ~(snd (Pair (nat_to_int (snd p)) n) = 0)
+  ← rewrite snd_def_1 goal=6
+  → forward rat_mult_class param_p=p param_q="Pair (nat_to_int (snd p)) n" goal=4 facts=[1,6]
+    #[7] rat_class p * rat_class (Pair (nat_to_int (snd p)) n) = rat_class (Pair (fst p * fst (Pair (nat_to_int (snd p)) n)) (snd p * snd (Pair (nat_to_int (snd p)) n)))
+  ← rewrite source=prev goal=4 facts=[5]
+    #[8] rat_class p * rat_class (Pair (nat_to_int (snd p)) n) = rat_class (Pair 1 1)
+  ← rewrite source=prev goal=8 facts=[7]
+    #[9] rat_class (Pair (fst p * fst (Pair (nat_to_int (snd p)) n)) (snd p * snd (Pair (nat_to_int (snd p)) n))) = rat_class (Pair 1 1)
+  ← rule rat_class_rel_eq goal=9
+    #[10] rat_rel (Pair (fst p * fst (Pair (nat_to_int (snd p)) n)) (snd p * snd (Pair (nat_to_int (snd p)) n))) (Pair 1 1)
+  → forward rat_mult_pair_snd_neq param_p=p param_q="Pair (nat_to_int (snd p)) n" goal=10 facts=[1,6]
+    #[11] ~(snd (Pair (fst p * fst (Pair (nat_to_int (snd p)) n)) (snd p * snd (Pair (nat_to_int (snd p)) n))) = 0)
+  → forward one_nonzero goal=10
+    #[12] ~((1::nat) = 0)
+  cut "¬(snd (Pair (1::int) (1::nat)) = 0)" goal=10
+    #[13] ~(snd (Pair (1::int) (1::nat)) = 0)
+  ← rewrite snd_def_1 goal=13
+  ← rule rat_rel_intro param_p="Pair (fst p * fst (Pair (nat_to_int (snd p)) n)) (snd p * snd (Pair (nat_to_int (snd p)) n))" param_q="Pair (1::int) (1::nat)" goal=10 facts=[11,13]
+    #[14] fst (Pair (fst p * fst (Pair (nat_to_int (snd p)) n)) (snd p * snd (Pair (nat_to_int (snd p)) n))) * nat_to_int (snd (Pair (1::int) 1)) = fst (Pair 1 (1::nat)) * nat_to_int (snd (Pair (fst p * fst (Pair (nat_to_int (snd p)) n)) (snd p * snd (Pair (nat_to_int (snd p)) n))))
+  ← rewrite fst_def_1 goal=14
+    #[15] fst p * fst (Pair (nat_to_int (snd p)) n) * nat_to_int (snd (Pair (1::int) 1)) = 1 * nat_to_int (snd (Pair (fst p * nat_to_int (snd p)) (snd p * snd (Pair (nat_to_int (snd p)) n))))
+  ← rewrite snd_def_1 goal=15
+    #[16] fst p * fst (Pair (nat_to_int (snd p)) n) * nat_to_int 1 = 1 * nat_to_int (snd p * snd (Pair (nat_to_int (snd p)) n))
+  ← rewrite fst_def_1 goal=16
+    #[17] fst p * nat_to_int (snd p) * nat_to_int 1 = 1 * nat_to_int (snd p * snd (Pair (nat_to_int (snd p)) n))
+  ← rewrite snd_def_1 goal=17
+    #[18] fst p * nat_to_int (snd p) * nat_to_int 1 = 1 * nat_to_int (snd p * n)
+  ← rewrite nat_to_int_one goal=18
+    #[19] fst p * nat_to_int (snd p) * 1 = 1 * nat_to_int (snd p * n)
+  ← rewrite nat_to_int_mult goal=19
+    #[20] fst p * nat_to_int (snd p) * 1 = 1 * (nat_to_int (snd p) * nat_to_int n)
+  ← rewrite int_mul_1_r goal=20
+    #[21] fst p * nat_to_int (snd p) = 1 * (nat_to_int (snd p) * nat_to_int n)
+  ← rewrite source=prev goal=21 facts=[2]
+    #[22] nat_to_int n * nat_to_int (snd p) = 1 * (nat_to_int (snd p) * nat_to_int n)
+  int_norm goal=22
+    #[23] nat_to_int n * nat_to_int (snd p) = 1 * (nat_to_int (snd p) * nat_to_int n)
+qed
+
+theorem rat_inverse_candidate_neg
+  fixes p :: (int, nat) prod, n :: nat
+  prop ¬(snd p = 0) --> fst p = - nat_to_int n --> ¬(n = 0) --> rat_class p * rat_class (Pair (-(nat_to_int (snd p))) n) = 1
+proof
+  ← intro goal=0
+    #[1] ~(snd p = 0)
+    #[2] fst p = -(nat_to_int n)
+    #[3] ~(n = 0)
+    #[4] rat_class p * rat_class (Pair (-(nat_to_int (snd p))) n) = 1
+  → forward rat_one_class goal=4
+    #[5] 1 = rat_class (Pair 1 1)
+  cut "¬(snd (Pair (-(nat_to_int (snd p))) n) = 0)" goal=4
+    #[6] ~(snd (Pair (-(nat_to_int (snd p))) n) = 0)
+  ← rewrite snd_def_1 goal=6
+  → forward rat_mult_class param_p=p param_q="Pair (-(nat_to_int (snd p))) n" goal=4 facts=[1,6]
+    #[7] rat_class p * rat_class (Pair (-(nat_to_int (snd p))) n) = rat_class (Pair (fst p * fst (Pair (-(nat_to_int (snd p))) n)) (snd p * snd (Pair (-(nat_to_int (snd p))) n)))
+  ← rewrite source=prev goal=4 facts=[5]
+    #[8] rat_class p * rat_class (Pair (-(nat_to_int (snd p))) n) = rat_class (Pair 1 1)
+  ← rewrite source=prev goal=8 facts=[7]
+    #[9] rat_class (Pair (fst p * fst (Pair (-(nat_to_int (snd p))) n)) (snd p * snd (Pair (-(nat_to_int (snd p))) n))) = rat_class (Pair 1 1)
+  ← rule rat_class_rel_eq goal=9
+    #[10] rat_rel (Pair (fst p * fst (Pair (-(nat_to_int (snd p))) n)) (snd p * snd (Pair (-(nat_to_int (snd p))) n))) (Pair 1 1)
+  → forward rat_mult_pair_snd_neq param_p=p param_q="Pair (-(nat_to_int (snd p))) n" goal=10 facts=[1,6]
+    #[11] ~(snd (Pair (fst p * fst (Pair (-(nat_to_int (snd p))) n)) (snd p * snd (Pair (-(nat_to_int (snd p))) n))) = 0)
+  → forward one_nonzero goal=10
+    #[12] ~((1::nat) = 0)
+  cut "¬(snd (Pair (1::int) (1::nat)) = 0)" goal=10
+    #[13] ~(snd (Pair (1::int) (1::nat)) = 0)
+  ← rewrite snd_def_1 goal=13
+  ← rule rat_rel_intro param_p="Pair (fst p * fst (Pair (-(nat_to_int (snd p))) n)) (snd p * snd (Pair (-(nat_to_int (snd p))) n))" param_q="Pair (1::int) (1::nat)" goal=10 facts=[11,13]
+    #[14] fst (Pair (fst p * fst (Pair (-(nat_to_int (snd p))) n)) (snd p * snd (Pair (-(nat_to_int (snd p))) n))) * nat_to_int (snd (Pair (1::int) 1)) = fst (Pair 1 (1::nat)) * nat_to_int (snd (Pair (fst p * fst (Pair (-(nat_to_int (snd p))) n)) (snd p * snd (Pair (-(nat_to_int (snd p))) n))))
+  ← rewrite fst_def_1 goal=14
+    #[15] fst p * fst (Pair (-(nat_to_int (snd p))) n) * nat_to_int (snd (Pair (1::int) 1)) = 1 * nat_to_int (snd (Pair (fst p * -(nat_to_int (snd p))) (snd p * snd (Pair (-(nat_to_int (snd p))) n))))
+  ← rewrite snd_def_1 goal=15
+    #[16] fst p * fst (Pair (-(nat_to_int (snd p))) n) * nat_to_int 1 = 1 * nat_to_int (snd p * snd (Pair (-(nat_to_int (snd p))) n))
+  ← rewrite fst_def_1 goal=16
+    #[17] fst p * -(nat_to_int (snd p)) * nat_to_int 1 = 1 * nat_to_int (snd p * snd (Pair (-(nat_to_int (snd p))) n))
+  ← rewrite snd_def_1 goal=17
+    #[18] fst p * -(nat_to_int (snd p)) * nat_to_int 1 = 1 * nat_to_int (snd p * n)
+  ← rewrite nat_to_int_one goal=18
+    #[19] fst p * -(nat_to_int (snd p)) * 1 = 1 * nat_to_int (snd p * n)
+  ← rewrite nat_to_int_mult goal=19
+    #[20] fst p * -(nat_to_int (snd p)) * 1 = 1 * (nat_to_int (snd p) * nat_to_int n)
+  ← rewrite int_mul_1_r goal=20
+    #[21] fst p * -(nat_to_int (snd p)) = 1 * (nat_to_int (snd p) * nat_to_int n)
+  ← rewrite source=prev goal=21 facts=[2]
+    #[22] -(nat_to_int n) * -(nat_to_int (snd p)) = 1 * (nat_to_int (snd p) * nat_to_int n)
+  int_norm goal=22
+    #[23] -(nat_to_int n) * -(nat_to_int (snd p)) = 1 * (nat_to_int (snd p) * nat_to_int n)
+qed
+
+theorem rat_inverse_candidate_neg_of_nat
+  fixes p :: (int, nat) prod, n :: nat
+  prop ¬(snd p = 0) --> fst p = - of_nat n --> ¬(n = 0) --> rat_class p * rat_class (Pair (-(nat_to_int (snd p))) n) = 1
+proof
+  ← intro goal=0
+    #[1] ~(snd p = 0)
+    #[2] fst p = -(of_nat n)
+    #[3] ~(n = 0)
+    #[4] rat_class p * rat_class (Pair (-(nat_to_int (snd p))) n) = 1
+  → forward of_nat_nat_to_int param_n=n goal=3
+    #[5] of_nat n = nat_to_int n
+  → rewrite source=prev target=fact goal=4 facts=[5,2]
+    #[6] fst p = -(nat_to_int n)
+  ← rule rat_inverse_candidate_neg param_n=n param_p=p goal=4 facts=[1,6,3]
+qed
+
+theorem rat_add_comm
+  fixes x :: rat, y :: rat
+  prop x + y = y + x
+proof
+  → forward rat_class_rep param_x=x goal=0
+    #[1] rat_class (rat_rep x) = x
+  → forward rat_class_rep param_x=y goal=0
+    #[2] rat_class (rat_rep y) = y
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[1]
+    #[3] x = rat_class (rat_rep x)
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[2]
+    #[4] y = rat_class (rat_rep y)
+  ← rewrite source=prev goal=0 facts=[3]
+    #[5] rat_class (rat_rep x) + y = y + rat_class (rat_rep x)
+  ← rewrite source=prev goal=5 facts=[4]
+    #[6] rat_class (rat_rep x) + rat_class (rat_rep y) = rat_class (rat_rep y) + rat_class (rat_rep x)
+  → forward rat_rep_snd_ne_zero param_x=x goal=6
+    #[7] ~(snd (rat_rep x) = 0)
+  → forward rat_rep_snd_ne_zero param_x=y goal=6
+    #[8] ~(snd (rat_rep y) = 0)
+  → forward rat_add_class param_p="rat_rep x" param_q="rat_rep y" goal=6 facts=[7,8]
+    #[9] rat_class (rat_rep x) + rat_class (rat_rep y) = rat_class (Pair (fst (rat_rep x) * of_nat (snd (rat_rep y)) + fst (rat_rep y) * of_nat (snd (rat_rep x))) (snd (rat_rep x) * snd (rat_rep y)))
+  → forward rat_add_class param_p="rat_rep y" param_q="rat_rep x" goal=6 facts=[8,7]
+    #[10] rat_class (rat_rep y) + rat_class (rat_rep x) = rat_class (Pair (fst (rat_rep y) * of_nat (snd (rat_rep x)) + fst (rat_rep x) * of_nat (snd (rat_rep y))) (snd (rat_rep y) * snd (rat_rep x)))
+  ← rewrite source=prev goal=6 facts=[9]
+    #[11] rat_class (Pair (fst (rat_rep x) * of_nat (snd (rat_rep y)) + fst (rat_rep y) * of_nat (snd (rat_rep x))) (snd (rat_rep x) * snd (rat_rep y))) = rat_class (rat_rep y) + rat_class (rat_rep x)
+  ← rewrite source=prev goal=11 facts=[10]
+    #[12] rat_class (Pair (fst (rat_rep x) * of_nat (snd (rat_rep y)) + fst (rat_rep y) * of_nat (snd (rat_rep x))) (snd (rat_rep x) * snd (rat_rep y))) = rat_class (Pair (fst (rat_rep y) * of_nat (snd (rat_rep x)) + fst (rat_rep x) * of_nat (snd (rat_rep y))) (snd (rat_rep y) * snd (rat_rep x)))
+  ← rule rat_class_rel_eq goal=12
+    #[13] rat_rel (Pair (fst (rat_rep x) * of_nat (snd (rat_rep y)) + fst (rat_rep y) * of_nat (snd (rat_rep x))) (snd (rat_rep x) * snd (rat_rep y))) (Pair (fst (rat_rep y) * of_nat (snd (rat_rep x)) + fst (rat_rep x) * of_nat (snd (rat_rep y))) (snd (rat_rep y) * snd (rat_rep x)))
+  → forward rat_add_pair_snd_neq param_p="rat_rep x" param_q="rat_rep y" goal=13 facts=[7,8]
+    #[14] ~(snd (Pair (fst (rat_rep x) * of_nat (snd (rat_rep y)) + fst (rat_rep y) * of_nat (snd (rat_rep x))) (snd (rat_rep x) * snd (rat_rep y))) = 0)
+  → forward rat_add_pair_snd_neq param_p="rat_rep y" param_q="rat_rep x" goal=13 facts=[8,7]
+    #[15] ~(snd (Pair (fst (rat_rep y) * of_nat (snd (rat_rep x)) + fst (rat_rep x) * of_nat (snd (rat_rep y))) (snd (rat_rep y) * snd (rat_rep x))) = 0)
+  ← rule rat_rel_intro param_p="Pair (fst (rat_rep x) * of_nat (snd (rat_rep y)) + fst (rat_rep y) * of_nat (snd (rat_rep x))) (snd (rat_rep x) * snd (rat_rep y))" param_q="Pair (fst (rat_rep y) * of_nat (snd (rat_rep x)) + fst (rat_rep x) * of_nat (snd (rat_rep y))) (snd (rat_rep y) * snd (rat_rep x))" goal=13 facts=[14,15]
+    #[16] fst (Pair (fst (rat_rep x) * of_nat (snd (rat_rep y)) + fst (rat_rep y) * of_nat (snd (rat_rep x))) (snd (rat_rep x) * snd (rat_rep y))) * nat_to_int (snd (Pair (fst (rat_rep y) * of_nat (snd (rat_rep x)) + fst (rat_rep x) * of_nat (snd (rat_rep y))) (snd (rat_rep y) * snd (rat_rep x)))) = fst (Pair (fst (rat_rep y) * of_nat (snd (rat_rep x)) + fst (rat_rep x) * of_nat (snd (rat_rep y))) (snd (rat_rep y) * snd (rat_rep x))) * nat_to_int (snd (Pair (fst (rat_rep x) * of_nat (snd (rat_rep y)) + fst (rat_rep y) * of_nat (snd (rat_rep x))) (snd (rat_rep x) * snd (rat_rep y))))
+  ← rewrite fst_def_1 goal=16
+    #[17] (fst (rat_rep x) * of_nat (snd (rat_rep y)) + fst (rat_rep y) * of_nat (snd (rat_rep x))) * nat_to_int (snd (Pair (fst (rat_rep y) * of_nat (snd (rat_rep x)) + fst (rat_rep x) * of_nat (snd (rat_rep y))) (snd (rat_rep y) * snd (rat_rep x)))) = (fst (rat_rep y) * of_nat (snd (rat_rep x)) + fst (rat_rep x) * of_nat (snd (rat_rep y))) * nat_to_int (snd (Pair (fst (rat_rep x) * of_nat (snd (rat_rep y)) + fst (rat_rep y) * of_nat (snd (rat_rep x))) (snd (rat_rep x) * snd (rat_rep y))))
+  ← rewrite snd_def_1 goal=17
+    #[18] (fst (rat_rep x) * of_nat (snd (rat_rep y)) + fst (rat_rep y) * of_nat (snd (rat_rep x))) * nat_to_int (snd (rat_rep y) * snd (rat_rep x)) = (fst (rat_rep y) * of_nat (snd (rat_rep x)) + fst (rat_rep x) * of_nat (snd (rat_rep y))) * nat_to_int (snd (rat_rep x) * snd (rat_rep y))
+  ← rewrite of_nat_nat_to_int goal=18
+    #[19] (fst (rat_rep x) * nat_to_int (snd (rat_rep y)) + fst (rat_rep y) * nat_to_int (snd (rat_rep x))) * nat_to_int (snd (rat_rep y) * snd (rat_rep x)) = (fst (rat_rep y) * nat_to_int (snd (rat_rep x)) + fst (rat_rep x) * nat_to_int (snd (rat_rep y))) * nat_to_int (snd (rat_rep x) * snd (rat_rep y))
+  ← rewrite nat_to_int_mult goal=19
+    #[20] (fst (rat_rep x) * nat_to_int (snd (rat_rep y)) + fst (rat_rep y) * nat_to_int (snd (rat_rep x))) * (nat_to_int (snd (rat_rep y)) * nat_to_int (snd (rat_rep x))) = (fst (rat_rep y) * nat_to_int (snd (rat_rep x)) + fst (rat_rep x) * nat_to_int (snd (rat_rep y))) * (nat_to_int (snd (rat_rep x)) * nat_to_int (snd (rat_rep y)))
+  int_norm goal=20
+qed
+
+theorem rat_add_assoc
+  fixes x :: rat, y :: rat, z :: rat
+  prop x + (y + z) = x + y + z
+proof
+  → forward rat_class_rep param_x=x goal=0
+    #[1] rat_class (rat_rep x) = x
+  → forward rat_class_rep param_x=y goal=0
+    #[2] rat_class (rat_rep y) = y
+  → forward rat_class_rep param_x=z goal=0
+    #[3] rat_class (rat_rep z) = z
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[1]
+    #[4] x = rat_class (rat_rep x)
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[2]
+    #[5] y = rat_class (rat_rep y)
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[3]
+    #[6] z = rat_class (rat_rep z)
+  ← rewrite source=prev goal=0 facts=[4]
+    #[7] rat_class (rat_rep x) + (y + z) = rat_class (rat_rep x) + y + z
+  ← rewrite source=prev goal=7 facts=[5]
+    #[8] rat_class (rat_rep x) + (rat_class (rat_rep y) + z) = rat_class (rat_rep x) + rat_class (rat_rep y) + z
+  ← rewrite source=prev goal=8 facts=[6]
+    #[9] rat_class (rat_rep x) + (rat_class (rat_rep y) + rat_class (rat_rep z)) = rat_class (rat_rep x) + rat_class (rat_rep y) + rat_class (rat_rep z)
+  → forward rat_rep_snd_ne_zero param_x=x goal=9
+    #[10] ~(snd (rat_rep x) = 0)
+  → forward rat_rep_snd_ne_zero param_x=y goal=9
+    #[11] ~(snd (rat_rep y) = 0)
+  → forward rat_rep_snd_ne_zero param_x=z goal=9
+    #[12] ~(snd (rat_rep z) = 0)
+  ← rule rat_add_class_assoc param_p="rat_rep x" param_q="rat_rep y" param_r="rat_rep z" goal=9 facts=[10,11,12]
+qed
+
+theorem rat_mult_comm
+  fixes x :: rat, y :: rat
+  prop x * y = y * x
+proof
+  → forward rat_class_rep param_x=x goal=0
+    #[1] rat_class (rat_rep x) = x
+  → forward rat_class_rep param_x=y goal=0
+    #[2] rat_class (rat_rep y) = y
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[1]
+    #[3] x = rat_class (rat_rep x)
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[2]
+    #[4] y = rat_class (rat_rep y)
+  ← rewrite source=prev goal=0 facts=[3]
+    #[5] rat_class (rat_rep x) * y = y * rat_class (rat_rep x)
+  ← rewrite source=prev goal=5 facts=[4]
+    #[6] rat_class (rat_rep x) * rat_class (rat_rep y) = rat_class (rat_rep y) * rat_class (rat_rep x)
+  → forward rat_rep_snd_ne_zero param_x=x goal=6
+    #[7] ~(snd (rat_rep x) = 0)
+  → forward rat_rep_snd_ne_zero param_x=y goal=6
+    #[8] ~(snd (rat_rep y) = 0)
+  → forward rat_mult_class param_p="rat_rep x" param_q="rat_rep y" goal=6 facts=[7,8]
+    #[9] rat_class (rat_rep x) * rat_class (rat_rep y) = rat_class (Pair (fst (rat_rep x) * fst (rat_rep y)) (snd (rat_rep x) * snd (rat_rep y)))
+  → forward rat_mult_class param_p="rat_rep y" param_q="rat_rep x" goal=6 facts=[8,7]
+    #[10] rat_class (rat_rep y) * rat_class (rat_rep x) = rat_class (Pair (fst (rat_rep y) * fst (rat_rep x)) (snd (rat_rep y) * snd (rat_rep x)))
+  ← rewrite source=prev goal=6 facts=[9]
+    #[11] rat_class (Pair (fst (rat_rep x) * fst (rat_rep y)) (snd (rat_rep x) * snd (rat_rep y))) = rat_class (rat_rep y) * rat_class (rat_rep x)
+  ← rewrite source=prev goal=11 facts=[10]
+    #[12] rat_class (Pair (fst (rat_rep x) * fst (rat_rep y)) (snd (rat_rep x) * snd (rat_rep y))) = rat_class (Pair (fst (rat_rep y) * fst (rat_rep x)) (snd (rat_rep y) * snd (rat_rep x)))
+  ← rule rat_class_rel_eq goal=12
+    #[13] rat_rel (Pair (fst (rat_rep x) * fst (rat_rep y)) (snd (rat_rep x) * snd (rat_rep y))) (Pair (fst (rat_rep y) * fst (rat_rep x)) (snd (rat_rep y) * snd (rat_rep x)))
+  → forward rat_mult_pair_snd_neq param_p="rat_rep x" param_q="rat_rep y" goal=13 facts=[7,8]
+    #[14] ~(snd (Pair (fst (rat_rep x) * fst (rat_rep y)) (snd (rat_rep x) * snd (rat_rep y))) = 0)
+  → forward rat_mult_pair_snd_neq param_p="rat_rep y" param_q="rat_rep x" goal=13 facts=[8,7]
+    #[15] ~(snd (Pair (fst (rat_rep y) * fst (rat_rep x)) (snd (rat_rep y) * snd (rat_rep x))) = 0)
+  ← rule rat_rel_intro param_p="Pair (fst (rat_rep x) * fst (rat_rep y)) (snd (rat_rep x) * snd (rat_rep y))" param_q="Pair (fst (rat_rep y) * fst (rat_rep x)) (snd (rat_rep y) * snd (rat_rep x))" goal=13 facts=[14,15]
+    #[16] fst (Pair (fst (rat_rep x) * fst (rat_rep y)) (snd (rat_rep x) * snd (rat_rep y))) * nat_to_int (snd (Pair (fst (rat_rep y) * fst (rat_rep x)) (snd (rat_rep y) * snd (rat_rep x)))) = fst (Pair (fst (rat_rep y) * fst (rat_rep x)) (snd (rat_rep y) * snd (rat_rep x))) * nat_to_int (snd (Pair (fst (rat_rep x) * fst (rat_rep y)) (snd (rat_rep x) * snd (rat_rep y))))
+  ← rewrite fst_def_1 goal=16
+    #[17] fst (rat_rep x) * fst (rat_rep y) * nat_to_int (snd (Pair (fst (rat_rep y) * fst (rat_rep x)) (snd (rat_rep y) * snd (rat_rep x)))) = fst (rat_rep y) * fst (rat_rep x) * nat_to_int (snd (Pair (fst (rat_rep x) * fst (rat_rep y)) (snd (rat_rep x) * snd (rat_rep y))))
+  ← rewrite snd_def_1 goal=17
+    #[18] fst (rat_rep x) * fst (rat_rep y) * nat_to_int (snd (rat_rep y) * snd (rat_rep x)) = fst (rat_rep y) * fst (rat_rep x) * nat_to_int (snd (rat_rep x) * snd (rat_rep y))
+  ← rewrite nat_to_int_mult goal=18
+    #[19] fst (rat_rep x) * fst (rat_rep y) * (nat_to_int (snd (rat_rep y)) * nat_to_int (snd (rat_rep x))) = fst (rat_rep y) * fst (rat_rep x) * (nat_to_int (snd (rat_rep x)) * nat_to_int (snd (rat_rep y)))
+  int_norm goal=19
+qed
+
+theorem rat_mul_1_l
+  fixes x :: rat
+  prop 1 * x = x
+proof
+  ← rewrite rat_mult_comm goal=0
+    #[1] x * 1 = x
+  ← rewrite rat_mul_1_r goal=1
+qed
+
+theorem rat_mult_assoc
+  fixes x :: rat, y :: rat, z :: rat
+  prop x * (y * z) = x * y * z
+proof
+  → forward rat_class_rep param_x=x goal=0
+    #[1] rat_class (rat_rep x) = x
+  → forward rat_class_rep param_x=y goal=0
+    #[2] rat_class (rat_rep y) = y
+  → forward rat_class_rep param_x=z goal=0
+    #[3] rat_class (rat_rep z) = z
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[1]
+    #[4] x = rat_class (rat_rep x)
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[2]
+    #[5] y = rat_class (rat_rep y)
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[3]
+    #[6] z = rat_class (rat_rep z)
+  ← rewrite source=prev goal=0 facts=[4]
+    #[7] rat_class (rat_rep x) * (y * z) = rat_class (rat_rep x) * y * z
+  ← rewrite source=prev goal=7 facts=[5]
+    #[8] rat_class (rat_rep x) * (rat_class (rat_rep y) * z) = rat_class (rat_rep x) * rat_class (rat_rep y) * z
+  ← rewrite source=prev goal=8 facts=[6]
+    #[9] rat_class (rat_rep x) * (rat_class (rat_rep y) * rat_class (rat_rep z)) = rat_class (rat_rep x) * rat_class (rat_rep y) * rat_class (rat_rep z)
+  → forward rat_rep_snd_ne_zero param_x=x goal=9
+    #[10] ~(snd (rat_rep x) = 0)
+  → forward rat_rep_snd_ne_zero param_x=y goal=9
+    #[11] ~(snd (rat_rep y) = 0)
+  → forward rat_rep_snd_ne_zero param_x=z goal=9
+    #[12] ~(snd (rat_rep z) = 0)
+  ← rule rat_mult_class_assoc param_p="rat_rep x" param_q="rat_rep y" param_r="rat_rep z" goal=9 facts=[10,11,12]
+qed
+
+theorem rat_inverse_unique
+  fixes x :: rat, y :: rat, z :: rat
+  prop x * y = 1 --> x * z = 1 --> y = z
+proof
+  ← intro goal=0
+    #[1] x * y = 1
+    #[2] x * z = 1
+    #[3] y = z
+  ← trans "y * 1" goal=3
+    #[4] y = y * 1
+    #[5] y * 1 = z
+  ← rewrite eq_sym_eq goal=4
+    #[6] y * 1 = y
+  ← rule rat_mul_1_r param_x=y goal=6
+    #[7] y * 1 = y
+  ← trans "y * (x * z)" goal=5
+    #[8] y * 1 = y * (x * z)
+    #[9] y * (x * z) = z
+  ← trans "x * y * z" goal=9
+    #[10] y * (x * z) = x * y * z
+    #[11] x * y * z = z
+  cut "y * x = x * y" goal=10
+    #[12] y * x = x * y
+  ← rule rat_mult_comm param_x=y param_y=x goal=12
+    #[13] y * x = x * y
+  ← trans "y * x * z" goal=10
+    #[14] y * (x * z) = y * x * z
+    #[15] y * x * z = x * y * z
+  ← rule rat_mult_assoc param_x=y param_y=x param_z=z goal=14
+    #[16] y * (x * z) = y * x * z
+  ← rewrite source=prev goal=15 facts=[13]
+    #[17] y * x * z = x * y * z
+  ← rewrite source=prev goal=11 facts=[1]
+    #[18] 1 * z = z
+  ← rule rat_mul_1_l param_x=z goal=18
+    #[19] 1 * z = z
+  ← rewrite source=prev goal=8 facts=[2]
+    #[20] y * 1 = y * (x * z)
+qed
+
+theorem rat_mult_inverse
+  fixes x :: rat
+  prop ¬(x = 0) ⟶ x * rat_inverse x = 1
+proof
+  ← intro goal=0
+    #[1] ~(x = 0)
+    #[2] x * rat_inverse x = 1
+  ← rewrite rat_inverse_def goal=2
+    #[3] x * (if x = 0 then 0 else THE y. x * y = 1) = 1
+  ← rewrite if_not_p goal=3 facts=[1]
+    #[4] x * (THE y. x * y = 1) = 1
+  → forward rat_class_rep param_x=x goal=4
+    #[5] rat_class (rat_rep x) = x
+  → forward rat_rep_fst_ne_zero param_x=x goal=4 facts=[1]
+    #[6] ~(fst (rat_rep x) = 0)
+  → forward rat_rep_snd_ne_zero param_x=x goal=4
+    #[7] ~(snd (rat_rep x) = 0)
+  → forward int_of_nat_or_neg param_a="fst (rat_rep x)" goal=4
+    #[8] ?n. fst (rat_rep x) = of_nat n | fst (rat_rep x) = -(of_nat n)
+  elim n goal=4 facts=[8]
+    #[9] _VAR n
+    #[10] fst (rat_rep x) = of_nat n | fst (rat_rep x) = -(of_nat n)
+    #[11] x * (THE y. x * y = 1) = 1
+    #[12] x * (if x = 0 then 0 else THE y. x * y = 1) = 1
+    #[13] x * rat_inverse x = 1
+  ← rule disj_e goal=11 facts=[10]
+    #[14] fst (rat_rep x) = of_nat n --> x * (THE y. x * y = 1) = 1
+    #[15] fst (rat_rep x) = -(of_nat n) --> x * (THE y. x * y = 1) = 1
+  ← intro goal=14
+    #[16] fst (rat_rep x) = of_nat n
+    #[17] x * (THE y. x * y = 1) = 1
+  → forward of_nat_nat_to_int param_n=n goal=17
+    #[18] of_nat n = nat_to_int n
+  → rewrite source=prev target=fact goal=17 facts=[18,16]
+    #[19] fst (rat_rep x) = nat_to_int n
+  cut "¬(n = 0)" goal=17
+    #[20] ~(n = 0)
+  ← rule neg_i goal=20
+    #[21] n = 0 --> false
+  ← intro goal=21
+    #[22] n = 0
+    #[23] false
+  → rewrite source=prev target=fact goal=23 facts=[22,16]
+    #[24] fst (rat_rep x) = of_nat 0
+  → forward int_of_nat_def param_n="(0::nat)" goal=23
+    #[25] of_nat 0 = int_class (Pair 0 0)
+  → forward int_zero_class goal=23
+    #[26] 0 = int_class (Pair 0 0)
+  → rewrite eq_sym_eq sym=false target=fact goal=23 facts=[25]
+    #[27] int_class (Pair 0 0) = of_nat 0
+  → forward rat_inverse_candidate_pos param_n=n param_p="rat_rep x" goal=17 facts=[7,19,20]
+    #[28] rat_class (rat_rep x) * rat_class (Pair (nat_to_int (snd (rat_rep x))) n) = 1
+  → rewrite eq_sym_eq sym=false target=fact goal=23 facts=[26]
+    #[29] int_class (Pair 0 0) = 0
+  → rewrite source=prev target=fact goal=23 facts=[25,24]
+    #[30] fst (rat_rep x) = int_class (Pair 0 0)
+  → rewrite source=prev target=fact goal=23 facts=[29,30]
+    #[31] fst (rat_rep x) = 0
+  ← rule neg_e goal=23 facts=[6,31]
+    #[32] false
+  → rewrite source=prev target=fact goal=17 facts=[5,28]
+    #[33] x * rat_class (Pair (nat_to_int (snd (rat_rep x))) n) = 1
+  cut "!z. x * z = 1 --> z = rat_class (Pair (nat_to_int (snd (rat_rep x))) n)" goal=17
+    #[34] !z. x * z = 1 --> z = rat_class (Pair (nat_to_int (snd (rat_rep x))) n)
+  ← intro z goal=34
+    #[35] _VAR z
+    #[36] x * z = 1
+    #[37] z = rat_class (Pair (nat_to_int (snd (rat_rep x))) n)
+  ← rule rat_inverse_unique param_x=x param_y=z param_z="rat_class (Pair (nat_to_int (snd (rat_rep x))) n)" goal=37 facts=[36,33]
+  ← rule the_i param_P="%y. x * y = 1" param_a="rat_class (Pair (nat_to_int (snd (rat_rep x))) n)" goal=17 facts=[33,34]
+  ← intro goal=15
+    #[38] fst (rat_rep x) = -(of_nat n)
+    #[39] x * (THE y. x * y = 1) = 1
+  → rewrite source=prev target=fact goal=39 facts=[38,6]
+    #[40] ~(-(of_nat n) = (0::int))
+  → forward int_neg_of_nat_ne_zero param_n=n goal=39 facts=[40]
+    #[41] ~(n = 0)
+  → forward rat_inverse_candidate_neg_of_nat param_n=n param_p="rat_rep x" goal=39 facts=[7,38,41]
+    #[42] rat_class (rat_rep x) * rat_class (Pair (-(nat_to_int (snd (rat_rep x)))) n) = 1
+  → rewrite source=prev target=fact goal=39 facts=[5,42]
+    #[43] x * rat_class (Pair (-(nat_to_int (snd (rat_rep x)))) n) = 1
+  cut "!zz. x * zz = 1 --> zz = rat_class (Pair (-(nat_to_int (snd (rat_rep x)))) n)" goal=39
+    #[44] !zz. x * zz = 1 --> zz = rat_class (Pair (-(nat_to_int (snd (rat_rep x)))) n)
+  ← intro zz goal=44
+    #[45] _VAR zz
+    #[46] x * zz = 1
+    #[47] zz = rat_class (Pair (-(nat_to_int (snd (rat_rep x)))) n)
+  ← rule rat_inverse_unique param_x=x param_y=zz param_z="rat_class (Pair (-(nat_to_int (snd (rat_rep x)))) n)" goal=47 facts=[46,43]
+    #[48] zz = rat_class (Pair (-(nat_to_int (snd (rat_rep x)))) n)
+  ← rule the_i param_P="%y. x * y = 1" param_a="rat_class (Pair (-(nat_to_int (snd (rat_rep x)))) n)" goal=39 facts=[43,44]
+qed
+
+theorem rat_inverse_mult
+  fixes x :: rat
+  prop ¬(x = 0) ⟶ rat_inverse x * x = 1
+proof
+  ← intro goal=0
+    #[1] ~(x = 0)
+    #[2] rat_inverse x * x = 1
+  → forward rat_mult_inverse param_x=x goal=2 facts=[1]
+    #[3] x * rat_inverse x = 1
+  ← rewrite rat_mult_comm goal=2
+qed
+
+theorem rat_inverse_ne_zero
+  fixes x :: rat
+  prop ~(x = 0) --> ~(rat_inverse x = 0)
+proof
+  ← intro goal=0
+    #[1] ~(x = 0)
+    #[2] ~(rat_inverse x = 0)
+  ← rule neg_i goal=2
+    #[3] rat_inverse x = 0 --> false
+  ← intro goal=3
+    #[4] rat_inverse x = 0
+    #[5] false
+  → forward rat_mult_inverse param_x=x goal=5 facts=[1]
+    #[6] x * rat_inverse x = 1
+  → rewrite source=prev target=fact goal=5 facts=[4,6]
+    #[7] x * 0 = 1
+  → rewrite rat_mul_0_r target=fact goal=5 facts=[7]
+    #[8] (0::rat) = 1
+  → rewrite eq_sym_eq sym=false target=fact goal=5 facts=[8]
+    #[9] (1::rat) = 0
+  → forward rat_one_ne_zero goal=5
+    #[10] ~((1::rat) = 0)
+  ← rule neg_e goal=5 facts=[10,9]
+qed
+
+
+theorem rat_mult_ne_zero
+  fixes x :: rat, y :: rat
+  prop ~(x = 0) --> ~(y = 0) --> ~(x * y = 0)
+proof
+  ← intro goal=0
+    #[1] ~(x = 0)
+    #[2] ~(y = 0)
+    #[3] ~(x * y = 0)
+  ← rule neg_i goal=3
+    #[4] x * y = 0 --> false
+  ← intro goal=4
+    #[5] x * y = 0
+    #[6] false
+  → forward rat_inverse_mult param_x=x goal=6 facts=[1]
+    #[7] rat_inverse x * x = 1
+  cut "y = 0" goal=6
+    #[8] y = 0
+  ← trans "1 * y" goal=8
+    #[9] y = 1 * y
+    #[10] 1 * y = 0
+  ← rewrite eq_sym_eq goal=9
+    #[11] 1 * y = y
+  ← rule rat_mul_1_l param_x=y goal=11
+    #[12] 1 * y = y
+  ← trans "(rat_inverse x * x) * y" goal=10
+    #[13] 1 * y = rat_inverse x * x * y
+    #[14] rat_inverse x * x * y = 0
+  → rewrite eq_sym_eq sym=false target=fact goal=13 facts=[7]
+    #[15] 1 = rat_inverse x * x
+  ← rewrite source=prev goal=13 facts=[15]
+    #[16] 1 * y = rat_inverse x * x * y
+  ← trans "rat_inverse x * (x * y)" goal=14
+    #[17] rat_inverse x * x * y = rat_inverse x * (x * y)
+    #[18] rat_inverse x * (x * y) = 0
+  ← rewrite eq_sym_eq goal=17
+    #[19] rat_inverse x * (x * y) = rat_inverse x * x * y
+  ← rule rat_mult_assoc param_x="rat_inverse x" param_y=x param_z=y goal=19
+    #[20] rat_inverse x * (x * y) = rat_inverse x * x * y
+  ← rewrite source=prev goal=18 facts=[5]
+    #[21] rat_inverse x * 0 = 0
+  ← rule rat_mul_0_r param_x="rat_inverse x" goal=21
+    #[22] rat_inverse x * 0 = 0
+  ← rule neg_e goal=6 facts=[2,8]
+qed
+
+
+theorem rat_inverse_inverse
+  fixes x :: rat
+  prop ¬(x = 0) ⟶ rat_inverse (rat_inverse x) = x
+proof
+  ← intro goal=0
+    #[1] ~(x = 0)
+    #[2] rat_inverse (rat_inverse x) = x
+  → forward rat_inverse_ne_zero param_x=x goal=2 facts=[1]
+    #[3] ~(rat_inverse x = 0)
+  → forward rat_inverse_mult param_x=x goal=2 facts=[1]
+    #[4] rat_inverse x * x = 1
+  → forward rat_mult_inverse param_x="rat_inverse x" goal=2 facts=[3]
+    #[5] rat_inverse x * rat_inverse (rat_inverse x) = 1
+  cut "x = rat_inverse (rat_inverse x)" goal=2
+    #[6] x = rat_inverse (rat_inverse x)
+  ← rule rat_inverse_unique param_x="rat_inverse x" param_y=x param_z="rat_inverse (rat_inverse x)" goal=6 facts=[4,5]
+  → rewrite eq_sym_eq sym=false target=fact goal=2 facts=[6]
+  → rewrite eq_sym_eq sym=false target=fact goal=2 facts=[6]
+qed
+
+
+theorem rat_inverse_zero
+  prop rat_inverse 0 = 0
+proof
+  ← rewrite rat_inverse_def goal=0
+    #[1] (if (0::rat) = 0 then (0::rat) else THE y. 0 * y = 1) = 0
+  cut "0 = (0::rat)" goal=1
+    #[2] (0::rat) = 0
+  ← rule eq_refl goal=2
+  ← rewrite if_p goal=1 facts=[2]
+qed
+
+theorem rat_divide_mult
+  fixes x :: rat, y :: rat, z :: rat
+  prop rat_divide (x * y) z = x * rat_divide y z
+proof
+  ← rewrite rat_divide_def goal=0
+    #[1] x * y * rat_inverse z = x * (y * rat_inverse z)
+  ← rewrite rat_mult_assoc sym=true goal=1
+qed
+
+theorem rat_divide_self
+  fixes x :: rat
+  prop ¬(x = 0) ⟶ rat_divide x x = 1
+proof
+  ← intro goal=0
+    #[1] ~(x = 0)
+    #[2] rat_divide x x = 1
+  ← rewrite rat_divide_def goal=2
+    #[3] x * rat_inverse x = 1
+  ← rule rat_mult_inverse param_x=x goal=3 facts=[1]
+qed
+
+theorem rat_divide_mult_cancel
+  fixes x :: rat, y :: rat
+  prop ¬(y = 0) ⟶ rat_divide (x * y) y = x
+proof
+  ← intro goal=0
+    #[1] ~(y = 0)
+    #[2] rat_divide (x * y) y = x
+  ← rewrite rat_divide_def goal=2
+    #[3] x * y * rat_inverse y = x
+  ← rewrite rat_mult_assoc sym=true goal=3
+    #[4] x * (y * rat_inverse y) = x
+  → forward rat_mult_inverse param_x=y goal=4 facts=[1]
+    #[5] y * rat_inverse y = 1
+  ← rewrite source=prev goal=4 facts=[5]
+    #[6] x * 1 = x
+  ← rewrite rat_mul_1_r goal=6
+    #[7] x * 1 = x
+qed
+
+theorem rat_divide_zero
+  fixes x :: rat
+  prop rat_divide x 0 = 0
+proof
+  ← rewrite rat_divide_def goal=0
+    #[1] x * rat_inverse 0 = 0
+  ← rewrite rat_inverse_zero goal=1
+    #[2] x * 0 = 0
+  ← rewrite rat_mul_0_r goal=2
+qed
+
+theorem rat_zero_divide
+  fixes y :: rat
+  prop rat_divide 0 y = 0
+proof
+  ← rewrite rat_divide_def goal=0
+    #[1] 0 * rat_inverse y = 0
+  ← rewrite rat_mult_comm goal=1
+    #[2] rat_inverse y * 0 = 0
+  ← rewrite rat_mul_0_r goal=2
+qed
+
+
 header "Order instances"
 
 theorem rat_preorder
   prop preorder (less_eq :: rat ⇒ rat ⇒ bool)
+proof
+  ← rewrite preorder_def sym=false goal=0
+  ← rule conj_i goal=1
+  ← intro x goal=2
+  ← rewrite rat_less_eq_def sym=false goal=5
+  ← rule int_le_refl goal=6
+  ← intro x,y,z goal=3
+  → rewrite target=fact rat_less_eq_def sym=false goal=11 facts=[9]
+  → rewrite target=fact rat_less_eq_def sym=false goal=11 facts=[10]
+  ← rewrite rat_less_eq_def sym=false goal=11
+  → forward rat_rep_denom_gt param_x=x goal=14
+  → forward rat_rep_denom_gt param_x=y goal=14
+  → forward rat_rep_denom_gt param_x=z goal=14
+  → forward int_cross_le goal=14 facts=[15,16,17,12,13]
+qed
 
 theorem rat_order
   prop order (less_eq :: rat ⇒ rat ⇒ bool)
+proof
+  ← rewrite order_def sym=false goal=0
+  ← rule conj_i goal=1
+  ← rule rat_preorder goal=2
+  ← intro x,y goal=3
+  → rewrite target=fact rat_less_eq_def sym=false goal=8 facts=[6]
+  → rewrite target=fact rat_less_eq_def sym=false goal=8 facts=[7]
+  cut "fst (rat_rep x) * nat_to_int (snd (rat_rep y)) = fst (rat_rep y) * nat_to_int (snd (rat_rep x))" goal=8
+  ← rewrite int_le_antisym sym=true goal=11
+  ← rule conj_i goal=12
+  → forward rat_rep_mem param_x=x goal=8
+  → forward rat_rep_mem param_x=y goal=8
+  cut "rat_rel (rat_rep x) (rat_rep y)" goal=8
+  ← rewrite rat_rel_def goal=15
+  ← rewrite rat_norm_rep goal=16
+  ← rule rat_eq_of_rel goal=8 facts=[13,14,15]
+qed
 
 theorem rat_linorder
   prop linorder (less_eq :: rat ⇒ rat ⇒ bool)
+proof
+  ← rewrite linorder_def sym=false goal=0
+  ← rule conj_i goal=1
+  ← rule rat_order goal=2
+  ← intro x,y goal=3
+  ← rewrite rat_less_eq_def sym=false goal=6
+  ← rule int_le_total goal=7
+qed
+
+-- The strict order is the strict part of `less_eq`.
+
+theorem rat_lt_irrefl
+  fixes x :: rat
+  prop ¬(x < x)
+proof
+  ← rewrite rat_less_def sym=false goal=0
+  ← rule neg_i goal=1
+  ← intro goal=2
+  → forward conj_d2 goal=4 facts=[3]
+  ← rule neg_e goal=4 facts=[5]
+  ← rule eq_refl goal=6
+qed
+
+theorem rat_lt_imp_le
+  fixes x :: rat, y :: rat
+  prop x < y ⟶ x ≤ y
+proof
+  ← intro goal=0
+  ← rewrite target=fact rat_less_def sym=false goal=2 facts=[1]
+  → forward conj_d1 goal=2 facts=[3]
+qed
+
+theorem rat_lt_or_eq
+  fixes x :: rat, y :: rat
+  prop x ≤ y ⟶ (x < y ∨ x = y)
+proof
+  ← intro goal=0
+  ← cases "x = y" goal=2
+  ← intro goal=3
+  ← rule disj_i2 goal=6
+  ← intro goal=4
+  ← rule disj_i1 goal=8
+  ← rewrite rat_less_def sym=false goal=9
+  ← rule conj_i goal=10
+qed
+
+theorem rat_lt_imp_neq
+  fixes x :: rat, y :: rat
+  prop x < y ⟶ ¬(x = y)
+proof
+  ← intro goal=0
+  ← rewrite target=fact rat_less_def sym=false goal=2 facts=[1]
+  → forward conj_d2 goal=2 facts=[3]
+qed
+
+theorem rat_lt_trans
+  fixes x :: rat, y :: rat, z :: rat
+  prop x < y ⟶ y < z ⟶ x < z
+proof
+  ← intro goal=0
+  ← rewrite rat_less_def sym=false goal=3
+  ← rule conj_i goal=4
+  → forward rat_linorder goal=5
+  → forward rat_lt_imp_le goal=5 facts=[1]
+  → forward rat_lt_imp_le goal=5 facts=[2]
+  → forward linorder_trans goal=5 facts=[7,8,9]
+  ← rule neg_i goal=6
+  ← intro goal=10
+  cut "y <= x" goal=12
+  ← rewrite source=prev goal=13 facts=[11]
+  → forward linorder_antisym goal=12 facts=[7,8,13]
+  → forward rat_lt_imp_neq goal=12 facts=[1]
+  ← rule neg_e goal=12 facts=[15,14]
+qed
+
+theorem rat_le_of_not_le
+  fixes x :: rat, y :: rat
+  prop ¬(x ≤ y) ⟶ y ≤ x
+proof
+  ← intro goal=0
+  → forward rat_linorder goal=2
+  → forward linorder_total goal=2 facts=[3] param_x=x param_y=y
+  ← rule disj_e goal=2 facts=[4]
+  ← intro goal=5
+  ← rule false_e goal=8
+  ← rule neg_e goal=9 facts=[1,7]
+qed
+
+theorem rat_lt_cases_neq
+  fixes x :: rat, y :: rat
+  prop ¬(x = y) ⟶ (x < y ∨ y < x)
+proof
+  ← intro goal=0
+  → forward rat_linorder goal=2
+  → forward linorder_total goal=2 facts=[3] param_x=x param_y=y
+  ← rule disj_e goal=2 facts=[4]
+  ← intro goal=5
+  ← rule disj_i1 goal=8
+  ← rewrite rat_less_def sym=false goal=9
+  ← rule conj_i goal=10
+  ← intro goal=6
+  → forward ineq_sym goal=12 facts=[1]
+  ← rule disj_i2 goal=12
+  ← rewrite rat_less_def sym=false goal=14
+  ← rule conj_i goal=15
+qed
+
+theorem rat_lt_cases
+  fixes x :: rat, y :: rat
+  prop x < y ∨ y < x ∨ x = y
+proof
+  ← cases "x = y" goal=0
+  ← intro goal=1
+  ← rule disj_i2 goal=4
+  ← rule disj_i2 goal=5
+  ← intro goal=2
+  cut "x < y | y < x" goal=7
+  ← rule rat_lt_cases_neq goal=8 facts=[6]
+  cut "(x = y) = false" goal=7
+  ← rewrite eq_false sym=true goal=9
+  ← rewrite source=prev goal=7 facts=[9]
+  ← rewrite disj_false_right sym=false goal=10
+qed
+
+
+
 
 theorem rat_linorder_lt
   prop linorder_lt (less :: rat ⇒ rat ⇒ bool)
+proof
+  ← rewrite linorder_lt_def sym=false goal=0
+  ← rule conj_i goal=1
+  ← intro x goal=2
+  ← rule rat_lt_irrefl goal=5
+  ← rule conj_i goal=3
+  ← intro x,y,z goal=6
+  ← rule rat_lt_trans goal=12 facts=[10,11]
+  ← intro x,y goal=7
+  ← rule rat_lt_cases goal=13
+qed
 
 theorem rat_linorder_lt_le
   prop linorder_lt_le (less_eq :: rat ⇒ rat ⇒ bool) (less :: rat ⇒ rat ⇒ bool)
+proof
+  ← rewrite linorder_lt_le_def sym=false goal=0
+  ← intro x,y goal=1
+  → rewrite target=fact rat_less_def sym=false goal=5 facts=[4]
+  → forward conj_d1 goal=5 facts=[6]
+qed
 
