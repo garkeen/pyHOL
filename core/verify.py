@@ -737,37 +737,38 @@ def _validate_items(filename, *, trust=frozenset(), start=0,
     calls this with a seed whose source hashes are unchanged and whose
     imported theories have not changed.  Returns (statuses, errors)
     for every theorem in the file.
+
+    The replay loop runs under ONE fresh theory: the prefix up to the
+    first theorem is loaded once, and each item is applied after it is
+    judged, so every theorem sees exactly the items before it -- the
+    same theory the per-theorem `load_theory` used to rebuild.  A
+    replay may itself replace the global theory (z3 proof
+    reconstruction); that is detected by object identity and the
+    prefix is rebuilt at the next theorem, or the loop falls back to
+    per-theorem loading.  Items are never applied to a theory that a
+    replay has replaced.
     """
     content = basic.theory_cache[filename]['content']
     statuses = dict(seed_statuses) if seed_statuses else {}
     errors = dict(seed_errors) if seed_errors else {}
     imported, imported_errors = _import_statuses(filename)
 
-    for item in content[start:]:
+    def record(name, status, error=None, *, in_errors=True):
+        statuses[name] = status
+        if in_errors:
+            errors[name] = error
+        basic.set_status(name, status)
+        basic.set_error(name, error)
+
+    def judge(item):
+        """Judge a theorem with steps against the current prefix."""
         name = item.name
-
-        if item.ty == 'thm.ax':
-            statuses[name] = 'AXIOM'
-            basic.set_status(name, 'AXIOM')
-            basic.set_error(name, None)
-            continue
-
-        if item.ty != 'thm':
-            continue
-
-        if not item.steps:
-            statuses[name] = 'UNPROVED'
-            basic.set_status(name, 'UNPROVED')
-            basic.set_error(name, None)
-            continue
-
         # Check whether any referenced theorem has a failed state --
         # in this file (already judged) or an imported one (cached).
         # All three failure states count, including UNPROVED: a proof
         # that depends on an unproved theorem is dependency-failed
         # (audit §7.4 deviation 1 -- the monitor version only treated
         # STEP_FAILED/DEP_FAILED as failures).
-        dep_failed = False
         for step in item.steps:
             dep = step.get('theorem')
             if not dep:
@@ -775,47 +776,173 @@ def _validate_items(filename, *, trust=frozenset(), start=0,
             dep_status = statuses.get(dep, imported.get(dep))
             if dep_status in _FAILED_STATES:
                 dep_err = errors.get(dep) or imported_errors.get(dep) or ''
-                errors[name] = ('depends on %s which is %s%s'
-                                % (dep, dep_status,
-                                   (': ' + dep_err) if dep_err else ''))
-                dep_failed = True
-                break
-
-        if dep_failed:
-            statuses[name] = 'DEP_FAILED'
-            basic.set_status(name, 'DEP_FAILED')
-            basic.set_error(name, errors[name])
-            continue
+                record(name, 'DEP_FAILED',
+                       'depends on %s which is %s%s'
+                       % (dep, dep_status,
+                          (': ' + dep_err) if dep_err else ''))
+                return
 
         # Replay the proof via the injected stable-ID pipeline.
         try:
-            with theory.fresh_theory():
-                context.set_context(filename, limit=('thm', name),
-                                    vars=dict(item.vars) if item.vars else {})
-                missing = _missing_theorem_ref(item)
-                if missing is not None:
-                    index, method, key, th_name = missing
-                    suggestions = theory.theorem_name_suggestions(
-                        th_name, theory.thy.get_data('theorems'))
-                    msg = ("missing theorem '%s' at step %d (%s)"
-                           % (th_name, index, method))
-                    if suggestions:
-                        msg += "; did you mean %s?" % ", ".join(
-                            repr(s) for s in suggestions)
-                    statuses[name] = 'STEP_FAILED'
-                    errors[name] = msg
-                    basic.set_status(name, 'STEP_FAILED')
-                    basic.set_error(name, msg)
-                    continue
-                gaps = _replay(item, name, trust=trust)
-            statuses[name] = 'VALID' if gaps == 0 else 'STEP_FAILED'
-            errors[name] = None if gaps == 0 else 'proof has %d open goal(s)' % gaps
+            missing = _missing_theorem_ref(item)
+            if missing is not None:
+                index, method, key, th_name = missing
+                suggestions = theory.theorem_name_suggestions(
+                    th_name, theory.thy.get_data('theorems'))
+                msg = ("missing theorem '%s' at step %d (%s)"
+                       % (th_name, index, method))
+                if suggestions:
+                    msg += "; did you mean %s?" % ", ".join(
+                        repr(s) for s in suggestions)
+                record(name, 'STEP_FAILED', msg)
+                return
+            gaps = _replay(item, name, trust=trust)
+            if gaps == 0:
+                record(name, 'VALID', None)
+            else:
+                record(name, 'STEP_FAILED',
+                       'proof has %d open goal(s)' % gaps)
         except Exception as e:
-            statuses[name] = 'STEP_FAILED'
-            errors[name] = '%s: %s' % (e.__class__.__name__, str(e))
+            record(name, 'STEP_FAILED',
+                   '%s: %s' % (e.__class__.__name__, str(e)))
 
-        basic.set_status(name, statuses[name])
-        basic.set_error(name, errors[name])
+    def next_theorem(index):
+        """Index of the next theorem entry at or after `index`."""
+        for index in range(index, len(content)):
+            if content[index].ty in ('thm', 'thm.ax'):
+                return index
+        return None
+
+    def load_prefix(item):
+        # The limit uses the item's own kind: ('thm', name) would not
+        # match a leading thm.ax and load_theory would reject it.
+        context.set_context(filename, limit=(item.ty, item.name),
+                            vars=dict(item.vars) if item.vars else {})
+
+    first_index = next_theorem(start)
+    if first_index is None:
+        basic.save_status(filename, statuses, errors=errors,
+                          imports_epoch=imports_epoch, trust=trust,
+                          checker_epoch=checker_epoch)
+        return statuses, errors
+
+    # One fresh theory for the whole run.  The prefix before the first
+    # theorem is loaded once; each later item is applied as the loop
+    # reaches it, so this matches rebuilding up to each theorem.
+    persistent = True
+    index = first_index
+    with theory.fresh_theory():
+        try:
+            load_prefix(content[first_index])
+            current_thy = theory.thy
+        except Exception:
+            # The original per-theorem path reports the load failure as
+            # the first theorem's STEP_FAILED.
+            persistent = False
+
+        while persistent and index < len(content):
+            item = content[index]
+
+            if item.ty not in ('thm', 'thm.ax'):
+                if theory.thy is not current_thy:
+                    # A replay replaced the theory.  Rebuilding at the
+                    # next theorem also applies the definitions in
+                    # between, so they are not lost.
+                    nxt = next_theorem(index)
+                    if nxt is None:
+                        index = len(content)
+                        break
+                    try:
+                        load_prefix(content[nxt])
+                        current_thy = theory.thy
+                    except Exception:
+                        persistent = False
+                        index = nxt
+                        break
+                    index = nxt
+                    continue
+                try:
+                    basic._apply_item(item)
+                except Exception:
+                    # A later prefix load hits the same failure and marks
+                    # that theorem STEP_FAILED; do not extend past it.
+                    persistent = False
+                    index += 1
+                    break
+                index += 1
+                continue
+
+            # Theorem entry: theory holds exactly the items before it.
+            if theory.thy is not current_thy:
+                try:
+                    load_prefix(item)
+                    current_thy = theory.thy
+                except Exception:
+                    persistent = False
+                    break
+
+            if item.ty == 'thm.ax':
+                record(item.name, 'AXIOM', None, in_errors=False)
+            elif not item.steps:
+                record(item.name, 'UNPROVED', None, in_errors=False)
+            else:
+                try:
+                    context.set_context(
+                        None, vars=dict(item.vars) if item.vars else {})
+                    judge(item)
+                except Exception as e:
+                    record(item.name, 'STEP_FAILED',
+                           '%s: %s' % (e.__class__.__name__, str(e)))
+
+            if theory.thy is not current_thy:
+                # A replay (e.g. z3 proof reconstruction) replaced the
+                # global theory mid-proof.  Do not extend the replacement;
+                # rebuild the prefix at the next theorem (which also
+                # applies this item) and carry on there.
+                nxt = next_theorem(index + 1)
+                if nxt is None:
+                    index = len(content)
+                    break
+                try:
+                    load_prefix(content[nxt])
+                    current_thy = theory.thy
+                except Exception:
+                    persistent = False
+                    index = nxt
+                    break
+                index = nxt
+                continue
+
+            try:
+                # Apply even a failed/no-proof theorem: later items see it
+                # exactly as load_theory's prefix would have added it.
+                basic._apply_item(item)
+            except Exception:
+                persistent = False
+                index += 1
+                break
+            index += 1
+
+        if not persistent:
+            # Original per-theorem loading, used only when the shared
+            # prefix cannot be maintained safely.
+            for item in content[index:]:
+                name = item.name
+                if item.ty == 'thm.ax':
+                    record(name, 'AXIOM', None, in_errors=False)
+                    continue
+                if item.ty != 'thm':
+                    continue
+                if not item.steps:
+                    record(name, 'UNPROVED', None, in_errors=False)
+                    continue
+                try:
+                    with theory.fresh_theory():
+                        load_prefix(item)
+                        judge(item)
+                except Exception as e:
+                    record(name, 'STEP_FAILED',
+                           '%s: %s' % (e.__class__.__name__, str(e)))
 
     basic.save_status(filename, statuses, errors=errors,
                       imports_epoch=imports_epoch, trust=trust,

@@ -141,6 +141,78 @@ class IncrementalTest(unittest.TestCase):
         basic.theory_cache[F]['source_hash'] = 'changed-own-source'
         self.assertEqual(incremental.imports_epoch(F), before)
 
+    def testForceReplaySharesOnePrefix(self):
+        """A force replay loads the theory prefix once, not per theorem.
+
+        The previous implementation called load_theory for every theorem
+        with steps; the shared prefix must keep that count bounded while
+        still judging every theorem (a later proof may cite an earlier
+        one, so all VALID also exercises that the prefix was extended).
+        """
+        real_load = basic.load_theory
+        with mock.patch.object(
+                basic, 'load_theory', side_effect=real_load) as load:
+            statuses, errors = verify.validate_theory(
+                F, force=True, trust=frozenset())
+        self.assertLessEqual(load.call_count, 2)
+        self.assertEqual(set(statuses.values()), {'VALID', 'AXIOM'})
+        self.assertTrue(all(error is None for error in errors.values()))
+
+    def testSuffixReplayMatchesForce(self):
+        """A suffix replay seeded from cache returns the full-run verdicts.
+
+        The shared prefix starts at the first theorem after `start`, so
+        definitions before it are loaded but not judged again; the
+        statuses and errors must still equal a full force replay.
+        """
+        expected_statuses, expected_errors = verify.validate_theory(
+            F, force=True, trust=frozenset())
+        cache = basic.theory_cache[F]
+        hashes = list(cache['item_hashes'])
+        cut = len(hashes) // 2
+        cache['item_hashes'] = hashes[:cut] + ['changed'] + hashes[cut + 1:]
+        cache['source_hash'] = 'mutated'
+        real_hash = basic.source_hash
+        with mock.patch.object(
+                basic, 'source_hash',
+                side_effect=lambda name: ('mutated' if name == F
+                                          else real_hash(name))):
+            statuses, errors, info = verify.validate_theory_info(
+                F, trust=frozenset())
+        self.assertFalse(info['reused'])
+        self.assertEqual(info['start'], cut)
+        self.assertEqual(statuses, expected_statuses)
+        # Seed errors also cover theorem entries with no error slot in a
+        # full run (axioms and unproved entries), so only the values that
+        # the full run records are compared.
+        self.assertEqual({name: errors.get(name) for name in expected_errors},
+                         expected_errors)
+
+    def testReplayTheoryReloadRebuildsPrefix(self):
+        """A replay that replaces theory.thy must not be extended.
+
+        z3 proof reconstruction loads another theory mid-replay.  The
+        validation loop must rebuild its prefix at the next theorem
+        instead of applying the next item to the replacement, and every
+        theorem still has to be judged.
+        """
+        real_replay = verify._replay
+        fired = []
+
+        def replay_then_reload(item, name, trust=frozenset()):
+            if not fired:
+                fired.append(name)
+                basic.load_theory(F)
+            return real_replay(item, name, trust=trust)
+
+        with mock.patch.object(verify, '_replay',
+                               side_effect=replay_then_reload):
+            statuses, errors = verify.validate_theory(
+                F, force=True, trust=frozenset())
+        self.assertTrue(fired)
+        self.assertEqual(set(statuses.values()), {'VALID', 'AXIOM'})
+        self.assertTrue(all(error is None for error in errors.values()))
+
 
 class ImportsEpochSourceTest(unittest.TestCase):
     """An upstream *content* change must move a downstream file's epoch.
