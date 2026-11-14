@@ -596,6 +596,31 @@ def validate_theory(filename, *, force=False, trust=frozenset()):
     return statuses, errors
 
 
+def _restore_cached_imports(filename, *, trust, checker_epoch):
+    """Restore import statuses from caches that match the current stack.
+
+    The early cache-hit path deliberately does not parse the import
+    closure.  Reading the already-valid status caches keeps the global
+    status table (used by /api/theory-status and axioms()) complete
+    without loading any theory content.
+    """
+    for imp in basic.get_import_order([filename]):
+        if imp == filename:
+            continue
+        data = basic.load_status_data(imp)
+        meta = data.get('meta', {})
+        if meta.get('source_hash') != basic.source_hash(imp):
+            continue
+        if 'trust' in meta and meta['trust'] != sorted(trust):
+            continue
+        if meta.get('checker_epoch') != checker_epoch:
+            continue
+        for name, status in data.get('theorems', {}).items():
+            basic.set_status(name, status)
+        for name, error in data.get('errors', {}).items():
+            basic.set_error(name, error)
+
+
 def validate_theory_info(filename, *, force=False, trust=frozenset()):
     """Incremental core of validate_theory.
 
@@ -603,40 +628,61 @@ def validate_theory_info(filename, *, force=False, trust=frozenset()):
     {'reused': bool, 'start': int} -- 'reused' is True when the whole
     file came from cache, 'start' is the index of the first item
     actually replayed.
+
+    A cache hit is decided from the status cache and the file headers
+    alone: the theory's content and proofs are not loaded.  Only a miss
+    falls through to basic.load_theory and the incremental replay.
     """
-    basic.load_theory(filename)
-    cache = basic.theory_cache[filename]
-    content = cache['content']
-    names_now = _theorem_names(content)
+    if not basic.theory_cache:
+        basic.load_metadata()
+    if filename not in basic.theory_cache:
+        basic.inject_program_metadata(filename)
+
     cached = basic.load_status_data(filename)
     meta = cached.get('meta', {})
     cached_thms = cached.get('theorems', {})
     cached_errors = cached.get('errors', {})
+
+    from core import incremental
+    current_hash = basic.source_hash(filename)
+    imports_epoch = incremental.imports_epoch(filename)
+    checker_epoch = incremental.checker_epoch()
+    same_source = meta.get('source_hash') == current_hash
+    same_imports = meta.get('imports_epoch') == imports_epoch
+    # Older caches predate the trust fingerprint; accept them, but a
+    # cache written under a different oracle policy must not be reused.
+    same_trust = 'trust' not in meta or meta['trust'] == sorted(trust)
+    # A cache without a checker epoch cannot be shown to come from the
+    # current verifier, so it is never reused (one-time full replay).
+    same_checker = ('checker_epoch' in meta
+                    and meta.get('checker_epoch') == checker_epoch)
+
+    if (not force and same_source and same_imports and same_trust
+            and same_checker and cached_thms):
+        _restore_cached_imports(filename, trust=trust,
+                               checker_epoch=checker_epoch)
+        for name, st in cached_thms.items():
+            basic.set_status(name, st)
+            basic.set_error(name, cached_errors.get(name))
+        return (dict(cached_thms),
+                {n: cached_errors.get(n) for n in cached_thms},
+                {'reused': True,
+                 'start': len(meta.get('item_hashes', []))})
+
+    basic.load_theory(filename)
+    cache = basic.theory_cache[filename]
+    content = cache['content']
+    names_now = _theorem_names(content)
 
     # A theorem deleted from the source must lose its verdict right
     # away -- in memory as well as on disk.
     for name in set(cached_thms) - names_now:
         basic.drop_status(name)
 
-    from core import incremental
-    imports_epoch = incremental.imports_epoch(filename)
-    same_source = meta.get('source_hash') == cache.get('source_hash')
     same_imports = meta.get('imports_epoch') == imports_epoch
-    # Older caches predate the trust fingerprint; accept them, but a
-    # cache written under a different oracle policy must not be reused.
-    same_trust = 'trust' not in meta or meta['trust'] == sorted(trust)
-
-    if not force and same_source and same_imports and same_trust and cached_thms:
-        for name, st in cached_thms.items():
-            basic.set_status(name, st)
-            basic.set_error(name, cached_errors.get(name))
-        return (dict(cached_thms),
-                {n: cached_errors.get(n) for n in cached_thms},
-                {'reused': True, 'start': len(content)})
-
-    if not force and same_imports and same_trust:
-        # Same imports and oracle policy: everything before the first
-        # changed item still holds, so replay only the suffix.
+    if not force and same_imports and same_trust and same_checker:
+        # Same imports, oracle policy and verifier: everything before the
+        # first changed item still holds, so replay only the suffix.
         start = incremental.first_diff_index(meta.get('item_hashes'),
                                              cache.get('item_hashes'))
     else:
@@ -648,7 +694,7 @@ def validate_theory_info(filename, *, force=False, trust=frozenset()):
     statuses, errors = _validate_items(
         filename, trust=trust, start=start,
         seed_statuses=seed_statuses, seed_errors=seed_errors,
-        imports_epoch=imports_epoch)
+        imports_epoch=imports_epoch, checker_epoch=checker_epoch)
     return statuses, errors, {'reused': False, 'start': start}
 
 
@@ -683,7 +729,7 @@ def _missing_theorem_ref(item):
 
 def _validate_items(filename, *, trust=frozenset(), start=0,
                     seed_statuses=None, seed_errors=None,
-                    imports_epoch=None):
+                    imports_epoch=None, checker_epoch=None):
     """Replay this file's items from index `start` onward.
 
     seed_statuses/seed_errors reuse the verdicts of items before
@@ -772,5 +818,6 @@ def _validate_items(filename, *, trust=frozenset(), start=0,
         basic.set_error(name, errors[name])
 
     basic.save_status(filename, statuses, errors=errors,
-                      imports_epoch=imports_epoch, trust=trust)
+                      imports_epoch=imports_epoch, trust=trust,
+                      checker_epoch=checker_epoch)
     return statuses, errors

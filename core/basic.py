@@ -24,6 +24,10 @@ well as the corresponding extension.
 """
 theory_cache = dict()
 
+# filename -> ((path, mtime_ns, size), sha1 of the source text).  Used by
+# source_hash so repeated cache/epoch computations do not re-read files.
+_source_hash_cache = dict()
+
 dirname = os.path.dirname(os.path.dirname(__file__))  # project root
 
 def _lib_dirs():
@@ -80,7 +84,7 @@ def inject_program_metadata(filename):
     """
     path = os.path.join(program_dir(), filename + '.pyhol')
     if os.path.exists(path) and filename not in theory_cache:
-        data = load_pyhol_data(filename)
+        data = load_pyhol_header(filename)
         theory_cache[filename] = {
             'imports': data['imports'],
             'domains': data.get('domains', []),
@@ -151,7 +155,8 @@ def load_status(filename):
         set_error(name, data.get('errors', {}).get(name))
 
 def save_status(filename, status_dict, *, item_hashes=None, source_hash=None,
-                imports_epoch=None, errors=None, trust=None):
+                imports_epoch=None, errors=None, trust=None,
+                checker_epoch=None):
     """Save proof status to .json cache.
 
     item_hashes/source_hash record the source fingerprint the statuses
@@ -159,9 +164,11 @@ def save_status(filename, status_dict, *, item_hashes=None, source_hash=None,
     (defaults are taken from theory_cache when available).
     imports_epoch fingerprints the imported theories' epochs at
     validation time, so a change anywhere upstream invalidates this
-    file's cache even when its own source is untouched.  errors stores
-    the failure detail (including the root cause of a DEP_FAILED), so a
-    cache hit does not reduce every failure to a bare status.
+    file's cache even when its own source is untouched.  checker_epoch
+    fingerprints the verification stack itself, so a cache written by a
+    different verifier is never reused.  errors stores the failure
+    detail (including the root cause of a DEP_FAILED), so a cache hit
+    does not reduce every failure to a bare status.
     """
     path = status_cache_file(filename)
     os.makedirs(_status_cache_dir(), exist_ok=True)
@@ -180,6 +187,8 @@ def save_status(filename, status_dict, *, item_hashes=None, source_hash=None,
         meta['imports_epoch'] = imports_epoch
     if trust is not None:
         meta['trust'] = sorted(trust)
+    if checker_epoch is not None:
+        meta['checker_epoch'] = checker_epoch
     with open(path, 'w', encoding='utf-8') as f:
         payload = {'meta': meta, 'theorems': status_dict}
         if errors:
@@ -202,6 +211,54 @@ def load_pyhol_data(filename):
         text = f.read()
     return pyhol.parse_pyhol(text)
 
+
+def load_pyhol_header(filename):
+    """Load only the header of the given theory file.
+
+    Imports/domains/description do not need the content or any proof to
+    be parsed, so metadata loading stays cheap on a cold cache.
+    """
+    with open(user_file(filename), encoding='utf-8') as f:
+        text = f.read()
+    return pyhol.parse_pyhol_header(text)
+
+
+def _remember_source_hash(filename, text):
+    """Store the hash of source text already read by the caller."""
+    path = user_file(filename)
+    try:
+        st = os.stat(path)
+        key = (path, st.st_mtime_ns, st.st_size)
+    except OSError:
+        key = None
+    value = hashlib.sha1(text.encode('utf-8')).hexdigest()
+    _source_hash_cache[filename] = (key, value)
+    return value
+
+
+def source_hash(filename):
+    """SHA1 of the file's UTF-8 source text, cached on its stat.
+
+    Returns '' when the file is missing or unreadable.  The cache is
+    keyed by (path, mtime_ns, size), so a modified file is re-read.
+    """
+    path = user_file(filename)
+    try:
+        st = os.stat(path)
+    except OSError:
+        return ''
+    key = (path, st.st_mtime_ns, st.st_size)
+    cached = _source_hash_cache.get(filename)
+    if cached is not None and cached[0] == key:
+        return cached[1]
+    try:
+        with open(path, encoding='utf-8') as f:
+            text = f.read()
+    except OSError:
+        return ''
+    return _remember_source_hash(filename, text)
+
+
 def load_metadata():
     """Load metadata for all theory files across all library directories."""
     theory_cache.clear()
@@ -211,8 +268,7 @@ def load_metadata():
         for f in os.listdir(d):
             if f.endswith('.pyhol'):
                 filename = f[:-6]
-                data = load_pyhol_data(filename)
-                timestamp = os.path.getmtime(user_file(filename))
+                data = load_pyhol_header(filename)
                 theory_cache[filename] = {
                     'imports': data['imports'],
                     'domains': data.get('domains', []),
@@ -346,8 +402,7 @@ def load_theory_cache(filename):
         with open(user_file(filename), encoding='utf-8') as f:
             source_text = f.read()
         source_lines = source_text.split('\n')
-        cache['source_hash'] = hashlib.sha1(
-            source_text.encode('utf-8')).hexdigest()
+        cache['source_hash'] = _remember_source_hash(filename, source_text)
         # The names the file declares itself, taken from the parsed items
         # rather than from the source text (a name in a comment or on an
         # indented line is not a declaration).  A `fun` expansion must not

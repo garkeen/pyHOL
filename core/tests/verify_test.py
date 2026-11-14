@@ -84,6 +84,41 @@ class VerifyTest(unittest.TestCase):
                 basic.theory_cache.clear()
                 basic.theory_cache.update(old_cache)
 
+    def testCacheHitRestoresMatchingImportStatuses(self):
+        """The early-hit path restores trusted import statuses without parsing."""
+        import json
+        import os
+        import tempfile
+        from unittest import mock
+
+        old_cache = dict(basic.theory_cache)
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'parent.json')
+            with open(path, 'w', encoding='utf-8') as f:
+                json.dump({'meta': {'source_hash': 'h', 'checker_epoch': 'c',
+                                    'trust': []},
+                           'theorems': {'parent_thm': 'AXIOM'},
+                           'errors': {}}, f)
+            try:
+                basic.theory_cache.clear()
+                basic.theory_cache['child'] = {'imports': ['parent']}
+                basic.theory_cache['parent'] = {'imports': []}
+                basic.statuses.pop('parent_thm', None)
+                basic.errors.pop('parent_thm', None)
+                with mock.patch.object(
+                        basic, 'status_cache_file',
+                        lambda name: path if name == 'parent' else path + '.none'), \
+                        mock.patch.object(basic, 'source_hash',
+                                          lambda name: 'h'):
+                    core_verify._restore_cached_imports(
+                        'child', trust=frozenset(), checker_epoch='c')
+                self.assertEqual(basic.statuses['parent_thm'], 'AXIOM')
+            finally:
+                basic.statuses.pop('parent_thm', None)
+                basic.errors.pop('parent_thm', None)
+                basic.theory_cache.clear()
+                basic.theory_cache.update(old_cache)
+
     def testCheckProof(self):
         """Proof of [A, A --> B] |- B."""
         A_to_B = Implies(A, B)

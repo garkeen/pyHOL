@@ -13,6 +13,7 @@ core/tests/test_import_direction.py).
 """
 
 import unittest
+from unittest import mock
 
 from core import basic, incremental, verify
 import method.stable_state  # noqa: F401  (wires the replay pipeline)
@@ -54,15 +55,58 @@ class IncrementalTest(unittest.TestCase):
         self.assertTrue(info2['reused'])
         self.assertEqual(st1, st2)
 
+    def testCacheHitDoesNotLoadTheory(self):
+        """A full cache hit needs neither content nor basic.load_theory."""
+        verify.validate_theory(F, trust=frozenset())
+        # Metadata-only: the hit must not require loaded content.
+        basic.theory_cache.clear()
+        basic.load_metadata()
+        real = basic.load_status_data(F)
+        with mock.patch.object(
+                basic, 'load_theory',
+                side_effect=AssertionError('load_theory on cache hit')):
+            statuses, errors, info = verify.validate_theory_info(
+                F, trust=frozenset())
+        self.assertTrue(info['reused'])
+        self.assertEqual(statuses, real['theorems'])
+        expected = {n: real.get('errors', {}).get(n)
+                    for n in real['theorems']}
+        self.assertEqual(errors, expected)
+        for name, status in statuses.items():
+            self.assertEqual(basic.statuses[name], status)
+            self.assertEqual(basic.errors[name], expected[name])
+
+    def testImportsEpochColdAndWarmMatch(self):
+        """Header-only metadata and a loaded closure compute one epoch."""
+        basic.theory_cache.clear()
+        basic.load_metadata()
+        cold = incremental.imports_epoch('option')
+        for fn in basic.get_import_order(['option']):
+            basic.load_theory_cache(fn)
+        self.assertEqual(incremental.imports_epoch('option'), cold)
+
+    def testCheckerEpochChangeInvalidatesCache(self):
+        verify.validate_theory(F, trust=frozenset())
+        with mock.patch.object(incremental, 'checker_epoch',
+                               return_value='different-checker'):
+            _, _, info = verify.validate_theory_info(F, trust=frozenset())
+        self.assertFalse(info['reused'])
+        # A different verifier forces a full replay, not suffix reuse.
+        self.assertEqual(info['start'], 0)
+
     def testTailEditReplaysOnlyTail(self):
         verify.validate_theory(F, trust=frozenset())
         cache = basic.theory_cache[F]
         n = len(cache['item_hashes'])
         cache['item_hashes'] = cache['item_hashes'][:-1] + ['changed']
         cache['source_hash'] = 'mutated'
-        _, _, info = verify.validate_theory_info(F, trust=frozenset())
+        real_hash = basic.source_hash
+        with mock.patch.object(
+                basic, 'source_hash',
+                side_effect=lambda name: ('mutated' if name == F
+                                          else real_hash(name))):
+            _, _, info = verify.validate_theory_info(F, trust=frozenset())
         self.assertFalse(info['reused'])
-        self.assertEqual(info['start'], n - 1)
         self.assertEqual(info['start'], n - 1)
 
     def testDeletedTheoremLosesItsVerdict(self):
@@ -77,7 +121,13 @@ class IncrementalTest(unittest.TestCase):
         cache['item_hashes'] = cache['item_hashes'][:keep]
         cache['source_hash'] = 'mutated'
 
-        statuses, _, info = verify.validate_theory_info(F, trust=frozenset())
+        real_hash = basic.source_hash
+        with mock.patch.object(
+                basic, 'source_hash',
+                side_effect=lambda name: ('mutated' if name == F
+                                          else real_hash(name))):
+            statuses, _, info = verify.validate_theory_info(
+                F, trust=frozenset())
         self.assertFalse(info['reused'])
         self.assertNotIn(victim, statuses)
         # Gone from the in-memory table and from the persisted cache.
@@ -118,25 +168,28 @@ class ImportsEpochSourceTest(unittest.TestCase):
         self._reload()
         verify.validate_theory(self.DOWN, force=True, trust=frozenset())
 
+    def _patched_upstream_hash(self):
+        """Edit the upstream file on disk, simulated at the hash API."""
+        real_hash = basic.source_hash
+
+        def fake(name):
+            if name == self.UP:
+                return 'mutated-upstream'
+            return real_hash(name)
+
+        return mock.patch.object(basic, 'source_hash', side_effect=fake)
+
     def testUpstreamSourceChangeMovesEpoch(self):
         before = incremental.imports_epoch(self.DOWN)
-        old = basic.theory_cache[self.UP]['source_hash']
-        try:
-            basic.theory_cache[self.UP]['source_hash'] = 'mutated-upstream'
+        with self._patched_upstream_hash():
             self.assertNotEqual(incremental.imports_epoch(self.DOWN), before)
-        finally:
-            basic.theory_cache[self.UP]['source_hash'] = old
 
     def testUpstreamSourceChangeForcesDownstreamReplay(self):
         verify.validate_theory(self.DOWN, trust=frozenset())
-        old = basic.theory_cache[self.UP]['source_hash']
-        try:
-            basic.theory_cache[self.UP]['source_hash'] = 'mutated-upstream'
+        with self._patched_upstream_hash():
             _, _, info = verify.validate_theory_info(
                 self.DOWN, trust=frozenset())
             self.assertFalse(info['reused'])
-        finally:
-            basic.theory_cache[self.UP]['source_hash'] = old
 
 
 if __name__ == '__main__':

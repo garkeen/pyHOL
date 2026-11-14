@@ -536,28 +536,23 @@ def _quote_if_needed(s):
 # Parser: .pyhol → dict
 # ============================================================
 
-def parse_pyhol(text):
-    """Parse .pyhol text to a theory dict (JSON-like).
-    
-    Args:
-        text: str containing .pyhol formatted text.
-    
-    Returns:
-        dict with keys 'name', 'imports', 'description', 'content'.
+def _parse_theory_header(lines):
+    """Parse the theory file header (theory/imports/domains/description).
+
+    Returns (header dict, index of the first content line).  Both
+    parse_pyhol and parse_pyhol_header go through here, so the two entry
+    points share one implementation of the header grammar.
     """
-    lines = text.split('\n')
     result = {
         'name': '',
         'imports': [],
         'domains': [],
-        'description': '',
-        'content': []
+        'description': ''
     }
 
     i = 0
     n = len(lines)
 
-    # Parse header (theory, imports, domains, description)
     while i < n:
         line = lines[i].rstrip()
         if not line or line.startswith('--'):
@@ -592,6 +587,32 @@ def parse_pyhol(text):
             i += 1
         else:
             break
+
+    return result, i
+
+
+def parse_pyhol_header(text):
+    """Parse only the header of .pyhol text.
+
+    Returns a dict with keys 'name', 'imports', 'domains', 'description'.
+    Content items -- including proofs -- are not parsed.
+    """
+    return _parse_theory_header(text.split('\n'))[0]
+
+
+def parse_pyhol(text):
+    """Parse .pyhol text to a theory dict (JSON-like).
+
+    Args:
+        text: str containing .pyhol formatted text.
+
+    Returns:
+        dict with keys 'name', 'imports', 'description', 'content'.
+    """
+    lines = text.split('\n')
+    result, i = _parse_theory_header(lines)
+    result['content'] = []
+    n = len(lines)
 
     # Parse content items
     while i < n:

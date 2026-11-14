@@ -48,6 +48,32 @@ class BasicTest(unittest.TestCase):
                 basic.statuses.pop('a', None)
                 basic.errors.pop('a', None)
 
+    def testSourceHashStableAndInvalidatedByChange(self):
+        """source_hash is stable per content and follows a file edit."""
+        import hashlib
+        import os
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as d:
+            src = os.path.join(d, 'fake.pyhol')
+            first = 'theory fake\n'
+            with open(src, 'w', encoding='utf-8') as f:
+                f.write(first)
+            with mock.patch.object(basic, 'user_file', lambda name: src):
+                h1 = basic.source_hash('fake')
+                h2 = basic.source_hash('fake')
+                self.assertEqual(h1, h2)
+                self.assertEqual(
+                    h1, hashlib.sha1(first.encode('utf-8')).hexdigest())
+                second = 'theory fake\nimports other\n'
+                with open(src, 'w', encoding='utf-8') as f:
+                    f.write(second)
+                h3 = basic.source_hash('fake')
+                self.assertNotEqual(h1, h3)
+                self.assertEqual(
+                    h3, hashlib.sha1(second.encode('utf-8')).hexdigest())
+
     def testLoadTheory(self):
         basic.load_theory('logic_base')
         self.assertIsInstance(theory.get_theorem('conj_i'), Thm)
