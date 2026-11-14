@@ -74,6 +74,27 @@ def _traverse(prf):
             yield from _traverse(item.subproof)
 
 
+def _fuzzy_prevs(prevs, method):
+    """Enumerate the fuzzy fact orders a method is offered.
+
+    Largest subsets first, then itertools combinations/permutations in
+    their natural order, excluding the exact order already tried. A
+    method may declare max_prevs to cap the subset size (it accepts at
+    most that many facts); methods with no_order never reach here.
+    """
+    import itertools
+
+    n = len(prevs)
+    max_prevs = getattr(method, 'max_prevs', None)
+    top = n if max_prevs is None else min(n, max_prevs)
+    for k in range(top, 0, -1):
+        for comb in itertools.combinations(prevs, k):
+            for perm in itertools.permutations(comb):
+                if k == n and list(perm) == prevs:
+                    continue  # already in exact
+                yield list(perm)
+
+
 class StableProofState:
     """Proof state with stable #[N] IDs, wrapping positional ProofState."""
 
@@ -607,7 +628,6 @@ class StableProofState:
         other permutations and subsets (largest first).
         Returns {'results': [...], 'fuzzy': [...]}.
         """
-        import itertools
         pos2sid = self._build_pos2sid()
         sid2pos = {v: k for k, v in pos2sid.items()}
 
@@ -644,19 +664,16 @@ class StableProofState:
 
         for method_name in core_method.global_methods:
             method = core_method.global_methods[method_name]
+            if method_name not in BACKWARD:
+                continue
             if method.limit is not None and not theory.thy.has_theorem(method.limit):
                 continue
             collect(method_name, method, prevs, exact=True)
-            if hasattr(method, 'no_order'):
+            if getattr(method, 'no_order', False):
                 continue
             # Fuzzy: other permutations of all facts, then subsets, largest first
-            n = len(prevs)
-            for k in range(n, 0, -1):
-                for comb in itertools.combinations(prevs, k):
-                    for perm in itertools.permutations(comb):
-                        if k == n and list(perm) == prevs:
-                            continue  # already in exact
-                        collect(method_name, method, list(perm), exact=False)
+            for perm_prevs in _fuzzy_prevs(prevs, method):
+                collect(method_name, method, perm_prevs, exact=False)
 
         # Exact-closure channel (C1): the global pattern net suggests
         # every theorem whose whole proposition matches the goal,
@@ -696,7 +713,6 @@ class StableProofState:
         other permutations and subsets (largest first).
         Returns {'results': [...], 'fuzzy': [...]}.
         """
-        import itertools
         pos2sid = self._build_pos2sid()
         sid2pos = {v: k for k, v in pos2sid.items()}
 
@@ -746,16 +762,11 @@ class StableProofState:
             if method.limit is not None and not theory.thy.has_theorem(method.limit):
                 continue
             collect(method_name, method, prevs, exact=True)
-            if hasattr(method, 'no_order'):
+            if getattr(method, 'no_order', False):
                 continue
             # Fuzzy: other permutations of all facts, then subsets, largest first
-            n = len(prevs)
-            for k in range(n, 0, -1):
-                for comb in itertools.combinations(prevs, k):
-                    for perm in itertools.permutations(comb):
-                        if k == n and list(perm) == prevs:
-                            continue  # already in exact
-                        collect(method_name, method, list(perm), exact=False)
+            for perm_prevs in _fuzzy_prevs(prevs, method):
+                collect(method_name, method, perm_prevs, exact=False)
         return {'results': results, 'fuzzy': fuzzy}
 
 # Wire the stable-ID replay into the core verify pipeline (audit §7.4):

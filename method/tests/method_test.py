@@ -5,6 +5,7 @@ import unittest
 
 from kernel.term import Var, Term, Implies
 from kernel.thm import Thm
+from kernel.proof import ItemID
 from kernel import theory
 from core import context
 from method import methods as method
@@ -1104,6 +1105,112 @@ class NewIdsAlignmentTest(unittest.TestCase):
         sids = self._th_sids(sps)
         self.assertEqual(sids['A'], 4)
         self.assertEqual(sids['B'], 5)
+
+
+class AutoCloseAndSearchTest(unittest.TestCase):
+    """Auto-close must cite facts only, and backward search must offer
+    only methods whose fact shape and direction fit.
+    """
+
+    def _intro_state(self, prop, vars_):
+        from method.stable_state import StableProofState
+        context.set_context('logic')
+        sps = StableProofState.create(prop, vars_)
+        goal = sps.get_open_goals()[0][0]
+        self.assertTrue(sps.apply_method_dict(
+            {'method_name': 'intro', 'goal': goal}))
+        return sps
+
+    def _facts(self, sps):
+        return [l['sid'] for l in sps._export_proof_lines()
+                if l['rule'] == 'assume']
+
+    def testAutoCloseIgnoresSorry(self):
+        """An open sorry line with the same prop cannot justify closure."""
+        from method.stable_state import StableProofState
+        context.set_context('logic')
+        sps = StableProofState.create('A', {'A': 'bool'})
+        # cut A on the goal A leaves TWO open lines with prop A: the new
+        # cut goal at 0 and the original goal at 1.
+        self.assertTrue(sps.apply_method_dict(
+            {'method_name': 'cut', 'cut_goal': 'A', 'goal': 0}))
+        self.assertEqual(sps.state.get_proof_item(ItemID(0)).rule, 'sorry')
+        self.assertEqual(sps.state.get_proof_item(ItemID(1)).rule, 'sorry')
+        sps.state._find_and_close(ItemID(1))
+        closed = sps.state.get_proof_item(ItemID(1))
+        self.assertEqual(closed.rule, 'sorry')
+        self.assertEqual(closed.prevs, [])
+
+    def testAutoCloseUsesExactFact(self):
+        """A plain fact whose prop equals the gap closes it."""
+        sps = self._intro_state('A --> B', {'A': 'bool', 'B': 'bool'})
+        goal = sps.get_open_goals()[0][0]
+        self.assertTrue(sps.apply_method_dict(
+            {'method_name': 'cut', 'cut_goal': 'A', 'goal': goal}))
+        lines = sps._export_proof_lines()
+        cut_line = [l for l in lines
+                    if l['rule'] == 'sorry' and l['th'] == 'A'][0]
+        sps.state._find_and_close(ItemID(cut_line['id']))
+
+        lines = sps._export_proof_lines()
+        closes = [l for l in lines if l['rule'] == 'auto_close']
+        self.assertEqual(len(closes), 1)
+        assume_sid = [l['sid'] for l in lines if l['rule'] == 'assume']
+        self.assertEqual(closes[0]['prevs'], assume_sid)
+
+    def testBackwardSearchSkipsForwardOnly(self):
+        """forward-only methods are never searched backward; dual-mode
+        methods are not filtered out by the direction check."""
+        sps = self._intro_state('A --> B', {'A': 'bool', 'B': 'bool'})
+        goal = sps.get_open_goals()[0][0]
+        facts = self._facts(sps)
+
+        fwd = global_methods['forward']
+        inst = global_methods['inst']
+        fwd_calls, inst_calls = [], []
+        orig_fwd, orig_inst = fwd.search, inst.search
+        fwd.search = lambda state, gid, prevs: (
+            fwd_calls.append(list(prevs)) or [{'theorem': 'fake'}])
+        inst.search = lambda state, gid, prevs: (
+            inst_calls.append(list(prevs)) or [])
+        try:
+            res = sps.search_backward(goal, facts)
+        finally:
+            fwd.search, inst.search = orig_fwd, orig_inst
+
+        self.assertEqual(fwd_calls, [])
+        self.assertTrue(inst_calls)
+        names = [r['method_name'] for r in res['results'] + res['fuzzy']]
+        self.assertNotIn('forward', names)
+
+    def testResolveFuzzyCapsPrevs(self):
+        """resolve takes exactly one fact, so fuzzy search never hands it
+        more than one; the exact entry keeps the user's full selection."""
+        sps = self._intro_state('A --> B --> C',
+                                {'A': 'bool', 'B': 'bool', 'C': 'bool'})
+        goal = sps.get_open_goals()[0][0]
+        facts = self._facts(sps)
+        self.assertEqual(len(facts), 2)
+
+        resolve = global_methods['resolve']
+        lengths = []
+        orig = resolve.search
+
+        def recording(state, gid, prevs):
+            lengths.append(len(prevs))
+            return orig(state, gid, prevs)
+
+        resolve.search = recording
+        try:
+            sps.search_backward(goal, facts)
+        finally:
+            resolve.search = orig
+
+        # lengths[0] is the exact entry with all selected facts; every
+        # fuzzy entry stays within max_prevs = 1.
+        self.assertEqual(lengths[0], 2)
+        self.assertTrue(lengths[1:])
+        self.assertTrue(all(n <= 1 for n in lengths[1:]), lengths)
 
 
 if __name__ == "__main__":

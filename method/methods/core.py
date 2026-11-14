@@ -46,6 +46,10 @@ def _can_prove_match(fact_th, target_th):
     """
     if not set(fact_th.hyps).issubset(set(target_th.hyps)):
         return False
+    if fact_th.prop == target_th.prop:
+        # With compatible hyps this is exactly Thm.can_prove, so the
+        # matching/substitution round trip is unnecessary.
+        return True
     try:
         inst = matcher.first_order_match(fact_th.prop, target_th.prop)
     except matcher.MatchException:
@@ -302,7 +306,10 @@ class ProofState():
         try:
             for n in goal_id.id:
                 for item in prf.items[:n]:
-                    if item.th is not None and _can_prove_match(item.th, concl):
+                    # Open goals are not facts: a sorry line cannot
+                    # justify closing another goal.
+                    if (item.rule != 'sorry' and item.th is not None
+                            and _can_prove_match(item.th, concl)):
                         return item.id
                 prf = prf.items[n].subproof
         except (AttributeError, IndexError):
@@ -516,6 +523,7 @@ class cut_method(Method):
     def __init__(self):
         self.sig = ['cut_goal']
         self.limit = None
+        self.no_order = True
 
     def search(self, state: ProofState, id, prevs):
         return []
@@ -547,6 +555,7 @@ class cases_method(Method):
     def __init__(self):
         self.sig = ['case']
         self.limit = None
+        self.no_order = True
 
     def search(self, state: ProofState, id, prevs):
         return []
@@ -581,6 +590,7 @@ class type_cases_method(Method):
     def __init__(self):
         self.sig = ['case']
         self.limit = None
+        self.no_order = True
 
     def search(self, state: ProofState, id, prevs):
         return []
@@ -909,6 +919,7 @@ class resolve(Method):
     def __init__(self):
         self.sig = ["theorem"]
         self.limit = None
+        self.max_prevs = 1
 
     def search(self, state: ProofState, id, prevs):
         cur_item = state.get_proof_item(id)
@@ -946,6 +957,7 @@ class accept_method(Method):
     def __init__(self):
         self.sig = ['theorem']
         self.limit = None
+        self.no_order = True
 
     def search(self, state: ProofState, id, prevs):
         cur_item = state.get_proof_item(id)
@@ -1064,6 +1076,7 @@ class elim(Method):
     def __init__(self):
         self.sig = ['names']
         self.limit = None
+        self.max_prevs = 1
 
     def search(self, state: ProofState, id, prevs):
         if len(prevs) == 1:
@@ -1266,6 +1279,7 @@ class var(Method):
     def __init__(self):
         self.sig = ['name', 'type']
         self.limit = None
+        self.no_order = True
 
     def search(self, state: ProofState, id, prevs):
         return []
@@ -1485,6 +1499,7 @@ class eq_apply(Method):
     def __init__(self):
         self.sig = ['s']
         self.limit = None
+        self.max_prevs = 1
 
     def search(self, state, id, prevs):
         if len(prevs) != 1:
@@ -1531,6 +1546,7 @@ class eq_abs(Method):
     def __init__(self):
         self.sig = []
         self.limit = None
+        self.max_prevs = 1
 
     def search(self, state, id, prevs):
         if len(prevs) != 1:
@@ -1561,6 +1577,7 @@ class assumption(Method):
     def __init__(self):
         self.sig = []
         self.limit = None
+        self.no_order = True
 
     def search(self, state, id, prevs):
         if len(prevs) > 0:
@@ -1583,6 +1600,7 @@ class refl(Method):
     def __init__(self):
         self.sig = []
         self.limit = None
+        self.no_order = True
 
     def search(self, state, id, prevs):
         if len(prevs) > 0:
@@ -1606,6 +1624,7 @@ class eq_intro(Method):
     def __init__(self):
         self.sig = []
         self.limit = None
+        self.no_order = True
 
     def search(self, state, id, prevs):
         if len(prevs) > 0:
@@ -1630,6 +1649,7 @@ class trans_method(Method):
     def __init__(self):
         self.sig = ['s']
         self.limit = None
+        self.no_order = True
 
     def search(self, state, id, prevs):
         if len(prevs) > 0:
@@ -1658,6 +1678,7 @@ class unfold(Method):
     def __init__(self):
         self.sig = ['theorem', 'sym']
         self.limit = None
+        self.no_order = True
 
     def search(self, state, id, prevs):
         return []
@@ -1688,6 +1709,7 @@ class norm(Method):
     def __init__(self):
         self.sig = []
         self.limit = None
+        self.no_order = True
 
     def search(self, state, id, prevs):
         if len(prevs) > 0:
@@ -1732,6 +1754,7 @@ class beta(Method):
     def __init__(self):
         self.sig = []
         self.limit = None
+        self.no_order = True
 
     def search(self, state, id, prevs):
         if len(prevs) > 0:
@@ -1768,6 +1791,7 @@ class simp(Method):
     def __init__(self):
         self.sig = []
         self.limit = None
+        self.no_order = True
 
     def search(self, state, id, prevs):
         if len(prevs) > 0:
@@ -1798,6 +1822,9 @@ class auto_method(Method):
     def __init__(self):
         self.sig = []
         self.limit = None
+        # search ignores prevs; the exact search entry still carries the
+        # user's full selection into apply_macro.
+        self.no_order = True
 
     def search(self, state, id, prevs):
         try:
