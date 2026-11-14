@@ -544,9 +544,13 @@ class cut_method(Method):
                 if v.name not in context.ctxt.vars:
                     raise AssertionError('Insert goal: extra variable %s' % v.name)
 
-        state.add_line_before(id, 1)
-        state.set_line(id, 'sorry', th=Goal(C, hyps).th)
-        state.line_meta[str(id)] = {'origin': 'cut'}
+        # One atomic edit: the blank line is not a meaningful proof state
+        # on its own, so verify after both edits instead of between them.
+        with state.bulk_edit():
+            state.add_line_before(id, 1)
+            state.set_line(id, 'sorry', th=Goal(C, hyps).th)
+            state.line_meta[str(id)] = {'origin': 'cut'}
+        state.verify(compute_only=True)
 
 
 @register_method('cases')
@@ -790,15 +794,20 @@ class rewrite_fact_prev_impl(Method):
     def apply(self, state: ProofState, id, args, prevs):
         prev_pts = [ProofTerm.atom(prev, state.get_proof_item(prev).th)
                     for prev in prevs]
-        tactic.rewrite_fact_with_prev_forward().get_proof_term(
+        pt = tactic.rewrite_fact_with_prev_forward().get_proof_term(
             args=None, prevs=prev_pts)
 
-        state.add_line_before(id, 1)
-        state.set_line(id, 'rewrite_fact_with_prev', prevs=prevs)
-        state.line_meta[str(id)] = {'fact': True}
+        with state.bulk_edit():
+            state.add_line_before(id, 1)
+            # The derived theorem must be attached here: auto-close below
+            # inspects the new line before the final verify runs.
+            state.set_line(id, 'rewrite_fact_with_prev', prevs=prevs,
+                           th=pt.th)
+            state.line_meta[str(id)] = {'fact': True}
 
-        id2 = id.incr_id(1)
-        state._find_and_close(id2)
+            id2 = id.incr_id(1)
+            state._find_and_close(id2)
+        state.verify(compute_only=True)
 
 
 class forward_thm_impl(Method):
@@ -855,12 +864,15 @@ class forward_thm_impl(Method):
         pt = tactic.apply_theorem_forward().get_proof_term(
             args=(data['theorem'], inst, provided), prevs=prev_pts)
 
-        state.add_line_before(id, 1)
-        state.set_line(id, pt.rule, args=pt.args, prevs=prevs)
-        state.line_meta[str(id)] = {'fact': True}
+        with state.bulk_edit():
+            state.add_line_before(id, 1)
+            state.set_line(id, pt.rule, args=pt.args, prevs=prevs,
+                           th=pt.th)
+            state.line_meta[str(id)] = {'fact': True}
 
-        id2 = id.incr_id(1)
-        state._find_and_close(id2)
+            id2 = id.incr_id(1)
+            state._find_and_close(id2)
+        state.verify(compute_only=True)
 
 
 @register_method('rule')
@@ -1195,10 +1207,13 @@ class inst_forall_impl(Method):
                     raise AssertionError('Forall elimination: extra variable %s' % v.name)
 
         prev_pts = [ProofTerm.atom(prev, state.get_proof_item(prev).th) for prev in prevs]
-        tactic.forall_elim_forward().get_proof_term(args=t, prevs=prev_pts)
-        state.add_line_before(id, 1)
-        state.set_line(id, 'forall_elim_gen', args=t, prevs=prevs)
-        state.line_meta[str(id)] = {'fact': True}
+        pt = tactic.forall_elim_forward().get_proof_term(args=t, prevs=prev_pts)
+        with state.bulk_edit():
+            state.add_line_before(id, 1)
+            state.set_line(id, 'forall_elim_gen', args=t, prevs=prevs,
+                           th=pt.th)
+            state.line_meta[str(id)] = {'fact': True}
+        state.verify(compute_only=True)
 
 
 class inst_exists_impl(Method):
@@ -1289,9 +1304,11 @@ class var(Method):
         return pprint.N("Variable " + data['name'] + " :: ") + printer.print_type(T)
 
     def apply(self, state: ProofState, id, data, prevs):
-        state.add_line_before(id, 1)
         T = parser.parse_type(data['type'])
-        state.set_line(id, 'variable', args=(data['name'], T), prevs=[])
+        with state.bulk_edit():
+            state.add_line_before(id, 1)
+            state.set_line(id, 'variable', args=(data['name'], T), prevs=[])
+        state.verify(compute_only=True)
 
 
 class forward_fact_impl(Method):
@@ -1318,10 +1335,12 @@ class forward_fact_impl(Method):
 
     def apply(self, state: ProofState, id, data, prevs):
         prev_pts = [ProofTerm.atom(prev, state.get_proof_item(prev).th) for prev in prevs]
-        tactic.apply_fact_forward().get_proof_term(args=None, prevs=prev_pts)
-        state.add_line_before(id, 1)
-        state.set_line(id, 'apply_fact', prevs=prevs)
-        state.line_meta[str(id)] = {'fact': True}
+        pt = tactic.apply_fact_forward().get_proof_term(args=None, prevs=prev_pts)
+        with state.bulk_edit():
+            state.add_line_before(id, 1)
+            state.set_line(id, 'apply_fact', prevs=prevs, th=pt.th)
+            state.line_meta[str(id)] = {'fact': True}
+        state.verify(compute_only=True)
 
 
 # ==================== Unified vocabulary methods ====================
@@ -1532,9 +1551,11 @@ class eq_apply(Method):
                 'eq_apply: argument has type %s, expected %s'
                 % (t.get_type(), T.domain_type()))
 
-        state.add_line_before(id, 1)
-        state.set_line(id, 'eq_apply', args=t, prevs=prevs)
-        state.line_meta[str(id)] = {'fact': True}
+        with state.bulk_edit():
+            state.add_line_before(id, 1)
+            state.set_line(id, 'eq_apply', args=t, prevs=prevs)
+            state.line_meta[str(id)] = {'fact': True}
+        state.verify(compute_only=True)
 
 
 @register_method('eq_abs')
@@ -1566,9 +1587,11 @@ class eq_abs(Method):
         if not prop.arg.body.is_equals():
             raise AssertionError('eq_abs: forall body is not an equality')
 
-        state.add_line_before(id, 1)
-        state.set_line(id, 'eq_abs', prevs=prevs)
-        state.line_meta[str(id)] = {'fact': True}
+        with state.bulk_edit():
+            state.add_line_before(id, 1)
+            state.set_line(id, 'eq_abs', prevs=prevs)
+            state.line_meta[str(id)] = {'fact': True}
+        state.verify(compute_only=True)
 
 
 @register_method('assumption')

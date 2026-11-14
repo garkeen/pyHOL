@@ -536,12 +536,17 @@ def _quote_if_needed(s):
 # Parser: .pyhol → dict
 # ============================================================
 
-def _parse_theory_header(lines):
+def _parse_theory_header(lines, *, scan_proofs=False):
     """Parse the theory file header (theory/imports/domains/description).
 
     Returns (header dict, index of the first content line).  Both
     parse_pyhol and parse_pyhol_header go through here, so the two entry
     points share one implementation of the header grammar.
+
+    scan_proofs additionally records whether the file contains a proof
+    block.  It is requested only by parse_pyhol_header, where the full
+    source is already available and a metadata-only caller (the library
+    validator) needs to skip files without any replayable theorem.
     """
     result = {
         'name': '',
@@ -588,16 +593,24 @@ def _parse_theory_header(lines):
         else:
             break
 
+    if scan_proofs:
+        # A proof block is a top-level `proof` line.  This is the same
+        # token the content parser uses to enter a theorem's steps.
+        result['has_proofs'] = any(line.strip() == 'proof' for line in lines)
+
     return result, i
 
 
-def parse_pyhol_header(text):
+def parse_pyhol_header(text, *, scan_proofs=True):
     """Parse only the header of .pyhol text.
 
-    Returns a dict with keys 'name', 'imports', 'domains', 'description'.
-    Content items -- including proofs -- are not parsed.
+    Returns a dict with keys 'name', 'imports', 'domains', 'description',
+    and 'has_proofs' when scan is requested.  Content items -- including
+    proofs -- are not parsed; has_proofs is a cheap source scan used by
+    metadata-only callers.
     """
-    return _parse_theory_header(text.split('\n'))[0]
+    return _parse_theory_header(text.split('\n'),
+                                scan_proofs=scan_proofs)[0]
 
 
 def parse_pyhol(text):

@@ -103,6 +103,43 @@ COMPUTATION_ORACLES = frozenset({
 #   * every other macro -- expanded to primitives, emitted inline.
 # ---------------------------------------------------------------------------
 
+def _freeze_key(value):
+    """Hashable, content-based form of a macro argument.
+
+    Macro arguments are mostly hashable already (terms, strings,
+    numbers), but some are containers: an `Inst` substitution is a
+    UserDict, a rewrite can pass a list of terms, and auto_close builds
+    tuples containing an `Inst`.  `repr` was used as the fallback and
+    turned every such key into a full term pretty-print -- measurable
+    on large goals (`Term.__repr__` dominated the memo-key profile).
+    Freezing keeps the same content-based identity without formatting:
+    mappings become an order-independent frozenset, sequences keep
+    their order, and only truly unknown unhashable objects fall back to
+    repr.
+    """
+    if isinstance(value, Inst):
+        # Inst carries four tables used by matching.  All of them are
+        # part of the substitution; omitting the side tables would let
+        # two different instantiations share a key.
+        return ('Inst',
+                frozenset((k, _freeze_key(v)) for k, v in value.items()),
+                _freeze_key(value.tyinst),
+                _freeze_key(value.var_inst),
+                _freeze_key(value.abs_name_inst))
+    if isinstance(value, (list, tuple)):
+        return tuple(_freeze_key(v) for v in value)
+    if isinstance(value, (set, frozenset)):
+        return frozenset(_freeze_key(v) for v in value)
+    if isinstance(value, dict):
+        return frozenset((_freeze_key(k), _freeze_key(v))
+                         for k, v in value.items())
+    try:
+        hash(value)
+    except TypeError:
+        return ('unhashable', type(value).__name__, repr(value))
+    return value
+
+
 def _memo_key(rule, args, prev_ths, stated, thy):
     """Content key for the incremental-verify cache.
 
@@ -128,7 +165,7 @@ def _memo_key(rule, args, prev_ths, stated, thy):
         hash(args)
         ak = args
     except TypeError:
-        ak = repr(args)
+        ak = _freeze_key(args)
     return (rule, ak, tuple(id(th) for th in prev_ths),
             None if stated is None else id(stated), id(thy))
 
@@ -658,7 +695,7 @@ def validate_theory_info(filename, *, force=False, trust=frozenset()):
                     and meta.get('checker_epoch') == checker_epoch)
 
     if (not force and same_source and same_imports and same_trust
-            and same_checker and cached_thms):
+            and same_checker):
         _restore_cached_imports(filename, trust=trust,
                                checker_epoch=checker_epoch)
         for name, st in cached_thms.items():

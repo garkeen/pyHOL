@@ -300,17 +300,28 @@ class Term:
         return res
 
     def size(self) -> int:
-        """Return the size of the term."""
+        """Return the size of the term.
+
+        Terms are immutable after construction (type substitution only
+        rewrites types), so the structural size is cached.  term_ord
+        compares sizes on every ordering call; recomputing the tree was
+        a hot spot during proof replay.
+        """
+        size = self.__dict__.get('_size')
+        if size is not None:
+            return size
         if self.is_svar() or self.is_var() or self.is_const():
-            return 1
+            size = 1
         elif self.is_comb():
-            return 1 + self.fun.size() + self.arg.size()
+            size = 1 + self.fun.size() + self.arg.size()
         elif self.is_abs():
-            return 1 + self.body.size()
+            size = 1 + self.body.size()
         elif self.is_bound():
-            return 1
+            size = 1
         else:
             raise TypeError
+        self._size = size
+        return size
 
     def get_absBindVar(self) -> list:
         res = []
@@ -332,6 +343,24 @@ class Term:
 
     def get_type(self) -> Type:
         """Returns type of the term with minimal type checking."""
+        # Fast path for an application spine with a plain head: the type
+        # is the head type with one range_type per argument.  This avoids
+        # a recursive closure for every combination node; abstractions
+        # and bound heads use the general walker below.
+        spine = []
+        t = self
+        while t.is_comb():
+            spine.append(t.arg)
+            t = t.fun
+        if not (t.is_abs() or t.is_bound()):
+            T = t.T
+            for _ in spine:
+                if not T.is_fun():
+                    raise TypeCheckException(
+                        'function type expected in application')
+                T = T.range_type()
+            return T
+
         def rec(t: Term, bd_vars):
             """Helper function. bd_vars is the list of types of the bound variables."""
             if t.is_svar() or t.is_var() or t.is_const():

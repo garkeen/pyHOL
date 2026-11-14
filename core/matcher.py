@@ -98,7 +98,7 @@ def replace_subterm(t, old, new):
         return t
     return t
 
-def first_order_match(pat, t, inst=None):
+def first_order_match(pat, t, inst=None, *, _owned=False):
     """First-order matching of pat with t.
 
     inst : optional Inst
@@ -116,7 +116,7 @@ def first_order_match(pat, t, inst=None):
     """
     if inst is None:
         inst = Inst()
-    else:
+    elif not _owned:
         inst = copy(inst)  # do not modify input
 
     if not isinstance(pat, Term):
@@ -383,31 +383,31 @@ def can_first_order_match(pat, t, inst=None):
     except MatchException:
         return False
 
-def first_order_match_list(pats, ts, inst=None):
+def first_order_match_list(pats, ts, inst=None, *, _owned=False):
     """First-order matching of a list of pattern-term pairs.
-    
+
     inst : optinal Inst
         Existing instantiation. Default to empty instantiation.
-    
+
     """
     if inst is None:
         inst = Inst()
-    else:
+    elif not _owned:
         inst = copy(inst)
 
     if len(pats) == 0:
         return inst
-    
+
     if len(pats) == 1:
-        return first_order_match(pats[0], ts[0], inst)
+        return first_order_match(pats[0], ts[0], inst, _owned=True)
 
     if is_pattern(pats[0], list(inst.keys())):
-        inst = first_order_match(pats[0], ts[0], inst)
-        inst = first_order_match_list(pats[1:], ts[1:], inst)
+        inst = first_order_match(pats[0], ts[0], inst, _owned=True)
+        inst = first_order_match_list(pats[1:], ts[1:], inst, _owned=True)
         return inst
     else:
-        inst = first_order_match_list(pats[1:], ts[1:], inst)
-        inst = first_order_match(pats[0], ts[0], inst)
+        inst = first_order_match_list(pats[1:], ts[1:], inst, _owned=True)
+        inst = first_order_match(pats[0], ts[0], inst, _owned=True)
         return inst
 
 def is_fo_pattern(t: Term):

@@ -17,12 +17,31 @@ import os
 sys.path.insert(0, os.path.dirname(__file__))
 
 
+def _parse_only(argv):
+    """Parse `--only name1,name2` / `--only=name1,name2`.
+
+    The subset runs the same validation path as the full library but
+    lets development and tests exercise it without replaying all files.
+    """
+    only = None
+    for i, arg in enumerate(argv):
+        if arg == '--only' and i + 1 < len(argv):
+            value = argv[i + 1]
+        elif arg.startswith('--only='):
+            value = arg.split('=', 1)[1]
+        else:
+            continue
+        only = [s.strip() for s in value.split(',') if s.strip()]
+    return only
+
+
 def main():
     # --force: ignore .json proof-status cache, re-validate every theory
     # from its .pyhol source.  Use this after editing definitions or axioms
     # that other theories depend on, so downstream theories are re-validated
     # instead of returning stale cached results.
     force = '--force' in sys.argv
+    only = _parse_only(sys.argv)
 
     # --selfcheck: confirm every incremental-cache hit by re-deriving the
     # line and comparing.  Restores the "every line re-derived on every
@@ -45,25 +64,42 @@ def main():
     LIBRARY_ORACLES = COMPUTATION_ORACLES
 
     basic.load_metadata()
-    depend_list = basic.get_import_order(sorted(basic.theory_cache.keys()))
-    for fn in depend_list:
-        basic.load_theory_cache(fn)
+    if only is not None and not only:
+        print("--only requires at least one theory name")
+        return 2
+    if only:
+        missing = [name for name in only if name not in basic.theory_cache]
+        if missing:
+            print("Unknown theory: %s" % ", ".join(missing))
+            return 2
+        # A subset run validates only the named theories.  Their imports
+        # are still loaded by validate_theory when a replay needs them,
+        # but are not re-judged; use the full run when the import chain
+        # itself must be re-certified.
+        depend_list = list(only)
+    else:
+        depend_list = basic.get_import_order(sorted(basic.theory_cache.keys()))
 
     total_ok = total_fail = total_gaps = 0
     failures = []
 
     for filename in depend_list:
-        cache = basic.theory_cache.get(filename)
-        if not cache or 'content' not in cache:
+        # Metadata-only skip: no proof block means no item to replay.
+        # Do NOT preload the theory cache here: validate_theory loads a
+        # theory on a miss and the early-hit path reads only metadata,
+        # status JSON and source hashes.  Preloading every .pyhol before
+        # the loop defeated that fast path.
+        if not basic.has_proofs(filename):
             continue
-        if not any(it.ty == 'thm' and it.steps for it in cache['content']):
+
+        statuses, errors = validate_theory(filename, force=force,
+                                           trust=LIBRARY_ORACLES)
+        if not statuses:
             continue
 
         print("\n=== %s ===" % filename)
         sys.stdout.flush()
 
-        statuses, errors = validate_theory(filename, force=force,
-                                           trust=LIBRARY_ORACLES)
         for name, status in statuses.items():
             if status == 'VALID':
                 total_ok += 1

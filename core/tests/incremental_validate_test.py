@@ -141,6 +141,18 @@ class IncrementalTest(unittest.TestCase):
         basic.theory_cache[F]['source_hash'] = 'changed-own-source'
         self.assertEqual(incremental.imports_epoch(F), before)
 
+    def testEmptyStatusCacheHitsWithoutLoading(self):
+        """A verified file with no theorems needs no theory load on a hit."""
+        verify.validate_theory('class', force=True, trust=frozenset())
+        with mock.patch.object(
+                basic, 'load_theory',
+                side_effect=AssertionError('load_theory on empty hit')):
+            statuses, errors, info = verify.validate_theory_info(
+                'class', trust=frozenset())
+        self.assertTrue(info['reused'])
+        self.assertEqual(statuses, {})
+        self.assertEqual(errors, {})
+
     def testForceReplaySharesOnePrefix(self):
         """A force replay loads the theory prefix once, not per theorem.
 

@@ -24,6 +24,22 @@ class MatcherTest(unittest.TestCase):
         self.assertIn('C', inst)
         self.assertIn('A', inst)
 
+    def testInputInstNotMutated(self):
+        """The public matcher still copies the caller's instantiation."""
+        context.set_context('nat', vars={'a': 'nat', 'b': 'nat'})
+        pat = context.parse_term('?x = a')
+        t = context.parse_term('b = a')
+        inst = Inst()
+        res = first_order_match(pat, t, inst)
+        self.assertEqual(res['x'], t.args[0])
+        self.assertFalse(inst)
+
+        pats = [context.parse_term('?x = a'), context.parse_term('?y = b')]
+        ts = [context.parse_term('b = a'), context.parse_term('a = b')]
+        res = matcher.first_order_match_list(pats, ts, inst)
+        self.assertTrue(res)
+        self.assertFalse(inst)
+
     def testIsPattern(self):
         test_data = [
             ("?a", True),

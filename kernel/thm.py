@@ -133,7 +133,14 @@ class Thm:
 
     def can_prove(self, target):
         """Determine whether self is sufficient to prove target."""
-        return self.prop == target.prop and set(self.hyps).issubset(set(target.hyps))
+        same_prop = self.prop == target.prop
+        if same_prop:
+            # Same statement and the same hypothesis tuple is the common
+            # case while replaying a line whose theorem was just derived;
+            # avoid building two sets for it.
+            if self.hyps == target.hyps or not self.hyps:
+                return True
+        return same_prop and set(self.hyps).issubset(set(target.hyps))
 
     @staticmethod
     def assume(A):
