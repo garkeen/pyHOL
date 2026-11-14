@@ -53,6 +53,19 @@ class ProofTermTest(unittest.TestCase):
 
         self.assertEqual(theory.verify(prf), Thm(Eq(x,z)))
 
+    def testCombinationCache(self):
+        """The pure combination node is reused for the same pair of terms."""
+        ProofTerm._combination_cached.cache_clear()
+        ptf = ProofTerm.reflexive(f)
+        ptx = ProofTerm.assume(Eq(x, y))
+        ptz = ProofTerm.assume(Eq(y, z))
+        c1 = ptf.combination(ptx)
+        c2 = ptf.combination(ptx)
+        self.assertIs(c1, c2)
+        self.assertEqual(c1.th, c2.th)
+        # A different second premise is a different derivation.
+        self.assertIsNot(c1, ptf.combination(ptz))
+
     def testExportAtomRoot(self):
         """An atom root exports as a pure reference line: it re-cites the
         item it came from and derives nothing of its own, so the kernel

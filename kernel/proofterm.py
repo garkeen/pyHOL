@@ -134,7 +134,7 @@ class ProofTerm:
         return ProofTerm("assume", A, [])
 
     @staticmethod
-    @lru_cache(maxsize=4096)
+    @lru_cache(maxsize=1024)
     def reflexive(x: Term) -> ProofTerm:
         return ProofTerm("reflexive", x, [])
 
@@ -152,8 +152,19 @@ class ProofTerm:
                 pt = ProofTerm("transitive", None, [pt, eq_pt])
         return pt
 
+    @staticmethod
+    @lru_cache(maxsize=1024)
+    def _combination_cached(pt1, pt2):
+        """Pure COMBINATION node, reused for the same two proof terms.
+
+        ProofTerm is immutable after construction; the cache is keyed by
+        object identity (the default hash/equality) and bounded, so it
+        cannot merge structurally equal but distinct derivations.
+        """
+        return ProofTerm("combination", None, [pt1, pt2])
+
     def combination(self, pt2: ProofTerm) -> ProofTerm:
-        return ProofTerm("combination", None, [self, pt2])
+        return ProofTerm._combination_cached(self, pt2)
 
     def equal_intr(self, pt2: ProofTerm) -> ProofTerm:
         return ProofTerm("equal_intr", None, [self, pt2])
