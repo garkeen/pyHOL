@@ -26,6 +26,26 @@ class int_norm_macro(Macro):
         self.level = 10
         self.sig = Term
         self.limit = 'int_mul_1_l'
+        # can_eval normalizes both sides, then get_proof_term normalizes
+        # the same two terms again.  Cache the per-term proof for the
+        # current theory version: a theory extension bumps version and
+        # invalidates it, so a cached rewrite never outlives its theory.
+        self._norm_key = None
+        self._norm_cache = {}
+
+    def _norm_pt(self, t):
+        from kernel import theory
+        key = (theory.thy, theory.thy.version)
+        if key != self._norm_key:
+            self._norm_cache.clear()
+            self._norm_key = key
+        pt = self._norm_cache.get(t)
+        if pt is None:
+            if len(self._norm_cache) >= 256:
+                self._norm_cache.clear()
+            pt = int_norm_conv().get_proof_term(t)
+            self._norm_cache[t] = pt
+        return pt
 
     def can_eval(self, goal):
         assert isinstance(goal, Term), "int_norm_macro"
@@ -33,8 +53,8 @@ class int_norm_macro(Macro):
             return False
 
         t1, t2 = goal.args
-        pt1 = int_norm_conv().get_proof_term(t1)
-        pt2 = int_norm_conv().get_proof_term(t2)
+        pt1 = self._norm_pt(t1)
+        pt2 = self._norm_pt(t2)
         return pt1.prop.rhs == pt2.prop.rhs
 
     def get_proof_term(self, goal, pts):
@@ -42,8 +62,8 @@ class int_norm_macro(Macro):
         assert goal.is_equals(), "int_norm_macro: goal is not an equality."
 
         t1, t2 = goal.args
-        pt1 = int_norm_conv().get_proof_term(t1)
-        pt2 = int_norm_conv().get_proof_term(t2)
+        pt1 = self._norm_pt(t1)
+        pt2 = self._norm_pt(t2)
         assert pt1.prop.rhs == pt2.prop.rhs, "int_norm_macro: normalization is not equal."
         return pt1.transitive(pt2.symmetric())
 
