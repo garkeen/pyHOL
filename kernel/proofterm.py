@@ -1,6 +1,7 @@
 # Author: Bohua Zhan
 
 from __future__ import annotations
+from functools import lru_cache
 from typing import List
 
 from kernel.term import Term, Var, Inst
@@ -8,7 +9,6 @@ from kernel.type import TyInst
 from kernel.thm import Thm, primitive_deriv
 from kernel.proof import Proof, ItemID
 from kernel import theory
-from util import typecheck
 
 
 class TacticException(Exception):
@@ -33,7 +33,8 @@ class ProofTerm:
 
     """
     def __init__(self, rule, args, prevs=None, th=None):
-        typecheck.checkinstance('ProofTerm', rule, str)
+        if not isinstance(rule, str):
+            raise TypeError("ProofTerm expects str but got %s" % type(rule))
 
         self.rule = rule
         if prevs is None:
@@ -66,6 +67,12 @@ class ProofTerm:
         self.prevs: List[ProofTerm] = prevs
         if self.rule == 'sorry':
             self.gaps = [self.th]
+        elif not self.prevs:
+            self.gaps = []
+        elif len(self.prevs) == 1:
+            self.gaps = list(self.prevs[0].gaps)
+        elif all(not prev.gaps for prev in self.prevs):
+            self.gaps = []
         else:
             self.gaps = list(set(sum([prev.gaps for prev in self.prevs], [])))
 
@@ -127,6 +134,7 @@ class ProofTerm:
         return ProofTerm("assume", A, [])
 
     @staticmethod
+    @lru_cache(maxsize=4096)
     def reflexive(x: Term) -> ProofTerm:
         return ProofTerm("reflexive", x, [])
 
@@ -199,7 +207,8 @@ class ProofTerm:
 
     @staticmethod
     def sorry(th: Thm) -> ProofTerm:
-        typecheck.checkinstance('sorry', th, Thm)
+        if not isinstance(th, Thm):
+            raise TypeError('sorry expects Thm but got %s' % type(th))
         return ProofTerm("sorry", None, [], th)
 
     def export(self, prefix=None, prf=None, subproof=True):

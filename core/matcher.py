@@ -253,7 +253,7 @@ def first_order_match(pat, t, inst=None):
             # the function variables its right side shares.
             if (pat.fun.is_comb() and pat.fun.fun.is_const()
                     and pat.fun.fun.name == 'equals'
-                    and t.is_comb() and t.fun.is_comb()):
+                    and t.is_equals()):
                 match(pat.fun.arg, t.fun.arg)
                 match(pat.arg, t.arg)
                 trace.pop()

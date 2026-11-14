@@ -3,6 +3,7 @@
 from __future__ import annotations
 from collections import UserDict
 from copy import copy
+from functools import lru_cache
 from typing import List
 
 from kernel.type import Type, TFun, BoolType, TyInst, TypeMatchException
@@ -1001,9 +1002,21 @@ def get_stvars(t):
 
 implies = Const("implies", TFun(BoolType, BoolType, BoolType))
 
-def equals(T):
-    """Returns the equals constant for the given type."""
+@lru_cache(maxsize=1024)
+def _equals_cached(T):
     return Const("equals", TFun(T, T, BoolType))
+
+def equals(T):
+    """Returns the equals constant for the given type.
+
+    Concrete types reuse one canonical Const.  A type containing type
+    variables is built fresh: terms can be mutated by
+    `subst_type_inplace` during inference, and a shared constant must
+    not change under one caller's feet.
+    """
+    if T.get_tvars():
+        return Const("equals", TFun(T, T, BoolType))
+    return _equals_cached(T)
 
 def Eq(s, t):
     """Construct the term s = t."""
@@ -1039,8 +1052,14 @@ def Lambda(*args):
         body = Abs(x.name, x.T, body.abstract_over(x))
     return body
 
-def forall(T):
+@lru_cache(maxsize=1024)
+def _forall_cached(T):
     return Const("all", TFun(TFun(T, BoolType), BoolType))
+
+def forall(T):
+    if T.get_tvars():
+        return Const("all", TFun(TFun(T, BoolType), BoolType))
+    return _forall_cached(T)
  
 def Forall(*args):
     """Construct the term !x_1 ... x_n. body.

@@ -108,6 +108,7 @@ class StableProofState:
         ProofState so every internal verify() uses it."""
         self.trust = frozenset(trust)
         self.state.trust = self.trust
+        self.state._invalidate_verify()
 
     def _build_pos2sid(self) -> Dict[str, int]:
         """Build positional-ID -> stable-ID mapping by traversing proof tree."""
@@ -411,7 +412,7 @@ class StableProofState:
 
     @property
     def num_gaps(self):
-        if self.state.rpt is None:
+        if self.state.rpt is None or self.state._verify_dirty:
             self.state.verify(compute_only=True)
         return len(self.state.rpt.gaps)
 
@@ -435,7 +436,7 @@ class StableProofState:
                           for sid, th in self.get_open_goals()]
 
         # Ensure rpt is computed
-        if self.state.rpt is None:
+        if self.state.rpt is None or self.state._verify_dirty:
             self.state.verify(compute_only=True)
 
         sig = get_method_sig()
@@ -763,13 +764,14 @@ class StableProofState:
 def _verify_replay(item, name, trust=frozenset()):
     vars_dict = dict(item.vars) if item.vars else {}
     sps = StableProofState.create(item.prop, vars_dict, trust=trust)
-    for step in item.steps:
+    for index, step in enumerate(item.steps, 1):
         if not sps.apply_method_dict(step):
             reason = ''
             if sps.last_error is not None:
                 reason = ': %s' % sps.last_error[1]
-            raise Exception('replay failed at step: %s%s'
-                            % (step.get('method_name', '?'), reason))
+            raise Exception('replay failed at step %d/%d (%s)%s'
+                            % (index, len(item.steps),
+                               step.get('method_name', '?'), reason))
     return sps.num_gaps
 
 from core import verify as _verify_mod

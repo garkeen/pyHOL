@@ -20,6 +20,34 @@ from syntax import set_tools as set
 
 
 class BasicTest(unittest.TestCase):
+    def testStatusCacheKeepsErrors(self):
+        """A cached DEP_FAILED keeps the root message, not just the state."""
+        import os
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as d:
+            src = os.path.join(d, 'fake.pyhol')
+            with open(src, 'w', encoding='utf-8') as f:
+                f.write('theory fake\n')
+            with mock.patch.object(basic, '_status_cache_dir', lambda: d), \
+                    mock.patch.object(basic, 'user_file', lambda name: src):
+                basic.save_status('fake', {'a': 'DEP_FAILED'},
+                                  errors={'a': 'depends on b which is STEP_FAILED'})
+                data = basic.load_status_data('fake')
+                self.assertEqual(
+                    data['errors']['a'],
+                    'depends on b which is STEP_FAILED')
+                basic.statuses.pop('a', None)
+                basic.errors.pop('a', None)
+                basic.load_status('fake')
+                self.assertEqual(basic.statuses['a'], 'DEP_FAILED')
+                self.assertEqual(
+                    basic.errors['a'],
+                    'depends on b which is STEP_FAILED')
+                basic.statuses.pop('a', None)
+                basic.errors.pop('a', None)
+
     def testLoadTheory(self):
         basic.load_theory('logic_base')
         self.assertIsInstance(theory.get_theorem('conj_i'), Thm)

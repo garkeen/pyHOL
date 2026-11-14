@@ -11,6 +11,7 @@ or any macro-aware option.
 """
 
 import unittest
+from types import SimpleNamespace
 
 from kernel.type import TVar, TFun, BoolType
 from kernel.term import SVar, Var, Eq, Implies, Inst
@@ -20,6 +21,7 @@ from kernel import theory
 from kernel.theory import CheckProofException
 from kernel.report import ProofReport
 from core import verify as core_verify
+from core import basic
 
 
 Ta = TVar("a")
@@ -36,6 +38,51 @@ B = Var("B", BoolType)
 class VerifyTest(unittest.TestCase):
     def setUp(self):
         theory.thy = theory.EmptyTheory()
+
+    def testMissingTheoremReferenceIsFoundBeforeReplay(self):
+        """A misspelled theorem name is reported with its step and key."""
+        theory.thy.add_theorem('wfrec_h_def', Thm(A))
+        item = SimpleNamespace(steps=[
+            {'method_name': 'intro'},
+            {'method_name': 'unfold', 'theorem': 'wfrec_H_def'},
+        ])
+        self.assertEqual(
+            core_verify._missing_theorem_ref(item),
+            (2, 'unfold', 'theorem', 'wfrec_H_def'))
+
+    def testNoMissingTheoremReference(self):
+        theory.thy.add_theorem('wfrec_h_def', Thm(A))
+        item = SimpleNamespace(steps=[
+            {'method_name': 'unfold', 'theorem': 'wfrec_h_def'},
+        ])
+        self.assertIsNone(core_verify._missing_theorem_ref(item))
+
+    def testImportStatusesCarryErrors(self):
+        """A DEP_FAILED in an importer gets the upstream error detail."""
+        import json
+        import os
+        import tempfile
+        from unittest import mock
+
+        old_cache = dict(basic.theory_cache)
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'parent.json')
+            with open(path, 'w', encoding='utf-8') as f:
+                json.dump({'theorems': {'root_thm': 'STEP_FAILED'},
+                           'errors': {'root_thm': 'Theorem missing not found'}}, f)
+            try:
+                basic.theory_cache.clear()
+                basic.theory_cache['child'] = {'imports': ['parent']}
+                basic.theory_cache['parent'] = {'imports': []}
+                with mock.patch.object(
+                        basic, 'status_cache_file',
+                        lambda name: path if name == 'parent' else path + '.none'):
+                    statuses, errors = core_verify._import_statuses('child')
+                self.assertEqual(statuses['root_thm'], 'STEP_FAILED')
+                self.assertEqual(errors['root_thm'], 'Theorem missing not found')
+            finally:
+                basic.theory_cache.clear()
+                basic.theory_cache.update(old_cache)
 
     def testCheckProof(self):
         """Proof of [A, A --> B] |- B."""

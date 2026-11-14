@@ -148,9 +148,10 @@ def load_status(filename):
         if valid is not None and name not in valid:
             continue
         set_status(name, status)
+        set_error(name, data.get('errors', {}).get(name))
 
 def save_status(filename, status_dict, *, item_hashes=None, source_hash=None,
-                imports_epoch=None):
+                imports_epoch=None, errors=None, trust=None):
     """Save proof status to .json cache.
 
     item_hashes/source_hash record the source fingerprint the statuses
@@ -158,7 +159,9 @@ def save_status(filename, status_dict, *, item_hashes=None, source_hash=None,
     (defaults are taken from theory_cache when available).
     imports_epoch fingerprints the imported theories' epochs at
     validation time, so a change anywhere upstream invalidates this
-    file's cache even when its own source is untouched.
+    file's cache even when its own source is untouched.  errors stores
+    the failure detail (including the root cause of a DEP_FAILED), so a
+    cache hit does not reduce every failure to a bare status.
     """
     path = status_cache_file(filename)
     os.makedirs(_status_cache_dir(), exist_ok=True)
@@ -175,9 +178,14 @@ def save_status(filename, status_dict, *, item_hashes=None, source_hash=None,
         meta['item_hashes'] = item_hashes
     if imports_epoch is not None:
         meta['imports_epoch'] = imports_epoch
+    if trust is not None:
+        meta['trust'] = sorted(trust)
     with open(path, 'w', encoding='utf-8') as f:
-        json.dump({'meta': meta, 'theorems': status_dict}, f,
-                  indent=2, ensure_ascii=False)
+        payload = {'meta': meta, 'theorems': status_dict}
+        if errors:
+            payload['errors'] = {name: err for name, err in errors.items()
+                                 if err}
+        json.dump(payload, f, indent=2, ensure_ascii=False)
 
 
 def load_status_data(filename):

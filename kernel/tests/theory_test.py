@@ -127,6 +127,13 @@ class TheoryTest(unittest.TestCase):
 
         self.assertRaisesRegex(CheckProofException, "theorem not found", theory.verify, prf)
 
+    def testTheoremNotFoundSuggestsCloseName(self):
+        theory.thy.add_theorem('wfrec_h_def', Thm(A))
+        self.assertRaisesRegex(
+            TheoryException,
+            "did you mean 'wfrec_h_def'",
+            theory.thy.get_theorem, 'wfrec_H_def')
+
     def testCheckProofFail6(self):
         """Typing error: statement is not non-boolean."""
         prf = Proof(x)

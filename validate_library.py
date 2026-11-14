@@ -74,7 +74,9 @@ def main():
                 failures.append((filename, name, status))
             elif status == 'DEP_FAILED':
                 total_gaps += 1
-                print("  DEP_FAILED: %s" % name)
+                print("  DEP_FAILED: %s%s" % (
+                    name, ("  [" + errors.get(name, '') + "]")
+                    if errors.get(name) else ""))
                 failures.append((filename, name, status))
         sys.stdout.flush()
 

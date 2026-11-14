@@ -129,6 +129,18 @@ class ProofState():
         # are content-based, so an edited line or a changed premise
         # misses; see core.verify._memo_key.
         self._verify_memo = {}
+        # A successful compute_only pass is reused verbatim while the
+        # proof is unchanged.  Every edit marks the state dirty; the
+        # key records the options the report was produced under.
+        self._verify_dirty = True
+        self._verify_key = None
+        self._verify_result = None
+
+    def _invalidate_verify(self):
+        """Mark the cached verification result stale after a proof edit."""
+        self._verify_dirty = True
+        self._verify_key = None
+        self._verify_result = None
 
     def get_vars(self, id):
         """Obtain the context at the given id."""
@@ -160,6 +172,7 @@ class ProofState():
         res.prf = copy.copy(self.prf)
         res.rpt = copy.copy(self.rpt)
         res.line_meta = dict(self.line_meta)
+        res._verify_dirty = True
         return res
 
     def export_proof(self):
@@ -191,12 +204,21 @@ class ProofState():
         an explicit argument overrides it.
         """
         from core import verify as core_verify
+        trust_used = self.trust if trust is None else trust
+        key = (trust_used, no_gaps)
+        if (compute_only and not self._verify_dirty
+                and self.rpt is not None and self._verify_key == key):
+            return self._verify_result
         self.rpt = report.ProofReport()
-        return core_verify.verify(self.prf, self.rpt, no_gaps=no_gaps,
-                                  trust=self.trust if trust is None else trust,
-                                  axioms=core_verify.axioms(),
-                                  compute_only=compute_only,
-                                  memo=self._verify_memo if compute_only else None)
+        res = core_verify.verify(self.prf, self.rpt, no_gaps=no_gaps,
+                                 trust=trust_used,
+                                 axioms=core_verify.axioms(),
+                                 compute_only=compute_only,
+                                 memo=self._verify_memo if compute_only else None)
+        self._verify_dirty = False
+        self._verify_key = key
+        self._verify_result = res
+        return res
 
     def bulk_edit(self):
         """Context manager: suppress per-line verify during a
@@ -216,6 +238,7 @@ class ProofState():
     def add_line_before(self, id, n: int):
         """Add n lines before the given id."""
         id = ItemID(id)
+        self._invalidate_verify()
         prf = self.prf.get_parent_proof(id)
         split = id.last()
         new_items = [ProofItem(id.incr_id(i), "") for i in range(n)]
@@ -229,6 +252,7 @@ class ProofState():
     def remove_line(self, id):
         """Remove line with the given id."""
         id = ItemID(id)
+        self._invalidate_verify()
         prf = self.prf.get_parent_proof(id)
         split = id.last()
         prf.items = prf.items[:split] + prf.items[split+1:]
@@ -241,6 +265,7 @@ class ProofState():
     def set_line(self, id, rule, *, args=None, prevs=None, th=None):
         """Set the item with the given id to the following data."""
         id = ItemID(id)
+        self._invalidate_verify()
         prf = self.prf.get_parent_proof(id)
         prf.items[id.last()] = ProofItem(id, rule, args=args, prevs=prevs, th=th)
         if not self._no_verify:
@@ -317,66 +342,72 @@ class ProofState():
 
         # The exported lines occupy id .. id+len-1; the original goal
         # line is covered by the last exported item (the conclusion),
-        # keeping the line count unchanged.
-        self.add_line_before(id, len(new_prf.items) - 1)
-        for i, item in enumerate(new_prf.items):
-            cur_id = item.id
-            prf = self.prf.get_parent_proof(cur_id)
-            prf.items[cur_id.last()] = item
-        self.verify(compute_only=True)
+        # keeping the line count unchanged.  This is one atomic edit:
+        # the intermediate state (blank lines, before the exported items
+        # replace them) is not a meaningful proof and is never exposed,
+        # so verification runs once at the end.
+        with self.bulk_edit():
+            self.add_line_before(id, len(new_prf.items) - 1)
+            for i, item in enumerate(new_prf.items):
+                cur_id = item.id
+                prf = self.prf.get_parent_proof(cur_id)
+                prf.items[cur_id.last()] = item
+            self._invalidate_verify()
 
-        # The covered goal moved to id+len-1; its metadata entry at the
-        # original id is stale (the position now holds the first exported
-        # item) and is reattached to the covering item below.
-        self.line_meta.pop(str(id), None)
+            # The covered goal moved to id+len-1; its metadata entry at the
+            # original id is stale (the position now holds the first exported
+            # item) and is reattached to the covering item below.
+            self.line_meta.pop(str(id), None)
 
-        # Case-branch labels: subgoals of the expansion whose prop is a
-        # leading-implication chain ending at the covered goal (cases,
-        # disj_e-style backward applications) are case branches.
-        for item in new_prf.items:
-            if item.rule == 'sorry' and item.th is not None:
-                label = _branch_label(item.th.prop, covered_th.prop)
-                if label:
-                    self.line_meta[str(item.id)] = {'case': label}
-
-        # Induction branches: reconstruct the constructor labels from
-        # the induction theorem's premises (the branch props are
-        # beta-reduced, so the constructor term is not in them).
-        if pt.rule == 'apply_induct':
-            labels = _induct_labels(pt.args[0])
-            sorry_items = [item for item in new_prf.items if item.rule == 'sorry']
-            if len(labels) == len(sorry_items):
-                for item, label in zip(sorry_items, labels):
-                    if label is not None and 'case' not in self.line_meta.get(str(item.id), {}):
-                        self.line_meta[str(item.id)] = {'case': [label]}
-
-        # The line covering the old goal (the item whose prop equals the
-        # covered goal's, else the conclusion) inherits its metadata:
-        # cut origin and case labels survive coverage.
-        if covered_meta:
-            cover_id = new_prf.items[-1].id
+            # Case-branch labels: subgoals of the expansion whose prop is a
+            # leading-implication chain ending at the covered goal (cases,
+            # disj_e-style backward applications) are case branches.
             for item in new_prf.items:
-                if item.th is not None and item.th.prop == covered_th.prop:
-                    cover_id = item.id
-                    break
-            self.line_meta[str(cover_id)] = covered_meta
+                if item.rule == 'sorry' and item.th is not None:
+                    label = _branch_label(item.th.prop, covered_th.prop)
+                    if label:
+                        self.line_meta[str(item.id)] = {'case': label}
 
-        # Explicit auto-close: every gap of the expansion that is already
-        # proved by a preceding line is closed by a visible auto_close
-        # line (same line count as the previous gap line).
-        for item in new_prf.items:
-            if item.rule == 'sorry':
-                self._find_and_close(item.id)
+            # Induction branches: reconstruct the constructor labels from
+            # the induction theorem's premises (the branch props are
+            # beta-reduced, so the constructor term is not in them).
+            if pt.rule == 'apply_induct':
+                labels = _induct_labels(pt.args[0])
+                sorry_items = [item for item in new_prf.items if item.rule == 'sorry']
+                if len(labels) == len(sorry_items):
+                    for item, label in zip(sorry_items, labels):
+                        if label is not None and 'case' not in self.line_meta.get(str(item.id), {}):
+                            self.line_meta[str(item.id)] = {'case': [label]}
 
-        # Explicit auto-close of trivial gaps: record a visible trivial line.
-        for item in new_prf.items:
-            if item.rule == 'sorry':
-                macro = theory.get_macro('trivial')
-                if macro.can_eval(item.th.prop):
-                    trivial().get_proof_term(
-                        prevs=[ProofTerm.atom(item.id, item.th)])
-                    self.set_line(item.id, 'trivial', args=item.th.prop)
+            # The line covering the old goal (the item whose prop equals the
+            # covered goal's, else the conclusion) inherits its metadata:
+            # cut origin and case labels survive coverage.
+            if covered_meta:
+                cover_id = new_prf.items[-1].id
+                for item in new_prf.items:
+                    if item.th is not None and item.th.prop == covered_th.prop:
+                        cover_id = item.id
+                        break
+                self.line_meta[str(cover_id)] = covered_meta
 
+            # Explicit auto-close: every gap of the expansion that is already
+            # proved by a preceding line is closed by a visible auto_close
+            # line (same line count as the previous gap line).
+            for item in new_prf.items:
+                if item.rule == 'sorry':
+                    self._find_and_close(item.id)
+
+            # Explicit auto-close of trivial gaps: record a visible trivial line.
+            for item in new_prf.items:
+                if item.rule == 'sorry':
+                    macro = theory.get_macro('trivial')
+                    if macro.can_eval(item.th.prop):
+                        trivial().get_proof_term(
+                            prevs=[ProofTerm.atom(item.id, item.th)])
+                        self.set_line(item.id, 'trivial', args=item.th.prop)
+
+        self._invalidate_verify()
+        self.verify(compute_only=True)
         return new_prf
 
     def apply_tactic(self, id, tactic: Tactic, args=None, prevs=None):
@@ -412,6 +443,7 @@ class ProofState():
             # set so the emitted oracle line passes verification and
             # shows up in the trust report (rpt.oracles).
             self.trust = self.trust | {macro_name}
+            self._invalidate_verify()
 
         id = ItemID(id)
         prevs = [ItemID(prev) for prev in prevs] if prevs else []
@@ -453,12 +485,17 @@ class ProofState():
         # Derive first: if the tactic fails, no line is inserted.
         pt = ftac.get_proof_term(args=args, prevs=prevs_pt)
 
-        self.add_line_before(id, 1)
-        self.set_line(id, pt.rule, args=pt.args, prevs=prevs, th=pt.th)
-        self.line_meta[str(id)] = {'fact': True}
+        # One atomic edit: insert the fact line, then auto-close the
+        # following gap; verify once at the end.
+        with self.bulk_edit():
+            self.add_line_before(id, 1)
+            self.set_line(id, pt.rule, args=pt.args, prevs=prevs, th=pt.th)
+            self.line_meta[str(id)] = {'fact': True}
 
-        id2 = id.incr_id(1)
-        self._find_and_close(id2)
+            id2 = id.incr_id(1)
+            self._find_and_close(id2)
+        self._invalidate_verify()
+        self.verify(compute_only=True)
         return pt
 
     def _find_and_close(self, id2):
@@ -1009,6 +1046,7 @@ class intro(Method):
 
         cur_item.rule = "subproof"
         cur_item.subproof = pt.export(prefix=id)
+        state._invalidate_verify()
         state.verify(compute_only=True)
 
         # Exhibit auto-close of the subgoal lines: those already proved
@@ -1100,6 +1138,7 @@ class elim(Method):
             # The rewiring changes the derivation; drop the stale theorem
             # so the verify below re-derives it from the rewired prevs.
             intros_item.th = None
+            state._invalidate_verify()
         state.verify(compute_only=True)
 
         # Derive the rewired intros line as a CHECKED proof term and

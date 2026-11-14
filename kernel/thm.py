@@ -6,7 +6,6 @@ from kernel.type import TFun, BoolType, TyInst
 from kernel import term
 from kernel.term import Term, Const, Implies, Eq, Forall, Lambda, Inst
 from kernel import term_ord
-from util import typecheck
 
 
 class InvalidDerivationException(Exception):
@@ -43,11 +42,14 @@ class Thm:
         a tuple, the elements in the tuple are guaranteed to be distinct.
 
         """
-        typecheck.checkinstance('Thm', prop, Term)
+        if not isinstance(prop, Term):
+            raise TypeError('Thm expects Term but got %s' % type(prop))
         self.prop: Term = prop
 
         # Now we form the tuple of hypothesis
         self.hyps: Tuple[Term] = tuple()
+        if not hyps:
+            return
         for hyp in hyps:
             if isinstance(hyp, Term):
                 if not self.hyps:

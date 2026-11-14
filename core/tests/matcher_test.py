@@ -59,6 +59,22 @@ class MatcherTest(unittest.TestCase):
 
         self.assertEqual(first_order_match(pat, t), inst)
 
+    def testEqualityPatternOnlyMatchesEquality(self):
+        """An equality pattern must not match a differently-headed predicate.
+
+        The matcher's equality case compares the two sides directly (so a
+        higher-order function variable in the left side is instantiated
+        before the right side); it must still require the target to be an
+        equality, otherwise `?x = ?y` would match `a <= b` and search would
+        suggest `iff_i` for a conjunction goal.
+        """
+        svars = {'x': 'nat', 'y': 'nat'}
+        vars = {'a': 'nat', 'b': 'nat'}
+        self.run_test('nat', '?x = ?y', 'a <= b', vars=vars, svars=svars,
+                      failed=MatchException)
+        self.run_test('nat', '?x = ?y', 'a = b', vars=vars, svars=svars,
+                      inst={'x': 'a', 'y': 'b'})
+
     def testFirstOrderMatchBasic(self):
         """Basic tests."""
         test_data = [

@@ -212,7 +212,8 @@ def verify(prf, rpt=None, *, no_gaps=False, trust=frozenset(), axioms=None,
             try:
                 th = theory.thy.get_theorem(seq.args)
             except theory.TheoryException:
-                raise CheckProofException("theorem not found")
+                raise CheckProofException(
+                    "theorem not found: %s" % (seq.args,))
             if rpt is not None:
                 rpt.apply_theorem(seq.args)
             if seq.th is None:
@@ -523,15 +524,18 @@ _FAILED_STATES = ('STEP_FAILED', 'DEP_FAILED', 'UNPROVED')
 
 
 def _import_statuses(filename, seen=None):
-    """Collect the cached statuses of theorems in the theories that
-    filename imports (transitively), for cross-file dependency checks.
+    """Collect cached statuses and errors of the theories that filename
+    imports (transitively), for cross-file dependency checks.
 
     Reads the .json status caches via load_status data; theories whose
     cache does not exist contribute nothing (validation of this file
     will still record their failures once they are validated
-    themselves).
+    themselves).  The error table is carried along so a DEP_FAILED
+    caused by an imported STEP_FAILED keeps the root message instead of
+    only the state name.
     """
     statuses = {}
+    errors = {}
     if seen is None:
         seen = {filename}
     for imp in basic.theory_cache.get(filename, {}).get('imports', []):
@@ -545,12 +549,17 @@ def _import_statuses(filename, seen=None):
                     data = json.load(f)
                 for nm, st in data.get('theorems', {}).items():
                     statuses.setdefault(nm, st)
+                for nm, err in data.get('errors', {}).items():
+                    errors.setdefault(nm, err)
             except (OSError, ValueError):
                 pass
         # transitive imports
-        for nm, st in _import_statuses(imp, seen).items():
+        sub_statuses, sub_errors = _import_statuses(imp, seen)
+        for nm, st in sub_statuses.items():
             statuses.setdefault(nm, st)
-    return statuses
+        for nm, err in sub_errors.items():
+            errors.setdefault(nm, err)
+    return statuses, errors
 
 
 # ---------------------------------------------------------------------------
@@ -602,6 +611,7 @@ def validate_theory_info(filename, *, force=False, trust=frozenset()):
     cached = basic.load_status_data(filename)
     meta = cached.get('meta', {})
     cached_thms = cached.get('theorems', {})
+    cached_errors = cached.get('errors', {})
 
     # A theorem deleted from the source must lose its verdict right
     # away -- in memory as well as on disk.
@@ -612,17 +622,21 @@ def validate_theory_info(filename, *, force=False, trust=frozenset()):
     imports_epoch = incremental.imports_epoch(filename)
     same_source = meta.get('source_hash') == cache.get('source_hash')
     same_imports = meta.get('imports_epoch') == imports_epoch
+    # Older caches predate the trust fingerprint; accept them, but a
+    # cache written under a different oracle policy must not be reused.
+    same_trust = 'trust' not in meta or meta['trust'] == sorted(trust)
 
-    if not force and same_source and same_imports and cached_thms:
+    if not force and same_source and same_imports and same_trust and cached_thms:
         for name, st in cached_thms.items():
             basic.set_status(name, st)
-            basic.set_error(name, None)
-        return (dict(cached_thms), {n: None for n in cached_thms},
+            basic.set_error(name, cached_errors.get(name))
+        return (dict(cached_thms),
+                {n: cached_errors.get(n) for n in cached_thms},
                 {'reused': True, 'start': len(content)})
 
-    if not force and same_imports:
-        # Same imports: everything before the first changed item still
-        # holds, so replay only the suffix.
+    if not force and same_imports and same_trust:
+        # Same imports and oracle policy: everything before the first
+        # changed item still holds, so replay only the suffix.
         start = incremental.first_diff_index(meta.get('item_hashes'),
                                              cache.get('item_hashes'))
     else:
@@ -630,7 +644,7 @@ def validate_theory_info(filename, *, force=False, trust=frozenset()):
 
     seed_names = _theorem_names(content[:start])
     seed_statuses = {n: cached_thms[n] for n in seed_names if n in cached_thms}
-    seed_errors = {n: None for n in seed_statuses}
+    seed_errors = {n: cached_errors.get(n) for n in seed_statuses}
     statuses, errors = _validate_items(
         filename, trust=trust, start=start,
         seed_statuses=seed_statuses, seed_errors=seed_errors,
@@ -641,6 +655,30 @@ def validate_theory_info(filename, *, force=False, trust=frozenset()):
 def _theorem_names(content):
     """Names of the theorem entries (theorem/axiom) in a content list."""
     return {item.name for item in content if item.ty in ('thm', 'thm.ax')}
+
+
+# Step arguments that name a theorem in the current theory.  A `theorem`
+# step of the proof language carries the cited name the same way a
+# `rule`/`rewrite`/`unfold` method does, so one scan covers all of them.
+_THEOREM_REF_KEYS = ('theorem', 'cases_thm')
+
+
+def _missing_theorem_ref(item):
+    """First (step index, method, key, name) whose theorem is not in scope.
+
+    This is the static half of replay diagnostics: a missing name is
+    reported with its step and a close-name suggestion before the method
+    layer is entered.  It checks only explicit string references; a
+    reference carried by a fact or computed at runtime is left to the
+    checked channel.
+    """
+    for index, step in enumerate(item.steps or [], 1):
+        for key in _THEOREM_REF_KEYS:
+            name = step.get(key)
+            if isinstance(name, str) and name \
+                    and not theory.thy.has_theorem(name):
+                return index, step.get('method_name', '?'), key, name
+    return None
 
 
 def _validate_items(filename, *, trust=frozenset(), start=0,
@@ -657,7 +695,7 @@ def _validate_items(filename, *, trust=frozenset(), start=0,
     content = basic.theory_cache[filename]['content']
     statuses = dict(seed_statuses) if seed_statuses else {}
     errors = dict(seed_errors) if seed_errors else {}
-    imported = _import_statuses(filename)
+    imported, imported_errors = _import_statuses(filename)
 
     for item in content[start:]:
         name = item.name
@@ -690,7 +728,7 @@ def _validate_items(filename, *, trust=frozenset(), start=0,
                 continue
             dep_status = statuses.get(dep, imported.get(dep))
             if dep_status in _FAILED_STATES:
-                dep_err = errors.get(dep, '')
+                dep_err = errors.get(dep) or imported_errors.get(dep) or ''
                 errors[name] = ('depends on %s which is %s%s'
                                 % (dep, dep_status,
                                    (': ' + dep_err) if dep_err else ''))
@@ -708,6 +746,21 @@ def _validate_items(filename, *, trust=frozenset(), start=0,
             with theory.fresh_theory():
                 context.set_context(filename, limit=('thm', name),
                                     vars=dict(item.vars) if item.vars else {})
+                missing = _missing_theorem_ref(item)
+                if missing is not None:
+                    index, method, key, th_name = missing
+                    suggestions = theory.theorem_name_suggestions(
+                        th_name, theory.thy.get_data('theorems'))
+                    msg = ("missing theorem '%s' at step %d (%s)"
+                           % (th_name, index, method))
+                    if suggestions:
+                        msg += "; did you mean %s?" % ", ".join(
+                            repr(s) for s in suggestions)
+                    statuses[name] = 'STEP_FAILED'
+                    errors[name] = msg
+                    basic.set_status(name, 'STEP_FAILED')
+                    basic.set_error(name, msg)
+                    continue
                 gaps = _replay(item, name, trust=trust)
             statuses[name] = 'VALID' if gaps == 0 else 'STEP_FAILED'
             errors[name] = None if gaps == 0 else 'proof has %d open goal(s)' % gaps
@@ -718,5 +771,6 @@ def _validate_items(filename, *, trust=frozenset(), start=0,
         basic.set_status(name, statuses[name])
         basic.set_error(name, errors[name])
 
-    basic.save_status(filename, statuses, imports_epoch=imports_epoch)
+    basic.save_status(filename, statuses, errors=errors,
+                      imports_epoch=imports_epoch, trust=trust)
     return statuses, errors

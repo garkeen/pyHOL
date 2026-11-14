@@ -3,6 +3,7 @@
 from copy import copy
 from typing import Tuple
 import contextlib
+import difflib
 
 from kernel.type import Type, TVar, TFun, BoolType, TypeMatchException
 from kernel.term import TypeCheckException
@@ -15,6 +16,23 @@ class TheoryException(Exception):
     """General exception for theory operations."""
     def __init__(self, str):
         self.str = str
+
+
+def theorem_name_suggestions(name, names):
+    """Close existing theorem names for a lookup failure.
+
+    Case-insensitive exact matches come first (the common `wfrec_H_def`
+    vs `wfrec_h_def` typo), then difflib's closest names.
+    """
+    names = list(names)
+    lower = {n.lower(): n for n in names}
+    res = []
+    if name.lower() in lower and lower[name.lower()] != name:
+        res.append(lower[name.lower()])
+    for cand in difflib.get_close_matches(name, names, n=3, cutoff=0.6):
+        if cand not in res:
+            res.append(cand)
+    return res
 
 class CheckProofException(Exception):
     """Exception when checking proof. Provides error message."""
@@ -223,7 +241,12 @@ class Theory:
         """
         data = self.get_data("theorems")
         if name not in data:
-            raise TheoryException("Theorem " + name + " not found")
+            suggestions = theorem_name_suggestions(name, data)
+            msg = "Theorem " + name + " not found"
+            if suggestions:
+                msg += " (did you mean %s?)" % ", ".join(
+                    repr(s) for s in suggestions)
+            raise TheoryException(msg)
 
         if svar:
             data_svar = self.get_data("theorems_svar")
