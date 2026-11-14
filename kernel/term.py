@@ -251,6 +251,8 @@ class Term:
         suggested names in lambda terms.
 
         """
+        if self is other:
+            return True
         assert isinstance(other, Term), "cannot compare Term with %s" % str(type(other))
 
         if self._id == other._id:
@@ -395,7 +397,8 @@ class Term:
 
     def subst_type_inplace(self, tyinst) -> Term:
         """Perform substitution on type variables."""
-        typecheck.checkinstance('subst_type_inplace', tyinst, TyInst)
+        if not isinstance(tyinst, TyInst):
+            raise TypeError('subst_type_inplace expects %s but got %s' % (TyInst, str(type(tyinst))))
         if hasattr(self, "_hash_val"):
             del self._hash_val
         if self.is_svar() or self.is_var() or self.is_const():

@@ -12,7 +12,6 @@ from kernel.term import Term, Var, Abs, Bound, Inst, Lambda, TermException
 from kernel import term
 from syntax import operator
 from util import name
-from util import typecheck
 
 
 class MatchException(Exception):
@@ -120,7 +119,12 @@ def first_order_match(pat, t, inst=None):
     else:
         inst = copy(inst)  # do not modify input
 
-    typecheck.checkinstance('first_order_match', pat, Term, t, Term, inst, Inst)
+    if not isinstance(pat, Term):
+        raise TypeError('first_order_match expects %s but got %s' % (Term, str(type(pat))))
+    if not isinstance(t, Term):
+        raise TypeError('first_order_match expects %s but got %s' % (Term, str(type(t))))
+    if not isinstance(inst, Inst):
+        raise TypeError('first_order_match expects %s but got %s' % (Inst, str(type(inst))))
 
     # Trace of pattern and term, for debugging
     trace = []

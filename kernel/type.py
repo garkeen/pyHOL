@@ -2,8 +2,6 @@
 
 from collections import UserDict
 
-from util import typecheck
-
 
 class TypeException(Exception):
     """Indicates error in processing types."""
@@ -192,16 +190,16 @@ class Type:
     def __eq__(self, other):
         if other is None:
             return False
+        if self is other:
+            return True
         assert isinstance(other, Type), "cannot compare Type with %s" % str(type(other))
 
-        if id(self) == id(other):
-            return True
-
-        if self.ty != other.ty:
+        ty = self.ty
+        if ty != other.ty:
             return False
-        elif self.is_stvar() or self.is_tvar():
+        elif ty == Type.STVAR or ty == Type.TVAR:
             return self.name == other.name
-        elif self.is_tconst():
+        elif ty == Type.TCONST:
             return self.name == other.name and self.args == other.args
         else:
             raise TypeError
@@ -374,7 +372,9 @@ class TConst(Type):
 
 def TFun(*args):
     """Returns the function type arg1 => arg2 => ... => argn."""
-    typecheck.checkinstance('TFun', args, [Type])
+    for arg in args:
+        if not isinstance(arg, Type):
+            raise TypeError('TFun expects %s but got %s' % (Type, str(type(arg))))
     res = args[-1]
     for arg in reversed(args[:-1]):
         res = TConst("fun", arg, res)

@@ -109,6 +109,8 @@ class Thm:
         equality.
 
         """
+        if self is other:
+            return True
         assert isinstance(other, Thm), "cannot compare Thm with %s" % str(type(other))
         return set(self.hyps) == set(other.hyps) and self.prop == other.prop
 

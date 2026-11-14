@@ -1,6 +1,7 @@
 # Author: Bohua Zhan
 
 from typing import Union
+from collections.abc import Iterable
 from kernel import term
 from kernel.term import Term, Inst
 from kernel.thm import Thm, InvalidDerivationException
@@ -42,7 +43,10 @@ class no_conv(Conv):
 class combination_conv(Conv):
     """Apply cv1 to the function and cv2 to the argument."""
     def __init__(self, cv1: Conv, cv2: Conv):
-        typecheck.checkinstance('combination_conv', cv1, Conv, cv2, Conv)
+        if not isinstance(cv1, Conv):
+            raise TypeError('combination_conv expects %s but got %s' % (Conv, str(type(cv1))))
+        if not isinstance(cv2, Conv):
+            raise TypeError('combination_conv expects %s but got %s' % (Conv, str(type(cv2))))
         self.cv1: Conv = cv1
         self.cv2: Conv = cv2
 
@@ -61,7 +65,10 @@ class combination_conv(Conv):
 class then_conv(Conv):
     """Applies cv1, followed by cv2."""
     def __init__(self, cv1: Conv, cv2: Conv):
-        typecheck.checkinstance('then_conv', cv1, Conv, cv2, Conv)
+        if not isinstance(cv1, Conv):
+            raise TypeError('then_conv expects %s but got %s' % (Conv, str(type(cv1))))
+        if not isinstance(cv2, Conv):
+            raise TypeError('then_conv expects %s but got %s' % (Conv, str(type(cv2))))
         self.cv1 = cv1
         self.cv2 = cv2
 
@@ -77,7 +84,10 @@ class then_conv(Conv):
 class else_conv(Conv):
     """Applies cv1, if fails, apply cv2."""
     def __init__(self, cv1: Conv, cv2: Conv):
-        typecheck.checkinstance('else_conv', cv1, Conv, cv2, Conv)
+        if not isinstance(cv1, Conv):
+            raise TypeError('else_conv expects %s but got %s' % (Conv, str(type(cv1))))
+        if not isinstance(cv2, Conv):
+            raise TypeError('else_conv expects %s but got %s' % (Conv, str(type(cv2))))
         self.cv1 = cv1
         self.cv2 = cv2
 
@@ -322,7 +332,8 @@ class top_conv(Conv):
 class top_sweep_conv(Conv):
     """Applies cv in the top-down manner, but only at the first level."""
     def __init__(self, cv: Conv):
-        typecheck.checkinstance('top_sweep_conv', cv, Conv)
+        if not isinstance(cv, Conv):
+            raise TypeError('top_sweep_conv expects %s but got %s' % (Conv, str(type(cv))))
         self.cv = cv
 
     def __str__(self):
@@ -355,7 +366,13 @@ class rewr_conv(Conv):
     def __init__(self, pt, *, sym=False, conds=None):
         if conds is None:
             conds = []
-        typecheck.checkinstance('rewr_conv', pt, (ProofTerm, str), conds, [ProofTerm])
+        if not isinstance(pt, (ProofTerm, str)):
+            raise TypeError('rewr_conv expects %s but got %s' % ((ProofTerm, str), str(type(pt))))
+        if not isinstance(conds, Iterable):
+            raise TypeError('rewr_conv expects list but got %s' % str(type(conds)))
+        for cond in conds:
+            if not isinstance(cond, ProofTerm):
+                raise TypeError('rewr_conv expects %s but got %s' % (ProofTerm, str(type(cond))))
         self.pt = pt
         self.sym = sym
         self.conds = conds
