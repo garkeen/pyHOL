@@ -511,7 +511,8 @@ class Term:
         while t.is_comb():
             args.append(t.arg)
             t = t.fun
-        return (t, list(reversed(args)))
+        args.reverse()
+        return (t, args)
 
     def strip_forall(self, *, num=None):
         """Given a term !x1 x2 ... xn. body, returns ([x1, x2, ..., xn], body)"""

@@ -38,8 +38,11 @@ def compare_list(l1, l2, cp):
     return compare_atom(len(l1), len(l2))
 
 def fast_compare_typ(T1, T2):
-    if T1.size() != T2.size():
-        return compare_atom(T1.size(), T2.size())
+    if T1 is T2:
+        return 0
+    s1, s2 = T1.size(), T2.size()
+    if s1 != s2:
+        return compare_atom(s1, s2)
     if T1.ty != T2.ty:
         return compare_atom(T1.ty, T2.ty)
     elif T1.is_stvar() or T1.is_tvar():
@@ -52,8 +55,11 @@ def fast_compare_typ(T1, T2):
 
 def fast_compare(t1, t2):
     """Fast ordering between t1 and t2."""
-    if t1.size() != t2.size():
-        return compare_atom(t1.size(), t2.size())
+    if t1 is t2:
+        return 0
+    s1, s2 = t1.size(), t2.size()
+    if s1 != s2:
+        return compare_atom(s1, s2)
     if t1.ty != t2.ty:
         return compare_atom(t1.ty, t2.ty)
     elif t1.is_svar() or t1.is_var() or t1.is_const():

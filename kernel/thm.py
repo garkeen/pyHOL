@@ -112,6 +112,8 @@ class Thm:
         if self is other:
             return True
         assert isinstance(other, Thm), "cannot compare Thm with %s" % str(type(other))
+        if self.hyps == other.hyps:
+            return self.prop == other.prop
         return set(self.hyps) == set(other.hyps) and self.prop == other.prop
 
     def check_thm_type(self):

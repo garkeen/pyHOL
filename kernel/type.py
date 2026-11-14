@@ -200,7 +200,8 @@ class Type:
         elif ty == Type.STVAR or ty == Type.TVAR:
             return self.name == other.name
         elif ty == Type.TCONST:
-            return self.name == other.name and self.args == other.args
+            return self.name == other.name and (
+                self.args is other.args or self.args == other.args)
         else:
             raise TypeError
 

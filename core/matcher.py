@@ -33,6 +33,10 @@ def is_pattern(t, matched_vars, bd_vars=None):
         bd_vars = []
     if t.is_abs():
         return is_pattern(t.body, matched_vars, bd_vars)
+    elif not t.is_comb():
+        # Variables, constants and bound variables are always matchable
+        # leaves; only an application needs the argument analysis.
+        return True
     else:
         if t.head.is_svar() and t.head.name not in matched_vars:
             return all(arg.is_bound() or \
