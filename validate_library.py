@@ -17,6 +17,17 @@ import os
 sys.path.insert(0, os.path.dirname(__file__))
 
 
+def _has_proofs(filename):
+    """Whether a theory source has a proof block to replay.
+
+    Kept in the CLI, not in core metadata: it is only a skip filter for
+    this validator and does not belong in the parser or theory cache.
+    """
+    from core import basic
+    with open(basic.user_file(filename), encoding='utf-8') as f:
+        return any(line.strip() == 'proof' for line in f)
+
+
 def _parse_only(argv):
     """Parse `--only name1,name2` / `--only=name1,name2`.
 
@@ -84,12 +95,11 @@ def main():
     failures = []
 
     for filename in depend_list:
-        # Metadata-only skip: no proof block means no item to replay.
-        # Do NOT preload the theory cache here: validate_theory loads a
-        # theory on a miss and the early-hit path reads only metadata,
-        # status JSON and source hashes.  Preloading every .pyhol before
-        # the loop defeated that fast path.
-        if not basic.has_proofs(filename):
+        # CLI-local skip: no proof block means no item to replay.  Do NOT
+        # preload the theory cache here: validate_theory loads a theory on
+        # a miss and the early-hit path reads only metadata, status JSON
+        # and source hashes.
+        if not _has_proofs(filename):
             continue
 
         statuses, errors = validate_theory(filename, force=force,

@@ -227,22 +227,13 @@ class Type:
             raise TypeError
 
     def size(self):
-        """Return the size of the type.
-
-        Types are immutable after construction, so the structural size
-        is cached; term_ord asks for it on every comparison.
-        """
-        size = self.__dict__.get('_size')
-        if size is not None:
-            return size
+        """Return the size of the type."""
         if self.is_stvar() or self.is_tvar():
-            size = 1
+            return 1
         elif self.is_tconst():
-            size = 1 + sum(T.size() for T in self.args)
+            return 1 + sum(T.size() for T in self.args)
         else:
             raise TypeError
-        self._size = size
-        return size
 
     def subst(self, tyinst=None, **kwargs):
         """Simultaneously substitute for the type variables using tyinst.

@@ -98,7 +98,16 @@ def replace_subterm(t, old, new):
         return t
     return t
 
-def first_order_match(pat, t, inst=None, *, _owned=False):
+def _check_match_args(pat, t, inst):
+    if not isinstance(pat, Term):
+        raise TypeError('first_order_match expects %s but got %s' % (Term, str(type(pat))))
+    if not isinstance(t, Term):
+        raise TypeError('first_order_match expects %s but got %s' % (Term, str(type(t))))
+    if not isinstance(inst, Inst):
+        raise TypeError('first_order_match expects %s but got %s' % (Inst, str(type(inst))))
+
+
+def first_order_match(pat, t, inst=None):
     """First-order matching of pat with t.
 
     inst : optional Inst
@@ -116,16 +125,14 @@ def first_order_match(pat, t, inst=None, *, _owned=False):
     """
     if inst is None:
         inst = Inst()
-    elif not _owned:
+    else:
         inst = copy(inst)  # do not modify input
+    _check_match_args(pat, t, inst)
+    return _first_order_match(pat, t, inst)
 
-    if not isinstance(pat, Term):
-        raise TypeError('first_order_match expects %s but got %s' % (Term, str(type(pat))))
-    if not isinstance(t, Term):
-        raise TypeError('first_order_match expects %s but got %s' % (Term, str(type(t))))
-    if not isinstance(inst, Inst):
-        raise TypeError('first_order_match expects %s but got %s' % (Inst, str(type(inst))))
 
+def _first_order_match(pat, t, inst):
+    """Matching into an Inst owned by the caller (no copy, no type gate)."""
     # Trace of pattern and term, for debugging
     trace = []
 
@@ -383,7 +390,7 @@ def can_first_order_match(pat, t, inst=None):
     except MatchException:
         return False
 
-def first_order_match_list(pats, ts, inst=None, *, _owned=False):
+def first_order_match_list(pats, ts, inst=None):
     """First-order matching of a list of pattern-term pairs.
 
     inst : optinal Inst
@@ -392,22 +399,28 @@ def first_order_match_list(pats, ts, inst=None, *, _owned=False):
     """
     if inst is None:
         inst = Inst()
-    elif not _owned:
+    else:
         inst = copy(inst)
+    for pat, t in zip(pats, ts):
+        _check_match_args(pat, t, inst)
+    return _first_order_match_list(pats, ts, inst)
 
+
+def _first_order_match_list(pats, ts, inst):
+    """Matching into an Inst owned by the caller (no copy, no type gate)."""
     if len(pats) == 0:
         return inst
 
     if len(pats) == 1:
-        return first_order_match(pats[0], ts[0], inst, _owned=True)
+        return _first_order_match(pats[0], ts[0], inst)
 
     if is_pattern(pats[0], list(inst.keys())):
-        inst = first_order_match(pats[0], ts[0], inst, _owned=True)
-        inst = first_order_match_list(pats[1:], ts[1:], inst, _owned=True)
+        inst = _first_order_match(pats[0], ts[0], inst)
+        inst = _first_order_match_list(pats[1:], ts[1:], inst)
         return inst
     else:
-        inst = first_order_match_list(pats[1:], ts[1:], inst, _owned=True)
-        inst = first_order_match(pats[0], ts[0], inst, _owned=True)
+        inst = _first_order_match_list(pats[1:], ts[1:], inst)
+        inst = _first_order_match(pats[0], ts[0], inst)
         return inst
 
 def is_fo_pattern(t: Term):

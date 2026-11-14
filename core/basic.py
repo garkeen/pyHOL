@@ -88,24 +88,8 @@ def inject_program_metadata(filename):
         theory_cache[filename] = {
             'imports': data['imports'],
             'domains': data.get('domains', []),
-            'description': data['description'],
-            'has_proofs': data.get('has_proofs', False),
+            'description': data['description']
         }
-
-def has_proofs(filename):
-    """Whether the theory source contains a proof block.
-
-    Metadata-only callers (the library validator's skip check) use this
-    to avoid parsing or loading a file whose theorems are all axioms.
-    The flag is computed by load_metadata/inject_program_metadata; if
-    the file was registered by another path, read its header on demand.
-    """
-    if filename not in theory_cache:
-        inject_program_metadata(filename)
-    cache = theory_cache.get(filename)
-    if cache is not None and 'has_proofs' in cache:
-        return cache['has_proofs']
-    return load_pyhol_header(filename).get('has_proofs', False)
 
 def _status_cache_dir():
     """Directory holding proof-status .json caches (top-level .cache/)."""
@@ -211,44 +195,15 @@ def save_status(filename, status_dict, *, item_hashes=None, source_hash=None,
             payload['errors'] = {name: err for name, err in errors.items()
                                  if err}
         json.dump(payload, f, indent=2, ensure_ascii=False)
-    clear_status_data_cache(filename)
-
-
-_status_data_cache = dict()
-
-
-def clear_status_data_cache(filename=None):
-    """Drop cached status JSON, or all of it (tests and explicit reloads)."""
-    if filename is None:
-        _status_data_cache.clear()
-    else:
-        _status_data_cache.pop(filename, None)
 
 
 def load_status_data(filename):
-    """Return the raw .json status cache dict ({} if absent).
-
-    Cached on the file's stat: a full-library pass restores import
-    statuses from the same files repeatedly, and re-reading/parsing
-    every .json for each dependent theory is pure repetition.
-    """
+    """Return the raw .json status cache dict ({} if absent)."""
     path = status_cache_file(filename)
     if not os.path.exists(path):
-        clear_status_data_cache(filename)
         return {}
-    try:
-        st = os.stat(path)
-    except OSError:
-        clear_status_data_cache(filename)
-        return {}
-    key = (path, st.st_mtime_ns, st.st_size)
-    cached = _status_data_cache.get(filename)
-    if cached is not None and cached[0] == key:
-        return cached[1]
     with open(path, encoding='utf-8') as f:
-        data = json.load(f)
-    _status_data_cache[filename] = (key, data)
-    return data
+        return json.load(f)
 
 def load_pyhol_data(filename, *, with_source=False):
     """Load pyhol data for the given theory name.
@@ -262,17 +217,15 @@ def load_pyhol_data(filename, *, with_source=False):
     return (data, text) if with_source else data
 
 
-def load_pyhol_header(filename, *, scan_proofs=True):
+def load_pyhol_header(filename):
     """Load only the header of the given theory file.
 
     Imports/domains/description do not need the content or any proof to
-    be parsed, so metadata loading stays cheap on a cold cache.  The
-    proof scan is only needed by metadata-only callers; the theory
-    loader has already parsed the full file.
+    be parsed, so metadata loading stays cheap on a cold cache.
     """
     with open(user_file(filename), encoding='utf-8') as f:
         text = f.read()
-    return pyhol.parse_pyhol_header(text, scan_proofs=scan_proofs)
+    return pyhol.parse_pyhol_header(text)
 
 
 def _remember_source_hash(filename, text):
@@ -324,8 +277,7 @@ def load_metadata():
                 theory_cache[filename] = {
                     'imports': data['imports'],
                     'domains': data.get('domains', []),
-                    'description': data['description'],
-                    'has_proofs': data.get('has_proofs', False),
+                    'description': data['description']
                 }
 
     # Immediately check for topological order.
@@ -424,7 +376,7 @@ def load_theory_cache(filename):
     # conv/macro/method via decorators on import.  For example,
     # logic.pyhol declares `domains logic`, which activates the
     # propositional-logic automation bound to it.
-    data = load_pyhol_header(filename, scan_proofs=False)
+    data = load_pyhol_header(filename)
     for domain_name in data.get('domains', []):
         try:
             importlib.import_module('theories.' + domain_name)

@@ -300,28 +300,17 @@ class Term:
         return res
 
     def size(self) -> int:
-        """Return the size of the term.
-
-        Terms are immutable after construction (type substitution only
-        rewrites types), so the structural size is cached.  term_ord
-        compares sizes on every ordering call; recomputing the tree was
-        a hot spot during proof replay.
-        """
-        size = self.__dict__.get('_size')
-        if size is not None:
-            return size
+        """Return the size of the term."""
         if self.is_svar() or self.is_var() or self.is_const():
-            size = 1
+            return 1
         elif self.is_comb():
-            size = 1 + self.fun.size() + self.arg.size()
+            return 1 + self.fun.size() + self.arg.size()
         elif self.is_abs():
-            size = 1 + self.body.size()
+            return 1 + self.body.size()
         elif self.is_bound():
-            size = 1
+            return 1
         else:
             raise TypeError
-        self._size = size
-        return size
 
     def get_absBindVar(self) -> list:
         res = []

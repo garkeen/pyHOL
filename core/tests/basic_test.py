@@ -74,30 +74,6 @@ class BasicTest(unittest.TestCase):
                 self.assertEqual(
                     h3, hashlib.sha1(second.encode('utf-8')).hexdigest())
 
-    def testHasProofsMetadata(self):
-        """Header-only metadata detects whether replayable proofs exist."""
-        import os
-        import tempfile
-        from unittest import mock
-
-        basic.load_metadata()
-        self.assertTrue(basic.has_proofs('logic_base'))
-        self.assertFalse(basic.has_proofs('class'))
-
-        with tempfile.TemporaryDirectory() as d:
-            src = os.path.join(d, 'fake.pyhol')
-            with open(src, 'w', encoding='utf-8') as f:
-                f.write('theory fake\nimports\ntheorem t\n  prop True\n'
-                        'proof\n  rule true_i\nqed\n')
-            with mock.patch.object(basic, 'user_file', lambda name: src):
-                data = basic.load_pyhol_header('fake')
-                self.assertTrue(data['has_proofs'])
-            with open(src, 'w', encoding='utf-8') as f:
-                f.write('theory fake\nimports\ntheorem t\n  prop True\n')
-            with mock.patch.object(basic, 'user_file', lambda name: src):
-                data = basic.load_pyhol_header('fake')
-                self.assertFalse(data['has_proofs'])
-
     def testLoadTheory(self):
         basic.load_theory('logic_base')
         self.assertIsInstance(theory.get_theorem('conj_i'), Thm)

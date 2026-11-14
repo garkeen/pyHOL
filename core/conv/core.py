@@ -416,9 +416,7 @@ class rewr_conv(Conv):
             lhs = self.C.rhs
         try:
             inst = matcher.first_order_match_list(self.As, ts, inst)
-            # The list call returned a fresh Inst owned by this frame;
-            # match into it without copying again.
-            inst = matcher.first_order_match(lhs, t, inst, _owned=True)
+            inst = matcher.first_order_match(lhs, t, inst)
         except matcher.MatchException:
             raise ConvException("rewr_conv: cannot match left side")
 

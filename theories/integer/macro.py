@@ -26,44 +26,36 @@ class int_norm_macro(Macro):
         self.level = 10
         self.sig = Term
         self.limit = 'int_mul_1_l'
-        # can_eval normalizes both sides, then get_proof_term normalizes
-        # the same two terms again.  Cache the per-term proof for the
-        # current theory version: a theory extension bumps version and
-        # invalidates it, so a cached rewrite never outlives its theory.
+        # can_eval and get_proof_term ask about the same goal back to
+        # back.  Keep only that one evaluation (theory version + goal);
+        # a theory extension or a different goal recomputes.
         self._norm_key = None
-        self._norm_cache = {}
+        self._norm_pts = None
 
-    def _norm_pt(self, t):
+    def _norm_pair(self, goal):
         from kernel import theory
-        key = (theory.thy, theory.thy.version)
+        key = (theory.thy, theory.thy.version, goal)
         if key != self._norm_key:
-            self._norm_cache.clear()
+            t1, t2 = goal.args
+            self._norm_pts = (
+                int_norm_conv().get_proof_term(t1),
+                int_norm_conv().get_proof_term(t2))
             self._norm_key = key
-        pt = self._norm_cache.get(t)
-        if pt is None:
-            if len(self._norm_cache) >= 256:
-                self._norm_cache.clear()
-            pt = int_norm_conv().get_proof_term(t)
-            self._norm_cache[t] = pt
-        return pt
+        return self._norm_pts
 
     def can_eval(self, goal):
         assert isinstance(goal, Term), "int_norm_macro"
         if not (goal.is_equals() and goal.lhs.get_type() == IntType):
             return False
 
-        t1, t2 = goal.args
-        pt1 = self._norm_pt(t1)
-        pt2 = self._norm_pt(t2)
+        pt1, pt2 = self._norm_pair(goal)
         return pt1.prop.rhs == pt2.prop.rhs
 
     def get_proof_term(self, goal, pts):
         assert len(pts) == 0, "int_norm_macro"
         assert goal.is_equals(), "int_norm_macro: goal is not an equality."
 
-        t1, t2 = goal.args
-        pt1 = self._norm_pt(t1)
-        pt2 = self._norm_pt(t2)
+        pt1, pt2 = self._norm_pair(goal)
         assert pt1.prop.rhs == pt2.prop.rhs, "int_norm_macro: normalization is not equal."
         return pt1.transitive(pt2.symmetric())
 
