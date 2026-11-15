@@ -2,17 +2,17 @@ theory connectivity_impl
 imports union_find_impl, connectivity
 description "Imperative construction of the connected relation and connectivity tests"
 
-fun connected_rel_imp :: nat ⇒ (nat × nat) list ⇒ nat ⇒ uf heap_monad
-  | connected_rel_imp n es 0 = uf_init n
-  | connected_rel_imp n es (Suc k) = bind (connected_rel_imp n es k) (λp. uf_union p (fst (nth es k)) (snd (nth es k)))
+fun connected_rel_impl :: nat ⇒ (nat × nat) list ⇒ nat ⇒ uf heap_monad
+  | connected_rel_impl n es 0 = uf_init n
+  | connected_rel_impl n es (Suc k) = bind (connected_rel_impl n es k) (λp. uf_union p (fst (nth es k)) (snd (nth es k)))
 
-theorem connected_rel_imp_to_fun
+theorem connected_rel_impl_to_fun
   fixes n :: nat, es :: (nat × nat) list, k :: nat
-  prop is_valid_graph n (set es) ⟶ k ≤ length es ⟶ hoare_triple emp (connected_rel_imp n es k) (is_uf n (connected_rel_ind n es k))
+  prop is_valid_graph n (set es) ⟶ k ≤ length es ⟶ hoare_triple emp (connected_rel_impl n es k) (is_uf n (connected_rel_ind n es k))
 
-theorem connected_rel_imp_correct
+theorem connected_rel_impl_correct
   fixes n :: nat, es :: (nat × nat) list
-  prop is_valid_graph n (set es) ⟶ hoare_triple emp (connected_rel_imp n es (length es)) (is_uf n (connected_rel n (set es)))
+  prop is_valid_graph n (set es) ⟶ hoare_triple emp (connected_rel_impl n es (length es)) (is_uf n (connected_rel n (set es)))
 
 theorem uf_cmp_correct
   fixes n :: nat, S :: (nat × nat) set, p :: uf, i :: nat, j :: nat

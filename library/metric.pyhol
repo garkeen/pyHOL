@@ -600,6 +600,18 @@ theorem eventually_lbound_le_sequentially
 
 def netlimit :: 'a net ⇒ 'a = netlimit net = The (λx. netlimits net x)
 
+theorem netlimit_spec
+  fixes net :: 'a net
+  prop (?x. netlimits net x) --> (!x. !y. netlimits net x --> netlimits net y --> x = y) --> netlimits net (netlimit net)
+proof
+  ← intro goal=0
+  elim a goal=3 facts=[1]
+  ← rewrite netlimit_def sym=false goal=6
+  ← rule the_i param_P="(%x. netlimits net x)" param_a=a goal=7
+  ← intro x goal=8
+  ← apply_prev goal=11 facts=[2]
+qed
+
 def at_infinity :: real net = at_infinity = Pair (λu. ∃b. ∀x. b ≤ abs x ⟶ u x) {}
 
 def at_posinfinity :: real net = at_posinfinity = at_infinity

@@ -3,6 +3,11 @@
 Declarations use snake_case.  Datatype constructors are HOL-style
 capitalized names and are not checked.  The exemptions are constants that
 are fixed by the kernel or by the imported libraries.
+
+The ``_impl`` suffix marks imperative ``heap_monad`` declarations, so a
+monadic ``def``/``fun`` never carries the ``_imp`` suffix, and a theorem
+never carries ``_impl``: theorem names state the logic, not the
+implementation that realises it.
 """
 
 import re
@@ -13,15 +18,29 @@ from pathlib import Path
 LIB = Path(__file__).resolve().parents[1]
 DECL = re.compile(
     r'^(def|fun|theorem|axiom|inductive|typeabbrev|datatype|quotient|class|const)'
-    r"\s+([A-Za-z_][\w']*)", re.M)
+    r"\s+([A-Za-z_][\w']*)([^\n]*)", re.M)
 RULE = re.compile(r"^\s*\|\s*([A-Za-z_][\w']*)\s*:", re.M)
 SNAKE = re.compile(r'^[a-z][a-z0-9_]*$')
 EXEMPT = {'The', 'IF', 'Let', 'Some', '_VAR', 'undefined', 'Pre', 'Sigma', 'S'}
 
 
-def declaration_names(text):
+def declarations(text):
     for m in DECL.finditer(text):
-        yield m.group(1), m.group(2)
+        yield m.group(1), m.group(2), m.group(3)
+
+
+def declaration_names(text):
+    for kind, name, _ in declarations(text):
+        yield kind, name
+
+
+def declared_type(tail):
+    """Type text of a declaration line, without the defining body."""
+    if '::' not in tail:
+        return ''
+    ty = tail.split('::', 1)[1]
+    body = ty.find(' =')
+    return ty if body == -1 else ty[:body]
 
 
 def inductive_rule_names(text):
@@ -55,6 +74,26 @@ class NamingTest(unittest.TestCase):
             for name in inductive_rule_names(text):
                 if name not in EXEMPT and not SNAKE.match(name):
                     bad.append('%s: rule %s' % (path.name, name))
+        self.assertEqual([], bad)
+
+    def testMonadicDeclarationsAreNotImpSuffixed(self):
+        bad = []
+        for path in sorted(LIB.glob('*.pyhol')):
+            text = path.read_text(encoding='utf-8')
+            for kind, name, tail in declarations(text):
+                if kind not in ('def', 'fun') or not name.endswith('_imp'):
+                    continue
+                if 'heap_monad' in declared_type(tail):
+                    bad.append('%s: %s %s' % (path.name, kind, name))
+        self.assertEqual([], bad)
+
+    def testTheoremsAreNotImplSuffixed(self):
+        bad = []
+        for path in sorted(LIB.glob('*.pyhol')):
+            text = path.read_text(encoding='utf-8')
+            for kind, name, _ in declarations(text):
+                if kind == 'theorem' and name.endswith('_impl'):
+                    bad.append('%s: theorem %s' % (path.name, name))
         self.assertEqual([], bad)
 
 

@@ -827,6 +827,48 @@ proof
   ← apply_prev goal=26 facts=[27,25]
 qed
 
+theorem list_update_nil
+  fixes i :: nat, v :: 'a
+  prop list_update ([]::'a list) i v = []
+  [hint_rewrite]
+proof
+  cut "([]::'a list) = []" goal=0
+  ← refl goal=1
+  ← type_cases i goal=0
+  ← rewrite list_update_def_1 goal=2
+  ← rewrite if_p goal=4 facts=[1]
+  ← intro n goal=3
+  ← rewrite list_update_def_2 goal=6
+  ← rewrite if_p goal=7 facts=[1]
+qed
+
+theorem list_update_zero
+  fixes x :: 'a, xs :: 'a list, v :: 'a
+  prop list_update (x # xs) 0 v = v # xs
+  [hint_rewrite]
+proof
+  cut "~(x # xs = [])" goal=0
+  ← rule ineq_sym goal=1
+  ← rule list_nil_cons_neq goal=2
+  ← rewrite list_update_def_1 goal=0
+  ← rewrite tl_def_1 goal=3
+  ← rewrite if_not_p goal=4 facts=[1]
+qed
+
+theorem list_update_cons
+  fixes x :: 'a, xs :: 'a list, n :: nat, v :: 'a
+  prop list_update (x # xs) (Suc n) v = x # list_update xs n v
+  [hint_rewrite]
+proof
+  cut "~(x # xs = [])" goal=0
+  ← rule ineq_sym goal=1
+  ← rule list_nil_cons_neq goal=2
+  ← rewrite list_update_def_2 goal=0
+  ← rewrite if_not_p goal=3 facts=[1]
+  ← rewrite hd_def_1 goal=4
+  ← rewrite tl_def_1 goal=5
+qed
+
 theorem nth_list_update_diff
   fixes i :: nat, v :: 'a
   prop !xs::'a list. !j::nat. ~(i = j) --> nth (list_update xs i v) j = nth xs j
@@ -932,48 +974,6 @@ proof
     #[59] ~(n = n1) --> nth (list_update ys n v) n1 = nth ys n1
   ← apply_prev goal=50 facts=[59,51]
   ← apply_prev goal=30 facts=[31,29]
-qed
-
-theorem list_update_nil
-  fixes i :: nat, v :: 'a
-  prop list_update ([]::'a list) i v = []
-  [hint_rewrite]
-proof
-  cut "([]::'a list) = []" goal=0
-  ← refl goal=1
-  ← type_cases i goal=0
-  ← rewrite list_update_def_1 goal=2
-  ← rewrite if_p goal=4 facts=[1]
-  ← intro n goal=3
-  ← rewrite list_update_def_2 goal=6
-  ← rewrite if_p goal=7 facts=[1]
-qed
-
-theorem list_update_zero
-  fixes x :: 'a, xs :: 'a list, v :: 'a
-  prop list_update (x # xs) 0 v = v # xs
-  [hint_rewrite]
-proof
-  cut "~(x # xs = [])" goal=0
-  ← rule ineq_sym goal=1
-  ← rule list_nil_cons_neq goal=2
-  ← rewrite list_update_def_1 goal=0
-  ← rewrite tl_def_1 goal=3
-  ← rewrite if_not_p goal=4 facts=[1]
-qed
-
-theorem list_update_cons
-  fixes x :: 'a, xs :: 'a list, n :: nat, v :: 'a
-  prop list_update (x # xs) (Suc n) v = x # list_update xs n v
-  [hint_rewrite]
-proof
-  cut "~(x # xs = [])" goal=0
-  ← rule ineq_sym goal=1
-  ← rule list_nil_cons_neq goal=2
-  ← rewrite list_update_def_2 goal=0
-  ← rewrite if_not_p goal=3 facts=[1]
-  ← rewrite hd_def_1 goal=4
-  ← rewrite tl_def_1 goal=5
 qed
 
 -- Note: forall-form lemma.  A forall-form proposition is NOT a rewrite
@@ -1204,4 +1204,1871 @@ proof
   ← rewrite sublist_def goal=3
   ← rewrite source=prev goal=15 facts=[14]
   ← rewrite source=prev goal=16 facts=[7]
+qed
+
+header "Basic laws of list operations"
+
+-- Two general boolean laws used by the filter laws below.  They are stated
+-- here because the filter proofs need them and `list` is the lowest theory
+-- that uses them.
+
+theorem conj_not_left
+  fixes A :: bool, B :: bool
+  prop ~A --> ~(A & B)
+proof
+  ← intro goal=0
+    #[1] ~A
+    #[2] ~(A & B)
+  ← rule neg_i goal=2
+    #[3] A & B --> false
+  ← intro goal=3
+    #[4] A & B
+    #[5] false
+  → forward conj_d1 goal=5 facts=[4]
+    #[6] A
+  → forward neg_e goal=5 facts=[1,6]
+qed
+
+theorem conj_not_right
+  fixes A :: bool, B :: bool
+  prop ~B --> ~(A & B)
+proof
+  ← intro goal=0
+    #[1] ~B
+    #[2] ~(A & B)
+  ← rule neg_i goal=2
+    #[3] A & B --> false
+  ← intro goal=3
+    #[4] A & B
+    #[5] false
+  → forward conj_d2 goal=5 facts=[4]
+    #[6] B
+  → forward neg_e goal=5 facts=[1,6]
+qed
+
+-- `min` has no successor law in `nat`; the list laws below need one.
+
+theorem min_suc_suc
+  fixes n :: nat, m :: nat
+  prop min (Suc n) (Suc m) = Suc (min n m)
+proof
+  ← rewrite min_def goal=0
+    #[1] (if Suc n <= Suc m then Suc n else Suc m) = Suc (if n <= m then n else m)
+  ← rewrite le_suc goal=1
+    #[2] (if n <= m then Suc n else Suc m) = Suc (if n <= m then n else m)
+  ← cases "n <= m" goal=2
+    #[3] n <= m --> (if n <= m then Suc n else Suc m) = Suc (if n <= m then n else m)
+    #[4] ~(n <= m) --> (if n <= m then Suc n else Suc m) = Suc (if n <= m then n else m)
+  ← intro goal=3
+    #[5] n <= m
+    #[6] (if n <= m then Suc n else Suc m) = Suc (if n <= m then n else m)
+  ← rewrite if_p goal=6 facts=[5]
+  ← intro goal=4
+    #[7] ~(n <= m)
+    #[8] (if n <= m then Suc n else Suc m) = Suc (if n <= m then n else m)
+  ← rewrite if_not_p goal=8 facts=[7]
+qed
+
+theorem map_map
+  fixes f :: 'a ⇒ 'b, g :: 'c ⇒ 'a, xs :: 'c list
+  prop map f (map g xs) = map (f O g) xs
+proof
+  ← induct xs list_induct goal=0
+    #[1] map f (map g []) = map (f O g) []
+    #[2] !x. !xs. map f (map g xs) = map (f O g) xs --> map f (map g (x # xs)) = map (f O g) (x # xs)
+  ← rewrite map_def_1 goal=1
+    #[3] map f [] = []
+  ← rewrite map_def_1 goal=3
+  ← intro x,xs goal=2
+    #[4] _VAR x
+    #[5] _VAR xs
+    #[6] map f (map g xs) = map (f O g) xs
+    #[7] map f (map g (x # xs)) = map (f O g) (x # xs)
+  ← rewrite map_def_2 goal=7
+    #[8] map f (g x # map g xs) = ((f O g) x) # map (f O g) xs
+  ← rewrite map_def_2 goal=8
+    #[9] f (g x) # map f (map g xs) = ((f O g) x) # map (f O g) xs
+  ← rewrite source=prev goal=9 facts=[6]
+    #[10] f (g x) # map (f O g) xs = ((f O g) x) # map (f O g) xs
+  ← rewrite comp_fun_def goal=10
+    #[11] f (g x) # map (f O g) xs = ((f O g) x) # map (f O g) xs
+qed
+
+theorem map_rev
+  fixes f :: 'a ⇒ 'b, xs :: 'a list
+  prop map f (rev xs) = rev (map f xs)
+proof
+  ← induct xs list_induct goal=0
+    #[1] map f (rev []) = rev (map f [])
+    #[2] !x. !xs. map f (rev xs) = rev (map f xs) --> map f (rev (x # xs)) = rev (map f (x # xs))
+  ← rewrite rev_def_1 goal=1
+    #[3] map f [] = rev (map f [])
+  ← rewrite map_def_1 goal=3
+    #[4] ([]::'b list) = rev []
+  ← rewrite rev_def_1 goal=4
+  ← intro x,xs goal=2
+    #[5] _VAR x
+    #[6] _VAR xs
+    #[7] map f (rev xs) = rev (map f xs)
+    #[8] map f (rev (x # xs)) = rev (map f (x # xs))
+  ← rewrite rev_def_2 goal=8
+    #[9] map f (rev xs @ [x]) = rev (map f (x # xs))
+  ← rewrite map_append goal=9
+    #[10] map f (rev xs) @ map f [x] = rev (map f (x # xs))
+  ← rewrite map_def_2 goal=10
+    #[11] map f (rev xs) @ (f x # map f []) = rev (f x # map f xs)
+  ← rewrite rev_def_2 goal=11
+    #[12] map f (rev xs) @ (f x # map f []) = rev (map f xs) @ [f x]
+  ← rewrite map_def_1 goal=12
+    #[13] map f (rev xs) @ [f x] = rev (map f xs) @ [f x]
+  ← rewrite source=prev goal=13 facts=[7]
+qed
+
+theorem filter_append
+  fixes P :: 'a ⇒ bool, xs :: 'a list, ys :: 'a list
+  prop filter P (xs @ ys) = filter P xs @ filter P ys
+proof
+  ← induct xs list_induct goal=0
+    #[1] filter P ([] @ ys) = filter P [] @ filter P ys
+    #[2] !x. !xs. filter P (xs @ ys) = filter P xs @ filter P ys --> filter P ((x # xs) @ ys) = filter P (x # xs) @ filter P ys
+  ← rewrite append_def_1 goal=1
+    #[3] filter P ys = filter P [] @ filter P ys
+  ← rewrite filter_def_1 goal=3
+    #[4] filter P ys = [] @ filter P ys
+  ← rewrite append_def_1 goal=4
+  ← intro x,xs goal=2
+    #[5] _VAR x
+    #[6] _VAR xs
+    #[7] filter P (xs @ ys) = filter P xs @ filter P ys
+    #[8] filter P ((x # xs) @ ys) = filter P (x # xs) @ filter P ys
+  ← rewrite append_def_2 goal=8
+    #[9] filter P (x # xs @ ys) = filter P (x # xs) @ filter P ys
+  ← cases "P x" goal=9
+    #[10] P x --> filter P (x # xs @ ys) = filter P (x # xs) @ filter P ys
+    #[11] ~(P x) --> filter P (x # xs @ ys) = filter P (x # xs) @ filter P ys
+  ← intro goal=10
+    #[12] P x
+    #[13] filter P (x # xs @ ys) = filter P (x # xs) @ filter P ys
+  ← rewrite filter_def_2 goal=13
+    #[14] (if P x then x # filter P (xs @ ys) else filter P (xs @ ys)) = (if P x then x # filter P xs else filter P xs) @ filter P ys
+  ← rewrite if_p goal=14 facts=[12]
+    #[15] x # filter P (xs @ ys) = (x # filter P xs) @ filter P ys
+  ← rewrite append_def_2 goal=15
+    #[16] x # filter P (xs @ ys) = x # filter P xs @ filter P ys
+  ← rewrite source=prev goal=16 facts=[7]
+    #[17] x # filter P (xs @ ys) = x # filter P xs @ filter P ys
+  ← intro goal=11
+    #[18] ~(P x)
+    #[19] filter P (x # xs @ ys) = filter P (x # xs) @ filter P ys
+  ← rewrite filter_def_2 goal=19
+    #[20] (if P x then x # filter P (xs @ ys) else filter P (xs @ ys)) = (if P x then x # filter P xs else filter P xs) @ filter P ys
+  ← rewrite if_not_p goal=20 facts=[18]
+qed
+
+theorem concat_append
+  fixes xs :: 'a list list, ys :: 'a list list
+  prop concat (xs @ ys) = concat xs @ concat ys
+proof
+  ← induct xs list_induct goal=0
+    #[1] concat ([] @ ys) = concat [] @ concat ys
+    #[2] !x. !xs. concat (xs @ ys) = concat xs @ concat ys --> concat ((x # xs) @ ys) = concat (x # xs) @ concat ys
+  ← rewrite append_def_1 goal=1
+    #[3] concat ys = concat [] @ concat ys
+  ← rewrite concat_def_1 goal=3
+    #[4] concat ys = [] @ concat ys
+  ← rewrite append_def_1 goal=4
+  ← intro x,xs goal=2
+    #[5] _VAR x
+    #[6] _VAR xs
+    #[7] concat (xs @ ys) = concat xs @ concat ys
+    #[8] concat ((x # xs) @ ys) = concat (x # xs) @ concat ys
+  ← rewrite append_def_2 goal=8
+    #[9] concat (x # xs @ ys) = concat (x # xs) @ concat ys
+  ← rewrite concat_def_2 goal=9
+    #[10] x @ concat (xs @ ys) = (x @ concat xs) @ concat ys
+  ← rewrite append_assoc goal=10
+    #[11] x @ concat (xs @ ys) = x @ concat xs @ concat ys
+  ← rewrite source=prev goal=11 facts=[7]
+qed
+
+theorem set_rev
+  fixes xs :: 'a list
+  prop set (rev xs) = set xs
+proof
+  ← induct xs list_induct goal=0
+    #[1] set (rev ([]::'a list)) = set []
+    #[2] !x::'a. !xs. set (rev xs) = set xs --> set (rev (x # xs)) = set (x # xs)
+  ← rewrite rev_def_1 goal=1
+  ← intro x,xs goal=2
+    #[3] _VAR x
+    #[4] _VAR xs
+    #[5] set (rev xs) = set xs
+    #[6] set (rev (x # xs)) = set (x # xs)
+  ← rewrite rev_def_2 goal=6
+    #[7] set (rev xs @ [x]) = set (x # xs)
+  ← rewrite set_append goal=7
+    #[8] set (rev xs) Un set [x] = set (x # xs)
+  ← rewrite set_def_2 goal=8
+    #[9] set (rev xs) Un insert x (set []) = insert x (set xs)
+  ← rewrite set_def_1 goal=9
+    #[10] set (rev xs) Un {x} = insert x (set xs)
+  ← rewrite union_comm goal=10
+    #[11] {x} Un set (rev xs) = insert x (set xs)
+  ← rewrite insert_union goal=11
+    #[12] insert x ({} Un set (rev xs)) = insert x (set xs)
+  ← rewrite empty_union goal=12
+    #[13] insert x (set (rev xs)) = insert x (set xs)
+  ← rewrite source=prev goal=13 facts=[5]
+qed
+
+theorem last_rev
+  fixes xs :: 'a list
+  prop last (rev xs) = hd xs
+proof
+  ← induct xs list_induct goal=0
+    #[1] last (rev ([]::'a list)) = hd []
+    #[2] !x::'a. !xs. last (rev xs) = hd xs --> last (rev (x # xs)) = hd (x # xs)
+  ← rewrite rev_def_1 goal=1
+    #[3] last ([]::'a list) = hd []
+  ← rewrite last_def_2 goal=3
+    #[4] (undefined::'a) = hd []
+  ← rewrite hd_def_2 goal=4
+  ← intro x,xs goal=2
+    #[5] _VAR x
+    #[6] _VAR xs
+    #[7] last (rev xs) = hd xs
+    #[8] last (rev (x # xs)) = hd (x # xs)
+  ← rewrite rev_def_2 goal=8
+    #[9] last (rev xs @ [x]) = hd (x # xs)
+  ← rewrite last_append goal=9
+    #[10] x = hd (x # xs)
+  ← rewrite hd_def_1 goal=10
+    #[11] x = hd (x # xs)
+qed
+
+theorem butlast_rev
+  fixes xs :: 'a list
+  prop ~(xs = []) --> butlast (rev xs) = rev (tl xs)
+proof
+  ← type_cases xs goal=0
+    #[1] ~(([]::'a list) = []) --> butlast (rev ([]::'a list)) = rev (tl [])
+    #[2] !x::'a. !xs. ~(x # xs = []) --> butlast (rev (x # xs)) = rev (tl (x # xs))
+  ← intro goal=1
+    #[3] ~(([]::'a list) = [])
+    #[4] butlast (rev ([]::'a list)) = rev (tl [])
+  cut "([]::'a list) = []" goal=4
+    #[5] ([]::'a list) = []
+  ← refl goal=5
+    #[6] ([]::'a list) = []
+  → forward neg_e goal=4 facts=[3,6]
+    #[7] false
+  ← intro x,xs goal=2
+    #[8] _VAR x
+    #[9] _VAR xs
+    #[10] ~(x # xs = [])
+    #[11] butlast (rev (x # xs)) = rev (tl (x # xs))
+  ← rewrite rev_def_2 goal=11
+    #[12] butlast (rev xs @ [x]) = rev (tl (x # xs))
+  ← rewrite butlast_append goal=12
+    #[13] rev xs = rev (tl (x # xs))
+  ← rewrite tl_def_1 goal=13
+    #[14] rev xs = rev (tl (x # xs))
+  ← rule false_e goal=4 facts=[7]
+qed
+
+theorem filter_map
+  fixes P :: 'a ⇒ bool, f :: 'b ⇒ 'a, xs :: 'b list
+  prop filter P (map f xs) = map f (filter (λx. P (f x)) xs)
+proof
+  ← induct xs list_induct goal=0
+  ← rewrite map_def_1 goal=1
+  ← rewrite filter_def_1 goal=3
+  ← rewrite map_def_1 goal=4
+  ← intro x,xs goal=2
+  ← rewrite map_def_2 goal=8
+  ← rewrite filter_def_2 goal=9
+  ← cases "P (f x)" goal=10
+  ← intro goal=11
+  ← rewrite if_p goal=14 facts=[13]
+  ← rewrite map_def_2 goal=15
+  ← rewrite source=prev goal=16 facts=[7]
+  ← intro goal=12
+  ← rewrite source=prev goal=19 facts=[7]
+  ← rewrite if_not_p goal=20 facts=[18]
+qed
+
+theorem length_filter
+  fixes P :: 'a ⇒ bool, xs :: 'a list
+  prop length (filter P xs) + length (filter (λx. ¬ P x) xs) = length xs
+proof
+  ← induct xs list_induct goal=0
+  ← rewrite filter_def_1 goal=1
+  ← rewrite length_def_1 goal=3
+  ← rewrite nat_plus_def_1 goal=4
+  ← intro x,xs goal=2
+  ← rewrite filter_def_2 goal=8
+  ← rewrite length_def_2 goal=9
+  ← cases "P x" goal=10
+  ← intro goal=11
+  ← rewrite if_p goal=14 facts=[13]
+  ← rewrite if_not_p2 goal=15 facts=[13]
+  ← rewrite length_def_2 goal=16
+  ← rewrite add_suc_left goal=17
+  ← rewrite source=prev goal=18 facts=[7]
+  ← intro goal=12
+  ← rewrite if_not_p goal=21 facts=[20]
+  ← rewrite if_p goal=22 facts=[20]
+  ← rewrite length_def_2 goal=23
+  ← rewrite add_suc_right goal=24
+  ← rewrite source=prev goal=25 facts=[7]
+qed
+
+theorem foldr_append
+  fixes f :: 'a ⇒ 'b ⇒ 'b, z :: 'b, xs :: 'a list, ys :: 'a list
+  prop foldr f z (xs @ ys) = foldr f (foldr f z ys) xs
+proof
+  ← induct xs list_induct goal=0
+  ← rewrite append_def_1 goal=1
+  ← rewrite foldr_def_1 goal=3
+  ← intro x,xs goal=2
+  ← rewrite append_def_2 goal=7
+  ← rewrite foldr_def_2 goal=8
+  ← rewrite source=prev goal=9 facts=[6]
+qed
+
+theorem foldl_append
+  fixes f :: 'b ⇒ 'a ⇒ 'b, xs :: 'a list, ys :: 'a list
+  prop !z::'b. foldl f z (xs @ ys) = foldl f (foldl f z xs) ys
+proof
+  ← induct xs list_induct goal=0
+  ← intro z goal=1
+  ← rewrite append_def_1 goal=4
+  ← rewrite foldl_def_1 goal=5
+  ← intro x,xs goal=2
+  ← intro z goal=9
+  ← rewrite append_def_2 goal=10
+  ← rewrite foldl_def_2 loc=1.0.1 goal=11
+  ← inst "(f z x)" goal=12 facts=[8]
+  ← rewrite foldl_def_2 loc=0.1 goal=12
+qed
+
+theorem mem_remdups
+  fixes x :: 'a, xs :: 'a list
+  prop x Mem set (remdups xs) <--> x Mem set xs
+proof
+  ← induct xs list_induct goal=0
+  ← rewrite remdups_def_1 goal=1
+  ← intro y,ys goal=2
+  ← rewrite remdups_def_2 goal=6
+  ← cases "y Mem set ys" goal=7
+  ← intro goal=8
+  ← rewrite if_p goal=11 facts=[10]
+  ← rewrite source=prev goal=12 facts=[5]
+  ← rewrite member_set_cons goal=13
+  ← rule iff_i goal=14
+  ← intro goal=15
+  ← rule disj_i2 goal=18
+  ← intro goal=16
+  ← rule disj_e goal=20 facts=[19]
+  ← intro goal=21
+  ← rewrite source=prev goal=24 facts=[23]
+  ← intro goal=9
+  ← rewrite if_not_p goal=26 facts=[25]
+  ← rewrite member_set_cons goal=27
+  ← rewrite source=prev goal=28 facts=[5]
+qed
+
+theorem list_update_idem
+  fixes i :: nat, v :: 'a
+  prop !ys::'a list. list_update (list_update ys i v) i v = list_update ys i v
+proof
+  ← induct i nat_induct goal=0
+  ← intro ys goal=1
+  ← type_cases ys goal=4
+  ← rewrite list_update_nil goal=5
+  ← rewrite list_update_nil goal=7
+  ← intro x,xs goal=6
+  ← rewrite list_update_zero goal=10
+  ← rewrite list_update_zero goal=11
+  ← intro n goal=2
+  ← intro ys goal=14
+  ← type_cases ys goal=15
+  ← rewrite list_update_nil goal=16
+  ← rewrite list_update_nil goal=18
+  ← rewrite list_update_cons goal=17
+  ← rewrite list_update_cons goal=20
+  ← intro x,xs goal=21
+  ← inst xs goal=22 facts=[13]
+  ← rewrite source=prev goal=22 facts=[23]
+qed
+
+theorem list_update_swap
+  fixes xs :: 'a list, v :: 'a, w :: 'a
+  prop !i::nat. !j::nat. ~(i = j) --> list_update (list_update xs i v) j w = list_update (list_update xs j w) i v
+proof
+  ← induct xs list_induct goal=0
+  ← intro a,b goal=1
+  ← rewrite list_update_nil goal=6
+  ← rewrite list_update_nil goal=7
+  ← intro x,xs goal=2
+  ← intro i,j goal=12
+  cut "~(i = j) --> list_update (list_update (x # xs) i v) j w = list_update (list_update (x # xs) j w) i v" goal=16
+  ← type_cases i goal=17
+  ← type_cases j goal=18
+  ← intro goal=20
+  cut "(0::nat) = 0" goal=23
+  ← refl goal=24
+  → forward neg_e goal=23 facts=[22,25]
+  ← rule false_e goal=23 facts=[26]
+  ← intro n goal=21
+  ← rewrite list_update_zero goal=30
+  ← rewrite list_update_cons goal=31
+  ← rewrite list_update_zero goal=32
+  ← type_cases j goal=19
+  ← intro n goal=34
+  ← rewrite list_update_cons goal=37
+  ← rewrite list_update_zero goal=38
+  ← rewrite list_update_cons goal=39
+  ← intro jp,ii goal=35
+  ← rewrite list_update_cons goal=44
+  ← rewrite list_update_cons goal=45
+  cut "~(ii = jp)" goal=46
+  ← rule neg_i goal=47
+  ← intro goal=48
+  cut "Suc ii = Suc jp" goal=50
+  ← rewrite source=prev goal=51 facts=[49]
+  → forward neg_e goal=50 facts=[43,52]
+  ← inst ii goal=46 facts=[11]
+  → forward goal=46 facts=[54,47]
+  ← rewrite source=prev goal=46 facts=[55]
+  ← apply_prev goal=16 facts=[17,15]
+qed
+
+theorem filter_filter
+  fixes P :: 'a ⇒ bool, Q :: 'a ⇒ bool, xs :: 'a list
+  prop filter P (filter Q xs) = filter (λx. P x & Q x) xs
+proof
+  ← induct xs list_induct goal=0
+  ← rewrite filter_def_1 goal=1
+  ← rewrite filter_def_1 goal=3
+  ← intro x,xs goal=2
+  ← rewrite filter_def_2 goal=7
+  ← cases "Q x" goal=8
+  ← intro goal=9
+  ← rewrite if_p goal=12 facts=[11]
+  ← rewrite filter_def_2 goal=13
+  ← cases "P x" goal=14
+  ← intro goal=15
+  ← rewrite if_p goal=18 facts=[17]
+  → forward conj_i goal=19 facts=[17,11]
+  ← rewrite if_p goal=19 facts=[20]
+  ← rewrite source=prev goal=21 facts=[6]
+  ← intro goal=16
+  ← intro goal=10
+  ← rewrite if_not_p goal=24 facts=[23]
+  → forward conj_not_left param_A="(P x)" param_B="(Q x)" goal=27 facts=[23]
+  ← rewrite if_not_p goal=27 facts=[28]
+  ← rewrite if_not_p goal=26 facts=[25]
+  → forward conj_not_right param_A="(P x)" param_B="(Q x)" goal=29 facts=[25]
+  ← rewrite if_not_p goal=29 facts=[30]
+qed
+
+theorem zip_length
+  fixes xs :: 'a list
+  prop !ys::'b list. length (zip xs ys) = min (length xs) (length ys)
+proof
+  ← induct xs list_induct goal=0
+  ← intro ys goal=1
+  ← rewrite zip_def_1 goal=4
+  ← rewrite length_def_1 goal=5
+  ← rewrite min_def goal=6
+  cut "(0::nat) <= length ys" goal=7
+  accept lesseq_zero goal=8
+  ← rewrite if_p goal=7 facts=[8]
+  ← intro x,xs goal=2
+  ← intro ys goal=12
+  ← type_cases ys goal=13
+  ← rewrite zip_def_2 goal=14
+  cut "([]::'b list) = []" goal=16
+  ← refl goal=17
+  ← rewrite length_def_1 goal=16
+  ← rewrite length_def_2 goal=19
+  ← rewrite min_def goal=20
+  cut "~(Suc (length xs) <= 0)" goal=21
+  ← rewrite nat_less_eq_def_1 goal=22
+  ← rule ineq_sym goal=23
+  ← rule nat_zero_Suc_neq goal=24
+  ← rewrite if_p goal=21 facts=[18]
+  ← rewrite length_def_1 goal=26
+  ← rewrite if_not_p goal=27 facts=[22]
+  ← intro y,ys goal=15
+  ← rewrite zip_def_2 goal=29
+  cut "~(y # ys = [])" goal=30
+  ← rule ineq_sym goal=31
+  ← rule list_nil_cons_neq goal=32
+  ← rewrite if_not_p goal=30 facts=[31]
+  ← rewrite tl_def_1 goal=34
+  ← rewrite length_def_2 goal=35
+  ← rewrite min_suc_suc goal=36
+  ← inst ys goal=37 facts=[11]
+  ← rewrite source=prev goal=37 facts=[38]
+qed
+
+theorem take_append
+  fixes n :: nat, ys :: 'a list
+  prop !zs::'a list. take n (zs @ ys) = take n zs @ take (n - length zs) ys
+proof
+  ← induct n nat_induct goal=0
+  ← intro zs goal=1
+  ← rewrite take_def_1 goal=4
+  ← rewrite append_def_1 goal=5
+  ← rewrite nat_minus_l0 goal=6
+  ← rewrite take_def_1 goal=7
+  ← intro k goal=2
+  ← intro zs goal=10
+  ← type_cases zs goal=11
+  ← rewrite take_nil goal=12
+  ← rewrite append_def_1 goal=14
+  ← intro x,xs goal=13
+  ← rewrite append_def_2 goal=18
+  ← rewrite take_cons goal=19
+  ← rewrite length_def_2 goal=20
+  ← rewrite nat_minus_suc goal=21
+  ← rewrite append_def_2 goal=22
+  ← inst xs goal=23 facts=[9]
+  ← rewrite source=prev goal=23 facts=[24]
+  ← rewrite length_def_1 goal=15
+  ← rewrite nat_minus_def_1 goal=25
+qed
+
+theorem drop_append
+  fixes n :: nat, ys :: 'a list
+  prop !zs::'a list. drop n (zs @ ys) = drop n zs @ drop (n - length zs) ys
+proof
+  ← induct n nat_induct goal=0
+  ← intro zs goal=1
+  ← rewrite drop_def_1 goal=4
+  ← rewrite nat_minus_l0 goal=5
+  ← rewrite drop_def_1 goal=6
+  ← intro k goal=2
+  ← intro zs goal=9
+  ← type_cases zs goal=10
+  ← rewrite append_def_1 goal=11
+  ← rewrite drop_nil goal=13
+  ← rewrite append_def_1 goal=14
+  ← rewrite length_def_1 goal=15
+  ← rewrite nat_minus_def_1 goal=16
+  ← intro x,xs goal=12
+  ← rewrite drop_cons goal=20
+  ← rewrite length_def_2 goal=21
+  → inst xs goal=22 facts=[8]
+  ← rewrite append_def_2 goal=22
+  ← rewrite drop_cons goal=24
+  ← rewrite source=prev goal=25 facts=[23]
+  ← rewrite nat_minus_suc goal=26
+qed
+
+theorem take_take
+  fixes n :: nat
+  prop !m::nat. !zs::'a list. take n (take m zs) = take (min n m) zs
+proof
+  ← induct n nat_induct goal=0
+  ← intro m,zs goal=1
+  ← rewrite take_def_1 goal=5
+  ← rewrite min_def goal=6
+  cut "(0::nat) <= m" goal=7
+  accept lesseq_zero goal=8
+  ← rewrite if_p goal=7 facts=[8]
+  ← rewrite take_def_1 goal=9
+  ← intro k goal=2
+  ← intro m,zs goal=12
+  ← type_cases m goal=13
+  ← rewrite take_def_1 goal=14
+  ← rewrite take_nil goal=16
+  ← rewrite min_def goal=17
+  cut "~(Suc k <= 0)" goal=18
+  ← rewrite nat_less_eq_def_1 goal=19
+  ← rule ineq_sym goal=20
+  ← rule nat_zero_Suc_neq goal=21
+  ← rewrite if_not_p goal=18 facts=[19]
+  ← rewrite take_def_1 goal=23
+  ← intro n goal=15
+  ← rewrite min_suc_suc goal=25
+  ← type_cases zs goal=26
+  ← rewrite take_nil goal=27
+  ← rewrite take_nil goal=29
+  ← intro x,xs goal=28
+  ← rewrite take_cons goal=33
+  ← rewrite take_cons goal=34
+  ← inst n goal=35 facts=[11]
+  ← inst xs goal=35 facts=[36]
+  ← rewrite source=prev goal=35 facts=[37]
+qed
+
+theorem drop_drop
+  fixes m :: nat
+  prop !n::nat. !ys::'a list. drop n (drop m ys) = drop (n + m) ys
+proof
+  ← induct m nat_induct goal=0
+  ← intro n,ys goal=1
+  ← rewrite drop_def_1 goal=5
+  ← rewrite add_0_right goal=6
+  ← intro k goal=2
+  ← intro n,ys goal=9
+  ← type_cases ys goal=10
+  ← rewrite drop_nil goal=11
+  ← rewrite drop_nil goal=13
+  ← intro x,xs goal=12
+  ← rewrite drop_cons goal=17
+  → inst n goal=18 facts=[8]
+  → inst xs goal=18 facts=[19]
+  ← rewrite source=prev goal=18 facts=[20]
+  ← rewrite add_suc_right goal=21
+  ← rewrite drop_cons goal=22
+qed
+
+theorem take_drop
+  fixes m :: nat
+  prop !n::nat. !zs::'a list. take n (drop m zs) = drop m (take (n + m) zs)
+proof
+  ← induct m nat_induct goal=0
+  ← intro n,zs goal=1
+  ← rewrite drop_def_1 goal=5
+  ← rewrite add_0_right goal=6
+  ← intro k goal=2
+  ← intro n,zs goal=9
+  ← type_cases zs goal=10
+  ← rewrite drop_nil goal=11
+  ← rewrite take_nil goal=13
+  ← rewrite drop_nil goal=14
+  ← intro x,xs goal=12
+  ← rewrite drop_cons goal=18
+  ← rewrite add_suc_right goal=19
+  ← rewrite take_cons goal=20
+  ← inst n goal=21 facts=[8]
+  ← inst xs goal=21 facts=[22]
+  ← rewrite source=prev goal=21 facts=[23]
+  ← rewrite drop_cons goal=24
+qed
+
+theorem remdups_idempotent
+  fixes xs :: 'a list
+  prop remdups (remdups xs) = remdups xs
+proof
+  ← induct xs list_induct goal=0
+  ← rewrite remdups_def_1 goal=1
+  ← rewrite remdups_def_1 goal=3
+  ← intro y,ys goal=2
+  ← rewrite remdups_def_2 goal=7
+  ← cases "y Mem set ys" goal=8
+  ← intro goal=9
+  ← rewrite if_p goal=12 facts=[11]
+  ← intro goal=10
+  ← rewrite if_not_p goal=14 facts=[13]
+  ← rewrite remdups_def_2 goal=15
+  → rewrite mem_remdups sym=true target=fact goal=16 facts=[13]
+  ← rewrite if_not_p goal=16 facts=[17]
+  ← rewrite source=prev goal=18 facts=[6]
+qed
+
+theorem list_swap_comm
+  fixes xs :: 'a list, i :: nat, j :: nat
+  prop list_swap xs i j = list_swap xs j i
+proof
+  ← cases "i = j" goal=0
+  ← intro goal=1
+  ← rewrite source=prev goal=4 facts=[3]
+  ← intro goal=2
+  ← rewrite list_swap_def goal=6
+  → forward list_update_swap param_v="(nth xs j)" param_w="(nth xs i)" param_xs=xs goal=7
+  ← inst i goal=7 facts=[8]
+  ← inst j goal=7 facts=[9]
+  ← apply_prev goal=7 facts=[10,5]
+qed
+
+theorem nth_list_swap
+  fixes xs :: 'a list, i :: nat, j :: nat
+  prop i < length xs --> j < length xs --> nth (list_swap xs i j) i = nth xs j
+proof
+  ← intro goal=0
+  ← rewrite list_swap_def goal=3
+  ← cases "i = j" goal=4
+  ← intro goal=5
+  ← rewrite source=prev goal=8 facts=[7]
+  → forward nth_list_update_same param_i=j param_v="(nth xs j)" goal=9
+  ← inst xs goal=9 facts=[10]
+  → forward list_update_idem param_i=j param_v="(nth xs j)" goal=9
+  ← inst xs goal=9 facts=[12]
+  ← rewrite source=prev goal=9 facts=[13]
+  ← apply_prev goal=14 facts=[11,2]
+  ← intro goal=6
+  → forward nth_list_update_diff param_i=j param_v="(nth xs i)" goal=17
+  ← inst "list_update xs i (nth xs j)" goal=17 facts=[18]
+  ← inst i goal=17 facts=[19]
+  → forward ineq_sym goal=17 facts=[16]
+  → forward goal=17 facts=[20,21]
+  ← rewrite source=prev goal=17 facts=[22]
+  → forward nth_list_update_same param_i=i param_v="(nth xs j)" goal=23
+  ← inst xs goal=23 facts=[24]
+  ← apply_prev goal=23 facts=[25,1]
+qed
+
+-- `distinct` splits over append.  The disjointness of the two parts is
+-- stated member-wise so that it can be introduced and eliminated without
+-- set extensionality.
+
+theorem distinct_append_d
+  fixes xs :: 'a list, ys :: 'a list
+  prop distinct (xs @ ys) --> distinct xs & distinct ys & (!z::'a. z Mem set xs --> ~(z Mem set ys))
+proof
+  ← induct xs list_induct goal=0
+  ← rewrite append_def_1 goal=1
+  ← intro goal=3
+  ← rule conj_i goal=5
+  ← rewrite distinct_def_1 goal=6
+  ← rule true_i goal=8
+  ← rule conj_i goal=7
+  ← intro z goal=10
+  → rewrite set_def_1 sym=false target=fact goal=13 facts=[12]
+  → rewrite member_empty_simp sym=false target=fact goal=13 facts=[14]
+  ← rule false_e goal=13 facts=[15]
+  ← intro x,xs goal=2
+  ← rewrite distinct_def_2 goal=21
+  → rewrite append_def_2 sym=false target=fact goal=22 facts=[20]
+  → rewrite distinct_def_2 sym=false target=fact goal=22 facts=[23]
+  → forward conj_d1 goal=22 facts=[24]
+  → forward conj_d2 goal=22 facts=[24]
+  → rewrite member_set_append sym=false target=fact goal=22 facts=[25]
+  → rewrite de_morgan_thm2 sym=false target=fact goal=22 facts=[27]
+  → forward conj_d1 goal=22 facts=[28]
+  → forward conj_d2 goal=22 facts=[28]
+  → forward goal=22 facts=[19,26]
+  → forward conj_d1 goal=22 facts=[31]
+  → forward conj_d2 goal=22 facts=[31]
+  → forward conj_d1 goal=22 facts=[33]
+  → forward conj_d2 goal=22 facts=[33]
+  ← rule conj_i goal=22
+  ← rule conj_i goal=36
+  ← rule conj_i goal=37
+  ← intro z goal=38
+  → rewrite member_set_cons sym=false target=fact goal=40 facts=[39]
+  ← rule disj_e goal=40 facts=[41]
+  ← intro goal=42
+  ← rewrite source=prev goal=45 facts=[44]
+  ← intro goal=43
+  ← inst z goal=43 facts=[35]
+  ← apply_prev goal=47 facts=[48,46]
+qed
+
+theorem distinct_append_i
+  fixes xs :: 'a list, ys :: 'a list
+  prop distinct xs --> distinct ys --> (!z::'a. z Mem set xs --> ~(z Mem set ys)) --> distinct (xs @ ys)
+proof
+  ← induct xs list_induct goal=0
+  ← rewrite append_def_1 goal=1
+  ← intro x,xs goal=2
+  → rewrite distinct_def_2 sym=false target=fact goal=10 facts=[7]
+  → forward conj_d1 goal=10 facts=[11]
+  → forward conj_d2 goal=10 facts=[11]
+  cut "!z::'a. z Mem set xs --> ~(z Mem set ys)" goal=10
+  ← intro z goal=14
+  ← inst z goal=17 facts=[9]
+  → forward mem_set_cons_weak param_x=x goal=17 facts=[16]
+  ← apply_prev goal=17 facts=[18,19]
+  → forward goal=10 facts=[6,13]
+  → forward goal=10 facts=[21,8]
+  → forward goal=10 facts=[22,14]
+  → forward mem_set_cons_self param_x=x param_xs=xs goal=10
+  ← inst x goal=10 facts=[9]
+  → forward goal=10 facts=[25,24]
+  ← rewrite append_def_2 goal=10
+  ← rewrite distinct_def_2 goal=27
+  ← rule conj_i goal=28
+  ← rewrite member_set_append goal=29
+  ← rewrite de_morgan_thm2 goal=30
+  ← rule conj_i goal=31 facts=[12,26]
+qed
+
+theorem distinct_append
+  fixes xs :: 'a list, ys :: 'a list
+  prop distinct (xs @ ys) <--> distinct xs & distinct ys & (!z::'a. z Mem set xs --> ~(z Mem set ys))
+proof
+  ← rule iff_i goal=0
+  accept distinct_append_d goal=1
+  cut "distinct xs --> distinct ys --> (!z::'a. z Mem set xs --> ~(z Mem set ys)) --> distinct (xs @ ys)" goal=2
+  accept distinct_append_i goal=3
+  ← intro goal=2
+  → forward conj_d1 goal=5 facts=[4]
+  → forward conj_d2 goal=5 facts=[4]
+  → forward conj_d1 goal=5 facts=[7]
+  → forward conj_d2 goal=5 facts=[7]
+  ← apply_prev goal=5 facts=[3,6,8,9]
+qed
+
+
+
+theorem nth_mem
+  fixes i :: nat
+  prop !xs::'a list. i < length xs --> nth xs i Mem set xs
+proof
+  ← induct i nat_induct goal=0
+    #[1] !xs::'a list. 0 < length xs --> nth xs 0 Mem set xs
+    #[2] !n. (!xs::'a list. n < length xs --> nth xs n Mem set xs) --> (!xs::'a list. Suc n < length xs --> nth xs (Suc n) Mem set xs)
+  ← intro xs goal=1
+    #[3] _VAR xs
+    #[4] 0 < length xs
+    #[5] nth xs 0 Mem set xs
+  cut "0 < length xs --> nth xs 0 Mem set xs" goal=5
+    #[6] 0 < length xs --> nth xs 0 Mem set xs
+  ← type_cases xs goal=6
+    #[7] 0 < length ([]::'a list) --> nth ([]::'a list) 0 Mem set []
+    #[8] !x::'a. !xs. 0 < length (x # xs) --> nth (x # xs) 0 Mem set (x # xs)
+  ← rewrite length_def_1 goal=7
+    #[9] (0::nat) < 0 --> nth ([]::'a list) 0 Mem set []
+  ← rewrite nat_less_def_1 goal=9
+    #[10] false --> nth ([]::'a list) 0 Mem set []
+  ← intro goal=10
+    #[11] false
+    #[12] nth ([]::'a list) 0 Mem set []
+  ← rule false_e goal=12 facts=[11]
+    #[13] nth ([]::'a list) 0 Mem set []
+  ← rewrite nth_cons_zero goal=8
+    #[14] !x::'a. !xs. 0 < length (x # xs) --> x Mem set (x # xs)
+  ← rewrite member_set_cons goal=14
+    #[15] !x::'a. !xs. 0 < length (x # xs) --> x = x | x Mem set xs
+  ← intro a,as goal=15
+    #[16] _VAR a
+    #[17] _VAR as
+    #[18] 0 < length (a # as)
+    #[19] a = a | a Mem set as
+  ← rule disj_i1 goal=19
+    #[20] a = a
+  ← refl goal=20
+    #[21] a = a
+  ← apply_prev goal=5 facts=[6,4]
+  ← intro n goal=2
+    #[22] _VAR n
+    #[23] !xs::'a list. n < length xs --> nth xs n Mem set xs
+    #[24] !xs::'a list. Suc n < length xs --> nth xs (Suc n) Mem set xs
+  ← intro ys goal=24
+    #[25] _VAR ys
+    #[26] Suc n < length ys
+    #[27] nth ys (Suc n) Mem set ys
+  cut "Suc n < length ys --> nth ys (Suc n) Mem set ys" goal=27
+    #[28] Suc n < length ys --> nth ys (Suc n) Mem set ys
+  ← type_cases ys goal=28
+    #[29] Suc n < length ([]::'a list) --> nth ([]::'a list) (Suc n) Mem set []
+    #[30] !x::'a. !xs. Suc n < length (x # xs) --> nth (x # xs) (Suc n) Mem set (x # xs)
+  ← rewrite length_def_1 goal=29
+    #[31] Suc n < 0 --> nth ([]::'a list) (Suc n) Mem set []
+  ← rewrite nat_less_def_1 goal=31
+    #[32] false --> nth ([]::'a list) (Suc n) Mem set []
+  accept false_e goal=32
+    #[33] false --> nth ([]::'a list) (Suc n) Mem set []
+  ← intro u,v goal=30
+    #[34] _VAR u
+    #[35] _VAR v
+    #[36] Suc n < length (u # v)
+    #[37] nth (u # v) (Suc n) Mem set (u # v)
+  → rewrite length_def_2 target=fact goal=37 facts=[36]
+    #[38] Suc n < Suc (length v)
+  → rewrite lt_suc target=fact goal=37 facts=[38]
+    #[39] n < length v
+  ← inst v goal=37 facts=[23]
+    #[40] n < length v --> nth v n Mem set v
+  → forward goal=37 facts=[40,39]
+    #[41] nth v n Mem set v
+  ← rewrite nth_cons_suc goal=37
+    #[42] nth v n Mem set (u # v)
+  ← rewrite member_set_cons goal=42
+    #[43] nth v n = u | nth v n Mem set v
+  ← rule disj_i2 goal=43
+  ← apply_prev goal=27 facts=[28,26]
+qed
+
+theorem nth_take
+  fixes n :: nat
+  prop !i::nat. !xs::'a list. i < n --> i < length xs --> nth (take n xs) i = nth xs i
+proof
+  ← induct n nat_induct goal=0
+    #[1] !i. !xs::'a list. i < 0 --> i < length xs --> nth (take 0 xs) i = nth xs i
+    #[2] !n. (!i. !xs::'a list. i < n --> i < length xs --> nth (take n xs) i = nth xs i) --> (!i. !xs::'a list. i < Suc n --> i < length xs --> nth (take (Suc n) xs) i = nth xs i)
+  ← intro i,xs goal=1
+    #[3] _VAR i
+    #[4] _VAR xs
+    #[5] i < 0
+    #[6] i < length xs
+    #[7] nth (take 0 xs) i = nth xs i
+  cut "i < 0 --> i < length xs --> nth (take 0 xs) i = nth xs i" goal=7
+    #[8] i < 0 --> i < length xs --> nth (take 0 xs) i = nth xs i
+  ← rewrite nat_less_def_1 goal=8
+    #[9] false --> i < length xs --> nth (take 0 xs) i = nth xs i
+  accept false_e goal=9
+    #[10] false --> i < length xs --> nth (take 0 xs) i = nth xs i
+  ← apply_prev goal=7 facts=[8,5,6]
+  ← intro k goal=2
+    #[11] _VAR k
+    #[12] !i. !xs::'a list. i < k --> i < length xs --> nth (take k xs) i = nth xs i
+    #[13] !i. !xs::'a list. i < Suc k --> i < length xs --> nth (take (Suc k) xs) i = nth xs i
+  ← intro m,zs goal=13
+    #[14] _VAR m
+    #[15] _VAR zs
+    #[16] m < Suc k
+    #[17] m < length zs
+    #[18] nth (take (Suc k) zs) m = nth zs m
+  cut "m < Suc k --> m < length zs --> nth (take (Suc k) zs) m = nth zs m" goal=18
+    #[19] m < Suc k --> m < length zs --> nth (take (Suc k) zs) m = nth zs m
+  ← type_cases m goal=19
+    #[20] 0 < Suc k --> 0 < length zs --> nth (take (Suc k) zs) 0 = nth zs 0
+    #[21] !n. Suc n < Suc k --> Suc n < length zs --> nth (take (Suc k) zs) (Suc n) = nth zs (Suc n)
+  ← type_cases zs goal=20
+    #[22] 0 < Suc k --> 0 < length ([]::'a list) --> nth (take (Suc k) ([]::'a list)) 0 = nth [] 0
+    #[23] !x::'a. !xs. 0 < Suc k --> 0 < length (x # xs) --> nth (take (Suc k) (x # xs)) 0 = nth (x # xs) 0
+  ← intro goal=22
+    #[24] 0 < Suc k
+    #[25] 0 < length ([]::'a list)
+    #[26] nth (take (Suc k) ([]::'a list)) 0 = nth [] 0
+  → rewrite length_def_1 target=fact goal=26 facts=[25]
+    #[27] (0::nat) < 0
+  → rewrite nat_less_def_1 target=fact goal=26 facts=[27]
+    #[28] false
+  ← rule false_e goal=26 facts=[28]
+    #[29] nth (take (Suc k) ([]::'a list)) 0 = nth [] 0
+  ← intro u,v goal=23
+    #[30] _VAR u
+    #[31] _VAR v
+    #[32] 0 < length (u # v)
+    #[33] nth (take (Suc k) (u # v)) 0 = nth (u # v) 0
+  ← rewrite take_cons goal=33
+    #[34] nth (u # take k v) 0 = nth (u # v) 0
+  ← rewrite nth_cons_zero goal=34
+    #[35] nth (u # take k v) 0 = nth (u # v) 0
+  ← intro j goal=21
+    #[36] _VAR j
+    #[37] Suc j < Suc k
+    #[38] Suc j < length zs
+    #[39] nth (take (Suc k) zs) (Suc j) = nth zs (Suc j)
+  cut "Suc j < Suc k --> Suc j < length zs --> nth (take (Suc k) zs) (Suc j) = nth zs (Suc j)" goal=39
+    #[40] Suc j < Suc k --> Suc j < length zs --> nth (take (Suc k) zs) (Suc j) = nth zs (Suc j)
+  ← type_cases zs goal=40
+    #[41] Suc j < Suc k --> Suc j < length ([]::'a list) --> nth (take (Suc k) ([]::'a list)) (Suc j) = nth [] (Suc j)
+    #[42] !x::'a. !xs. Suc j < Suc k --> Suc j < length (x # xs) --> nth (take (Suc k) (x # xs)) (Suc j) = nth (x # xs) (Suc j)
+  ← intro goal=41
+    #[43] Suc j < length ([]::'a list)
+    #[44] nth (take (Suc k) ([]::'a list)) (Suc j) = nth [] (Suc j)
+  → rewrite length_def_1 target=fact goal=44 facts=[43]
+    #[45] Suc j < 0
+  → rewrite nat_less_def_1 target=fact goal=44 facts=[45]
+    #[46] false
+  ← rule false_e goal=44 facts=[46]
+    #[47] nth (take (Suc k) ([]::'a list)) (Suc j) = nth [] (Suc j)
+  ← intro r,s goal=42
+    #[48] _VAR r
+    #[49] _VAR s
+    #[50] Suc j < length (r # s)
+    #[51] nth (take (Suc k) (r # s)) (Suc j) = nth (r # s) (Suc j)
+  ← rewrite take_cons goal=51
+    #[52] nth (r # take k s) (Suc j) = nth (r # s) (Suc j)
+  ← rewrite nth_cons_suc goal=52
+    #[53] nth (take k s) j = nth s j
+  → rewrite lt_suc target=fact goal=53 facts=[37]
+    #[54] j < k
+  → rewrite length_def_2 target=fact goal=53 facts=[50]
+    #[55] Suc j < Suc (length s)
+  → rewrite lt_suc target=fact goal=53 facts=[55]
+    #[56] j < length s
+  ← inst j goal=53 facts=[12]
+    #[57] !xs::'a list. j < k --> j < length xs --> nth (take k xs) j = nth xs j
+  ← inst s goal=53 facts=[57]
+    #[58] j < k --> j < length s --> nth (take k s) j = nth s j
+  ← apply_prev goal=53 facts=[58,54,56]
+    #[59] nth (take k s) j = nth s j
+  ← apply_prev goal=39 facts=[40,37,38]
+  ← apply_prev goal=18 facts=[19,16,17]
+qed
+
+theorem nth_drop
+  fixes n :: nat
+  prop !i::nat. !xs::'a list. i + n < length xs --> nth (drop n xs) i = nth xs (i + n)
+proof
+  ← induct n nat_induct goal=0
+    #[1] !i. !xs::'a list. i + 0 < length xs --> nth (drop 0 xs) i = nth xs (i + 0)
+    #[2] !n. (!i. !xs::'a list. i + n < length xs --> nth (drop n xs) i = nth xs (i + n)) --> (!i. !xs::'a list. i + Suc n < length xs --> nth (drop (Suc n) xs) i = nth xs (i + Suc n))
+  ← intro i,xs goal=1
+    #[3] _VAR i
+    #[4] _VAR xs
+    #[5] i + 0 < length xs
+    #[6] nth (drop 0 xs) i = nth xs (i + 0)
+  cut "i + 0 < length xs --> nth (drop 0 xs) i = nth xs (i + 0)" goal=6
+    #[7] i + 0 < length xs --> nth (drop 0 xs) i = nth xs (i + 0)
+  ← rewrite drop_def_1 goal=7
+    #[8] i + 0 < length xs --> nth xs i = nth xs (i + 0)
+  ← rewrite add_0_right goal=8
+    #[9] i < length xs --> nth xs i = nth xs i
+  ← intro goal=9
+    #[10] i < length xs
+    #[11] nth xs i = nth xs i
+  ← refl goal=11
+    #[12] nth xs i = nth xs i
+  ← apply_prev goal=6 facts=[7,5]
+  ← intro k goal=2
+    #[13] _VAR k
+    #[14] !i. !xs::'a list. i + k < length xs --> nth (drop k xs) i = nth xs (i + k)
+    #[15] !i. !xs::'a list. i + Suc k < length xs --> nth (drop (Suc k) xs) i = nth xs (i + Suc k)
+  ← intro m,zs goal=15
+    #[16] _VAR m
+    #[17] _VAR zs
+    #[18] m + Suc k < length zs
+    #[19] nth (drop (Suc k) zs) m = nth zs (m + Suc k)
+  cut "m + Suc k < length zs --> nth (drop (Suc k) zs) m = nth zs (m + Suc k)" goal=19
+    #[20] m + Suc k < length zs --> nth (drop (Suc k) zs) m = nth zs (m + Suc k)
+  ← type_cases zs goal=20
+    #[21] m + Suc k < length ([]::'a list) --> nth (drop (Suc k) ([]::'a list)) m = nth [] (m + Suc k)
+    #[22] !x::'a. !xs. m + Suc k < length (x # xs) --> nth (drop (Suc k) (x # xs)) m = nth (x # xs) (m + Suc k)
+  ← intro goal=21
+    #[23] m + Suc k < length ([]::'a list)
+    #[24] nth (drop (Suc k) ([]::'a list)) m = nth [] (m + Suc k)
+  → rewrite length_def_1 target=fact goal=24 facts=[23]
+    #[25] m + Suc k < 0
+  → rewrite nat_less_def_1 target=fact goal=24 facts=[25]
+    #[26] false
+  ← rule false_e goal=24 facts=[26]
+    #[27] nth (drop (Suc k) ([]::'a list)) m = nth [] (m + Suc k)
+  ← intro r,s goal=22
+    #[28] _VAR r
+    #[29] _VAR s
+    #[30] m + Suc k < length (r # s)
+    #[31] nth (drop (Suc k) (r # s)) m = nth (r # s) (m + Suc k)
+  ← rewrite drop_cons goal=31
+    #[32] nth (drop k s) m = nth (r # s) (m + Suc k)
+  ← rewrite add_suc_right goal=32
+    #[33] nth (drop k s) m = nth (r # s) (Suc (m + k))
+  ← rewrite nth_cons_suc goal=33
+    #[34] nth (drop k s) m = nth s (m + k)
+  → rewrite length_def_2 target=fact goal=34 facts=[30]
+    #[35] m + Suc k < Suc (length s)
+  → rewrite add_suc_right target=fact goal=34 facts=[35]
+    #[36] Suc (m + k) < Suc (length s)
+  → rewrite lt_suc target=fact goal=34 facts=[36]
+    #[37] m + k < length s
+  ← inst m goal=34 facts=[14]
+    #[38] !xs::'a list. m + k < length xs --> nth (drop k xs) m = nth xs (m + k)
+  ← inst s goal=34 facts=[38]
+    #[39] m + k < length s --> nth (drop k s) m = nth s (m + k)
+  ← apply_prev goal=34 facts=[39,37]
+    #[40] nth (drop k s) m = nth s (m + k)
+  ← apply_prev goal=19 facts=[20,18]
+qed
+
+theorem nth_append_ge
+  fixes i :: nat, ys :: 'a list
+  prop !xs::'a list. length xs <= i --> nth (xs @ ys) i = nth ys (i - length xs)
+proof
+  ← induct i nat_induct goal=0
+    #[1] !xs. length xs <= 0 --> nth (xs @ ys) 0 = nth ys (0 - length xs)
+    #[2] !n. (!xs. length xs <= n --> nth (xs @ ys) n = nth ys (n - length xs)) --> (!xs. length xs <= Suc n --> nth (xs @ ys) (Suc n) = nth ys (Suc n - length xs))
+  ← intro xs goal=1
+    #[3] _VAR xs
+    #[4] length xs <= 0
+    #[5] nth (xs @ ys) 0 = nth ys (0 - length xs)
+  cut "length xs <= 0 --> nth (xs @ ys) 0 = nth ys (0 - length xs)" goal=5
+    #[6] length xs <= 0 --> nth (xs @ ys) 0 = nth ys (0 - length xs)
+  ← type_cases xs goal=6
+    #[7] length ([]::'a list) <= 0 --> nth ([] @ ys) 0 = nth ys (0 - length ([]::'a list))
+    #[8] !x. !xs. length (x # xs) <= 0 --> nth ((x # xs) @ ys) 0 = nth ys (0 - length (x # xs))
+  ← intro goal=7
+    #[9] length ([]::'a list) <= 0
+    #[10] nth ([] @ ys) 0 = nth ys (0 - length ([]::'a list))
+  ← rewrite append_def_1 goal=10
+    #[11] nth ys 0 = nth ys (0 - length ([]::'a list))
+  ← rewrite length_def_1 goal=11
+    #[12] nth ys 0 = nth ys (0 - 0)
+  ← rewrite nat_minus_def_1 goal=12
+    #[13] nth ys 0 = nth ys (0 - 0)
+  ← intro u,us goal=8
+    #[14] _VAR u
+    #[15] _VAR us
+    #[16] length (u # us) <= 0
+    #[17] nth ((u # us) @ ys) 0 = nth ys (0 - length (u # us))
+  → rewrite length_def_2 target=fact goal=17 facts=[16]
+    #[18] Suc (length us) <= 0
+  → rewrite nat_less_eq_def_1 target=fact goal=17 facts=[18]
+    #[19] Suc (length us) = 0
+  → rewrite eq_sym_eq target=fact goal=17 facts=[19]
+    #[20] 0 = Suc (length us)
+  → forward nat_zero_Suc_neq param_n="(length us)" goal=17
+    #[21] ~(0 = Suc (length us))
+  → forward neg_e goal=17 facts=[21,20]
+    #[22] false
+  ← rule false_e goal=17 facts=[22]
+    #[23] nth ((u # us) @ ys) 0 = nth ys (0 - length (u # us))
+  ← apply_prev goal=5 facts=[6,4]
+  ← intro k goal=2
+    #[24] _VAR k
+    #[25] !xs. length xs <= k --> nth (xs @ ys) k = nth ys (k - length xs)
+    #[26] !xs. length xs <= Suc k --> nth (xs @ ys) (Suc k) = nth ys (Suc k - length xs)
+  ← intro zs goal=26
+    #[27] _VAR zs
+    #[28] length zs <= Suc k
+    #[29] nth (zs @ ys) (Suc k) = nth ys (Suc k - length zs)
+  cut "length zs <= Suc k --> nth (zs @ ys) (Suc k) = nth ys (Suc k - length zs)" goal=29
+    #[30] length zs <= Suc k --> nth (zs @ ys) (Suc k) = nth ys (Suc k - length zs)
+  ← type_cases zs goal=30
+    #[31] length ([]::'a list) <= Suc k --> nth ([] @ ys) (Suc k) = nth ys (Suc k - length ([]::'a list))
+    #[32] !x. !xs. length (x # xs) <= Suc k --> nth ((x # xs) @ ys) (Suc k) = nth ys (Suc k - length (x # xs))
+  ← intro goal=31
+    #[33] length ([]::'a list) <= Suc k
+    #[34] nth ([] @ ys) (Suc k) = nth ys (Suc k - length ([]::'a list))
+  ← rewrite append_def_1 goal=34
+    #[35] nth ys (Suc k) = nth ys (Suc k - length ([]::'a list))
+  ← rewrite length_def_1 goal=35
+    #[36] nth ys (Suc k) = nth ys (Suc k - 0)
+  ← rewrite nat_minus_def_1 goal=36
+    #[37] nth ys (Suc k) = nth ys (Suc k - 0)
+  ← intro p,q goal=32
+    #[38] _VAR p
+    #[39] _VAR q
+    #[40] length (p # q) <= Suc k
+    #[41] nth ((p # q) @ ys) (Suc k) = nth ys (Suc k - length (p # q))
+  ← rewrite append_def_2 goal=41
+    #[42] nth (p # q @ ys) (Suc k) = nth ys (Suc k - length (p # q))
+  ← rewrite nth_cons_suc goal=42
+    #[43] nth (q @ ys) k = nth ys (Suc k - length (p # q))
+  ← rewrite length_def_2 goal=43
+    #[44] nth (q @ ys) k = nth ys (Suc k - Suc (length q))
+  ← rewrite nat_minus_suc goal=44
+    #[45] nth (q @ ys) k = nth ys (k - length q)
+  → rewrite length_def_2 target=fact goal=45 facts=[40]
+    #[46] Suc (length q) <= Suc k
+  → rewrite le_suc target=fact goal=45 facts=[46]
+    #[47] length q <= k
+  ← inst q goal=45 facts=[25]
+    #[48] length q <= k --> nth (q @ ys) k = nth ys (k - length q)
+  ← apply_prev goal=45 facts=[48,47]
+    #[49] nth (q @ ys) k = nth ys (k - length q)
+  ← apply_prev goal=29 facts=[30,28]
+qed
+
+theorem nth_list_swap_j
+  fixes xs :: 'a list, i :: nat, j :: nat
+  prop i < length xs --> j < length xs --> nth (list_swap xs i j) j = nth xs i
+proof
+  ← intro goal=0
+    #[1] i < length xs
+    #[2] j < length xs
+    #[3] nth (list_swap xs i j) j = nth xs i
+  ← rewrite list_swap_comm goal=3
+    #[4] nth (list_swap xs j i) j = nth xs i
+  → forward nth_list_swap param_i=j param_j=i param_xs=xs goal=4
+    #[5] j < length xs --> i < length xs --> nth (list_swap xs j i) j = nth xs i
+  ← apply_prev goal=4 facts=[5,2,1]
+qed
+
+theorem take_all
+  fixes n :: nat
+  prop !xs::'a list. length xs <= n --> take n xs = xs
+proof
+  ← induct n nat_induct goal=0
+    #[1] !xs::'a list. length xs <= 0 --> take 0 xs = xs
+    #[2] !n. (!xs::'a list. length xs <= n --> take n xs = xs) --> (!xs::'a list. length xs <= Suc n --> take (Suc n) xs = xs)
+  ← intro xs goal=1
+    #[3] _VAR xs
+    #[4] length xs <= 0
+    #[5] take 0 xs = xs
+  cut "length xs <= 0 --> take 0 xs = xs" goal=5
+    #[6] length xs <= 0 --> take 0 xs = xs
+  ← type_cases xs goal=6
+    #[7] length ([]::'a list) <= 0 --> take 0 ([]::'a list) = []
+    #[8] !x::'a. !xs. length (x # xs) <= 0 --> take 0 (x # xs) = x # xs
+  ← intro goal=7
+    #[9] length ([]::'a list) <= 0
+    #[10] take 0 ([]::'a list) = []
+  ← rewrite take_def_1 goal=10
+    #[11] take 0 ([]::'a list) = []
+  ← intro u,us goal=8
+    #[12] _VAR u
+    #[13] _VAR us
+    #[14] length (u # us) <= 0
+    #[15] take 0 (u # us) = u # us
+  → rewrite length_def_2 target=fact goal=15 facts=[14]
+    #[16] Suc (length us) <= 0
+  → rewrite nat_less_eq_def_1 target=fact goal=15 facts=[16]
+    #[17] Suc (length us) = 0
+  → rewrite eq_sym_eq target=fact goal=15 facts=[17]
+    #[18] 0 = Suc (length us)
+  → forward nat_zero_Suc_neq param_n="(length us)" goal=15
+    #[19] ~(0 = Suc (length us))
+  → forward neg_e goal=15 facts=[19,18]
+    #[20] false
+  ← rule false_e goal=15 facts=[20]
+    #[21] take 0 (u # us) = u # us
+  ← apply_prev goal=5 facts=[6,4]
+  ← intro k goal=2
+    #[22] _VAR k
+    #[23] !xs::'a list. length xs <= k --> take k xs = xs
+    #[24] !xs::'a list. length xs <= Suc k --> take (Suc k) xs = xs
+  ← intro zs goal=24
+    #[25] _VAR zs
+    #[26] length zs <= Suc k
+    #[27] take (Suc k) zs = zs
+  cut "length zs <= Suc k --> take (Suc k) zs = zs" goal=27
+    #[28] length zs <= Suc k --> take (Suc k) zs = zs
+  ← type_cases zs goal=28
+    #[29] length ([]::'a list) <= Suc k --> take (Suc k) ([]::'a list) = []
+    #[30] !x::'a. !xs. length (x # xs) <= Suc k --> take (Suc k) (x # xs) = x # xs
+  ← intro goal=29
+    #[31] length ([]::'a list) <= Suc k
+    #[32] take (Suc k) ([]::'a list) = []
+  ← rewrite take_nil goal=32
+    #[33] take (Suc k) ([]::'a list) = []
+  ← intro p,q goal=30
+    #[34] _VAR p
+    #[35] _VAR q
+    #[36] length (p # q) <= Suc k
+    #[37] take (Suc k) (p # q) = p # q
+  → rewrite length_def_2 target=fact goal=37 facts=[36]
+    #[38] Suc (length q) <= Suc k
+  → rewrite le_suc target=fact goal=37 facts=[38]
+    #[39] length q <= k
+  ← inst q goal=37 facts=[23]
+    #[40] length q <= k --> take k q = q
+  ← rewrite take_cons goal=37
+    #[41] p # take k q = p # q
+  → forward goal=41 facts=[40,39]
+    #[42] take k q = q
+  ← rewrite source=prev goal=41 facts=[42]
+    #[43] p # take k q = p # q
+  ← apply_prev goal=27 facts=[28,26]
+qed
+
+theorem drop_all
+  fixes n :: nat
+  prop !xs::'a list. length xs <= n --> drop n xs = []
+proof
+  ← induct n nat_induct goal=0
+    #[1] !xs::'a list. length xs <= 0 --> drop 0 xs = []
+    #[2] !n. (!xs::'a list. length xs <= n --> drop n xs = []) --> (!xs::'a list. length xs <= Suc n --> drop (Suc n) xs = [])
+  ← intro xs goal=1
+    #[3] _VAR xs
+    #[4] length xs <= 0
+    #[5] drop 0 xs = []
+  cut "length xs <= 0 --> drop 0 xs = []" goal=5
+    #[6] length xs <= 0 --> drop 0 xs = []
+  ← type_cases xs goal=6
+    #[7] length ([]::'a list) <= 0 --> drop 0 ([]::'a list) = []
+    #[8] !x::'a. !xs. length (x # xs) <= 0 --> drop 0 (x # xs) = []
+  ← intro goal=7
+    #[9] length ([]::'a list) <= 0
+    #[10] drop 0 ([]::'a list) = []
+  ← rewrite drop_def_1 goal=10
+    #[11] drop 0 ([]::'a list) = []
+  ← intro u,us goal=8
+    #[12] _VAR u
+    #[13] _VAR us
+    #[14] length (u # us) <= 0
+    #[15] drop 0 (u # us) = []
+  → rewrite length_def_2 target=fact goal=15 facts=[14]
+    #[16] Suc (length us) <= 0
+  → rewrite nat_less_eq_def_1 target=fact goal=15 facts=[16]
+    #[17] Suc (length us) = 0
+  → rewrite eq_sym_eq target=fact goal=15 facts=[17]
+    #[18] 0 = Suc (length us)
+  → forward nat_zero_Suc_neq param_n="(length us)" goal=15
+    #[19] ~(0 = Suc (length us))
+  → forward neg_e goal=15 facts=[19,18]
+    #[20] false
+  ← rule false_e goal=15 facts=[20]
+    #[21] drop 0 (u # us) = []
+  ← apply_prev goal=5 facts=[6,4]
+  ← intro k goal=2
+    #[22] _VAR k
+    #[23] !xs::'a list. length xs <= k --> drop k xs = []
+    #[24] !xs::'a list. length xs <= Suc k --> drop (Suc k) xs = []
+  ← intro zs goal=24
+    #[25] _VAR zs
+    #[26] length zs <= Suc k
+    #[27] drop (Suc k) zs = []
+  cut "length zs <= Suc k --> drop (Suc k) zs = []" goal=27
+    #[28] length zs <= Suc k --> drop (Suc k) zs = []
+  ← type_cases zs goal=28
+    #[29] length ([]::'a list) <= Suc k --> drop (Suc k) ([]::'a list) = []
+    #[30] !x::'a. !xs. length (x # xs) <= Suc k --> drop (Suc k) (x # xs) = []
+  ← intro goal=29
+    #[31] length ([]::'a list) <= Suc k
+    #[32] drop (Suc k) ([]::'a list) = []
+  ← rewrite drop_nil goal=32
+    #[33] drop (Suc k) ([]::'a list) = []
+  ← intro p,q goal=30
+    #[34] _VAR p
+    #[35] _VAR q
+    #[36] length (p # q) <= Suc k
+    #[37] drop (Suc k) (p # q) = []
+  → rewrite length_def_2 target=fact goal=37 facts=[36]
+    #[38] Suc (length q) <= Suc k
+  → rewrite le_suc target=fact goal=37 facts=[38]
+    #[39] length q <= k
+  ← inst q goal=37 facts=[23]
+    #[40] length q <= k --> drop k q = []
+  ← rewrite drop_cons goal=37
+    #[41] drop k q = []
+  ← apply_prev goal=41 facts=[40,39]
+    #[42] drop k q = []
+  ← apply_prev goal=27 facts=[28,26]
+qed
+
+theorem filter_idem
+  fixes P :: 'a => bool, xs :: 'a list
+  prop filter P (filter P xs) = filter P xs
+proof
+  ← induct xs list_induct goal=0
+    #[1] filter P (filter P []) = filter P []
+    #[2] !x. !xs. filter P (filter P xs) = filter P xs --> filter P (filter P (x # xs)) = filter P (x # xs)
+  ← rewrite filter_def_1 goal=1
+    #[3] filter P [] = []
+  ← rewrite filter_def_1 goal=3
+  ← intro a,as goal=2
+    #[4] _VAR a
+    #[5] _VAR as
+    #[6] filter P (filter P as) = filter P as
+    #[7] filter P (filter P (a # as)) = filter P (a # as)
+  ← cases "P a" goal=7
+    #[8] P a --> filter P (filter P (a # as)) = filter P (a # as)
+    #[9] ~(P a) --> filter P (filter P (a # as)) = filter P (a # as)
+  ← intro goal=8
+    #[10] P a
+    #[11] filter P (filter P (a # as)) = filter P (a # as)
+  ← rewrite filter_def_2 goal=11
+    #[12] filter P (if P a then a # filter P as else filter P as) = (if P a then a # filter P as else filter P as)
+  ← rewrite if_p goal=12 facts=[10]
+    #[13] filter P (a # filter P as) = a # filter P as
+  ← rewrite filter_def_2 goal=13
+    #[14] (if P a then a # filter P (filter P as) else filter P (filter P as)) = a # filter P as
+  ← rewrite if_p goal=14 facts=[10]
+    #[15] a # filter P (filter P as) = a # filter P as
+  ← rewrite source=prev goal=15 facts=[6]
+    #[16] a # filter P (filter P as) = a # filter P as
+  ← intro goal=9
+    #[17] ~(P a)
+    #[18] filter P (filter P (a # as)) = filter P (a # as)
+  ← rewrite filter_def_2 goal=18
+    #[19] filter P (if P a then a # filter P as else filter P as) = (if P a then a # filter P as else filter P as)
+  ← rewrite if_not_p goal=19 facts=[17]
+qed
+
+theorem mem_filter_d
+  fixes P :: 'a => bool, x :: 'a, xs :: 'a list
+  prop x Mem set (filter P xs) --> P x & x Mem set xs
+proof
+  ← induct xs list_induct goal=0
+    #[1] x Mem set (filter P []) --> P x & x Mem set []
+    #[2] !x1. !xs. (x Mem set (filter P xs) --> P x & x Mem set xs) --> x Mem set (filter P (x1 # xs)) --> P x & x Mem set (x1 # xs)
+  ← intro goal=1
+    #[3] x Mem set (filter P [])
+    #[4] P x & x Mem set []
+  → rewrite filter_def_1 target=fact goal=4 facts=[3]
+    #[5] x Mem set []
+  → rewrite set_def_1 target=fact goal=4 facts=[5]
+    #[6] x Mem {}
+  → rewrite member_empty_simp target=fact goal=4 facts=[6]
+    #[7] false
+  ← rule false_e goal=4 facts=[7]
+  ← intro y,ys goal=2
+    #[8] _VAR y
+    #[9] _VAR ys
+    #[10] x Mem set (filter P ys) --> P x & x Mem set ys
+    #[11] x Mem set (filter P (y # ys))
+    #[12] P x & x Mem set (y # ys)
+  → rewrite filter_def_2 target=fact goal=12 facts=[11]
+    #[13] x Mem set (if P y then y # filter P ys else filter P ys)
+  ← cases "P y" goal=12
+    #[14] P y --> P x & x Mem set (y # ys)
+    #[15] ~(P y) --> P x & x Mem set (y # ys)
+  ← intro goal=14
+    #[16] P y
+    #[17] P x & x Mem set (y # ys)
+  → rewrite if_p target=fact goal=17 facts=[13,16]
+    #[18] x Mem set (y # filter P ys)
+  → rewrite member_set_cons target=fact goal=17 facts=[18]
+    #[19] x = y | x Mem set (filter P ys)
+  ← rule disj_e goal=17 facts=[19]
+    #[20] x = y --> P x & x Mem set (y # ys)
+    #[21] x Mem set (filter P ys) --> P x & x Mem set (y # ys)
+  ← intro goal=20
+    #[22] x = y
+    #[23] P x & x Mem set (y # ys)
+  → forward mem_set_cons_self param_x=y param_xs=ys goal=23
+    #[24] y Mem set (y # ys)
+  ← rewrite source=prev goal=23 facts=[22]
+    #[25] P y & y Mem set (y # ys)
+  ← rule conj_i goal=25
+  ← intro goal=21
+    #[26] x Mem set (filter P ys)
+    #[27] P x & x Mem set (y # ys)
+  → forward goal=27 facts=[10,26]
+    #[28] P x & x Mem set ys
+  → forward conj_d1 goal=27 facts=[28]
+    #[29] P x
+  → forward conj_d2 goal=27 facts=[28]
+    #[30] x Mem set ys
+  → forward mem_set_cons_weak param_x=y param_xs=ys param_z=x goal=27 facts=[30]
+    #[31] x Mem set (y # ys)
+  ← rule conj_i goal=27
+  ← intro goal=15
+    #[32] ~(P y)
+    #[33] P x & x Mem set (y # ys)
+  → rewrite if_not_p target=fact goal=33 facts=[13,32]
+    #[34] x Mem set (filter P ys)
+  → forward goal=33 facts=[10,34]
+    #[35] P x & x Mem set ys
+  → forward conj_d1 goal=33 facts=[35]
+    #[36] P x
+  ← rule conj_i goal=33
+    #[37] x Mem set (y # ys)
+  → forward conj_d2 goal=37 facts=[35]
+    #[38] x Mem set ys
+  → forward mem_set_cons_weak param_x=y param_xs=ys param_z=x goal=37 facts=[38]
+qed
+
+theorem mem_filter_i
+  fixes P :: 'a => bool, x :: 'a, xs :: 'a list
+  prop P x --> x Mem set xs --> x Mem set (filter P xs)
+proof
+  ← induct xs list_induct goal=0
+    #[1] P x --> x Mem set [] --> x Mem set (filter P [])
+    #[2] !x1. !xs. (P x --> x Mem set xs --> x Mem set (filter P xs)) --> P x --> x Mem set (x1 # xs) --> x Mem set (filter P (x1 # xs))
+  ← intro goal=1
+    #[3] P x
+    #[4] x Mem set []
+    #[5] x Mem set (filter P [])
+  ← rewrite filter_def_1 goal=5
+  ← intro y,ys goal=2
+    #[6] _VAR y
+    #[7] _VAR ys
+    #[8] P x --> x Mem set ys --> x Mem set (filter P ys)
+    #[9] x Mem set (y # ys)
+    #[10] x Mem set (filter P (y # ys))
+  ← rewrite filter_def_2 goal=10
+    #[11] x Mem set (if P y then y # filter P ys else filter P ys)
+  ← cases "x = y" goal=11
+    #[12] x = y --> x Mem set (if P y then y # filter P ys else filter P ys)
+    #[13] ~(x = y) --> x Mem set (if P y then y # filter P ys else filter P ys)
+  ← intro goal=12
+    #[14] x = y
+    #[15] x Mem set (if P y then y # filter P ys else filter P ys)
+  → rewrite source=prev target=fact goal=15 facts=[14,3]
+    #[16] P y
+  ← rewrite if_p goal=15 facts=[16]
+    #[17] x Mem set (y # filter P ys)
+  ← rewrite member_set_cons goal=17
+    #[18] x = y | x Mem set (filter P ys)
+  ← rule disj_i1 goal=18
+  ← intro goal=13
+    #[19] ~(x = y)
+    #[20] x Mem set (if P y then y # filter P ys else filter P ys)
+  → rewrite member_set_cons target=fact goal=20 facts=[9]
+    #[21] x = y | x Mem set ys
+  → rewrite disj_comm target=fact goal=20 facts=[21]
+    #[22] x Mem set ys | x = y
+  → forward force_disj_true1 param_A="(x Mem set ys)" param_B="(x = y)" goal=20 facts=[22,19]
+    #[23] x Mem set ys
+  ← cases "P y" goal=20
+    #[24] P y --> x Mem set (if P y then y # filter P ys else filter P ys)
+    #[25] ~(P y) --> x Mem set (if P y then y # filter P ys else filter P ys)
+  ← intro goal=24
+    #[26] P y
+    #[27] x Mem set (if P y then y # filter P ys else filter P ys)
+  ← rewrite if_p goal=27 facts=[26]
+    #[28] x Mem set (y # filter P ys)
+  ← rewrite member_set_cons goal=28
+    #[29] x = y | x Mem set (filter P ys)
+  ← rule disj_i2 goal=29
+    #[30] x Mem set (filter P ys)
+  → forward goal=30 facts=[8,3,23]
+    #[31] x Mem set (filter P ys)
+  ← intro goal=25
+    #[32] ~(P y)
+    #[33] x Mem set (if P y then y # filter P ys else filter P ys)
+  ← rewrite if_not_p goal=33 facts=[32]
+    #[34] x Mem set (filter P ys)
+  → forward goal=34 facts=[8,3,23]
+  ← apply_prev goal=30 facts=[8,3,23]
+  ← apply_prev goal=34 facts=[8,3,23]
+qed
+
+theorem set_remdups
+  fixes xs :: 'a list
+  prop set (remdups xs) = set xs
+proof
+  ← rewrite set_equal_iff sym=false goal=0
+    #[1] !x. x Mem set (remdups xs) <--> x Mem set xs
+  ← intro x goal=1
+    #[2] _VAR x
+    #[3] x Mem set (remdups xs) <--> x Mem set xs
+  accept mem_remdups goal=3
+qed
+
+theorem distinct_remdups
+  fixes xs :: 'a list
+  prop distinct (remdups xs)
+proof
+  ← induct xs list_induct goal=0
+    #[1] distinct (remdups ([]::'a list))
+    #[2] !x::'a. !xs. distinct (remdups xs) --> distinct (remdups (x # xs))
+  ← rewrite remdups_def_1 goal=1
+    #[3] distinct ([]::'a list)
+  ← rewrite distinct_def_1 goal=3
+    #[4] true
+  ← rule true_i goal=4
+  ← intro a,as goal=2
+    #[5] _VAR a
+    #[6] _VAR as
+    #[7] distinct (remdups as)
+    #[8] distinct (remdups (a # as))
+  ← cases "a Mem set as" goal=8
+    #[9] a Mem set as --> distinct (remdups (a # as))
+    #[10] ~(a Mem set as) --> distinct (remdups (a # as))
+  ← intro goal=9
+    #[11] a Mem set as
+    #[12] distinct (remdups (a # as))
+  ← rewrite remdups_def_2 goal=12
+    #[13] distinct (if a Mem set as then remdups as else a # remdups as)
+  ← rewrite if_p goal=13 facts=[11]
+  ← intro goal=10
+    #[14] ~(a Mem set as)
+    #[15] distinct (remdups (a # as))
+  ← rewrite remdups_def_2 goal=15
+    #[16] distinct (if a Mem set as then remdups as else a # remdups as)
+  ← rewrite if_not_p goal=16 facts=[14]
+    #[17] distinct (a # remdups as)
+  ← rewrite distinct_def_2 goal=17
+    #[18] ~(a Mem set (remdups as)) & distinct (remdups as)
+  ← rewrite mem_remdups goal=18
+    #[19] ~(a Mem set as) & distinct (remdups as)
+  ← rule conj_i goal=19
+qed
+
+theorem big_union_empty
+  prop UN ({}::'a set set) = {}
+proof
+  ← rewrite set_equal_iff sym=false goal=0
+    #[1] !x::'a. x Mem UN {} <--> x Mem {}
+  ← intro x goal=1
+    #[2] _VAR x
+    #[3] x Mem UN {} <--> x Mem {}
+  ← rewrite member_union goal=3
+    #[4] (?S. S Mem {} & x Mem S) <--> x Mem {}
+  ← rewrite member_empty_simp goal=4
+    #[5] (?S. false & x Mem S) <--> false
+  ← rewrite conj_false_right goal=5
+    #[6] (?S::'a => bool. false) <--> false
+  ← rewrite exists_false goal=6
+qed
+
+session reset (variables and goal cleared)
+variable A :: 'a set
+variable B :: 'a set set
+goal accepted:
+  #[0] UN (insert A B) = A Un UN B
+  + #[1] GOAL !x. x Mem UN (insert A B) <--> x Mem A Un UN B
+  #[1] !x. x Mem UN (insert A B) <--> x Mem A Un UN B
+  resolved: ← intro x goal=1
+  + #[2]      _VAR x
+  + #[3] GOAL x Mem UN (insert A B) <--> x Mem A Un UN B
+  #[3] x Mem UN (insert A B) <--> x Mem A Un UN B
+  resolved: ← rewrite member_union goal=3
+  + #[4] GOAL (?S. S Mem insert A B & x Mem S) <--> x Mem A Un UN B
+  #[4] (?S. S Mem insert A B & x Mem S) <--> x Mem A Un UN B
+  resolved: ← rewrite member_union_iff goal=4
+  + #[5] GOAL (?S. S Mem insert A B & x Mem S) <--> x Mem A | x Mem UN B
+  #[5] (?S. S Mem insert A B & x Mem S) <--> x Mem A | x Mem UN B
+  resolved: ← rewrite member_union goal=5
+  + #[6] GOAL (?S. S Mem insert A B & x Mem S) <--> x Mem A | (?S. S Mem B & x Mem S)
+  #[6] (?S. S Mem insert A B & x Mem S) <--> x Mem A | (?S. S Mem B & x Mem S)
+  resolved: ← rewrite member_insert goal=6
+  + #[7] GOAL (?S. (S = A | S Mem B) & x Mem S) <--> x Mem A | (?S. S Mem B & x Mem S)
+  #[7] (?S. (S = A | S Mem B) & x Mem S) <--> x Mem A | (?S. S Mem B & x Mem S)
+  resolved: ← rewrite exists_disj_conj_distrib goal=7
+  + #[8] GOAL (?S. S = A & x Mem S) | (?S. S Mem B & x Mem S) <--> x Mem A | (?S. S Mem B & x Mem S)
+  #[8] (?S. S = A & x Mem S) | (?S. S Mem B & x Mem S) <--> x Mem A | (?S. S Mem B & x Mem S)
+  resolved: ← rewrite exists_eq_left goal=8
+  (no new items; goal closed or rewritten in place)
+no open goals -- proof complete
+theorem big_union_insert
+  fixes A :: 'a set, B :: 'a set set
+  prop UN (insert A B) = A Un UN B
+proof
+  ← rewrite set_equal_iff sym=false goal=0
+    #[1] !x. x Mem UN (insert A B) <--> x Mem A Un UN B
+  ← intro x goal=1
+    #[2] _VAR x
+    #[3] x Mem UN (insert A B) <--> x Mem A Un UN B
+  ← rewrite member_union goal=3
+    #[4] (?S. S Mem insert A B & x Mem S) <--> x Mem A Un UN B
+  ← rewrite member_union_iff goal=4
+    #[5] (?S. S Mem insert A B & x Mem S) <--> x Mem A | x Mem UN B
+  ← rewrite member_union goal=5
+    #[6] (?S. S Mem insert A B & x Mem S) <--> x Mem A | (?S. S Mem B & x Mem S)
+  ← rewrite member_insert goal=6
+    #[7] (?S. (S = A | S Mem B) & x Mem S) <--> x Mem A | (?S. S Mem B & x Mem S)
+  ← rewrite exists_disj_conj_distrib goal=7
+    #[8] (?S. S = A & x Mem S) | (?S. S Mem B & x Mem S) <--> x Mem A | (?S. S Mem B & x Mem S)
+  ← rewrite exists_eq_left goal=8
+qed
+theorem set_filter
+  fixes P :: 'a => bool, x :: 'a, xs :: 'a list
+  prop x Mem set (filter P xs) <--> P x & x Mem set xs
+proof
+  ← rule iff_i goal=0
+    #[1] x Mem set (filter P xs) --> P x & x Mem set xs
+    #[2] P x & x Mem set xs --> x Mem set (filter P xs)
+  accept mem_filter_d goal=1
+  cut "P x --> x Mem set xs --> x Mem set (filter P xs)" goal=2
+    #[3] P x --> x Mem set xs --> x Mem set (filter P xs)
+  accept mem_filter_i goal=3
+  ← intro goal=2
+    #[4] P x & x Mem set xs
+    #[5] x Mem set (filter P xs)
+  → forward conj_d1 goal=5 facts=[4]
+    #[6] P x
+  → forward conj_d2 goal=5 facts=[4]
+    #[7] x Mem set xs
+  ← apply_prev goal=5 facts=[3,6,7]
+qed
+
+  (no new items; goal closed or rewritten in place)
+no open goals -- proof complete
+theorem set_concat
+  fixes xss :: 'a list list
+  prop set (concat xss) = UN (image set (set xss))
+proof
+  ← induct xss list_induct goal=0
+    #[1] set (concat ([]::'a list list)) = UN (image set (set []))
+    #[2] !x::'a list. !xs. set (concat xs) = UN (image set (set xs)) --> set (concat (x # xs)) = UN (image set (set (x # xs)))
+  ← rewrite concat_def_1 goal=1
+    #[3] set ([]::'a list) = UN (image set (set []))
+  ← rewrite set_def_1 goal=3
+    #[4] ({}::'a => bool) = UN (image set {})
+  ← rewrite image_empty goal=4
+    #[5] ({}::'a => bool) = UN {}
+  ← rewrite big_union_empty goal=5
+  ← intro y,ys goal=2
+    #[6] _VAR y
+    #[7] _VAR ys
+    #[8] set (concat ys) = UN (image set (set ys))
+    #[9] set (concat (y # ys)) = UN (image set (set (y # ys)))
+  ← rewrite concat_def_2 goal=9
+    #[10] set (y @ concat ys) = UN (image set (set (y # ys)))
+  ← rewrite set_append goal=10
+    #[11] set y Un set (concat ys) = UN (image set (set (y # ys)))
+  ← rewrite set_def_2 goal=11
+    #[12] set y Un set (concat ys) = UN (image set (insert y (set ys)))
+  ← rewrite image_insert goal=12
+    #[13] set y Un set (concat ys) = UN (insert (set y) (image set (set ys)))
+  ← rewrite big_union_insert goal=13
+    #[14] set y Un set (concat ys) = set y Un UN (image set (set ys))
+  ← rewrite source=prev goal=14 facts=[8]
+qed
+
+theorem distinct_snoc
+  fixes x :: 'a, xs :: 'a list
+  prop distinct (xs @ [x]) <--> distinct xs & ~(x Mem set xs)
+proof
+  ← induct xs list_induct goal=0
+    #[1] distinct ([] @ [x]) <--> distinct ([]::'a list) & ~(x Mem set [])
+    #[2] !x1. !xs. distinct (xs @ [x]) <--> distinct xs & ~(x Mem set xs) --> distinct ((x1 # xs) @ [x]) <--> distinct (x1 # xs) & ~(x Mem set (x1 # xs))
+  ← rewrite append_def_1 goal=1
+    #[3] distinct [x] <--> distinct ([]::'a list) & ~(x Mem set [])
+  ← rewrite distinct_def_2 goal=3
+    #[4] ~(x Mem set []) & distinct ([]::'a list) <--> distinct ([]::'a list) & ~(x Mem set [])
+  ← rewrite not_member_nil goal=4
+    #[5] true & distinct ([]::'a list) <--> distinct ([]::'a list) & true
+  ← rewrite distinct_def_1 goal=5
+  ← intro y,ys goal=2
+    #[6] _VAR y
+    #[7] _VAR ys
+    #[8] distinct (ys @ [x]) <--> distinct ys & ~(x Mem set ys)
+    #[9] distinct ((y # ys) @ [x]) <--> distinct (y # ys) & ~(x Mem set (y # ys))
+  ← rewrite append_def_2 goal=9
+    #[10] distinct (y # ys @ [x]) <--> distinct (y # ys) & ~(x Mem set (y # ys))
+  ← rewrite distinct_def_2 goal=10
+    #[11] ~(y Mem set (ys @ [x])) & distinct (ys @ [x]) <--> (~(y Mem set ys) & distinct ys) & ~(x Mem set (y # ys))
+  ← rewrite member_set_append goal=11
+    #[12] ~(y Mem set ys | y Mem set [x]) & distinct (ys @ [x]) <--> (~(y Mem set ys) & distinct ys) & ~(x Mem set (y # ys))
+  ← rewrite member_set_cons goal=12
+    #[13] ~(y Mem set ys | y = x | y Mem set []) & distinct (ys @ [x]) <--> (~(y Mem set ys) & distinct ys) & ~(x = y | x Mem set ys)
+  ← rewrite source=prev goal=13 facts=[8]
+    #[14] ~(y Mem set ys | y = x | y Mem set []) & distinct ys & ~(x Mem set ys) <--> (~(y Mem set ys) & distinct ys) & ~(x = y | x Mem set ys)
+  ← rewrite set_def_1 goal=14
+    #[15] ~(y Mem set ys | y = x | y Mem {}) & distinct ys & ~(x Mem set ys) <--> (~(y Mem set ys) & distinct ys) & ~(x = y | x Mem set ys)
+  ← rewrite member_empty_simp goal=15
+    #[16] ~(y Mem set ys | y = x | false) & distinct ys & ~(x Mem set ys) <--> (~(y Mem set ys) & distinct ys) & ~(x = y | x Mem set ys)
+  ← rewrite disj_false_right goal=16
+    #[17] ~(y Mem set ys | y = x) & distinct ys & ~(x Mem set ys) <--> (~(y Mem set ys) & distinct ys) & ~(x = y | x Mem set ys)
+  ← rewrite de_morgan_thm2 goal=17
+    #[18] (~(y Mem set ys) & ~(y = x)) & distinct ys & ~(x Mem set ys) <--> (~(y Mem set ys) & distinct ys) & ~(x = y) & ~(x Mem set ys)
+  ← rewrite eq_sym_eq goal=18
+    #[19] (~(y Mem set ys) & distinct ys) & ~(x = y) & ~(x Mem set ys) <--> (~(y Mem set ys) & ~(y = x)) & distinct ys & ~(x Mem set ys)
+  ← rule iff_i goal=19
+    #[20] (~(y Mem set ys) & distinct ys) & ~(x = y) & ~(x Mem set ys) --> (~(y Mem set ys) & ~(y = x)) & distinct ys & ~(x Mem set ys)
+    #[21] (~(y Mem set ys) & ~(y = x)) & distinct ys & ~(x Mem set ys) --> (~(y Mem set ys) & distinct ys) & ~(x = y) & ~(x Mem set ys)
+  ← intro goal=20
+    #[22] (~(y Mem set ys) & distinct ys) & ~(x = y) & ~(x Mem set ys)
+    #[23] (~(y Mem set ys) & ~(y = x)) & distinct ys & ~(x Mem set ys)
+  → forward conj_d1 goal=23 facts=[22]
+    #[24] ~(y Mem set ys) & distinct ys
+  → forward conj_d2 goal=23 facts=[22]
+    #[25] ~(x = y) & ~(x Mem set ys)
+  → forward conj_d1 goal=23 facts=[24]
+    #[26] ~(y Mem set ys)
+  → forward conj_d2 goal=23 facts=[24]
+    #[27] distinct ys
+  → forward conj_d1 goal=23 facts=[25]
+    #[28] ~(x = y)
+  → forward conj_d2 goal=23 facts=[25]
+    #[29] ~(x Mem set ys)
+  → rewrite eq_sym_eq target=fact goal=23 facts=[28]
+    #[30] ~(y = x)
+  ← rule conj_i goal=23
+    #[31] ~(y Mem set ys) & ~(y = x)
+    #[32] distinct ys & ~(x Mem set ys)
+  ← rule conj_i goal=31
+  ← rule conj_i goal=32
+  ← intro goal=21
+    #[33] (~(y Mem set ys) & ~(y = x)) & distinct ys & ~(x Mem set ys)
+    #[34] (~(y Mem set ys) & distinct ys) & ~(x = y) & ~(x Mem set ys)
+  → forward conj_d1 goal=34 facts=[33]
+    #[35] ~(y Mem set ys) & ~(y = x)
+  → forward conj_d2 goal=34 facts=[33]
+    #[36] distinct ys & ~(x Mem set ys)
+  → forward conj_d1 goal=34 facts=[35]
+    #[37] ~(y Mem set ys)
+  → forward conj_d2 goal=34 facts=[35]
+    #[38] ~(y = x)
+  → forward conj_d1 goal=34 facts=[36]
+    #[39] distinct ys
+  → forward conj_d2 goal=34 facts=[36]
+    #[40] ~(x Mem set ys)
+  ← rule conj_i goal=34
+    #[41] ~(y Mem set ys) & distinct ys
+    #[42] ~(x = y) & ~(x Mem set ys)
+  → rewrite eq_sym_eq target=fact goal=42 facts=[38]
+    #[43] ~(x = y)
+  ← rule conj_i goal=41
+  ← rule conj_i goal=42
+qed
+  + #[13]      ~(y Mem set ys) & distinct ys <--> distinct ys & ~(y Mem set ys)
+no open goals -- proof complete
+theorem distinct_rev
+  fixes xs :: 'a list
+  prop distinct (rev xs) <--> distinct xs
+proof
+  ← induct xs list_induct goal=0
+    #[1] distinct (rev ([]::'a list)) <--> distinct ([]::'a list)
+    #[2] !x::'a. !xs. distinct (rev xs) <--> distinct xs --> distinct (rev (x # xs)) <--> distinct (x # xs)
+  ← rewrite rev_def_1 goal=1
+  ← intro y,ys goal=2
+    #[3] _VAR y
+    #[4] _VAR ys
+    #[5] distinct (rev ys) <--> distinct ys
+    #[6] distinct (rev (y # ys)) <--> distinct (y # ys)
+  ← rewrite rev_def_2 goal=6
+    #[7] distinct (rev ys @ [y]) <--> distinct (y # ys)
+  ← rewrite distinct_snoc goal=7
+    #[8] distinct (rev ys) & ~(y Mem set (rev ys)) <--> distinct (y # ys)
+  ← rewrite distinct_def_2 goal=8
+    #[9] distinct (rev ys) & ~(y Mem set (rev ys)) <--> ~(y Mem set ys) & distinct ys
+  ← rewrite set_rev goal=9
+    #[10] distinct (rev ys) & ~(y Mem set ys) <--> ~(y Mem set ys) & distinct ys
+  ← rewrite source=prev goal=10 facts=[5]
+    #[11] distinct ys & ~(y Mem set ys) <--> ~(y Mem set ys) & distinct ys
+  ← rewrite conj_comm goal=11
+    #[12] ~(y Mem set ys) & distinct ys <--> distinct ys & ~(y Mem set ys)
+  ← rewrite conj_comm loc=0.1 goal=12
+    #[13] ~(y Mem set ys) & distinct ys <--> distinct ys & ~(y Mem set ys)
+qed
+
+theorem distinct_map
+  fixes f :: 'a => 'b, xs :: 'a list
+  prop (!x. !y. x Mem set xs --> y Mem set xs --> f x = f y --> x = y) --> distinct xs --> distinct (map f xs)
+proof
+  ← induct xs list_induct goal=0
+    #[1] (!x. !y. x Mem set [] --> y Mem set [] --> f x = f y --> x = y) --> distinct ([]::'a list) --> distinct (map f [])
+    #[2] !x. !xs. ((!x1. !y. x1 Mem set xs --> y Mem set xs --> f x1 = f y --> x1 = y) --> distinct xs --> distinct (map f xs)) --> (!x1. !y. x1 Mem set (x # xs) --> y Mem set (x # xs) --> f x1 = f y --> x1 = y) --> distinct (x # xs) --> distinct (map f (x # xs))
+  ← intro goal=1
+    #[3] !x. !y. x Mem set [] --> y Mem set [] --> f x = f y --> x = y
+    #[4] distinct ([]::'a list)
+    #[5] distinct (map f [])
+  ← rewrite map_def_1 goal=5
+    #[6] distinct ([]::'b list)
+  ← rewrite distinct_def_1 goal=6
+    #[7] true
+  ← rule true_i goal=7
+    #[8] true
+  ← intro a,as goal=2
+    #[9] _VAR a
+    #[10] _VAR as
+    #[11] (!x. !y. x Mem set as --> y Mem set as --> f x = f y --> x = y) --> distinct as --> distinct (map f as)
+    #[12] !x. !y. x Mem set (a # as) --> y Mem set (a # as) --> f x = f y --> x = y
+    #[13] distinct (a # as)
+    #[14] distinct (map f (a # as))
+  ← rewrite map_def_2 goal=14
+    #[15] distinct (f a # map f as)
+  ← rewrite distinct_def_2 goal=15
+    #[16] ~(f a Mem set (map f as)) & distinct (map f as)
+  → rewrite distinct_def_2 target=fact goal=16 facts=[13]
+    #[17] ~(a Mem set as) & distinct as
+  → forward conj_d1 goal=16 facts=[17]
+    #[18] ~(a Mem set as)
+  → forward conj_d2 goal=16 facts=[17]
+    #[19] distinct as
+  cut "!x. !y. x Mem set as --> y Mem set as --> f x = f y --> x = y" goal=16
+    #[20] !x. !y. x Mem set as --> y Mem set as --> f x = f y --> x = y
+  ← intro p,q goal=20
+    #[21] _VAR p
+    #[22] _VAR q
+    #[23] p Mem set as
+    #[24] q Mem set as
+    #[25] f p = f q
+    #[26] p = q
+  → forward mem_set_cons_weak param_x=a param_xs=as param_z=p goal=26 facts=[23]
+    #[27] p Mem set (a # as)
+  → forward mem_set_cons_weak param_x=a param_xs=as param_z=q goal=26 facts=[24]
+    #[28] q Mem set (a # as)
+  ← apply_prev goal=26 facts=[12,27,28,25]
+    #[29] p = q
+  ← rule conj_i goal=16
+    #[30] ~(f a Mem set (map f as))
+    #[31] distinct (map f as)
+  ← apply_prev goal=31 facts=[11,20,19]
+  ← rule neg_i goal=30
+    #[32] f a Mem set (map f as) --> false
+  ← intro goal=32
+    #[33] f a Mem set (map f as)
+    #[34] false
+  → rewrite set_map target=fact goal=34 facts=[33]
+    #[35] f a Mem image f (set as)
+  → rewrite in_image target=fact goal=34 facts=[35]
+    #[36] ?x. x Mem set as & f a = f x
+  ← rule ex_e goal=34 facts=[36]
+    #[37] !x. x Mem set as & f a = f x --> false
+  ← intro r goal=37
+    #[38] _VAR r
+    #[39] r Mem set as & f a = f r
+    #[40] false
+  → forward conj_d1 goal=40 facts=[39]
+    #[41] r Mem set as
+  → forward conj_d2 goal=40 facts=[39]
+    #[42] f a = f r
+  → forward mem_set_cons_self param_x=a param_xs=as goal=40
+    #[43] a Mem set (a # as)
+  → forward mem_set_cons_weak param_x=a param_xs=as param_z=r goal=40 facts=[41]
+    #[44] r Mem set (a # as)
+  → forward goal=40 facts=[12,43,44,42]
+    #[45] a = r
+  → rewrite eq_sym_eq target=fact goal=40 facts=[45]
+    #[46] r = a
+  → rewrite source=prev target=fact goal=40 facts=[46,41]
+    #[47] a Mem set as
+  ← rule neg_e goal=40 facts=[18,47]
+    #[48] false
 qed

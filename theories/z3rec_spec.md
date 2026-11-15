@@ -47,7 +47,7 @@ pyHOL 的 Z3 证明重建把 Z3 4.x 给出的证明 DAG 逐步翻译成核内 Pr
 ### 2.3 schematic 层（对应 ~117 条不可判定改写规则）
 
 - `library/smt.pyhol` r001–r156（含布尔代数、整数/实数环律、零积、mul_ge_0
-  情形分裂、平方非负、比较朝向、字面折叠等）+ `SCHEMATIC_EXTRA` 63 个库名，
+  情形分裂、平方非负、比较朝向、字面折叠等）+ `SCHEMATIC_EXTRA` 62 个库名，
   约 210 个可匹配名字。
 - **条件式 schematic** `schematic_rules_rewr_cond`：形如 `h ⟹ a = b` 的定理
   （如 fun_upd_other），假设由判定网 discharge，失败则跳过，保证无 gap。
@@ -87,8 +87,10 @@ pyHOL 的 Z3 证明重建把 Z3 4.x 给出的证明 DAG 逐步翻译成核内 Pr
 ## 3. 局限（诚实清单）
 
 1. **整数幂（已定位，未做）**：Z3 内部把整数幂求值走 ToReal/实数幂路由，
-   产生的证明步翻译到 pyHOL 需要"实数幂翻译层 + real power 库引理"，
-   目前留 gap（语料 4 个 xfail、int_power_1 xfail）。实数幂（pow4）正常。
+   产生的证明步翻译到 pyHOL 需要"实数幂翻译层 + real power 库引理"。
+   pyHOL 没有 int 指数幂的实例、定义或定理，相关重建目前留 gap；语料
+   4 个 xfail，真实定理测试目标已改用 `int_pow_1_r`（nat 指数），仍是
+   xfail。实数幂（pow4）正常。
 2. **内层量词闭合**：量词出现在目标内部、且 z3 用 skolem 化 + 情形分裂证明时
    （假设是含 skolem 常量的分支原子），skolem → ∀-intro 的推广闭合未实现。
    对 schematic 定理（自由变元直送、不量化）已绕开此问题；语料 quant 类

@@ -281,7 +281,9 @@ def convert(t, var_names, assms, to_real, ctx):
         elif t.is_real_power():
             return rec(t.arg1) ** rec(t.arg)
         elif t.is_comb('power', 2) and t.arg.get_type() == IntType:
-            # int.pyhol's power with an int exponent (int_power_1 &c).
+            # pyHOL has no int-exponent power instance, definition, or
+            # lemmas; send it as z3's integer power, but reconstruction
+            # of such steps remains XFAIL.
             return _mk_int_power(rec(t.arg1), rec(t.arg))
         elif t.is_comb('nat_divide', 2):
             # nat DIV: z3's integer division agrees with the nat

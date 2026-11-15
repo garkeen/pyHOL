@@ -18,7 +18,7 @@ def dyn_array_new :: 'a dynamic_array heap_monad = dyn_array_new = bind (array_n
 
 def double_length_fun :: 'a list × nat ⇒ 'a list × nat = double_length_fun p = (array_copy (fst p) (repeat (undefined::'a) (2 * snd p + 1)) (snd p), snd p) [hint_rewrite]
 
-def double_length :: 'a dynamic_array ⇒ 'a dynamic_array heap_monad = double_length d = bind (array_len (aref d)) (λam. bind (array_new (2 * am + 1) (undefined::'a)) (λp. bind (array_copy_imp (aref d) p am) (λu. return (Dyn_Array am p)))) [hint_rewrite]
+def double_length :: 'a dynamic_array ⇒ 'a dynamic_array heap_monad = double_length d = bind (array_len (aref d)) (λam. bind (array_new (2 * am + 1) (undefined::'a)) (λp. bind (array_copy_impl (aref d) p am) (λu. return (Dyn_Array am p)))) [hint_rewrite]
 
 def push_array_basic_fun :: 'a ⇒ 'a list × nat ⇒ 'a list × nat = push_array_basic_fun x p = (list_update (fst p) (snd p) x, snd p + 1) [hint_rewrite]
 

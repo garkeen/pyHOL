@@ -1274,42 +1274,6 @@ proof
   nat_norm goal=5
 qed
 
-theorem add_opp_r
-  fixes m :: int, n :: int
-  prop n + -m = n - m
-
-theorem sub_0_l
-  fixes n :: int
-  prop 0 - n = -n
-
-theorem sub_diag
-  fixes n :: int
-  prop n - n = 0
-
-theorem add_opp_diag_l
-  fixes n :: int
-  prop -n + n = 0
-
-theorem add_opp_diag_r
-  fixes n :: int
-  prop n + -n = 0
-
-theorem add_opp_l
-  fixes m :: int, n :: int
-  prop -m + n = n - m
-
-theorem add_sub_assoc
-  fixes m :: int, n :: int, p :: int
-  prop n + (m - p) = n + m - p
-
-theorem opp_involutive
-  fixes n :: int
-  prop --n = n
-
-theorem opp_add_distr
-  fixes m :: int, n :: int
-  prop -(n + m) = -n + -m
-
 theorem opp_sub_distr
   fixes m :: int, n :: int
   prop -(n - m) = -n + m
@@ -1346,290 +1310,266 @@ qed
 theorem opp_inj
   fixes m :: int, n :: int
   prop -n = -m --> n = m
+proof
+  ← intro goal=0
+    #[1] -n = -m
+    #[2] n = m
+  cut "n + -m = 0" goal=2
+    #[3] n + -m = 0
+  → rewrite eq_sym_eq sym=false target=fact goal=3 facts=[1]
+    #[4] -m = -n
+  ← rewrite source=prev goal=3 facts=[4]
+    #[5] n + -n = 0
+  ← rule int_uminus_add goal=5
+    #[6] n + -n = 0
+  ← rule int_add_cancel_right param_z=-m goal=2
+    #[7] n + -m = m + -m
+  → forward int_uminus_add param_x=m goal=7
+    #[8] m + -m = 0
+  → rewrite eq_sym_eq sym=false target=fact goal=7 facts=[8]
+    #[9] 0 = m + -m
+  ← rewrite source=prev goal=7 facts=[3]
+qed
 
 theorem opp_inj_wd
   fixes m :: int, n :: int
   prop -n = -m <--> n = m
+proof
+  ← rule iff_i goal=0
+    #[1] -n = -m --> n = m
+    #[2] n = m --> -n = -m
+  ← intro goal=1
+    #[3] -n = -m
+    #[4] n = m
+  ← rule opp_inj goal=4 facts=[3]
+  ← intro goal=2
+    #[5] n = m
+    #[6] -n = -m
+  ← rewrite source=prev goal=6 facts=[5]
+qed
 
 theorem eq_opp_l
   fixes m :: int, n :: int
   prop -n = m <--> n = -m
+proof
+  ← rule iff_i goal=0
+    #[1] -n = m --> n = -m
+    #[2] n = -m --> -n = m
+  ← intro goal=1
+    #[3] -n = m
+    #[4] n = -m
+  cut "n + m = 0" goal=4
+    #[5] n + m = 0
+  → rewrite eq_sym_eq sym=false target=fact goal=5 facts=[3]
+    #[6] m = -n
+  ← rewrite source=prev goal=5 facts=[6]
+    #[7] n + -n = 0
+  ← rule int_uminus_add goal=7
+    #[8] n + -n = 0
+  cut "m + n = 0" goal=4
+    #[9] m + n = 0
+  ← rewrite int_add_comm goal=9
+  ← rule int_uminus_unique param_x=m param_y=n goal=4 facts=[9]
+  ← intro goal=2
+    #[10] n = -m
+    #[11] -n = m
+  cut "m + n = 0" goal=11
+    #[12] m + n = 0
+  ← rewrite source=prev goal=12 facts=[10]
+    #[13] m + -m = 0
+  ← rule int_uminus_add param_x=m goal=13
+    #[14] m + -m = 0
+  cut "n + m = 0" goal=11
+    #[15] n + m = 0
+  ← rewrite int_add_comm goal=15
+  → forward int_uminus_unique param_x=n param_y=m goal=11 facts=[15]
+    #[16] m = -n
+  → rewrite eq_sym_eq sym=false target=fact goal=11 facts=[16]
+qed
 
 theorem eq_opp_r
   fixes m :: int, n :: int
   prop n = -m <--> -n = m
+proof
+  ← rewrite eq_sym_eq sym=false goal=0
+    #[1] -n = m <--> n = -m
+  ← rule eq_opp_l goal=1
+qed
 
 theorem int_sub_add_distr
   fixes m :: int, n :: int, p :: int
   prop n - (m + p) = n - m - p
+proof
+  ← rewrite int_minus_def goal=0
+    #[1] n + -(m + p) = n - m + -p
+  ← rewrite int_minus_def goal=1
+    #[2] n + -(m + p) = n + -m + -p
+  cut "-(m + p) = -m + -p" goal=2
+    #[3] -(m + p) = -m + -p
+  → forward int_class_rep param_x=m goal=3
+    #[4] int_class (int_rep m) = m
+  → forward int_class_rep param_x=p goal=3
+    #[5] int_class (int_rep p) = p
+  → rewrite eq_sym_eq sym=false target=fact goal=3 facts=[4]
+    #[6] m = int_class (int_rep m)
+  → rewrite eq_sym_eq sym=false target=fact goal=3 facts=[5]
+    #[7] p = int_class (int_rep p)
+  ← rewrite source=prev goal=3 facts=[6]
+    #[8] -(int_class (int_rep m) + p) = -(int_class (int_rep m)) + -p
+  ← rewrite source=prev goal=8 facts=[7]
+    #[9] -(int_class (int_rep m) + int_class (int_rep p)) = -(int_class (int_rep m)) + -(int_class (int_rep p))
+  ← rewrite int_add_class goal=9
+    #[10] -(int_class (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p)))) = -(int_class (int_rep m)) + -(int_class (int_rep p))
+  ← rewrite int_neg_class goal=10
+    #[11] int_class (Pair (snd (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p)))) (fst (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))))) = int_class (Pair (snd (int_rep m)) (fst (int_rep m))) + int_class (Pair (snd (int_rep p)) (fst (int_rep p)))
+  ← rewrite int_add_class goal=11
+    #[12] int_class (Pair (snd (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p)))) (fst (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))))) = int_class (Pair (fst (Pair (snd (int_rep m)) (fst (int_rep m))) + fst (Pair (snd (int_rep p)) (fst (int_rep p)))) (snd (Pair (snd (int_rep m)) (fst (int_rep m))) + snd (Pair (snd (int_rep p)) (fst (int_rep p)))))
+  ← rule int_class_rel goal=12
+    #[13] int_rel (Pair (snd (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p)))) (fst (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))))) (Pair (fst (Pair (snd (int_rep m)) (fst (int_rep m))) + fst (Pair (snd (int_rep p)) (fst (int_rep p)))) (snd (Pair (snd (int_rep m)) (fst (int_rep m))) + snd (Pair (snd (int_rep p)) (fst (int_rep p)))))
+  ← rewrite int_rel_def goal=13
+    #[14] fst (Pair (snd (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p)))) (fst (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))))) + snd (Pair (fst (Pair (snd (int_rep m)) (fst (int_rep m))) + fst (Pair (snd (int_rep p)) (fst (int_rep p)))) (snd (Pair (snd (int_rep m)) (fst (int_rep m))) + snd (Pair (snd (int_rep p)) (fst (int_rep p))))) = fst (Pair (fst (Pair (snd (int_rep m)) (fst (int_rep m))) + fst (Pair (snd (int_rep p)) (fst (int_rep p)))) (snd (Pair (snd (int_rep m)) (fst (int_rep m))) + snd (Pair (snd (int_rep p)) (fst (int_rep p))))) + snd (Pair (snd (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p)))) (fst (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p)))))
+  ← rewrite fst_def_1 goal=14
+    #[15] snd (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p))) + snd (Pair (snd (int_rep m) + snd (int_rep p)) (snd (Pair (snd (int_rep m)) (fst (int_rep m))) + snd (Pair (snd (int_rep p)) (fst (int_rep p))))) = fst (Pair (snd (int_rep m)) (fst (int_rep m))) + fst (Pair (snd (int_rep p)) (fst (int_rep p))) + snd (Pair (snd (Pair (fst (int_rep m) + fst (int_rep p)) (snd (int_rep m) + snd (int_rep p)))) (fst (int_rep m) + fst (int_rep p)))
+  ← rewrite snd_def_1 goal=15
+    #[16] snd (int_rep m) + snd (int_rep p) + (snd (Pair (snd (int_rep m)) (fst (int_rep m))) + snd (Pair (snd (int_rep p)) (fst (int_rep p)))) = fst (Pair (snd (int_rep m)) (fst (int_rep m))) + fst (Pair (snd (int_rep p)) (fst (int_rep p))) + (fst (int_rep m) + fst (int_rep p))
+  ← rewrite fst_def_1 goal=16
+    #[17] snd (int_rep m) + snd (int_rep p) + (snd (Pair (snd (int_rep m)) (fst (int_rep m))) + snd (Pair (snd (int_rep p)) (fst (int_rep p)))) = snd (int_rep m) + snd (int_rep p) + (fst (int_rep m) + fst (int_rep p))
+  ← rewrite snd_def_1 goal=17
+  ← rewrite source=prev goal=2 facts=[3]
+    #[18] n + (-m + -p) = n + -m + -p
+  ← rewrite int_add_assoc goal=18
+qed
 
 theorem int_sub_sub_distr
   fixes m :: int, n :: int, p :: int
   prop n - (m - p) = n - m + p
-
-theorem sub_opp_l
-  fixes m :: int, n :: int
-  prop -n - m = -m - n
-
-theorem sub_opp_r
-  fixes m :: int, n :: int
-  prop n - -m = n + m
-
-theorem add_sub_swap
-  fixes m :: int, n :: int, p :: int
-  prop n + m - p = n - p + m
+proof
+  ← rewrite int_minus_def goal=0
+    #[1] n + -(m - p) = n + -m + p
+  ← rewrite opp_sub_distr goal=1
+    #[2] n + (-m + p) = n + -m + p
+  ← rewrite int_add_assoc goal=2
+qed
 
 theorem sub_cancel_l
   fixes m :: int, n :: int, p :: int
   prop n - m = n - p <--> m = p
+proof
+  ← rule iff_i goal=0
+    #[1] n - m = n - p --> m = p
+    #[2] m = p --> n - m = n - p
+  ← intro goal=1
+    #[3] n - m = n - p
+    #[4] m = p
+  ← rule opp_inj goal=4
+    #[5] -m = -p
+  ← rule int_add_cancel_left param_x=n goal=5
+    #[6] n + -m = n + -p
+  ← rewrite int_minus_def sym=true goal=6
+  ← intro goal=2
+    #[7] m = p
+    #[8] n - m = n - p
+  ← rewrite source=prev goal=8 facts=[7]
+qed
 
 theorem sub_cancel_r
   fixes m :: int, n :: int, p :: int
   prop n - p = m - p <--> n = m
-
-theorem add_move_l
-  fixes m :: int, n :: int, p :: int
-  prop n + m = p <--> m = p - n
-
-theorem add_move_r
-  fixes m :: int, n :: int, p :: int
-  prop n + m = p <--> n = p - m
-
-theorem sub_move_l
-  fixes m :: int, n :: int, p :: int
-  prop n - m = p <--> -m = p - n
+proof
+  ← rule iff_i goal=0
+    #[1] n - p = m - p --> n = m
+    #[2] n = m --> n - p = m - p
+  ← intro goal=1
+    #[3] n - p = m - p
+    #[4] n = m
+  ← rule int_add_cancel_right param_z=-p goal=4
+    #[5] n + -p = m + -p
+  ← rewrite int_minus_def sym=true goal=5
+  ← intro goal=2
+    #[6] n = m
+    #[7] n - p = m - p
+  ← rewrite source=prev goal=7 facts=[6]
+qed
 
 theorem add_move_0_1
   fixes m :: int, n :: int
   prop n + m = 0 <--> m = -n
+proof
+  ← rule iff_i goal=0
+    #[1] n + m = 0 --> m = -n
+    #[2] m = -n --> n + m = 0
+  ← intro goal=1
+    #[3] n + m = 0
+    #[4] m = -n
+  ← rule int_uminus_unique param_x=n param_y=m goal=4 facts=[3]
+  ← intro goal=2
+    #[5] m = -n
+    #[6] n + m = 0
+  ← rewrite source=prev goal=6 facts=[5]
+    #[7] n + -n = 0
+  ← rule int_uminus_add param_x=n goal=7
+    #[8] n + -n = 0
+qed
 
 theorem add_move_0_r
   fixes m :: int, n :: int
   prop n + m = 0 <--> n = -m
+proof
+  ← rule iff_i goal=0
+    #[1] n + m = 0 --> n = -m
+    #[2] n = -m --> n + m = 0
+  ← intro goal=1
+    #[3] n + m = 0
+    #[4] n = -m
+  cut "m + n = 0" goal=4
+    #[5] m + n = 0
+  ← rewrite int_add_comm goal=5
+  ← rule int_uminus_unique param_x=m param_y=n goal=4 facts=[5]
+  ← intro goal=2
+    #[6] n = -m
+    #[7] n + m = 0
+  ← rewrite source=prev goal=7 facts=[6]
+    #[8] -m + m = 0
+  ← rewrite int_add_comm goal=8
+    #[9] m + -m = 0
+  ← rule int_uminus_add param_x=m goal=9
+    #[10] m + -m = 0
+qed
 
 theorem sub_move_0_l
   fixes m :: int, n :: int
-  prop n - m = 0 <--> -m = n
+  prop n - m = 0 <--> -m = -n
+proof
+  ← rewrite int_minus_def goal=0
+  ← rewrite add_move_0_1 param_m=-m param_n=n goal=1
+qed
 
 theorem int_sub_move_0_r
   fixes m :: int, n :: int
   prop n - m = 0 <--> n = m
-
-theorem add_simpl_l
-  fixes m :: int, n :: int
-  prop n + m - n = m
-
-theorem sub_simpl_l
-  fixes m :: int, n :: int
-  prop -n - m + n = -m
-
-theorem sub_simp_r
-  fixes m :: int, n :: int
-  prop n - m + m = n
-
-theorem add_add_simpl_l_l
-  fixes m :: int, n :: int, p :: int
-  prop n + m - (n + p) = m - p
-
-theorem add_add_simpl_l_r
-  fixes m :: int, n :: int, p :: int
-  prop n + m - (p + n) = m - p
-
-theorem add_add_simpl_r_l
-  fixes m :: int, n :: int, p :: int
-  prop n + m - (m + p) = n - p
-
-theorem add_add_simpl_r_r
-  fixes m :: int, n :: int, p :: int
-  prop n + m - (p + m) = n - p
-
-theorem sub_add_simpl_r_l
-  fixes m :: int, n :: int, p :: int
-  prop n - m + (m + p) = n + p
-
-theorem sub_add_simpl_r_r
-  fixes m :: int, n :: int, p :: int
-  prop n - m + (p + m) = n + p
-
-theorem add_neg_neg
-  fixes m :: int, n :: int
-  prop n < 0 --> m < 0 --> n + m < 0
-
-theorem add_neg_nonpos
-  fixes m :: int, n :: int
-  prop n < 0 --> m <= 0 --> n + m < 0
-
-theorem add_nonpos_neg
-  fixes m :: int, n :: int
-  prop n <= 0 --> m < 0 --> n + m < 0
-
-theorem add_nonpos_nonpos
-  fixes m :: int, n :: int
-  prop n <= 0 --> m <= 0 --> n + m <= 0
-
-theorem lt_0_sub
-  fixes m :: int, n :: int
-  prop 0 < m - n <--> n < m
-
-theorem le_0_sub
-  fixes m :: int, n :: int
-  prop 0 <= m - n <--> n <= m
-
-theorem opp_lt_mono
-  fixes m :: int, n :: int
-  prop n < m <--> -m < -n
-
-theorem opp_le_mono
-  fixes m :: int, n :: int
-  prop n <= m <--> -m <= -n
-
-theorem opp_pos_neg
-  fixes m :: int, n :: int
-  prop 0 < -n <--> n < 0
-
-theorem opp_neg_pos
-  fixes m :: int, n :: int
-  prop -n < 0 <--> 0 < n
-
-theorem opp_nonneg_nonpos
-  fixes m :: int, n :: int
-  prop 0 <= -n <--> n <= 0
-
-theorem opp_nonpos_nonneg
-  fixes n :: int
-  prop -n <= 0 <--> 0 <= n
-
-theorem sub_lt_mono_l
-  fixes m :: int, n :: int, p :: int
-  prop n < m <--> p - m < p - n
-
-theorem sub_lt_mono_r
-  fixes m :: int, n :: int, p :: int
-  prop n < m <--> n - p < m - p
-
-theorem sub_lt_mono
-  fixes m :: int, n :: int, p :: int, q :: int
-  prop n < m --> q < p --> n - p < m - q
-
-theorem sub_le_mono_l
-  fixes m :: int, n :: int, p :: int
-  prop n <= m <--> p - m <= p - n
-
-theorem sub_le_mono_r
-  fixes m :: int, n :: int, p :: int
-  prop n <= m <--> n - p <= m - p
-
-theorem sub_le_mono
-  fixes m :: int, n :: int, p :: int, q :: int
-  prop n <= m --> q <= p --> n - p <= m - q
-
-theorem sub_lt_le_mono
-  fixes m :: int, n :: int, p :: int, q :: int
-  prop n < m --> q <= p --> n - p < m - q
-
-theorem sub_le_lt_mono
-  fixes m :: int, n :: int, p :: int, q :: int
-  prop n <= m --> q < p --> n - p < m - q
-
-theorem le_lt_sub_lt
-  fixes m :: int, n :: int, p :: int, q :: int
-  prop n <= m --> p - n < q - m --> p < q
-
-theorem lt_le_sub_lt
-  fixes m :: int, n :: int, p :: int, q :: int
-  prop n < m --> p - n <= q - m --> p < q
-
-theorem le_le_sub_lt
-  fixes m :: int, n :: int, p :: int, q :: int
-  prop n <= m --> p - n <= q - m --> p < q
-
-theorem lt_add_lt_sub_r
-  fixes m :: int, n :: int, p :: int
-  prop n + p < m <--> n < m - p
-
-theorem le_add_le_sub_r
-  fixes m :: int, n :: int, p :: int
-  prop n + p <= m <--> n <= m - p
-
-theorem lt_add_lt_sub_l
-  fixes m :: int, n :: int, p :: int
-  prop n + p < m <--> p < m - n
-
-theorem le_add_le_sub_l
-  fixes m :: int, n :: int, p :: int
-  prop n + p <= m <--> p <= m - n
-
-theorem lt_sub_lt_add_r
-  fixes m :: int, n :: int, p :: int
-  prop n - p < m <--> n < m + p
-
-theorem le_sub_le_add_r
-  fixes m :: int, n :: int, p :: int
-  prop n - p <= m <--> n <= m + p
-
-theorem lt_sub_lt_add_l
-  fixes m :: int, n :: int, p :: int
-  prop n - m < p <--> n < m + p
-
-theorem le_sub_le_add_l
-  fixes m :: int, n :: int, p :: int
-  prop n - m <= p <--> n <= m + p
-
-theorem lt_sub_lt_add
-  fixes m :: int, n :: int, p :: int, q :: int
-  prop n - m < p - q <--> n + q < m + p
-
-theorem le_sub_le_add
-  fixes m :: int, n :: int, p :: int, q :: int
-  prop n - m <= p - q <--> n + q <= m + p
-
-theorem lt_sub_pos
-  fixes m :: int, n :: int
-  prop 0 < m <--> n - m < n
-
-theorem le_sub_nonneg
-  fixes m :: int, n :: int
-  prop 0 <= m <--> n - m <= n
-
-theorem sub_lt_cases
-  fixes m :: int, n :: int, p :: int, q :: int
-  prop n - m < p - q --> n < m | q < p
-
-theorem sub_le_cases
-  fixes m :: int, n :: int, p :: int, q :: int
-  prop n - m <= p - q --> n <= m | q <= p
-
-theorem sub_neg_cases
-  fixes m :: int, n :: int
-  prop n - m < 0 --> n < 0 | 0 < m
-
-theorem sub_pos_cases
-  fixes m :: int, n :: int
-  prop 0 < n - m --> 0 < n | m < 0
-
-theorem sub_nonpos_cases
-  fixes m :: int, n :: int
-  prop n - m <= 0 --> n <= 0 | 0 <= m
-
-theorem sub_nonneg_cases
-  fixes m :: int, n :: int
-  prop 0 <= n - m --> 0 <= n | m <= 0
-
-theorem neg_pos_cases
-  fixes n :: int
-  prop ~(n = 0) <--> n < 0 | n > 0
-
-theorem nonpos_pos_cases
-  fixes n :: int
-  prop n <= 0 | n > 0
-
-theorem neg_nonneg_cases
-  fixes n :: int
-  prop n < 0 | n >= 0
-
-theorem nonpos_nonneg_cases
-  fixes n :: int
-  prop n <= 0 | n >= 0
+proof
+  ← rule iff_i goal=0
+    #[1] n - m = 0 --> n = m
+    #[2] n = m --> n - m = 0
+  ← intro goal=2
+    #[3] n = m
+    #[4] n - m = 0
+  ← rewrite int_minus_def goal=4
+    #[5] n + -m = 0
+  ← rewrite source=prev goal=5 facts=[3]
+    #[6] m + -m = 0
+  ← rewrite int_uminus_add goal=6
+    #[7] m + -m = 0
+  ← intro goal=1
+    #[8] n - m = 0
+    #[9] n = m
+  → rewrite int_minus_def target=fact goal=9 facts=[8]
+    #[10] n + -m = 0
+  cut "n + -m = m + -m" goal=9
+    #[11] n + -m = m + -m
+  ← rewrite int_uminus_add goal=11
+  ← rule int_add_cancel_right goal=9 facts=[11]
+qed
 
 theorem int_mul_0_r
   fixes n :: int
@@ -1665,6 +1605,45 @@ qed
 theorem int_mul_add_distr_r
   fixes m :: int, n :: int, p :: int
   prop (n + m) * p = n * p + m * p
+proof
+  → forward int_class_rep param_x=n goal=0
+    #[1] int_class (int_rep n) = n
+  → forward int_class_rep param_x=m goal=0
+    #[2] int_class (int_rep m) = m
+  → forward int_class_rep param_x=p goal=0
+    #[3] int_class (int_rep p) = p
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[1]
+    #[4] n = int_class (int_rep n)
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[2]
+    #[5] m = int_class (int_rep m)
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[3]
+    #[6] p = int_class (int_rep p)
+  ← rewrite source=prev goal=0 facts=[4]
+    #[7] (int_class (int_rep n) + m) * p = int_class (int_rep n) * p + m * p
+  ← rewrite source=prev goal=7 facts=[5]
+    #[8] (int_class (int_rep n) + int_class (int_rep m)) * p = int_class (int_rep n) * p + int_class (int_rep m) * p
+  ← rewrite source=prev goal=8 facts=[6]
+    #[9] (int_class (int_rep n) + int_class (int_rep m)) * int_class (int_rep p) = int_class (int_rep n) * int_class (int_rep p) + int_class (int_rep m) * int_class (int_rep p)
+  ← rewrite int_add_class goal=9
+    #[10] int_class (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * int_class (int_rep p) = int_class (int_rep n) * int_class (int_rep p) + int_class (int_rep m) * int_class (int_rep p)
+  ← rewrite int_mul_class goal=10
+    #[11] int_class (Pair (fst (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * fst (int_rep p) + snd (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * snd (int_rep p)) (fst (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * snd (int_rep p) + snd (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * fst (int_rep p))) = int_class (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p))) + int_class (Pair (fst (int_rep m) * fst (int_rep p) + snd (int_rep m) * snd (int_rep p)) (fst (int_rep m) * snd (int_rep p) + snd (int_rep m) * fst (int_rep p)))
+  ← rewrite int_add_class goal=11
+    #[12] int_class (Pair (fst (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * fst (int_rep p) + snd (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * snd (int_rep p)) (fst (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * snd (int_rep p) + snd (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * fst (int_rep p))) = int_class (Pair (fst (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p))) + fst (Pair (fst (int_rep m) * fst (int_rep p) + snd (int_rep m) * snd (int_rep p)) (fst (int_rep m) * snd (int_rep p) + snd (int_rep m) * fst (int_rep p)))) (snd (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p))) + snd (Pair (fst (int_rep m) * fst (int_rep p) + snd (int_rep m) * snd (int_rep p)) (fst (int_rep m) * snd (int_rep p) + snd (int_rep m) * fst (int_rep p)))))
+  ← rule int_class_rel goal=12
+    #[13] int_rel (Pair (fst (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * fst (int_rep p) + snd (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * snd (int_rep p)) (fst (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * snd (int_rep p) + snd (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * fst (int_rep p))) (Pair (fst (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p))) + fst (Pair (fst (int_rep m) * fst (int_rep p) + snd (int_rep m) * snd (int_rep p)) (fst (int_rep m) * snd (int_rep p) + snd (int_rep m) * fst (int_rep p)))) (snd (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p))) + snd (Pair (fst (int_rep m) * fst (int_rep p) + snd (int_rep m) * snd (int_rep p)) (fst (int_rep m) * snd (int_rep p) + snd (int_rep m) * fst (int_rep p)))))
+  ← rewrite int_rel_def goal=13
+    #[14] fst (Pair (fst (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * fst (int_rep p) + snd (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * snd (int_rep p)) (fst (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * snd (int_rep p) + snd (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * fst (int_rep p))) + snd (Pair (fst (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p))) + fst (Pair (fst (int_rep m) * fst (int_rep p) + snd (int_rep m) * snd (int_rep p)) (fst (int_rep m) * snd (int_rep p) + snd (int_rep m) * fst (int_rep p)))) (snd (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p))) + snd (Pair (fst (int_rep m) * fst (int_rep p) + snd (int_rep m) * snd (int_rep p)) (fst (int_rep m) * snd (int_rep p) + snd (int_rep m) * fst (int_rep p))))) = fst (Pair (fst (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p))) + fst (Pair (fst (int_rep m) * fst (int_rep p) + snd (int_rep m) * snd (int_rep p)) (fst (int_rep m) * snd (int_rep p) + snd (int_rep m) * fst (int_rep p)))) (snd (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p))) + snd (Pair (fst (int_rep m) * fst (int_rep p) + snd (int_rep m) * snd (int_rep p)) (fst (int_rep m) * snd (int_rep p) + snd (int_rep m) * fst (int_rep p))))) + snd (Pair (fst (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * fst (int_rep p) + snd (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * snd (int_rep p)) (fst (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * snd (int_rep p) + snd (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * fst (int_rep p)))
+  ← rewrite fst_def_1 goal=14
+    #[15] fst (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * fst (int_rep p) + snd (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * snd (int_rep p) + snd (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p) + (fst (int_rep m) * fst (int_rep p) + snd (int_rep m) * snd (int_rep p))) (snd (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p))) + snd (Pair (fst (int_rep m) * fst (int_rep p) + snd (int_rep m) * snd (int_rep p)) (fst (int_rep m) * snd (int_rep p) + snd (int_rep m) * fst (int_rep p))))) = fst (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p))) + fst (Pair (fst (int_rep m) * fst (int_rep p) + snd (int_rep m) * snd (int_rep p)) (fst (int_rep m) * snd (int_rep p) + snd (int_rep m) * fst (int_rep p))) + snd (Pair ((fst (int_rep n) + fst (int_rep m)) * fst (int_rep p) + snd (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * snd (int_rep p)) ((fst (int_rep n) + fst (int_rep m)) * snd (int_rep p) + snd (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * fst (int_rep p)))
+  ← rewrite snd_def_1 goal=15
+    #[16] fst (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * fst (int_rep p) + (snd (int_rep n) + snd (int_rep m)) * snd (int_rep p) + (snd (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p))) + snd (Pair (fst (int_rep m) * fst (int_rep p) + snd (int_rep m) * snd (int_rep p)) (fst (int_rep m) * snd (int_rep p) + snd (int_rep m) * fst (int_rep p)))) = fst (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p))) + fst (Pair (fst (int_rep m) * fst (int_rep p) + snd (int_rep m) * snd (int_rep p)) (fst (int_rep m) * snd (int_rep p) + snd (int_rep m) * fst (int_rep p))) + ((fst (int_rep n) + fst (int_rep m)) * snd (int_rep p) + snd (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * fst (int_rep p))
+  ← rewrite fst_def_1 goal=16
+    #[17] (fst (int_rep n) + fst (int_rep m)) * fst (int_rep p) + (snd (int_rep n) + snd (int_rep m)) * snd (int_rep p) + (snd (Pair (fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p)) (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p))) + snd (Pair (fst (int_rep m) * fst (int_rep p) + snd (int_rep m) * snd (int_rep p)) (fst (int_rep m) * snd (int_rep p) + snd (int_rep m) * fst (int_rep p)))) = fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p) + (fst (int_rep m) * fst (int_rep p) + snd (int_rep m) * snd (int_rep p)) + ((fst (int_rep n) + fst (int_rep m)) * snd (int_rep p) + snd (Pair (fst (int_rep n) + fst (int_rep m)) (snd (int_rep n) + snd (int_rep m))) * fst (int_rep p))
+  ← rewrite snd_def_1 goal=17
+    #[18] (fst (int_rep n) + fst (int_rep m)) * fst (int_rep p) + (snd (int_rep n) + snd (int_rep m)) * snd (int_rep p) + (fst (int_rep n) * snd (int_rep p) + snd (int_rep n) * fst (int_rep p) + (fst (int_rep m) * snd (int_rep p) + snd (int_rep m) * fst (int_rep p))) = fst (int_rep n) * fst (int_rep p) + snd (int_rep n) * snd (int_rep p) + (fst (int_rep m) * fst (int_rep p) + snd (int_rep m) * snd (int_rep p)) + ((fst (int_rep n) + fst (int_rep m)) * snd (int_rep p) + (snd (int_rep n) + snd (int_rep m)) * fst (int_rep p))
+  nat_norm goal=18
+qed
 
 theorem int_mul_add_distr_l
   fixes m :: int, n :: int, p :: int
@@ -1740,61 +1719,74 @@ proof
   nat_norm goal=12
 qed
 
-theorem mul_shuffle0
-  fixes m :: int, n :: int, p :: int
-  prop n * m * p = n * p * m
-
-theorem mul_shuffle1
-  fixes m :: int, n :: int, p :: int, q :: int
-  prop n * m * (p * q) = n * p * (m * q)
-
-theorem mul_shuffle2
-  fixes m :: int, n :: int, p :: int, q :: int
-  prop n * m * (p * q) = n * q * (m * p)
-
-theorem mul_shuffle3
-  fixes m :: int, n :: int, p :: int, q :: int
-  prop n * (m * p) = m * (n * p)
-
-theorem mul_opp_l
-  fixes m :: int, n :: int
-  prop -n * m = -(n * m)
-
-theorem mul_opp_r
-  fixes m :: int, n :: int
-  prop n * -m = -(n * m)
-
-theorem mul_opp_opp
-  fixes m :: int, n :: int
-  prop -n * -m = n * m
-
-theorem mul_opp_comm
-  fixes m :: int, n :: int
-  prop -n * m = n * -m
-
-theorem mul_sub_distr_l
-  fixes m :: int, n :: int, p :: int
-  prop n * (m - p) = n * m - n * p
-
-theorem mul_sub_distr_r
-  fixes m :: int, n :: int, p :: int
-  prop (n - m) * p = n * p - m * p
-
 theorem int_poly_neg1
   fixes m :: int
   prop -m = -1 * m
+proof
+  → forward int_class_rep param_x=m goal=0
+    #[1] int_class (int_rep m) = m
+  → rewrite eq_sym_eq sym=false target=fact goal=0 facts=[1]
+    #[2] m = int_class (int_rep m)
+  → forward int_one_class goal=0
+    #[3] 1 = int_class (Pair 1 0)
+  ← rewrite source=prev goal=0 facts=[2]
+    #[4] -(int_class (int_rep m)) = -1 * int_class (int_rep m)
+  ← rewrite source=prev goal=4 facts=[3]
+    #[5] -(int_class (int_rep m)) = -(int_class (Pair 1 0)) * int_class (int_rep m)
+  ← rewrite int_neg_class goal=5
+    #[6] int_class (Pair (snd (int_rep m)) (fst (int_rep m))) = int_class (Pair (snd (Pair (1::nat) 0)) (fst (Pair 1 (0::nat)))) * int_class (int_rep m)
+  ← rewrite int_mul_class goal=6
+  ← rule int_class_rel goal=7
+  ← rewrite int_rel_def goal=8
+  ← rewrite fst_def_1 goal=9
+  ← rewrite snd_def_1 goal=10
+  ← rewrite fst_def_1 goal=11
+  ← rewrite snd_def_1 goal=12
+  nat_norm goal=13
+qed
 
 theorem int_poly_neg2
   fixes m :: int, n :: int
   prop m - n = m + -1 * n
-
-theorem int_power_1
-  fixes m :: int
-  prop m ^ (1::int) = m
+proof
+  ← rewrite int_minus_def goal=0
+    #[1] m + -n = m + -1 * n
+  → forward int_poly_neg1 param_m=n goal=1
+    #[2] -n = -1 * n
+  ← rewrite source=prev goal=1 facts=[2]
+qed
 
 theorem int_power_add
   fixes m :: int, p :: nat, q :: nat
   prop m ^ (p + q) = m ^ p * m ^ q
+proof
+  ← induct q nat_induct goal=0
+    #[1] m ^ (p + 0) = m ^ p * m ^ (0::nat)
+    #[2] !n. m ^ (p + n) = m ^ p * m ^ n --> m ^ (p + Suc n) = m ^ p * m ^ Suc n
+  ← rewrite int_nat_power_def_1 sym=false goal=1
+    #[3] m ^ (p + 0) = m ^ p * 1
+  ← rewrite int_mul_1_r sym=false goal=3
+    #[4] m ^ (p + 0) = m ^ p
+  ← rewrite add_0_right sym=false goal=4
+  ← intro n goal=2
+    #[5] _VAR n
+    #[6] m ^ (p + n) = m ^ p * m ^ n
+    #[7] m ^ (p + Suc n) = m ^ p * m ^ Suc n
+  ← rewrite add_suc_right sym=false goal=7
+    #[8] m ^ Suc (p + n) = m ^ p * m ^ Suc n
+  ← rewrite int_nat_power_def_2 sym=false goal=8
+    #[9] m * m ^ (p + n) = m ^ p * (m * m ^ n)
+  ← rewrite source=prev goal=9 facts=[6]
+    #[10] m * (m ^ p * m ^ n) = m ^ p * (m * m ^ n)
+  ← rewrite int_mult_assoc goal=10
+    #[11] m * m ^ p * m ^ n = m ^ p * m * m ^ n
+  cut "m * m ^ p = m ^ p * m" goal=11
+    #[12] m * m ^ p = m ^ p * m
+  ← rule int_mult_comm goal=12
+    #[13] m * m ^ p = m ^ p * m
+  ← rewrite source=prev goal=11 facts=[13]
+    #[14] m * m ^ p * m ^ n = m ^ p * m * m ^ n
+qed
 
 theorem int_add_0_right
   fixes n :: int
@@ -1871,10 +1863,6 @@ proof
   nat_norm goal=12
 qed
 
-theorem int_sub_n_0
-  fixes n :: int
-  prop n - 0 = n
-
 theorem int_mul_0_l
   fixes n :: int
   prop 0 * n = 0
@@ -1909,6 +1897,239 @@ qed
 theorem int_pow_1_r
   fixes n :: int
   prop n ^ (1::nat) = n
+proof
+  ← rewrite nat_one_def sym=false goal=0
+    #[1] n ^ Suc 0 = n
+  ← rewrite int_nat_power_def_2 sym=false goal=1
+    #[2] n * n ^ (0::nat) = n
+  ← rewrite int_nat_power_def_1 sym=false goal=2
+    #[3] n * 1 = n
+  ← rewrite int_mul_1_r sym=false goal=3
+qed
+
+theorem add_opp_r
+  fixes m :: int, n :: int
+  prop n + -m = n - m
+proof
+  int_norm goal=0
+qed
+
+theorem sub_0_l
+  fixes n :: int
+  prop 0 - n = -n
+proof
+  int_norm goal=0
+qed
+
+theorem sub_diag
+  fixes n :: int
+  prop n - n = 0
+proof
+  int_norm goal=0
+qed
+
+theorem add_opp_diag_l
+  fixes n :: int
+  prop -n + n = 0
+proof
+  int_norm goal=0
+qed
+
+theorem add_opp_diag_r
+  fixes n :: int
+  prop n + -n = 0
+proof
+  int_norm goal=0
+qed
+
+theorem add_opp_l
+  fixes m :: int, n :: int
+  prop -m + n = n - m
+proof
+  int_norm goal=0
+qed
+
+theorem add_sub_assoc
+  fixes m :: int, n :: int, p :: int
+  prop n + (m - p) = n + m - p
+proof
+  int_norm goal=0
+qed
+
+theorem opp_involutive
+  fixes n :: int
+  prop --n = n
+proof
+  int_norm goal=0
+qed
+
+theorem opp_add_distr
+  fixes m :: int, n :: int
+  prop -(n + m) = -n + -m
+proof
+  int_norm goal=0
+qed
+
+theorem sub_opp_l
+  fixes m :: int, n :: int
+  prop -n - m = -m - n
+proof
+  int_norm goal=0
+qed
+
+theorem sub_opp_r
+  fixes m :: int, n :: int
+  prop n - -m = n + m
+proof
+  int_norm goal=0
+qed
+
+theorem add_sub_swap
+  fixes m :: int, n :: int, p :: int
+  prop n + m - p = n - p + m
+proof
+  int_norm goal=0
+qed
+
+theorem add_simpl_l
+  fixes m :: int, n :: int
+  prop n + m - n = m
+proof
+  int_norm goal=0
+qed
+
+theorem sub_simpl_l
+  fixes m :: int, n :: int
+  prop -n - m + n = -m
+proof
+  int_norm goal=0
+qed
+
+theorem sub_simp_r
+  fixes m :: int, n :: int
+  prop n - m + m = n
+proof
+  int_norm goal=0
+qed
+
+theorem add_add_simpl_l_l
+  fixes m :: int, n :: int, p :: int
+  prop n + m - (n + p) = m - p
+proof
+  int_norm goal=0
+qed
+
+theorem add_add_simpl_l_r
+  fixes m :: int, n :: int, p :: int
+  prop n + m - (p + n) = m - p
+proof
+  int_norm goal=0
+qed
+
+theorem add_add_simpl_r_l
+  fixes m :: int, n :: int, p :: int
+  prop n + m - (m + p) = n - p
+proof
+  int_norm goal=0
+qed
+
+theorem add_add_simpl_r_r
+  fixes m :: int, n :: int, p :: int
+  prop n + m - (p + m) = n - p
+proof
+  int_norm goal=0
+qed
+
+theorem sub_add_simpl_r_l
+  fixes m :: int, n :: int, p :: int
+  prop n - m + (m + p) = n + p
+proof
+  int_norm goal=0
+qed
+
+theorem sub_add_simpl_r_r
+  fixes m :: int, n :: int, p :: int
+  prop n - m + (p + m) = n + p
+proof
+  int_norm goal=0
+qed
+
+theorem mul_shuffle0
+  fixes m :: int, n :: int, p :: int
+  prop n * m * p = n * p * m
+proof
+  int_norm goal=0
+qed
+
+theorem mul_shuffle1
+  fixes m :: int, n :: int, p :: int, q :: int
+  prop n * m * (p * q) = n * p * (m * q)
+proof
+  int_norm goal=0
+qed
+
+theorem mul_shuffle2
+  fixes m :: int, n :: int, p :: int, q :: int
+  prop n * m * (p * q) = n * q * (m * p)
+proof
+  int_norm goal=0
+qed
+
+theorem mul_shuffle3
+  fixes m :: int, n :: int, p :: int, q :: int
+  prop n * (m * p) = m * (n * p)
+proof
+  int_norm goal=0
+qed
+
+theorem mul_opp_l
+  fixes m :: int, n :: int
+  prop -n * m = -(n * m)
+proof
+  int_norm goal=0
+qed
+
+theorem mul_opp_r
+  fixes m :: int, n :: int
+  prop n * -m = -(n * m)
+proof
+  int_norm goal=0
+qed
+
+theorem mul_opp_opp
+  fixes m :: int, n :: int
+  prop -n * -m = n * m
+proof
+  int_norm goal=0
+qed
+
+theorem mul_opp_comm
+  fixes m :: int, n :: int
+  prop -n * m = n * -m
+proof
+  int_norm goal=0
+qed
+
+theorem mul_sub_distr_l
+  fixes m :: int, n :: int, p :: int
+  prop n * (m - p) = n * m - n * p
+proof
+  int_norm goal=0
+qed
+
+theorem mul_sub_distr_r
+  fixes m :: int, n :: int, p :: int
+  prop (n - m) * p = n * p - m * p
+proof
+  int_norm goal=0
+qed
+
+theorem int_sub_n_0
+  fixes n :: int
+  prop n - 0 = n
+proof
+  int_norm goal=0
+qed
 
 theorem int_leq
   fixes m :: int, n :: int
@@ -2047,14 +2268,6 @@ proof
   ← rule conj_i goal=19 facts=[17,18]
 qed
 
-theorem int_gt
-  fixes m :: int, n :: int
-  prop m > n <--> m - n > 0
-
-theorem int_geq
-  fixes m :: int, n :: int
-  prop m >= n <--> m - n >= 0
-
 theorem int_lt_succ_le
   fixes x :: int, y :: int
   prop x < y <--> x + 1 <= y
@@ -2103,22 +2316,6 @@ proof
     #[21] fst (int_rep x) + snd (int_rep y) < fst (int_rep y) + snd (int_rep x) <--> Suc (fst (int_rep x) + snd (int_rep y)) <= fst (int_rep y) + snd (int_rep x)
   ← rewrite lesseq_suc_less sym=true goal=21
 qed
-
-theorem int_greater_less
-  fixes m :: int
-  prop m > 0 <--> -m < 0
-
-theorem int_greatereq_less
-  fixes m :: int
-  prop m >= 0 <--> -m < 1
-
-theorem int_pos_mul_less
-  fixes c :: int, m :: int, n :: int
-  prop c > 0 --> m < n <--> c * m < c * n
-
-theorem int_neg_mul_less
-  fixes c :: int, m :: int, n :: int
-  prop c < 0 --> m < n <--> c * m > c * n
 
 theorem int_pos_mul_less_eq
   fixes c :: int, m :: int, n :: int
@@ -2239,78 +2436,6 @@ proof
     #[60] fst (int_rep m) + snd (int_rep n) <= fst (int_rep n) + snd (int_rep m)
 qed
 
-theorem int_neg_mul_less_eq
-  fixes c :: int, m :: int, n :: int
-  prop c < 0 --> m <= n <--> c * m >= c * n
-
-theorem int_pos_mul_greater
-  fixes c :: int, m :: int, n :: int
-  prop c > 0 --> m > n <--> c * m > c * n
-
-theorem int_neg_mul_greater
-  fixes c :: int, m :: int, n :: int
-  prop c < 0 --> m > n --> c * m < c * n
-
-theorem int_pos_mul_greater_eq
-  fixes c :: int, m :: int, n :: int
-  prop c > 0 --> m >= n --> c * m >= c * n
-
-theorem int_neg_mul_greater_eq
-  fixes c :: int, m :: int, n :: int
-  prop c < 0 --> m >= n --> c * m <= c * n
-
-theorem int_great_to_geq
-  fixes m :: int
-  prop m > 0 <--> m >= 1
-
-theorem int_leq_to_geq
-  fixes m :: int
-  prop m <= 0 <--> -m >= 0
-
-theorem int_less_to_geq
-  fixes m :: int
-  prop m < 0 <--> -m >= 1
-
-theorem int_geq_comp1
-  fixes a :: int, b :: int, x :: int
-  prop x >= a --> x >= b --> a >= b --> x >= a
-
-theorem int_geq_comp2
-  fixes a :: int, b :: int, x :: int
-  prop x >= a --> x >= b --> b >= a --> x >= b
-
-theorem int_leq_comp1
-  fixes a :: int, b :: int, x :: int
-  prop x <= a --> x <= b --> a <= b --> x <= a
-
-theorem int_leq_comp2
-  fixes a :: int, b :: int, x :: int
-  prop x <= a --> x <= b --> b <= a --> x <= b
-
-theorem int_comp_contr1
-  fixes a :: int, b :: int, x :: int
-  prop a < b --> x >= b --> x <= a --> false
-
-theorem int_comp_contr2
-  fixes a :: int, b :: int, x :: int
-  prop a < b --> b <= x --> x <= a --> false
-
-theorem int_times_0
-  fixes a :: int, x :: int
-  prop x = 0 --> a * x = 0
-
-theorem int_add_uminus
-  fixes x :: int, y :: int
-  prop x + -1 * y = 0 <--> x = y
-
-theorem int_leq_mul_neg
-  fixes a :: int, u :: int, x :: int
-  prop x <= u --> a < 0 --> a * u <= a * x
-
-theorem int_geq_mul_pos
-  fixes a :: int, l :: int, x :: int
-  prop x >= l --> a > 0 --> a * l <= a * x
-
 theorem int_leq_pair_plus
   fixes a :: int, b :: int, c :: int, d :: int
   prop a <= b --> c <= d --> a + c <= b + d
@@ -2378,6 +2503,896 @@ proof
   → rewrite source=prev target=fact goal=25 facts=[30,31]
 qed
 
+theorem add_move_l
+  fixes m :: int, n :: int, p :: int
+  prop n + m = p <--> m = p - n
+proof
+  ← rule iff_i goal=0
+    #[1] n + m = p --> m = p - n
+    #[2] m = p - n --> n + m = p
+  ← intro goal=1
+    #[3] n + m = p
+    #[4] m = p - n
+  ← rule int_add_cancel_right param_z=n goal=4
+    #[5] m + n = p - n + n
+  ← rewrite int_add_comm loc=0.1 goal=5
+    #[6] n + m = p - n + n
+  ← rewrite source=prev goal=6 facts=[3]
+    #[7] p = p - n + n
+  ← rewrite sub_simp_r param_m=n param_n=p goal=7
+    #[8] p = p - n + n
+  ← intro goal=2
+    #[9] m = p - n
+    #[10] n + m = p
+  ← rewrite source=prev goal=10 facts=[9]
+    #[11] n + (p - n) = p
+  ← rewrite int_add_comm loc=0.1 goal=11
+    #[12] p - n + n = p
+  ← rewrite sub_simp_r param_m=n param_n=p goal=12
+    #[13] p - n + n = p
+qed
+
+theorem add_move_r
+  fixes m :: int, n :: int, p :: int
+  prop n + m = p <--> n = p - m
+proof
+  ← rule iff_i goal=0
+    #[1] n + m = p --> n = p - m
+    #[2] n = p - m --> n + m = p
+  ← intro goal=1
+    #[3] n + m = p
+    #[4] n = p - m
+  ← rule int_add_cancel_right param_z=m goal=4
+    #[5] n + m = p - m + m
+  ← rewrite source=prev goal=5 facts=[3]
+    #[6] p = p - m + m
+  ← rewrite sub_simp_r param_m=m param_n=p goal=6
+    #[7] p = p - m + m
+  ← intro goal=2
+    #[8] n = p - m
+    #[9] n + m = p
+  ← rewrite source=prev goal=9 facts=[8]
+    #[10] p - m + m = p
+  ← rewrite sub_simp_r param_m=m param_n=p goal=10
+    #[11] p - m + m = p
+qed
+
+theorem sub_move_l
+  fixes m :: int, n :: int, p :: int
+  prop n - m = p <--> -m = p - n
+proof
+  ← rule iff_i goal=0
+    #[1] n - m = p --> -m = p - n
+    #[2] -m = p - n --> n - m = p
+  ← intro goal=1
+    #[3] n - m = p
+    #[4] -m = p - n
+  ← rule int_add_cancel_left param_x=n goal=4
+    #[5] n + -m = n + (p - n)
+  ← rewrite int_minus_def loc=0.1 sym=true goal=5
+    #[6] n - m = n + (p - n)
+  ← rewrite source=prev goal=6 facts=[3]
+    #[7] p = n + (p - n)
+  ← rewrite int_add_comm loc=1 goal=7
+    #[8] p = p - n + n
+  ← rewrite sub_simp_r param_m=n param_n=p goal=8
+    #[9] p = p - n + n
+  ← intro goal=2
+    #[10] -m = p - n
+    #[11] n - m = p
+  ← rewrite int_minus_def goal=11
+    #[12] n + -m = p
+  ← rewrite source=prev goal=12 facts=[10]
+    #[13] n + (p - n) = p
+  ← rewrite int_add_comm loc=0.1 goal=13
+    #[14] p - n + n = p
+  ← rewrite sub_simp_r param_m=n param_n=p goal=14
+    #[15] p - n + n = p
+qed
+
+theorem lt_0_sub
+  fixes m :: int, n :: int
+  prop 0 < m - n <--> n < m
+proof
+  ← rewrite int_less goal=0
+    #[1] 0 - (m - n) < 0 <--> n - m < 0
+  ← rewrite sub_0_l goal=1
+    #[2] -(m - n) < 0 <--> n - m < 0
+  ← rewrite opp_sub_distr goal=2
+    #[3] -m + n < 0 <--> n - m < 0
+  ← rewrite int_add_comm goal=3
+    #[4] n + -m < 0 <--> n - m < 0
+  ← rewrite int_minus_def sym=true goal=4
+qed
+
+theorem le_0_sub
+  fixes m :: int, n :: int
+  prop 0 <= m - n <--> n <= m
+proof
+  ← rewrite int_leq goal=0
+    #[1] 0 - (m - n) <= 0 <--> n - m <= 0
+  ← rewrite sub_0_l goal=1
+    #[2] -(m - n) <= 0 <--> n - m <= 0
+  ← rewrite opp_sub_distr goal=2
+    #[3] -m + n <= 0 <--> n - m <= 0
+  ← rewrite int_add_comm goal=3
+    #[4] n + -m <= 0 <--> n - m <= 0
+  ← rewrite int_minus_def sym=true goal=4
+qed
+
+theorem opp_lt_mono
+  fixes m :: int, n :: int
+  prop n < m <--> -m < -n
+proof
+  ← rewrite lt_0_sub sym=true goal=0
+    #[1] 0 < m - n <--> 0 < -n - -m
+  ← rewrite int_minus_def loc=1.1 goal=1
+    #[2] 0 < m - n <--> 0 < -n + --m
+  ← rewrite opp_involutive loc=1.1.1 goal=2
+    #[3] 0 < m - n <--> 0 < -n + m
+  ← rewrite int_add_comm loc=1.1 goal=3
+    #[4] 0 < m - n <--> 0 < m + -n
+  ← rewrite int_minus_def loc=1.1 sym=true goal=4
+qed
+
+theorem opp_le_mono
+  fixes m :: int, n :: int
+  prop n <= m <--> -m <= -n
+proof
+  ← rewrite le_0_sub sym=true goal=0
+    #[1] 0 <= m - n <--> 0 <= -n - -m
+  ← rewrite int_minus_def loc=1.1 goal=1
+    #[2] 0 <= m - n <--> 0 <= -n + --m
+  ← rewrite opp_involutive loc=1.1.1 goal=2
+    #[3] 0 <= m - n <--> 0 <= -n + m
+  ← rewrite int_add_comm loc=1.1 goal=3
+    #[4] 0 <= m - n <--> 0 <= m + -n
+  ← rewrite int_minus_def loc=1.1 sym=true goal=4
+qed
+
+theorem opp_pos_neg
+  fixes m :: int, n :: int
+  prop 0 < -n <--> n < 0
+proof
+  ← rewrite sub_0_l loc=0.1.1 sym=true goal=0
+    #[1] 0 < 0 - n <--> n < 0
+  ← rewrite lt_0_sub loc=0.1 goal=1
+qed
+
+theorem opp_neg_pos
+  fixes m :: int, n :: int
+  prop -n < 0 <--> 0 < n
+proof
+  ← rewrite sub_0_l loc=0.1.0.1 sym=true goal=0
+    #[1] 0 - n < 0 <--> 0 < n
+  ← rewrite int_less loc=0.1 sym=true goal=1
+qed
+
+theorem opp_nonneg_nonpos
+  fixes m :: int, n :: int
+  prop 0 <= -n <--> n <= 0
+proof
+  ← rewrite sub_0_l loc=0.1.1 sym=true goal=0
+    #[1] 0 <= 0 - n <--> n <= 0
+  ← rewrite le_0_sub loc=0.1 goal=1
+qed
+
+theorem opp_nonpos_nonneg
+  fixes n :: int
+  prop -n <= 0 <--> 0 <= n
+proof
+  ← rewrite sub_0_l loc=0.1.0.1 sym=true goal=0
+    #[1] 0 - n <= 0 <--> 0 <= n
+  ← rewrite int_leq loc=0.1 sym=true goal=1
+qed
+
+theorem add_neg_neg
+  fixes m :: int, n :: int
+  prop n < 0 --> m < 0 --> n + m < 0
+proof
+  ← intro goal=0
+    #[1] n < 0
+    #[2] m < 0
+    #[3] n + m < 0
+  → rewrite int_lt_le sym=false target=fact goal=3 facts=[1]
+    #[4] n <= 0 & ~(n = 0)
+  → forward conj_d1 goal=3 facts=[4]
+    #[5] n <= 0
+  → forward conj_d2 goal=3 facts=[4]
+    #[6] ~(n = 0)
+  → rewrite int_lt_le sym=false target=fact goal=3 facts=[2]
+    #[7] m <= 0 & ~(m = 0)
+  → forward conj_d1 goal=3 facts=[7]
+    #[8] m <= 0
+  → forward conj_d2 goal=3 facts=[7]
+    #[9] ~(m = 0)
+  cut "n + m <= 0" goal=3
+    #[10] n + m <= 0
+  ← rewrite int_add_0_left loc=1 sym=true goal=10
+    #[11] n + m <= 0 + 0
+  ← rule int_leq_pair_plus goal=11 facts=[5,8]
+  cut "~(n + m = 0)" goal=3
+    #[12] ~(n + m = 0)
+  ← rule neg_i goal=12
+    #[13] n + m = 0 --> false
+  ← intro goal=13
+    #[14] n + m = 0
+    #[15] false
+  → forward int_uminus_unique param_x=n param_y=m goal=15 facts=[14]
+    #[16] m = -n
+  → rewrite opp_pos_neg sym=true target=fact goal=15 facts=[1]
+    #[17] 0 < -n
+  → rewrite eq_sym_eq sym=false target=fact goal=15 facts=[16]
+    #[18] -n = m
+  → rewrite source=prev target=fact goal=15 facts=[18,17]
+    #[19] 0 < m
+  → forward int_lt_trans goal=15 facts=[19,2]
+    #[20] (0::int) < 0
+  → forward int_lt_irrefl param_x="(0::int)" goal=15
+    #[21] ~((0::int) < 0)
+  ← rule neg_e_gen goal=15 facts=[21,20]
+  ← rewrite int_lt_le goal=3
+    #[22] n + m <= 0 & ~(n + m = 0)
+  ← rule conj_i goal=22 facts=[10,12]
+qed
+
+theorem add_neg_nonpos
+  fixes m :: int, n :: int
+  prop n < 0 --> m <= 0 --> n + m < 0
+proof
+  ← intro goal=0
+    #[1] n < 0
+    #[2] m <= 0
+    #[3] n + m < 0
+  → rewrite int_lt_le sym=false target=fact goal=3 facts=[1]
+    #[4] n <= 0 & ~(n = 0)
+  → forward conj_d1 goal=3 facts=[4]
+    #[5] n <= 0
+  cut "n + m <= 0" goal=3
+    #[6] n + m <= 0
+  ← rewrite int_add_0_left loc=1 sym=true goal=6
+    #[7] n + m <= 0 + 0
+  ← rule int_leq_pair_plus goal=7 facts=[5,2]
+  cut "~(n + m = 0)" goal=3
+    #[8] ~(n + m = 0)
+  ← rule neg_i goal=8
+    #[9] n + m = 0 --> false
+  ← intro goal=9
+    #[10] n + m = 0
+    #[11] false
+  → forward int_uminus_unique param_x=n param_y=m goal=11 facts=[10]
+    #[12] m = -n
+  → rewrite opp_pos_neg sym=true target=fact goal=11 facts=[1]
+    #[13] 0 < -n
+  → rewrite eq_sym_eq sym=false target=fact goal=11 facts=[12]
+    #[14] -n = m
+  → rewrite source=prev target=fact goal=11 facts=[14,13]
+    #[15] 0 < m
+  → rewrite int_lt_le sym=false target=fact goal=11 facts=[15]
+    #[16] 0 <= m & ~(0 = m)
+  → forward conj_d1 goal=11 facts=[16]
+    #[17] 0 <= m
+  → forward conj_d2 goal=11 facts=[16]
+    #[18] ~(0 = m)
+  → forward conj_i goal=11 facts=[2,17]
+    #[19] m <= 0 & 0 <= m
+  → rewrite int_le_antisym sym=false target=fact goal=11 facts=[19]
+    #[20] m = 0
+  → rewrite eq_sym_eq sym=false target=fact goal=11 facts=[20]
+    #[21] 0 = m
+  ← rule neg_e_gen goal=11 facts=[18,21]
+  ← rewrite int_lt_le goal=3
+    #[22] n + m <= 0 & ~(n + m = 0)
+  ← rule conj_i goal=22 facts=[6,8]
+qed
+
+theorem add_nonpos_neg
+  fixes m :: int, n :: int
+  prop n <= 0 --> m < 0 --> n + m < 0
+proof
+  ← intro goal=0
+    #[1] n <= 0
+    #[2] m < 0
+    #[3] n + m < 0
+  → rewrite int_lt_le sym=false target=fact goal=3 facts=[2]
+    #[4] m <= 0 & ~(m = 0)
+  → forward conj_d1 goal=3 facts=[4]
+    #[5] m <= 0
+  cut "n + m <= 0" goal=3
+    #[6] n + m <= 0
+  ← rewrite int_add_0_left loc=1 sym=true goal=6
+    #[7] n + m <= 0 + 0
+  ← rule int_leq_pair_plus goal=7 facts=[1,5]
+  cut "~(n + m = 0)" goal=3
+    #[8] ~(n + m = 0)
+  ← rule neg_i goal=8
+    #[9] n + m = 0 --> false
+  ← intro goal=9
+    #[10] n + m = 0
+    #[11] false
+  → rewrite int_add_comm target=fact goal=11 facts=[10]
+    #[12] m + n = 0
+  → forward int_uminus_unique param_x=m param_y=n goal=11 facts=[12]
+    #[13] n = -m
+  → rewrite opp_pos_neg sym=true target=fact goal=11 facts=[2]
+    #[14] 0 < -m
+  → rewrite eq_sym_eq sym=false target=fact goal=11 facts=[13]
+    #[15] -m = n
+  → rewrite source=prev target=fact goal=11 facts=[15,14]
+    #[16] 0 < n
+  → rewrite int_lt_le sym=false target=fact goal=11 facts=[16]
+    #[17] 0 <= n & ~(0 = n)
+  → forward conj_d1 goal=11 facts=[17]
+    #[18] 0 <= n
+  → forward conj_d2 goal=11 facts=[17]
+    #[19] ~(0 = n)
+  → forward conj_i goal=11 facts=[1,18]
+    #[20] n <= 0 & 0 <= n
+  → rewrite int_le_antisym sym=false target=fact goal=11 facts=[20]
+    #[21] n = 0
+  → rewrite eq_sym_eq sym=false target=fact goal=11 facts=[21]
+    #[22] 0 = n
+  ← rule neg_e_gen goal=11 facts=[19,22]
+  ← rewrite int_lt_le goal=3
+    #[23] n + m <= 0 & ~(n + m = 0)
+  ← rule conj_i goal=23 facts=[6,8]
+qed
+
+theorem add_nonpos_nonpos
+  fixes m :: int, n :: int
+  prop n <= 0 --> m <= 0 --> n + m <= 0
+proof
+  ← intro goal=0
+    #[1] n <= 0
+    #[2] m <= 0
+    #[3] n + m <= 0
+  ← rewrite int_add_0_left loc=1 sym=true goal=3
+    #[4] n + m <= 0 + 0
+  ← rule int_leq_pair_plus goal=4 facts=[1,2]
+qed
+
+theorem neg_pos_cases
+  fixes n :: int
+  prop ~(n = 0) <--> n < 0 | n > 0
+proof
+  ← rewrite greater_def goal=0
+    #[1] ~(n = 0) <--> n < 0 | 0 < n
+  ← rule iff_i goal=1
+    #[2] ~(n = 0) --> n < 0 | 0 < n
+    #[3] n < 0 | 0 < n --> ~(n = 0)
+  → forward int_le_total param_x=n param_y="(0::int)" goal=2
+    #[4] n <= 0 | 0 <= n
+  ← rule disj_e goal=2 facts=[4]
+    #[5] n <= 0 --> ~(n = 0) --> n < 0 | 0 < n
+    #[6] 0 <= n --> ~(n = 0) --> n < 0 | 0 < n
+  ← intro goal=5
+    #[7] n <= 0
+    #[8] ~(n = 0)
+    #[9] n < 0 | 0 < n
+  ← rule disj_i1 goal=9
+    #[10] n < 0
+  ← rewrite int_lt_le goal=10
+    #[11] n <= 0 & ~(n = 0)
+  ← rule conj_i goal=11 facts=[7,8]
+  ← intro goal=6
+    #[12] 0 <= n
+    #[13] n < 0 | 0 < n
+  → rewrite eq_sym_eq sym=false target=fact goal=13 facts=[8]
+    #[14] ~(0 = n)
+  ← rule disj_i2 goal=13
+    #[15] 0 < n
+  ← rewrite int_lt_le goal=15
+    #[16] 0 <= n & ~(0 = n)
+  ← rule conj_i goal=16 facts=[12,14]
+  ← intro goal=3
+    #[17] n < 0 | 0 < n
+    #[18] ~(n = 0)
+  ← rule neg_i goal=18
+    #[19] n = 0 --> false
+  ← intro goal=19
+    #[20] n = 0
+    #[21] false
+  → rewrite source=prev target=fact goal=21 facts=[20,17]
+    #[22] (0::int) < 0 | (0::int) < 0
+  → rewrite disj_same_atom sym=false target=fact goal=21 facts=[22]
+    #[23] (0::int) < 0
+  → forward int_lt_irrefl param_x="(0::int)" goal=21
+    #[24] ~((0::int) < 0)
+  ← rule neg_e_gen goal=21 facts=[24,23]
+qed
+
+theorem nonpos_pos_cases
+  fixes n :: int
+  prop n <= 0 | n > 0
+proof
+  ← rewrite greater_def goal=0
+    #[1] n <= 0 | 0 < n
+  → forward int_lt_cases param_x=n param_y="(0::int)" goal=1
+    #[2] n < 0 | 0 < n | n = 0
+  ← rule disj_e goal=1 facts=[2]
+    #[3] n < 0 --> n <= 0 | 0 < n
+    #[4] 0 < n | n = 0 --> n <= 0 | 0 < n
+  ← intro goal=3
+    #[5] n < 0
+    #[6] n <= 0 | 0 < n
+  → rewrite int_lt_le sym=false target=fact goal=6 facts=[5]
+    #[7] n <= 0 & ~(n = 0)
+  → forward conj_d1 goal=6 facts=[7]
+    #[8] n <= 0
+  ← rule disj_i1 goal=6 facts=[8]
+  ← intro goal=4
+    #[9] 0 < n | n = 0
+    #[10] n <= 0 | 0 < n
+  ← rule disj_e goal=10 facts=[9]
+    #[11] 0 < n --> n <= 0 | 0 < n
+    #[12] n = 0 --> n <= 0 | 0 < n
+  ← intro goal=11
+    #[13] 0 < n
+    #[14] n <= 0 | 0 < n
+  ← rule disj_i2 goal=14 facts=[13]
+    #[15] n <= 0 | 0 < n
+  ← intro goal=12
+    #[16] n = 0
+    #[17] n <= 0 | 0 < n
+  ← rewrite source=prev goal=17 facts=[16]
+    #[18] (0::int) <= 0 | (0::int) < 0
+  ← rule disj_i1 goal=18
+    #[19] (0::int) <= 0
+  ← rule int_le_refl param_x="(0::int)" goal=19
+    #[20] (0::int) <= 0
+qed
+
+theorem neg_nonneg_cases
+  fixes n :: int
+  prop n < 0 | n >= 0
+proof
+  ← rewrite greater_eq_def goal=0
+    #[1] n < 0 | 0 <= n
+  → forward int_lt_cases param_x=n param_y="(0::int)" goal=1
+    #[2] n < 0 | 0 < n | n = 0
+  ← rule disj_e goal=1 facts=[2]
+    #[3] n < 0 --> n < 0 | 0 <= n
+    #[4] 0 < n | n = 0 --> n < 0 | 0 <= n
+  ← intro goal=3
+    #[5] n < 0
+    #[6] n < 0 | 0 <= n
+  ← rule disj_i1 goal=6 facts=[5]
+  ← intro goal=4
+    #[7] 0 < n | n = 0
+    #[8] n < 0 | 0 <= n
+  ← rule disj_e goal=8 facts=[7]
+    #[9] 0 < n --> n < 0 | 0 <= n
+    #[10] n = 0 --> n < 0 | 0 <= n
+  ← intro goal=9
+    #[11] 0 < n
+    #[12] n < 0 | 0 <= n
+  → rewrite int_lt_le sym=false target=fact goal=12 facts=[11]
+    #[13] 0 <= n & ~(0 = n)
+  → forward conj_d1 goal=12 facts=[13]
+    #[14] 0 <= n
+  ← rule disj_i2 goal=12 facts=[14]
+    #[15] n < 0 | 0 <= n
+  ← intro goal=10
+    #[16] n = 0
+    #[17] n < 0 | 0 <= n
+  ← rewrite source=prev goal=17 facts=[16]
+    #[18] (0::int) < 0 | (0::int) <= 0
+  ← rule disj_i2 goal=18
+    #[19] (0::int) <= 0
+  ← rule int_le_refl param_x="(0::int)" goal=19
+    #[20] (0::int) <= 0
+qed
+
+theorem nonpos_nonneg_cases
+  fixes n :: int
+  prop n <= 0 | n >= 0
+proof
+  ← rewrite greater_eq_def goal=0
+    #[1] n <= 0 | 0 <= n
+  ← rule int_le_total goal=1
+qed
+
+theorem sub_lt_mono_l
+  fixes m :: int, n :: int, p :: int
+  prop n < m <--> p - m < p - n
+proof
+  ← rewrite int_less loc=0.1 goal=0
+  ← rewrite int_less loc=1 goal=1
+  cut "p - m - (p - n) = n - m" goal=2
+  int_norm goal=3
+  ← rewrite source=prev goal=2 facts=[3]
+qed
+
+theorem sub_lt_mono_r
+  fixes m :: int, n :: int, p :: int
+  prop n < m <--> n - p < m - p
+proof
+  ← rewrite int_less loc=0.1 goal=0
+  ← rewrite int_less loc=1 goal=1
+  cut "n - p - (m - p) = n - m" goal=2
+  int_norm goal=3
+  ← rewrite source=prev goal=2 facts=[3]
+qed
+
+theorem sub_lt_mono
+  fixes m :: int, n :: int, p :: int, q :: int
+  prop n < m --> q < p --> n - p < m - q
+proof
+  ← intro goal=0
+  → rewrite int_less target=fact goal=3 facts=[1]
+  → rewrite int_less target=fact goal=3 facts=[2]
+  ← rewrite int_less goal=3
+  cut "n - p - (m - q) = n - m + (q - p)" goal=6
+  int_norm goal=7
+  ← rewrite source=prev goal=6 facts=[8]
+  ← rule add_neg_neg goal=9 facts=[4,5]
+qed
+
+theorem sub_le_mono_l
+  fixes m :: int, n :: int, p :: int
+  prop n <= m <--> p - m <= p - n
+proof
+  ← rewrite int_leq loc=0.1 goal=0
+  ← rewrite int_leq loc=1 goal=1
+  cut "p - m - (p - n) = n - m" goal=2
+  int_norm goal=3
+  ← rewrite source=prev goal=2 facts=[3]
+qed
+
+theorem sub_le_mono_r
+  fixes m :: int, n :: int, p :: int
+  prop n <= m <--> n - p <= m - p
+proof
+  ← rewrite int_leq loc=0.1 goal=0
+  ← rewrite int_leq loc=1 goal=1
+  cut "n - p - (m - p) = n - m" goal=2
+  int_norm goal=3
+  ← rewrite source=prev goal=2 facts=[3]
+qed
+
+theorem sub_le_mono
+  fixes m :: int, n :: int, p :: int, q :: int
+  prop n <= m --> q <= p --> n - p <= m - q
+proof
+  ← intro goal=0
+  → rewrite int_leq target=fact goal=3 facts=[1]
+  → rewrite int_leq target=fact goal=3 facts=[2]
+  ← rewrite int_leq goal=3
+  cut "n - p - (m - q) = n - m + (q - p)" goal=6
+  int_norm goal=7
+  ← rewrite source=prev goal=6 facts=[8]
+  ← rule add_nonpos_nonpos goal=9 facts=[4,5]
+qed
+
+theorem sub_lt_le_mono
+  fixes m :: int, n :: int, p :: int, q :: int
+  prop n < m --> q <= p --> n - p < m - q
+proof
+  ← intro goal=0
+  → rewrite int_less target=fact goal=3 facts=[1]
+  → rewrite int_leq target=fact goal=3 facts=[2]
+  ← rewrite int_less goal=3
+  cut "n - p - (m - q) = n - m + (q - p)" goal=6
+  int_norm goal=7
+  ← rewrite source=prev goal=6 facts=[8]
+  ← rule add_neg_nonpos goal=9 facts=[4,5]
+qed
+
+theorem sub_le_lt_mono
+  fixes m :: int, n :: int, p :: int, q :: int
+  prop n <= m --> q < p --> n - p < m - q
+proof
+  ← intro goal=0
+  → rewrite int_leq target=fact goal=3 facts=[1]
+  → rewrite int_less target=fact goal=3 facts=[2]
+  ← rewrite int_less goal=3
+  cut "n - p - (m - q) = n - m + (q - p)" goal=6
+  int_norm goal=7
+  ← rewrite source=prev goal=6 facts=[8]
+  ← rule add_nonpos_neg goal=9 facts=[4,5]
+qed
+
+theorem le_lt_sub_lt
+  fixes m :: int, n :: int, p :: int, q :: int
+  prop n <= m --> p - n < q - m --> p < q
+proof
+  ← intro goal=0
+  → rewrite int_leq target=fact goal=3 facts=[1]
+  → rewrite int_less target=fact goal=3 facts=[2]
+  ← rewrite int_less goal=3
+  cut "p - q = p - n - (q - m) + (n - m)" goal=6
+  int_norm goal=7
+  ← rewrite source=prev goal=6 facts=[8]
+  ← rule add_neg_nonpos goal=9 facts=[5,4]
+qed
+
+theorem lt_le_sub_lt
+  fixes m :: int, n :: int, p :: int, q :: int
+  prop n < m --> p - n <= q - m --> p < q
+proof
+  ← intro goal=0
+  → rewrite int_less target=fact goal=3 facts=[1]
+  → rewrite int_leq target=fact goal=3 facts=[2]
+  ← rewrite int_less goal=3
+  cut "p - q = p - n - (q - m) + (n - m)" goal=6
+  int_norm goal=7
+  ← rewrite source=prev goal=6 facts=[8]
+  ← rule add_nonpos_neg goal=9 facts=[5,4]
+qed
+
+theorem lt_add_lt_sub_r
+  fixes m :: int, n :: int, p :: int
+  prop n + p < m <--> n < m - p
+proof
+  ← rewrite int_less loc=0.1 goal=0
+  ← rewrite int_less loc=1 goal=1
+  cut "n + p - m = n - (m - p)" goal=2
+  int_norm goal=3
+  ← rewrite source=prev goal=2 facts=[3]
+qed
+
+theorem le_add_le_sub_r
+  fixes m :: int, n :: int, p :: int
+  prop n + p <= m <--> n <= m - p
+proof
+  ← rewrite int_leq loc=0.1 goal=0
+  ← rewrite int_leq loc=1 goal=1
+  cut "n + p - m = n - (m - p)" goal=2
+  int_norm goal=3
+  ← rewrite source=prev goal=2 facts=[3]
+qed
+
+theorem lt_add_lt_sub_l
+  fixes m :: int, n :: int, p :: int
+  prop n + p < m <--> p < m - n
+proof
+  ← rewrite int_less loc=0.1 goal=0
+  ← rewrite int_less loc=1 goal=1
+  cut "n + p - m = p - (m - n)" goal=2
+  int_norm goal=3
+  ← rewrite source=prev goal=2 facts=[3]
+qed
+
+theorem le_add_le_sub_l
+  fixes m :: int, n :: int, p :: int
+  prop n + p <= m <--> p <= m - n
+proof
+  ← rewrite int_leq loc=0.1 goal=0
+  ← rewrite int_leq loc=1 goal=1
+  cut "n + p - m = p - (m - n)" goal=2
+  int_norm goal=3
+  ← rewrite source=prev goal=2 facts=[3]
+qed
+
+theorem lt_sub_lt_add_r
+  fixes m :: int, n :: int, p :: int
+  prop n - p < m <--> n < m + p
+proof
+  ← rewrite int_less loc=0.1 goal=0
+  ← rewrite int_less loc=1 goal=1
+  cut "n - p - m = n - (m + p)" goal=2
+  int_norm goal=3
+  ← rewrite source=prev goal=2 facts=[3]
+qed
+
+theorem le_sub_le_add_r
+  fixes m :: int, n :: int, p :: int
+  prop n - p <= m <--> n <= m + p
+proof
+  ← rewrite int_leq loc=0.1 goal=0
+  ← rewrite int_leq loc=1 goal=1
+  cut "n - p - m = n - (m + p)" goal=2
+  int_norm goal=3
+  ← rewrite source=prev goal=2 facts=[3]
+qed
+
+theorem lt_sub_lt_add_l
+  fixes m :: int, n :: int, p :: int
+  prop n - m < p <--> n < m + p
+proof
+  ← rewrite int_less loc=0.1 goal=0
+  ← rewrite int_less loc=1 goal=1
+  cut "n - m - p = n - (m + p)" goal=2
+  int_norm goal=3
+  ← rewrite source=prev goal=2 facts=[3]
+qed
+
+theorem le_sub_le_add_l
+  fixes m :: int, n :: int, p :: int
+  prop n - m <= p <--> n <= m + p
+proof
+  ← rewrite int_leq loc=0.1 goal=0
+  ← rewrite int_leq loc=1 goal=1
+  cut "n - m - p = n - (m + p)" goal=2
+  int_norm goal=3
+  ← rewrite source=prev goal=2 facts=[3]
+qed
+
+theorem lt_sub_lt_add
+  fixes m :: int, n :: int, p :: int, q :: int
+  prop n - m < p - q <--> n + q < m + p
+proof
+  ← rewrite int_less loc=0.1 goal=0
+  ← rewrite int_less loc=1 goal=1
+  cut "n - m - (p - q) = n + q - (m + p)" goal=2
+  int_norm goal=3
+  ← rewrite source=prev goal=2 facts=[3]
+qed
+
+theorem le_sub_le_add
+  fixes m :: int, n :: int, p :: int, q :: int
+  prop n - m <= p - q <--> n + q <= m + p
+proof
+  ← rewrite int_leq loc=0.1 goal=0
+  ← rewrite int_leq loc=1 goal=1
+  cut "n - m - (p - q) = n + q - (m + p)" goal=2
+  int_norm goal=3
+  ← rewrite source=prev goal=2 facts=[3]
+qed
+
+theorem lt_sub_pos
+  fixes m :: int, n :: int
+  prop 0 < m <--> n - m < n
+proof
+  ← rewrite int_less loc=0.1 goal=0
+  ← rewrite int_less loc=1 goal=1
+  cut "n - m - n = 0 - m" goal=2
+  int_norm goal=3
+  ← rewrite source=prev goal=2 facts=[3]
+qed
+
+theorem le_sub_nonneg
+  fixes m :: int, n :: int
+  prop 0 <= m <--> n - m <= n
+proof
+  ← rewrite int_leq loc=0.1 goal=0
+  ← rewrite int_leq loc=1 goal=1
+  cut "n - m - n = 0 - m" goal=2
+  int_norm goal=3
+  ← rewrite source=prev goal=2 facts=[3]
+qed
+
+theorem sub_lt_cases
+  fixes m :: int, n :: int, p :: int, q :: int
+  prop n - m < p - q --> n < m | q < p
+proof
+  ← intro goal=0
+  → rewrite int_less target=fact goal=2 facts=[1]
+  → forward int_lt_cases param_x="n - m" param_y="(0::int)" goal=2
+  ← rule disj_e goal=2 facts=[4]
+  ← intro goal=5
+  ← rule disj_i1 goal=8
+  ← rewrite int_less goal=9
+  ← intro goal=6
+  ← rule disj_e goal=11 facts=[10]
+  ← intro goal=12
+  → rewrite opp_neg_pos sym=true target=fact goal=15 facts=[14]
+  cut "q - p = n - m - (p - q) + -(n - m)" goal=15
+  int_norm goal=17
+  ← rule disj_i2 goal=15
+  ← rewrite int_less goal=19
+  ← rewrite source=prev goal=20 facts=[18]
+  ← rule add_neg_neg goal=21 facts=[3,16]
+  ← intro goal=13
+  ← rule disj_i2 goal=24
+  → rewrite source=prev target=fact goal=25 facts=[23,3]
+  → rewrite sub_0_l target=fact goal=25 facts=[26]
+  → rewrite sub_0_l sym=true target=fact goal=25 facts=[27]
+  → rewrite int_less sym=true target=fact goal=25 facts=[26]
+  → rewrite lt_0_sub target=fact goal=25 facts=[28]
+qed
+
+theorem sub_le_cases
+  fixes m :: int, n :: int, p :: int, q :: int
+  prop n - m <= p - q --> n <= m | q <= p
+proof
+  ← intro goal=0
+  → rewrite int_leq target=fact goal=2 facts=[1]
+  → forward int_lt_cases param_x="n - m" param_y="(0::int)" goal=2
+  ← rule disj_e goal=2 facts=[4]
+  ← intro goal=5
+  ← rule disj_i1 goal=8
+  ← rewrite int_leq goal=9
+  → rewrite int_lt_le target=fact goal=10 facts=[7]
+  → forward conj_d1 goal=10 facts=[11]
+  ← intro goal=6
+  ← rule disj_e goal=14 facts=[13]
+  ← intro goal=15
+  → rewrite opp_neg_pos sym=true target=fact goal=18 facts=[17]
+  → rewrite int_lt_le target=fact goal=18 facts=[19]
+  → forward conj_d1 goal=18 facts=[20]
+  cut "q - p = n - m - (p - q) + -(n - m)" goal=18
+  int_norm goal=22
+  ← rule disj_i2 goal=18
+  ← rewrite int_leq goal=24
+  ← rewrite source=prev goal=25 facts=[23]
+  ← rule add_nonpos_nonpos goal=26 facts=[3,21]
+  ← intro goal=16
+  ← rule disj_i2 goal=29
+  → rewrite source=prev target=fact goal=30 facts=[28,3]
+  → rewrite sub_0_l target=fact goal=30 facts=[31]
+  → rewrite opp_nonpos_nonneg target=fact goal=30 facts=[32]
+  → rewrite le_0_sub target=fact goal=30 facts=[33]
+qed
+
+theorem sub_neg_cases
+  fixes m :: int, n :: int
+  prop n - m < 0 --> n < 0 | 0 < m
+proof
+  ← intro goal=0
+  → rewrite int_minus_def target=fact goal=2 facts=[1]
+  ← rewrite opp_neg_pos sym=true goal=2
+  → forward int_lt_cases param_x=n param_y="(0::int)" goal=4
+  ← rule disj_e goal=4 facts=[5]
+  ← intro goal=6
+  ← rule disj_i1 goal=9
+  ← intro goal=7
+  ← rule disj_e goal=11 facts=[10]
+  ← intro goal=12
+  → rewrite opp_neg_pos sym=true target=fact goal=15 facts=[14]
+  cut "-m = n + -m + -n" goal=15
+  int_norm goal=17
+  ← rule disj_i2 goal=15
+  ← rewrite source=prev goal=19 facts=[18]
+  ← rule add_neg_neg goal=20 facts=[3,16]
+  ← intro goal=13
+  ← rule disj_i2 goal=23
+  → rewrite source=prev target=fact goal=24 facts=[22,3]
+  → rewrite int_add_0_left target=fact goal=24 facts=[25]
+qed
+
+theorem sub_pos_cases
+  fixes m :: int, n :: int
+  prop 0 < n - m --> 0 < n | m < 0
+proof
+  ← intro goal=0
+  → rewrite lt_0_sub target=fact goal=2 facts=[1]
+  → rewrite int_less target=fact goal=2 facts=[3]
+  ← rewrite disj_comm goal=2
+  ← rule sub_neg_cases goal=5 facts=[4]
+qed
+
+theorem sub_nonpos_cases
+  fixes m :: int, n :: int
+  prop n - m <= 0 --> n <= 0 | 0 <= m
+proof
+  ← intro goal=0
+  → rewrite int_minus_def target=fact goal=2 facts=[1]
+  ← rewrite opp_nonpos_nonneg sym=true goal=2
+  → forward int_lt_cases param_x=n param_y="(0::int)" goal=4
+  ← rule disj_e goal=4 facts=[5]
+  ← intro goal=6
+  → rewrite int_lt_le target=fact goal=9 facts=[8]
+  → forward conj_d1 goal=9 facts=[10]
+  ← rule disj_i1 goal=9 facts=[11]
+  ← intro goal=7
+  ← rule disj_e goal=14 facts=[13]
+  ← intro goal=15
+  → rewrite opp_neg_pos sym=true target=fact goal=18 facts=[17]
+  → rewrite int_lt_le target=fact goal=18 facts=[19]
+  → forward conj_d1 goal=18 facts=[20]
+  cut "-m = n + -m + -n" goal=18
+  int_norm goal=22
+  ← rule disj_i2 goal=18
+  ← rewrite source=prev goal=24 facts=[23]
+  ← rule add_nonpos_nonpos goal=25 facts=[3,21]
+  ← intro goal=16
+  ← rule disj_i2 goal=28
+  → rewrite source=prev target=fact goal=29 facts=[27,3]
+  → rewrite int_add_0_left target=fact goal=29 facts=[30]
+qed
+
+theorem sub_nonneg_cases
+  fixes m :: int, n :: int
+  prop 0 <= n - m --> 0 <= n | m <= 0
+proof
+  ← intro goal=0
+  → rewrite le_0_sub target=fact goal=2 facts=[1]
+  → rewrite int_leq target=fact goal=2 facts=[3]
+  ← rewrite disj_comm goal=2
+  ← rule sub_nonpos_cases goal=5 facts=[4]
+qed
+
 theorem int_leq_mul_pos
   fixes a :: int, u :: int, x :: int
   prop x <= u --> a > 0 --> a * x <= a * u
@@ -2393,88 +3408,6 @@ proof
     #[5] a * x <= a * u <--> x <= u
   ← rewrite source=prev goal=3 facts=[5]
 qed
-
-theorem int_geq_mul_less
-  fixes a :: int, l :: int, x :: int
-  prop x >= l --> a < 0 --> a * x <= a * l
-
-theorem int_link_interval
-  fixes i :: int, l :: int, u :: int, x :: int
-  prop (x >= l --> x <= i --> false) --> (x >= i + 1 --> x <= u --> false) --> x >= l --> x <= u --> false
-
-theorem int_less_pair_add
-  fixes a :: int, b :: int, c :: int, d :: int
-  prop a < b --> c < d --> a + c < b + d
-
-theorem int_greater_pair_add
-  fixes a :: int, b :: int, c :: int, d :: int
-  prop a > b --> c > d --> a + c > b + d
-
-theorem int_greatereq_pair_add
-  fixes a :: int, b :: int, c :: int, d :: int
-  prop a >= b --> c >= d --> a + c >= b + d
-
-theorem int_gcd_pos
-  fixes c :: int, d :: int, n :: int, x :: int
-  prop c > 0 --> 0 <= c * x + d --> 0 > c * n + d --> 0 < c * (n + 1) + d --> 0 <= x - (n + 1)
-
-theorem int_gcd_neg
-  fixes c :: int, d :: int, n :: int, x :: int
-  prop c < 0 --> 0 <= c * x + d --> 0 < c * n + d --> 0 > c * (n + 1) + d --> 0 <= -1 * x + n
-
-theorem int_gcd_divide
-  fixes c :: int, x :: int, y :: int
-  prop c > 1 --> 0 <= x --> x = c * y --> 0 <= y
-
-theorem int_gcd
-  fixes c :: int, d :: int, m :: int, n :: int, x :: int, y :: int
-  prop c > 0 --> 0 <= x + d --> c * y = x --> c * n + d < 0 --> c * (n + 1) + d > 0 --> 0 <= 1 * y + -(n + 1)
-proof
-  ← intro goal=0
-    #[1] c > 0
-    #[2] 0 ≤ x + d
-    #[3] c * y = x
-    #[4] c * n + d < 0
-    #[5] c * (n + 1) + d > 0
-    #[6] 0 ≤ 1 * y + -(n + 1)
-  ← z3 goal=6 facts=[1,2,3,4,5]
-qed
-
-theorem int_gcd_1
-  fixes c :: int, x :: int, y :: int
-  prop c > 0 --> 0 <= x --> x = c * y --> 0 <= y
-
-theorem int_geq_zero_mul_pos
-  fixes c :: int, x :: int
-  prop c > 0 --> 0 <= x --> 0 <= c * x
-
-theorem int_geq_zero_mul_neg
-  fixes c :: int, x :: int
-  prop c < 0 --> 0 <= x --> 0 <= -1 * c * x
-
-theorem int_pos_plus
-  fixes x :: int, y :: int
-  prop 0 <= x --> 0 <= y --> 0 <= x + y
-
-theorem int_zero_less
-  fixes x :: int, y :: int
-  prop x < y <--> 0 <= y - x - 1
-
-theorem int_zero_less_eq
-  fixes x :: int, y :: int
-  prop x <= y <--> 0 <= y - x
-
-theorem int_zero_greater
-  fixes x :: int, y :: int
-  prop x > y <--> 0 <= x - y - 1
-
-theorem int_zero_greater_eq
-  fixes x :: int, y :: int
-  prop x >= y <--> 0 <= x - y
-
-theorem int_comp_contr
-  fixes a :: int, b :: int, x :: int
-  prop 0 <= x + a --> 0 <= -1 * x + b --> -a > b --> false
 
 theorem int_zero_less_eq_neg
   fixes x :: int
@@ -2501,50 +3434,6 @@ proof
   ← resolve int_lt_irrefl goal=3 facts=[9]
 qed
 
-theorem int_pos_neg_eq_0
-  fixes x :: int
-  prop x = 0 <--> -1 * x = 0
-
-theorem int_eq_leq_geq
-  fixes x :: int, y :: int
-  prop x = y <--> x <= y & x >= y
-
-theorem int_not_less
-  fixes x :: int, y :: int
-  prop ~(x < y) <--> x >= y
-
-theorem int_not_less_eq
-  fixes x :: int, y :: int
-  prop ~(x <= y) <--> x > y
-
-theorem int_not_greater
-  fixes x :: int, y :: int
-  prop ~(x > y) <--> x <= y
-
-theorem int_not_greater_eq
-  fixes x :: int, y :: int
-  prop ~(x >= y) <--> x < y
-
-theorem int_eq_geq_leq_conj
-  fixes x :: int, y :: int
-  prop x = y <--> x >= y & x <= y
-
-theorem int_omega_leq_comp_simp
-  fixes c :: int, x :: int
-  prop c > 0 --> 0 <= c * x <--> 0 <= x
-
-theorem int_simp_gt
-  fixes c :: int, x :: int
-  prop c > 0 --> c * x > 0 <--> x > 0
-
-theorem int_simp_geq
-  fixes c :: int, x :: int
-  prop c > 0 --> c * x >= 0 <--> x >= 0
-
-theorem int_simp_less
-  fixes c :: int, x :: int
-  prop c > 0 --> c * x < 0 <--> x < 0
-
 theorem int_simp_leq
   fixes c :: int, x :: int
   prop c > 0 --> c * x <= 0 <--> x <= 0
@@ -2563,14 +3452,6 @@ proof
     #[6] x <= 0 <--> c * x <= 0
   → rewrite eq_sym_eq sym=false target=fact goal=2 facts=[6]
 qed
-
-theorem int_pos_neq_zero
-  fixes x :: int
-  prop x > 0 --> x = 0 <--> false
-
-theorem int_neg_neq_zero
-  fixes x :: int
-  prop x < 0 --> x = 0 <--> false
 
 theorem int_less_to_leq
   fixes x :: int, y :: int
@@ -2606,35 +3487,1220 @@ proof
   ← rewrite source=prev goal=1 facts=[2]
 qed
 
+theorem int_eq_move_left
+  fixes x :: int, y :: int
+  prop x = y <--> x - y = 0
+proof
+  ← rewrite int_sub_eq_0 loc=1 goal=0
+qed
+
+theorem int_gt
+  fixes m :: int, n :: int
+  prop m > n <--> m - n > 0
+proof
+  ← rewrite greater_def goal=0
+    #[1] n < m <--> 0 < m - n
+  ← rewrite lt_0_sub loc=0.1 sym=true goal=1
+qed
+
+theorem int_geq
+  fixes m :: int, n :: int
+  prop m >= n <--> m - n >= 0
+proof
+  ← rewrite greater_eq_def goal=0
+    #[1] n <= m <--> 0 <= m - n
+  ← rewrite le_0_sub loc=0.1 sym=true goal=1
+qed
+
+theorem int_greater_less
+  fixes m :: int
+  prop m > 0 <--> -m < 0
+proof
+  ← rewrite greater_def goal=0
+    #[1] 0 < m <--> -m < 0
+  ← rewrite opp_neg_pos loc=1 goal=1
+qed
+
+theorem int_greatereq_less
+  fixes m :: int
+  prop m >= 0 <--> -m < 1
+proof
+  ← rewrite greater_eq_def goal=0
+    #[1] 0 <= m <--> -m < 1
+  ← rewrite int_less_to_leq loc=1 goal=1
+    #[2] 0 <= m <--> -m <= 1 - 1
+  ← rewrite sub_diag loc=1.1 goal=2
+    #[3] 0 <= m <--> -m <= 0
+  ← rewrite opp_nonpos_nonneg loc=1 goal=3
+qed
+
+theorem int_great_to_geq
+  fixes m :: int
+  prop m > 0 <--> m >= 1
+proof
+  ← rewrite greater_def goal=0
+    #[1] 0 < m <--> m >= 1
+  ← rewrite greater_eq_def goal=1
+    #[2] 0 < m <--> 1 <= m
+  ← rewrite int_lt_succ_le loc=0.1 goal=2
+    #[3] 0 + 1 <= m <--> 1 <= m
+  ← rewrite int_add_0_left goal=3
+qed
+
+theorem int_leq_to_geq
+  fixes m :: int
+  prop m <= 0 <--> -m >= 0
+proof
+  ← rewrite greater_eq_def goal=0
+    #[1] m <= 0 <--> 0 <= -m
+  ← rewrite opp_nonneg_nonpos loc=1 goal=1
+qed
+
+theorem int_less_to_geq
+  fixes m :: int
+  prop m < 0 <--> -m >= 1
+proof
+  ← rewrite greater_eq_def goal=0
+    #[1] m < 0 <--> 1 <= -m
+  ← rewrite int_lt_succ_le loc=0.1 goal=1
+    #[2] m + 1 <= 0 <--> 1 <= -m
+  ← rewrite int_leq loc=0.1 goal=2
+    #[3] m + 1 - 0 <= 0 <--> 1 <= -m
+  ← rewrite int_leq loc=1 goal=3
+    #[4] m + 1 - 0 <= 0 <--> 1 - -m <= 0
+  cut "m + 1 - 0 = 1 - -m" goal=4
+    #[5] m + 1 - 0 = 1 - -m
+  int_norm goal=5
+  ← rewrite source=prev goal=4 facts=[5]
+qed
+
+theorem int_comp_contr2
+  fixes a :: int, b :: int, x :: int
+  prop a < b --> b <= x --> x <= a --> false
+proof
+  ← intro goal=0
+    #[1] a < b
+    #[2] b <= x
+    #[3] x <= a
+    #[4] false
+  → rewrite int_lt_le target=fact goal=4 facts=[1]
+    #[5] a <= b & ~(a = b)
+  → forward conj_d1 goal=4 facts=[5]
+    #[6] a <= b
+  → forward conj_d2 goal=4 facts=[5]
+    #[7] ~(a = b)
+  cut "b <= a" goal=4
+    #[8] b <= a
+  ← rule int_le_trans param_x=b param_y=x param_z=a goal=8 facts=[2,3]
+    #[9] b <= a
+  → forward conj_i goal=4 facts=[6,9]
+    #[10] a <= b & b <= a
+  → rewrite int_le_antisym target=fact goal=4 facts=[10]
+    #[11] a = b
+  ← rule neg_e_gen goal=4 facts=[7,11]
+qed
+
+theorem int_comp_contr1
+  fixes a :: int, b :: int, x :: int
+  prop a < b --> x >= b --> x <= a --> false
+proof
+  ← intro goal=0
+    #[1] a < b
+    #[2] x >= b
+    #[3] x <= a
+    #[4] false
+  → rewrite greater_eq_def target=fact goal=4 facts=[2]
+    #[5] b <= x
+  ← rule int_comp_contr2 goal=4 facts=[1,5,3]
+qed
+
+theorem int_geq_comp1
+  fixes a :: int, b :: int, x :: int
+  prop x >= a --> x >= b --> a >= b --> x >= a
+proof
+  ← intro goal=0
+    #[1] x >= a
+    #[2] x >= b
+    #[3] a >= b
+qed
+
+theorem int_geq_comp2
+  fixes a :: int, b :: int, x :: int
+  prop x >= a --> x >= b --> b >= a --> x >= b
+proof
+  ← intro goal=0
+    #[1] x >= a
+    #[2] x >= b
+    #[3] b >= a
+qed
+
+theorem int_leq_comp1
+  fixes a :: int, b :: int, x :: int
+  prop x <= a --> x <= b --> a <= b --> x <= a
+proof
+  ← intro goal=0
+    #[1] x <= a
+    #[2] x <= b
+    #[3] a <= b
+qed
+
+theorem int_leq_comp2
+  fixes a :: int, b :: int, x :: int
+  prop x <= a --> x <= b --> b <= a --> x <= b
+proof
+  ← intro goal=0
+    #[1] x <= a
+    #[2] x <= b
+    #[3] b <= a
+qed
+
 theorem int_gt_to_geq
   fixes x :: int, y :: int
   prop x > y <--> x >= y + 1
+proof
+  ← rewrite greater_def goal=0
+    #[1] y < x <--> x >= y + 1
+  ← rewrite greater_eq_def goal=1
+    #[2] y < x <--> y + 1 <= x
+  ← rewrite int_lt_succ_le loc=1 sym=true goal=2
+qed
 
 theorem int_geq_shift
   fixes c :: int, x :: int
   prop x + c >= 0 <--> x >= -c
+proof
+  ← rewrite greater_eq_def goal=0
+    #[1] 0 <= x + c <--> -c <= x
+  ← rewrite int_leq loc=0.1 goal=1
+    #[2] 0 - (x + c) <= 0 <--> -c <= x
+  ← rewrite int_leq loc=1 goal=2
+    #[3] 0 - (x + c) <= 0 <--> -c - x <= 0
+  cut "0 - (x + c) = -c - x" goal=3
+    #[4] 0 - (x + c) = -c - x
+  int_norm goal=4
+  ← rewrite source=prev goal=3 facts=[4]
+qed
 
 theorem int_leq_shift
   fixes c :: int, x :: int
   prop x + c <= 0 <--> x <= -c
+proof
+  ← rewrite int_leq loc=0.1 goal=0
+    #[1] x + c - 0 <= 0 <--> x <= -c
+  ← rewrite int_leq loc=1 goal=1
+    #[2] x + c - 0 <= 0 <--> x - -c <= 0
+  cut "x + c - 0 = x - -c" goal=2
+    #[3] x + c - 0 = x - -c
+  int_norm goal=3
+  ← rewrite source=prev goal=2 facts=[3]
+qed
+
+theorem int_geq_zero_mul_pos
+  fixes c :: int, x :: int
+  prop c > 0 --> 0 <= x --> 0 <= c * x
+proof
+  ← intro goal=0
+    #[1] c > 0
+    #[2] 0 <= x
+    #[3] 0 <= c * x
+  cut "c * 0 <= c * x" goal=3
+    #[4] c * 0 <= c * x
+  ← rule int_leq_mul_pos param_a=c param_u=x param_x="(0::int)" goal=4 facts=[2,1]
+  → rewrite int_mul_0_r target=fact goal=3 facts=[4]
+qed
+
+theorem int_geq_zero_mul_neg
+  fixes c :: int, x :: int
+  prop c < 0 --> 0 <= x --> 0 <= -1 * c * x
+proof
+  ← intro goal=0
+    #[1] c < 0
+    #[2] 0 <= x
+    #[3] 0 <= -1 * c * x
+  → rewrite opp_pos_neg sym=true target=fact goal=3 facts=[1]
+    #[4] 0 < -c
+  → rewrite greater_def sym=true target=fact goal=3 facts=[4]
+    #[5] -c > 0
+  cut "-c = -1 * c" goal=3
+    #[6] -c = -1 * c
+  int_norm goal=6
+    #[7] -c = -1 * c
+  → rewrite source=prev target=fact goal=3 facts=[7,5]
+    #[8] -1 * c > 0
+  ← rule int_geq_zero_mul_pos param_c="-1 * c" param_x=x goal=3 facts=[8,2]
+qed
+
+theorem int_pos_plus
+  fixes x :: int, y :: int
+  prop 0 <= x --> 0 <= y --> 0 <= x + y
+proof
+  ← intro goal=0
+    #[1] 0 <= x
+    #[2] 0 <= y
+    #[3] 0 <= x + y
+  cut "0 + 0 <= x + y" goal=3
+    #[4] 0 + 0 <= x + y
+  ← rule int_leq_pair_plus param_a="(0::int)" param_b=x param_c="(0::int)" param_d=y goal=4 facts=[1,2]
+  → rewrite int_add_0_left target=fact goal=3 facts=[4]
+qed
+
+theorem int_times_0
+  fixes a :: int, x :: int
+  prop x = 0 --> a * x = 0
+proof
+  ← intro goal=0
+    #[1] x = 0
+    #[2] a * x = 0
+  ← rewrite source=prev goal=2 facts=[1]
+    #[3] a * 0 = 0
+  ← rule int_mul_0_r param_n=a goal=3
+    #[4] a * 0 = 0
+qed
+
+theorem int_add_uminus
+  fixes x :: int, y :: int
+  prop x + -1 * y = 0 <--> x = y
+proof
+  ← rewrite mul_opp_l goal=0
+    #[1] x + -(1 * y) = 0 <--> x = y
+  ← rewrite int_mul_1_l goal=1
+    #[2] x + -y = 0 <--> x = y
+  ← rewrite add_opp_r goal=2
+    #[3] x - y = 0 <--> x = y
+  ← rewrite int_sub_eq_0 goal=3
+qed
+
+theorem le_le_sub_lt
+  fixes m :: int, n :: int, p :: int, q :: int
+  prop n <= m --> p - n <= q - m --> p <= q
+proof
+  ← intro goal=0
+    #[1] n <= m
+    #[2] p - n <= q - m
+    #[3] p <= q
+  → rewrite int_leq target=fact goal=3 facts=[1]
+    #[4] n - m <= 0
+  → rewrite int_leq target=fact goal=3 facts=[2]
+    #[5] p - n - (q - m) <= 0
+  ← rewrite int_leq goal=3
+    #[6] p - q <= 0
+  cut "p - q = p - n - (q - m) + (n - m)" goal=6
+    #[7] p - q = p - n - (q - m) + (n - m)
+  int_norm goal=7
+    #[8] p - q = p - n - (q - m) + (n - m)
+  ← rewrite source=prev goal=6 facts=[8]
+    #[9] p - n - (q - m) + (n - m) <= 0
+  ← rule add_nonpos_nonpos goal=9 facts=[5,4]
+qed
+
+theorem int_less_pair_add
+  fixes a :: int, b :: int, c :: int, d :: int
+  prop a < b --> c < d --> a + c < b + d
+proof
+  ← intro goal=0
+    #[1] a < b
+    #[2] c < d
+    #[3] a + c < b + d
+  → rewrite opp_lt_mono target=fact goal=3 facts=[2]
+    #[4] -d < -c
+  cut "a - -c < b - -d" goal=3
+    #[5] a - -c < b - -d
+  ← rule sub_lt_mono param_m=b param_n=a param_p=-c param_q=-d goal=5 facts=[1,4]
+  → rewrite sub_opp_r target=fact goal=3 facts=[5]
+qed
+
+theorem int_greater_pair_add
+  fixes a :: int, b :: int, c :: int, d :: int
+  prop a > b --> c > d --> a + c > b + d
+proof
+  ← intro goal=0
+    #[1] a > b
+    #[2] c > d
+    #[3] a + c > b + d
+  → rewrite greater_def target=fact goal=3 facts=[1]
+    #[4] b < a
+  → rewrite greater_def target=fact goal=3 facts=[2]
+    #[5] d < c
+  ← rewrite greater_def goal=3
+    #[6] b + d < a + c
+  ← rule int_less_pair_add param_a=b param_b=a param_c=d param_d=c goal=6 facts=[4,5]
+qed
+
+theorem int_greatereq_pair_add
+  fixes a :: int, b :: int, c :: int, d :: int
+  prop a >= b --> c >= d --> a + c >= b + d
+proof
+  ← intro goal=0
+    #[1] a >= b
+    #[2] c >= d
+    #[3] a + c >= b + d
+  → rewrite greater_eq_def target=fact goal=3 facts=[1]
+    #[4] b <= a
+  → rewrite greater_eq_def target=fact goal=3 facts=[2]
+    #[5] d <= c
+  ← rewrite greater_eq_def goal=3
+    #[6] b + d <= a + c
+  ← rule int_leq_pair_plus param_a=b param_b=a param_c=d param_d=c goal=6 facts=[4,5]
+qed
+
+theorem int_pos_mul_less
+  fixes c :: int, m :: int, n :: int
+  prop c > 0 --> m < n <--> c * m < c * n
+proof
+  ← intro goal=0
+    #[1] c > 0
+    #[2] m < n <--> c * m < c * n
+  ← rule iff_i goal=2
+    #[3] m < n --> c * m < c * n
+    #[4] c * m < c * n --> m < n
+  ← intro goal=3
+    #[5] m < n
+    #[6] c * m < c * n
+  → rewrite int_lt_succ_le target=fact goal=6 facts=[5]
+    #[7] m + 1 <= n
+  cut "c * (m + 1) <= c * n" goal=6
+    #[8] c * (m + 1) <= c * n
+  ← rule int_leq_mul_pos param_a=c param_u=n param_x="m + 1" goal=8 facts=[7]
+  cut "c >= 1" goal=6
+    #[9] c >= 1
+  ← rewrite int_great_to_geq sym=true goal=9
+  → rewrite greater_eq_def target=fact goal=6 facts=[9]
+    #[10] 1 <= c
+  → forward int_le_refl param_x="c * m" goal=6
+    #[11] c * m <= c * m
+  cut "c * m + 1 <= c * m + c" goal=6
+    #[12] c * m + 1 <= c * m + c
+  ← rule int_leq_pair_plus param_a="c * m" param_b="c * m" param_c="(1::int)" param_d=c goal=12 facts=[11,10]
+  cut "c * m + c = c * (m + 1)" goal=6
+    #[13] c * m + c = c * (m + 1)
+  int_norm goal=13
+    #[14] c * m + c = c * (m + 1)
+  → rewrite source=prev target=fact goal=6 facts=[14,12]
+    #[15] c * m + 1 <= c * (m + 1)
+  cut "c * m + 1 <= c * n" goal=6
+    #[16] c * m + 1 <= c * n
+  ← rule int_le_trans param_x="c * m + 1" param_y="c * (m + 1)" param_z="c * n" goal=16 facts=[15,8]
+  ← rewrite int_lt_succ_le goal=6
+  ← intro goal=4
+    #[17] c * m < c * n
+    #[18] m < n
+  → rewrite int_lt_le target=fact goal=18 facts=[17]
+    #[19] c * m <= c * n & ~(c * m = c * n)
+  → forward conj_d1 goal=18 facts=[19]
+    #[20] c * m <= c * n
+  → forward conj_d2 goal=18 facts=[19]
+    #[21] ~(c * m = c * n)
+  cut "m <= n <--> c * m <= c * n" goal=18
+    #[22] m <= n <--> c * m <= c * n
+  ← rule int_pos_mul_less_eq param_c=c param_m=m param_n=n goal=22
+  → rewrite eq_sym_eq sym=false target=fact goal=18 facts=[22]
+    #[23] c * m <= c * n <--> m <= n
+  → rewrite source=prev target=fact goal=18 facts=[23,20]
+    #[24] m <= n
+  cut "~(m = n)" goal=18
+    #[25] ~(m = n)
+  ← rule neg_i goal=25
+    #[26] m = n --> false
+  ← intro goal=26
+    #[27] m = n
+    #[28] false
+  cut "c * m = c * n" goal=28
+    #[29] c * m = c * n
+  ← rewrite source=prev goal=29 facts=[27]
+    #[30] c * m = c * n
+  ← rule neg_e_gen goal=28 facts=[21,30]
+    #[31] false
+  ← rewrite int_lt_le goal=18
+    #[32] m <= n & ~(m = n)
+  ← rule conj_i goal=32 facts=[24,25]
+qed
+
+theorem int_neg_mul_less
+  fixes c :: int, m :: int, n :: int
+  prop c < 0 --> m < n <--> c * m > c * n
+proof
+  ← intro goal=0
+    #[1] c < 0
+    #[2] m < n <--> c * m > c * n
+  → rewrite opp_pos_neg sym=true target=fact goal=2 facts=[1]
+    #[3] 0 < -c
+  → rewrite greater_def sym=true target=fact goal=2 facts=[3]
+    #[4] -c > 0
+  cut "m < n <--> -c * m < -c * n" goal=2
+    #[5] m < n <--> -c * m < -c * n
+  ← rule int_pos_mul_less param_c=-c param_m=m param_n=n goal=5 facts=[4]
+  ← rewrite source=prev goal=2 facts=[5]
+    #[6] -c * m < -c * n <--> c * m > c * n
+  ← rewrite greater_def goal=6
+    #[7] -c * m < -c * n <--> c * n < c * m
+  ← rewrite mul_opp_l goal=7
+    #[8] -(c * m) < -(c * n) <--> c * n < c * m
+  ← rewrite opp_lt_mono sym=true goal=8
+    #[9] -(c * m) < -(c * n) <--> c * n < c * m
+qed
+
+theorem int_neg_mul_less_eq
+  fixes c :: int, m :: int, n :: int
+  prop c < 0 --> m <= n <--> c * m >= c * n
+proof
+  ← intro goal=0
+    #[1] c < 0
+    #[2] m <= n <--> c * m >= c * n
+  → rewrite opp_pos_neg sym=true target=fact goal=2 facts=[1]
+    #[3] 0 < -c
+  → rewrite greater_def sym=true target=fact goal=2 facts=[3]
+    #[4] -c > 0
+  cut "m <= n <--> -c * m <= -c * n" goal=2
+    #[5] m <= n <--> -c * m <= -c * n
+  ← rule int_pos_mul_less_eq param_c=-c param_m=m param_n=n goal=5 facts=[4]
+  ← rewrite source=prev goal=2 facts=[5]
+    #[6] -c * m <= -c * n <--> c * m >= c * n
+  ← rewrite greater_eq_def goal=6
+    #[7] -c * m <= -c * n <--> c * n <= c * m
+  ← rewrite mul_opp_l goal=7
+    #[8] -(c * m) <= -(c * n) <--> c * n <= c * m
+  ← rewrite opp_le_mono sym=true goal=8
+    #[9] -(c * m) <= -(c * n) <--> c * n <= c * m
+qed
+
+theorem int_pos_mul_greater
+  fixes c :: int, m :: int, n :: int
+  prop c > 0 --> m > n <--> c * m > c * n
+proof
+  ← intro goal=0
+    #[1] c > 0
+    #[2] m > n <--> c * m > c * n
+  ← rewrite greater_def goal=2
+    #[3] n < m <--> c * n < c * m
+  ← rule int_pos_mul_less param_c=c param_m=n param_n=m goal=3 facts=[1]
+qed
+
+theorem int_neg_mul_greater
+  fixes c :: int, m :: int, n :: int
+  prop c < 0 --> m > n --> c * m < c * n
+proof
+  ← intro goal=0
+    #[1] c < 0
+    #[2] m > n
+    #[3] c * m < c * n
+  → rewrite greater_def target=fact goal=3 facts=[2]
+    #[4] n < m
+  → forward int_neg_mul_less param_c=c param_m=n param_n=m goal=3 facts=[1]
+    #[5] n < m <--> c * n > c * m
+  → rewrite eq_sym_eq sym=false target=fact goal=3 facts=[5]
+    #[6] c * n > c * m <--> n < m
+  ← rewrite greater_def sym=true goal=3
+    #[7] c * n > c * m
+  ← rewrite source=prev goal=7 facts=[6]
+qed
+
+theorem int_pos_mul_greater_eq
+  fixes c :: int, m :: int, n :: int
+  prop c > 0 --> m >= n --> c * m >= c * n
+proof
+  ← intro goal=0
+    #[1] c > 0
+    #[2] m >= n
+    #[3] c * m >= c * n
+  → rewrite greater_eq_def target=fact goal=3 facts=[2]
+    #[4] n <= m
+  ← rewrite greater_eq_def goal=3
+    #[5] c * n <= c * m
+  ← rule int_leq_mul_pos param_a=c param_u=m param_x=n goal=5 facts=[4,1]
+qed
+
+theorem int_neg_mul_greater_eq
+  fixes c :: int, m :: int, n :: int
+  prop c < 0 --> m >= n --> c * m <= c * n
+proof
+  ← intro goal=0
+    #[1] c < 0
+    #[2] m >= n
+    #[3] c * m <= c * n
+  → rewrite greater_eq_def target=fact goal=3 facts=[2]
+    #[4] n <= m
+  cut "n <= m <--> c * n >= c * m" goal=3
+    #[5] n <= m <--> c * n >= c * m
+  ← rule int_neg_mul_less_eq param_c=c param_m=n param_n=m goal=5 facts=[1]
+    #[6] n <= m <--> c * n >= c * m
+  → rewrite eq_sym_eq sym=false target=fact goal=3 facts=[6]
+    #[7] c * n >= c * m <--> n <= m
+  ← rewrite greater_eq_def sym=true goal=3
+    #[8] c * n >= c * m
+  ← rewrite source=prev goal=8 facts=[7]
+qed
+
+theorem int_zero_less
+  fixes x :: int, y :: int
+  prop x < y <--> 0 <= y - x - 1
+proof
+  ← rewrite int_lt_succ_le goal=0
+    #[1] x + 1 <= y <--> 0 <= y - x - 1
+  ← rewrite le_0_sub loc=0.1 sym=true goal=1
+    #[2] 0 <= y - (x + 1) <--> 0 <= y - x - 1
+  cut "y - (x + 1) = y - x - 1" goal=2
+    #[3] y - (x + 1) = y - x - 1
+  int_norm goal=3
+  ← rewrite source=prev goal=2 facts=[3]
+qed
+
+theorem int_zero_less_eq
+  fixes x :: int, y :: int
+  prop x <= y <--> 0 <= y - x
+proof
+  ← rewrite le_0_sub loc=0.1 sym=true goal=0
+qed
+
+theorem int_zero_greater
+  fixes x :: int, y :: int
+  prop x > y <--> 0 <= x - y - 1
+proof
+  ← rewrite greater_def goal=0
+    #[1] y < x <--> 0 <= x - y - 1
+  ← rewrite int_lt_succ_le goal=1
+    #[2] y + 1 <= x <--> 0 <= x - y - 1
+  ← rewrite le_0_sub loc=0.1 sym=true goal=2
+    #[3] 0 <= x - (y + 1) <--> 0 <= x - y - 1
+  cut "x - (y + 1) = x - y - 1" goal=3
+    #[4] x - (y + 1) = x - y - 1
+  int_norm goal=4
+  ← rewrite source=prev goal=3 facts=[4]
+qed
+
+theorem int_zero_greater_eq
+  fixes x :: int, y :: int
+  prop x >= y <--> 0 <= x - y
+proof
+  ← rewrite greater_eq_def goal=0
+    #[1] y <= x <--> 0 <= x - y
+  ← rewrite le_0_sub loc=0.1 sym=true goal=1
+qed
+
+theorem int_comp_contr
+  fixes a :: int, b :: int, x :: int
+  prop 0 <= x + a --> 0 <= -1 * x + b --> -a > b --> false
+proof
+  ← intro goal=0
+    #[1] 0 <= x + a
+    #[2] 0 <= -1 * x + b
+    #[3] -a > b
+    #[4] false
+  → rewrite greater_eq_def sym=true target=fact goal=4 facts=[1]
+    #[5] x + a >= 0
+  → rewrite int_geq_shift target=fact goal=4 facts=[5]
+    #[6] x >= -a
+  → rewrite greater_eq_def target=fact goal=4 facts=[6]
+    #[7] -a <= x
+  → rewrite greater_def target=fact goal=4 facts=[3]
+    #[8] b < -a
+  cut "-1 * x + b = b - x" goal=4
+    #[9] -1 * x + b = b - x
+  int_norm goal=9
+    #[10] -1 * x + b = b - x
+  → rewrite source=prev target=fact goal=4 facts=[10,2]
+    #[11] 0 <= b - x
+  → rewrite le_0_sub target=fact goal=4 facts=[11]
+    #[12] x <= b
+  ← rule int_comp_contr2 param_a=b param_b=-a param_x=x goal=4 facts=[8,7,12]
+qed
+
+theorem int_pos_neg_eq_0
+  fixes x :: int
+  prop x = 0 <--> -1 * x = 0
+proof
+  ← rewrite eq_sym_eq loc=0.1 sym=false goal=0
+    #[1] 0 = x <--> -1 * x = 0
+  ← rewrite int_add_uminus loc=0.1 sym=true goal=1
+    #[2] 0 + -1 * x = 0 <--> -1 * x = 0
+  ← rewrite int_add_0_left goal=2
+qed
+
+theorem int_eq_leq_geq
+  fixes x :: int, y :: int
+  prop x = y <--> x <= y & x >= y
+proof
+  ← rewrite greater_eq_def goal=0
+    #[1] x = y <--> x <= y & y <= x
+  ← rewrite int_le_antisym loc=1 goal=1
+qed
+
+theorem int_eq_geq_leq_conj
+  fixes x :: int, y :: int
+  prop x = y <--> x >= y & x <= y
+proof
+  ← rewrite greater_eq_def goal=0
+    #[1] x = y <--> y <= x & x <= y
+  ← rewrite conj_comm loc=1 goal=1
+    #[2] x = y <--> x <= y & y <= x
+  ← rewrite int_le_antisym loc=1 goal=2
+qed
+
+theorem int_not_less
+  fixes x :: int, y :: int
+  prop ~(x < y) <--> x >= y
+proof
+  ← rewrite greater_eq_def loc=1 goal=0
+    #[1] ~(x < y) <--> y <= x
+  ← rule iff_i goal=1
+    #[2] ~(x < y) --> y <= x
+    #[3] y <= x --> ~(x < y)
+  ← intro goal=2
+    #[4] ~(x < y)
+    #[5] y <= x
+  cut "x < y | y < x | x = y" goal=5
+    #[6] x < y | y < x | x = y
+  ← rule int_lt_cases param_x=x param_y=y goal=6
+    #[7] x < y | y < x | x = y
+  → rewrite disj_comm target=fact goal=5 facts=[7]
+    #[8] (y < x | x = y) | x < y
+  → forward force_disj_true1 goal=5 facts=[8,4]
+    #[9] y < x | x = y
+  ← rule disj_e goal=5 facts=[9]
+    #[10] y < x --> y <= x
+    #[11] x = y --> y <= x
+  ← intro goal=10
+    #[12] y < x
+    #[13] y <= x
+  → rewrite int_lt_le target=fact goal=13 facts=[12]
+    #[14] y <= x & ~(y = x)
+  → forward conj_d1 goal=13 facts=[14]
+    #[15] y <= x
+  ← intro goal=11
+    #[16] x = y
+    #[17] y <= x
+  ← rewrite source=prev goal=17 facts=[16]
+    #[18] y <= y
+  ← rule int_le_refl param_x=y goal=18
+    #[19] y <= y
+  ← intro goal=3
+    #[20] y <= x
+    #[21] ~(x < y)
+  ← rule neg_i goal=21
+    #[22] x < y --> false
+  ← intro goal=22
+    #[23] x < y
+    #[24] false
+  → rewrite int_lt_le target=fact goal=24 facts=[23]
+    #[25] x <= y & ~(x = y)
+  → forward conj_d1 goal=24 facts=[25]
+    #[26] x <= y
+  → forward conj_d2 goal=24 facts=[25]
+    #[27] ~(x = y)
+  → forward conj_i goal=24 facts=[26,20]
+    #[28] x <= y & y <= x
+  → rewrite int_le_antisym target=fact goal=24 facts=[28]
+    #[29] x = y
+  ← rule neg_e_gen goal=24 facts=[27,29]
+qed
+
+theorem int_not_less_eq
+  fixes x :: int, y :: int
+  prop ~(x <= y) <--> x > y
+proof
+  ← rewrite greater_def loc=1 goal=0
+    #[1] ~(x <= y) <--> y < x
+  ← rule iff_i goal=1
+    #[2] ~(x <= y) --> y < x
+    #[3] y < x --> ~(x <= y)
+  ← intro goal=2
+    #[4] ~(x <= y)
+    #[5] y < x
+  → forward int_lt_cases param_x=x param_y=y goal=5
+    #[6] x < y | y < x | x = y
+  ← rule disj_e goal=5 facts=[6]
+    #[7] x < y --> y < x
+    #[8] y < x | x = y --> y < x
+  ← intro goal=7
+    #[9] x < y
+    #[10] y < x
+  → rewrite int_lt_le target=fact goal=10 facts=[9]
+    #[11] x <= y & ~(x = y)
+  → forward conj_d1 goal=10 facts=[11]
+    #[12] x <= y
+  ← rule neg_e_gen goal=10 facts=[4,12]
+  ← intro goal=8
+    #[13] y < x | x = y
+    #[14] y < x
+  ← rule disj_e goal=14 facts=[13]
+    #[15] y < x --> y < x
+    #[16] x = y --> y < x
+  ← intro goal=16
+    #[17] x = y
+    #[18] y < x
+  cut "x <= y" goal=18
+    #[19] x <= y
+  ← rewrite source=prev goal=19 facts=[17]
+    #[20] y <= y
+  ← rule int_le_refl param_x=y goal=20
+    #[21] y <= y
+  ← rule neg_e_gen goal=18 facts=[4,19]
+  ← intro goal=3
+    #[22] y < x
+    #[23] ~(x <= y)
+  ← rule neg_i goal=23
+    #[24] x <= y --> false
+  ← intro goal=24
+    #[25] x <= y
+    #[26] false
+  → rewrite int_lt_le target=fact goal=26 facts=[22]
+    #[27] y <= x & ~(y = x)
+  → forward conj_d1 goal=26 facts=[27]
+    #[28] y <= x
+  → forward conj_d2 goal=26 facts=[27]
+    #[29] ~(y = x)
+  → forward conj_i goal=26 facts=[25,28]
+    #[30] x <= y & y <= x
+  → rewrite int_le_antisym target=fact goal=26 facts=[30]
+    #[31] x = y
+  → rewrite eq_sym_eq target=fact goal=26 facts=[31]
+    #[32] y = x
+  ← rule neg_e_gen goal=26 facts=[29,32]
+qed
+
+theorem int_not_greater
+  fixes x :: int, y :: int
+  prop ~(x > y) <--> x <= y
+proof
+  ← rewrite greater_def goal=0
+    #[1] ~(y < x) <--> x <= y
+  ← rewrite int_not_less loc=0.1 goal=1
+    #[2] y >= x <--> x <= y
+  ← rewrite greater_eq_def goal=2
+qed
+
+theorem int_not_greater_eq
+  fixes x :: int, y :: int
+  prop ~(x >= y) <--> x < y
+proof
+  ← rewrite greater_eq_def goal=0
+    #[1] ~(y <= x) <--> x < y
+  ← rewrite int_not_less_eq loc=0.1 goal=1
+    #[2] y > x <--> x < y
+  ← rewrite greater_def goal=2
+qed
+
+theorem int_link_interval
+  fixes i :: int, l :: int, u :: int, x :: int
+  prop (x >= l --> x <= i --> false) --> (x >= i + 1 --> x <= u --> false) --> x >= l --> x <= u --> false
+proof
+  ← intro goal=0
+    #[1] x >= l --> x <= i --> false
+    #[2] x >= i + 1 --> x <= u --> false
+    #[3] x >= l
+    #[4] x <= u
+    #[5] false
+  ← cases "x <= i" goal=5
+    #[6] x <= i --> false
+    #[7] ~(x <= i) --> false
+  ← intro goal=6
+    #[8] x <= i
+    #[9] false
+  ← apply_prev goal=9 facts=[1,3,8]
+    #[10] false
+  ← intro goal=7
+    #[11] ~(x <= i)
+    #[12] false
+  cut "x > i" goal=12
+    #[13] x > i
+  ← rewrite int_not_less_eq sym=true goal=13
+  → rewrite int_gt_to_geq target=fact goal=12 facts=[13]
+    #[14] x >= i + 1
+  ← apply_prev goal=12 facts=[2,14,4]
+qed
+
+theorem int_omega_leq_comp_simp
+  fixes c :: int, x :: int
+  prop c > 0 --> 0 <= c * x <--> 0 <= x
+proof
+  ← intro goal=0
+    #[1] c > 0
+    #[2] 0 <= c * x <--> 0 <= x
+  → forward int_pos_mul_less_eq param_c=c param_m="(0::int)" param_n=x goal=2 facts=[1]
+    #[3] 0 <= x <--> c * 0 <= c * x
+  → rewrite int_mul_0_r target=fact goal=2 facts=[3]
+    #[4] 0 <= x <--> 0 <= c * x
+  → rewrite eq_sym_eq sym=false target=fact goal=2 facts=[4]
+qed
+
+theorem int_simp_gt
+  fixes c :: int, x :: int
+  prop c > 0 --> c * x > 0 <--> x > 0
+proof
+  ← intro goal=0
+    #[1] c > 0
+    #[2] c * x > 0 <--> x > 0
+  → forward int_pos_mul_greater param_c=c param_m=x param_n="(0::int)" goal=2 facts=[1]
+    #[3] x > 0 <--> c * x > c * 0
+  → rewrite int_mul_0_r target=fact goal=2 facts=[3]
+    #[4] x > 0 <--> c * x > 0
+  → rewrite eq_sym_eq sym=false target=fact goal=2 facts=[4]
+qed
+
+theorem int_simp_geq
+  fixes c :: int, x :: int
+  prop c > 0 --> c * x >= 0 <--> x >= 0
+proof
+  ← intro goal=0
+    #[1] c > 0
+    #[2] c * x >= 0 <--> x >= 0
+  → forward int_pos_mul_less_eq param_c=c param_m="(0::int)" param_n=x goal=2 facts=[1]
+    #[3] 0 <= x <--> c * 0 <= c * x
+  → rewrite int_mul_0_r target=fact goal=2 facts=[3]
+    #[4] 0 <= x <--> 0 <= c * x
+  ← rewrite greater_eq_def goal=2
+    #[5] 0 <= c * x <--> 0 <= x
+  ← rewrite source=prev goal=5 facts=[4]
+qed
+
+theorem int_simp_less
+  fixes c :: int, x :: int
+  prop c > 0 --> c * x < 0 <--> x < 0
+proof
+  ← intro goal=0
+    #[1] c > 0
+    #[2] c * x < 0 <--> x < 0
+  → forward int_pos_mul_less param_c=c param_m=x param_n="(0::int)" goal=2 facts=[1]
+    #[3] x < 0 <--> c * x < c * 0
+  → rewrite int_mul_0_r target=fact goal=2 facts=[3]
+    #[4] x < 0 <--> c * x < 0
+  → rewrite eq_sym_eq sym=false target=fact goal=2 facts=[4]
+qed
+
+theorem int_pos_neq_zero
+  fixes x :: int
+  prop x > 0 --> x = 0 <--> false
+proof
+  ← intro goal=0
+    #[1] x > 0
+    #[2] x = 0 <--> false
+  ← rule iff_i goal=2
+    #[3] x = 0 --> false
+    #[4] false --> x = 0
+  ← intro goal=3
+    #[5] x = 0
+    #[6] false
+  → rewrite greater_def target=fact goal=6 facts=[1]
+    #[7] 0 < x
+  → rewrite source=prev target=fact goal=6 facts=[5,7]
+    #[8] (0::int) < 0
+  ← resolve int_lt_irrefl goal=6 facts=[8]
+  ← intro goal=4
+    #[9] false
+    #[10] x = 0
+  ← rule false_e goal=10 facts=[9]
+    #[11] x = 0
+qed
+
+theorem int_neg_neq_zero
+  fixes x :: int
+  prop x < 0 --> x = 0 <--> false
+proof
+  ← intro goal=0
+    #[1] x < 0
+    #[2] x = 0 <--> false
+  ← rule iff_i goal=2
+    #[3] x = 0 --> false
+    #[4] false --> x = 0
+  ← intro goal=3
+    #[5] x = 0
+    #[6] false
+  → rewrite source=prev target=fact goal=6 facts=[5,1]
+    #[7] (0::int) < 0
+  ← resolve int_lt_irrefl goal=6 facts=[7]
+  ← intro goal=4
+    #[8] false
+    #[9] x = 0
+  ← rule false_e goal=9 facts=[8]
+    #[10] x = 0
+qed
 
 theorem int_neg_equal
   fixes c :: int, x :: int
   prop ~(x = c) <--> x > c | x < c
+proof
+  ← rewrite int_sub_eq_0 loc=0.1.1 sym=true goal=0
+    #[1] ~(x - c = 0) <--> x > c | x < c
+  ← rewrite int_gt loc=1.0.1 goal=1
+    #[2] ~(x - c = 0) <--> x - c > 0 | x < c
+  ← rewrite int_less loc=1.1 goal=2
+    #[3] ~(x - c = 0) <--> x - c > 0 | x - c < 0
+  ← rewrite disj_comm loc=1 goal=3
+    #[4] ~(x - c = 0) <--> x - c < 0 | x - c > 0
+  ← rewrite neg_pos_cases goal=4
+qed
 
 theorem int_ite_tau
   fixes P :: bool, x :: int, y :: int
   prop ~P | x = (if P then x else y)
-
-theorem int_eq_move_left
-  fixes x :: int, y :: int
-  prop x = y <--> x - y = 0
+proof
+  ← cases P goal=0
+    #[1] P --> ~P | x = (if P then x else y)
+    #[2] ~P --> ~P | x = (if P then x else y)
+  ← intro goal=1
+    #[3] P
+    #[4] ~P | x = (if P then x else y)
+  ← rewrite if_p goal=4 facts=[3]
+    #[5] ~P | x = x
+  ← rule disj_i2 goal=5
+    #[6] x = x
+  ← rule eq_refl param_x=x goal=6
+    #[7] x = x
+  ← intro goal=2
+    #[8] ~P
+    #[9] ~P | x = (if P then x else y)
+  ← rule disj_i1 goal=9
+qed
 
 theorem int_ite01
   fixes P :: bool, x :: int, y :: int, z :: int
   prop x = (if P then y else z) <--> P & x = y | ~P & x = z
+proof
+  ← rewrite eq_sym_eq loc=0.1 goal=0
+    #[1] (if P then y else z) = x <--> P & x = y | ~P & x = z
+  ← rewrite ite_eq_value goal=1
+    #[2] P & y = x | ~P & z = x <--> P & x = y | ~P & x = z
+  ← rewrite eq_sym_eq loc=1.0.1.1 goal=2
+    #[3] P & y = x | ~P & z = x <--> P & y = x | ~P & x = z
+  ← rewrite eq_sym_eq loc=1.1.1 goal=3
+qed
 
 theorem int_geq_leq_true
   fixes x :: int, y :: int
   prop (x <= y --> false) & (x >= y + 1 --> false) <--> false
+proof
+  ← rewrite neg_def sym=true goal=0
+    #[1] ~(x <= y) & ~(x >= y + 1) <--> false
+  ← rewrite int_not_less_eq loc=0.1.0.1 goal=1
+    #[2] x > y & ~(x >= y + 1) <--> false
+  ← rewrite int_not_greater_eq loc=0.1.1 goal=2
+    #[3] x > y & x < y + 1 <--> false
+  ← rule iff_i goal=3
+    #[4] x > y & x < y + 1 --> false
+    #[5] false --> x > y & x < y + 1
+  ← intro goal=4
+    #[6] x > y & x < y + 1
+    #[7] false
+  → forward conj_d1 goal=7 facts=[6]
+    #[8] x > y
+  → forward conj_d2 goal=7 facts=[6]
+    #[9] x < y + 1
+  → rewrite greater_def target=fact goal=7 facts=[8]
+    #[10] y < x
+  → rewrite int_less_to_leq target=fact goal=7 facts=[9]
+    #[11] x <= y + 1 - 1
+  cut "(y + 1) - 1 = y" goal=7
+    #[12] y + 1 - 1 = y
+  int_norm goal=12
+    #[13] y + 1 - 1 = y
+  → rewrite source=prev target=fact goal=7 facts=[13,11]
+    #[14] x <= y
+  → forward int_le_refl param_x=y goal=7
+    #[15] y <= y
+  ← rule int_comp_contr2 param_a=y param_b=x param_x=y goal=7 facts=[10,14,15]
+  ← intro goal=5
+    #[16] false
+    #[17] x > y & x < y + 1
+  ← rule false_e goal=17 facts=[16]
+qed
 
+theorem int_leq_mul_neg
+  fixes a :: int, u :: int, x :: int
+  prop x <= u --> a < 0 --> a * u <= a * x
+proof
+  ← intro goal=0
+    #[1] x <= u
+    #[2] a < 0
+    #[3] a * u <= a * x
+  → rewrite greater_eq_def sym=true target=fact goal=3 facts=[1]
+    #[4] u >= x
+  ← rule int_neg_mul_greater_eq param_c=a param_m=u param_n=x goal=3 facts=[2,4]
+qed
+
+theorem int_geq_mul_pos
+  fixes a :: int, l :: int, x :: int
+  prop x >= l --> a > 0 --> a * l <= a * x
+proof
+  ← intro goal=0
+    #[1] x >= l
+    #[2] a > 0
+    #[3] a * l <= a * x
+  → rewrite greater_eq_def target=fact goal=3 facts=[1]
+    #[4] l <= x
+  ← rule int_leq_mul_pos param_a=a param_u=x param_x=l goal=3 facts=[4,2]
+qed
+
+theorem int_geq_mul_less
+  fixes a :: int, l :: int, x :: int
+  prop x >= l --> a < 0 --> a * x <= a * l
+proof
+  ← intro goal=0
+    #[1] x >= l
+    #[2] a < 0
+    #[3] a * x <= a * l
+  ← rule int_neg_mul_greater_eq param_c=a param_m=x param_n=l goal=3 facts=[2,1]
+qed
+
+theorem int_gcd_pos
+  fixes c :: int, d :: int, n :: int, x :: int
+  prop c > 0 --> 0 <= c * x + d --> 0 > c * n + d --> 0 < c * (n + 1) + d --> 0 <= x - (n + 1)
+proof
+  ← intro goal=0
+    #[1] c > 0
+    #[2] 0 <= c * x + d
+    #[3] 0 > c * n + d
+    #[4] 0 < c * (n + 1) + d
+    #[5] 0 <= x - (n + 1)
+  ← rewrite int_zero_less_eq sym=true goal=5
+    #[6] n + 1 <= x
+  ← rewrite int_lt_succ_le sym=true goal=6
+    #[7] n < x
+  ← rewrite greater_def sym=true goal=7
+    #[8] x > n
+  ← rewrite int_not_less_eq sym=true goal=8
+    #[9] ~(x <= n)
+  ← rule neg_i goal=9
+    #[10] x <= n --> false
+  ← intro goal=10
+    #[11] x <= n
+    #[12] false
+  → forward int_leq_mul_pos param_a=c param_u=n param_x=x goal=12 facts=[11,1]
+    #[13] c * x <= c * n
+  → forward int_le_refl param_x=d goal=12
+    #[14] d <= d
+  → rewrite greater_def target=fact goal=12 facts=[3]
+    #[15] c * n + d < 0
+  → forward int_leq_pair_plus param_a="c * x" param_b="c * n" param_c=d param_d=d goal=12 facts=[13,14]
+    #[16] c * x + d <= c * n + d
+  → forward int_le_trans param_x="(0::int)" param_y="c * x + d" param_z="c * n + d" goal=12 facts=[2,16]
+    #[17] 0 <= c * n + d
+  ← rule int_zero_less_eq_neg param_x="c * n + d" goal=12 facts=[15,17]
+    #[18] false
+qed
+
+theorem int_gcd
+  fixes c :: int, d :: int, m :: int, n :: int, x :: int, y :: int
+  prop c > 0 --> 0 <= x + d --> c * y = x --> c * n + d < 0 --> c * (n + 1) + d > 0 --> 0 <= 1 * y + -(n + 1)
+proof
+  ← intro goal=0
+    #[1] c > 0
+    #[2] 0 ≤ x + d
+    #[3] c * y = x
+    #[4] c * n + d < 0
+    #[5] c * (n + 1) + d > 0
+    #[6] 0 ≤ 1 * y + -(n + 1)
+  ← rewrite int_mul_1_l goal=6
+    #[7] 0 <= y + -(n + 1)
+  ← rewrite int_minus_def sym=true goal=7
+    #[8] 0 <= y - (n + 1)
+  → rewrite eq_sym_eq sym=false target=fact goal=8 facts=[3]
+    #[9] x = c * y
+  → rewrite source=prev target=fact goal=8 facts=[9,2]
+    #[10] 0 <= c * y + d
+  → rewrite greater_def sym=true target=fact goal=8 facts=[4]
+    #[11] 0 > c * n + d
+  → rewrite greater_def sym=false target=fact goal=8 facts=[5]
+    #[12] 0 < c * (n + 1) + d
+  → forward int_gcd_pos param_c=c param_d=d param_n=n param_x=y goal=8 facts=[1,10,11,12]
+qed
+
+theorem int_gcd_neg
+  fixes c :: int, d :: int, n :: int, x :: int
+  prop c < 0 --> 0 <= c * x + d --> 0 < c * n + d --> 0 > c * (n + 1) + d --> 0 <= -1 * x + n
+proof
+  ← intro goal=0
+    #[1] c < 0
+    #[2] 0 <= c * x + d
+    #[3] 0 < c * n + d
+    #[4] 0 > c * (n + 1) + d
+    #[5] 0 <= -1 * x + n
+  cut "-1 * x + n = n - x" goal=5
+    #[6] -1 * x + n = n - x
+  int_norm goal=6
+    #[7] -1 * x + n = n - x
+  ← rewrite source=prev goal=5 facts=[7]
+    #[8] 0 <= n - x
+  ← rewrite int_zero_less_eq sym=true goal=8
+    #[9] x <= n
+  ← rewrite int_not_greater sym=true goal=9
+    #[10] ~(x > n)
+  ← rule neg_i goal=10
+    #[11] x > n --> false
+  ← intro goal=11
+    #[12] x > n
+    #[13] false
+  → rewrite greater_def target=fact goal=13 facts=[12]
+    #[14] n < x
+  → rewrite int_lt_succ_le target=fact goal=13 facts=[14]
+    #[15] n + 1 <= x
+  → rewrite greater_eq_def sym=true target=fact goal=13 facts=[15]
+    #[16] x >= n + 1
+  → forward int_neg_mul_greater_eq param_c=c param_m=x param_n="n + 1" goal=13 facts=[1,16]
+    #[17] c * x <= c * (n + 1)
+  → forward int_le_refl param_x=d goal=13
+    #[18] d <= d
+  → forward int_leq_pair_plus param_a="c * x" param_b="c * (n + 1)" param_c=d param_d=d goal=13 facts=[17,18]
+    #[19] c * x + d <= c * (n + 1) + d
+  → rewrite greater_def target=fact goal=13 facts=[4]
+    #[20] c * (n + 1) + d < 0
+  → forward int_le_trans param_x="(0::int)" param_y="c * x + d" param_z="c * (n + 1) + d" goal=13 facts=[2,19]
+    #[21] 0 <= c * (n + 1) + d
+  ← rule int_zero_less_eq_neg param_x="c * (n + 1) + d" goal=13 facts=[20,21]
+    #[22] false
+qed
+
+theorem int_gcd_divide
+  fixes c :: int, x :: int, y :: int
+  prop c > 1 --> 0 <= x --> x = c * y --> 0 <= y
+proof
+  ← intro goal=0
+    #[1] c > 1
+    #[2] 0 <= x
+    #[3] x = c * y
+    #[4] 0 <= y
+  → rewrite greater_def target=fact goal=4 facts=[1]
+    #[5] 1 < c
+  cut "0 < (1::int)" goal=4
+    #[6] (0::int) < 1
+  ← rewrite int_lesseq_0 sym=true goal=6
+    #[7] (0::int) <= 0
+  ← rule int_le_refl param_x="(0::int)" goal=7
+    #[8] (0::int) <= 0
+  cut "c > 0" goal=4
+    #[9] c > 0
+  ← rewrite greater_def goal=9
+    #[10] 0 < c
+  ← rule int_lt_trans param_x="(0::int)" param_y="(1::int)" param_z=c goal=10 facts=[6,5]
+  → rewrite source=prev target=fact goal=4 facts=[3,2]
+    #[11] 0 <= c * y
+  ← rewrite greater_eq_def sym=true goal=4
+    #[12] y >= 0
+  → forward int_simp_geq param_c=c param_x=y goal=12 facts=[9]
+    #[13] c * y >= 0 <--> y >= 0
+  → rewrite eq_sym_eq sym=false target=fact goal=12 facts=[13]
+    #[14] y >= 0 <--> c * y >= 0
+  ← rewrite source=prev goal=12 facts=[14]
+    #[15] c * y >= 0
+  ← rewrite greater_eq_def goal=15
+qed
+
+theorem int_gcd_1
+  fixes c :: int, x :: int, y :: int
+  prop c > 0 --> 0 <= x --> x = c * y --> 0 <= y
+proof
+  ← intro goal=0
+    #[1] c > 0
+    #[2] 0 <= x
+    #[3] x = c * y
+    #[4] 0 <= y
+  → rewrite source=prev target=fact goal=4 facts=[3,2]
+    #[5] 0 <= c * y
+  ← rewrite greater_eq_def sym=true goal=4
+    #[6] y >= 0
+  → forward int_simp_geq param_c=c param_x=y goal=6 facts=[1]
+    #[7] c * y >= 0 <--> y >= 0
+  → rewrite eq_sym_eq sym=false target=fact goal=6 facts=[7]
+    #[8] y >= 0 <--> c * y >= 0
+  ← rewrite source=prev goal=6 facts=[8]
+    #[9] c * y >= 0
+  ← rewrite greater_eq_def goal=9
+qed

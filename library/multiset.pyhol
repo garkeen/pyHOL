@@ -111,6 +111,227 @@ proof
     #[28] 0 < Suc (M x)
 qed
 
+header "Positivity of counts"
+
+-- A count is a sum of naturals, and such a sum is positive exactly when one
+-- summand is.  `multiset` is the lowest theory that needs this, so the fact
+-- is stated here (the same reason `list` states `conj_not_left` below its
+-- own definitions).
+
+theorem zero_less_add
+  fixes m :: nat, n :: nat
+  prop 0 < m + n <--> 0 < m | 0 < n
+proof
+  ← rule iff_i goal=0
+    #[1] 0 < m + n --> 0 < m | 0 < n
+    #[2] 0 < m | 0 < n --> 0 < m + n
+  ← intro goal=1
+    #[3] 0 < m + n
+    #[4] 0 < m | 0 < n
+  ← cases "0 < m" goal=4
+    #[5] 0 < m --> 0 < m | 0 < n
+    #[6] ~(0 < m) --> 0 < m | 0 < n
+  ← intro goal=5
+    #[7] 0 < m
+    #[8] 0 < m | 0 < n
+  ← rule disj_i1 goal=8 facts=[7]
+    #[9] 0 < m | 0 < n
+  ← intro goal=6
+    #[10] ~(0 < m)
+    #[11] 0 < m | 0 < n
+  ← cases "0 < n" goal=11
+    #[12] 0 < n --> 0 < m | 0 < n
+    #[13] ~(0 < n) --> 0 < m | 0 < n
+  ← intro goal=12
+    #[14] 0 < n
+    #[15] 0 < m | 0 < n
+  ← rule disj_i2 goal=15 facts=[14]
+    #[16] 0 < m | 0 < n
+  ← intro goal=13
+    #[17] ~(0 < n)
+    #[18] 0 < m | 0 < n
+  → rewrite not_lt sym=false target=fact goal=18 facts=[10]
+    #[19] m <= 0
+  → rewrite nat_less_eq_def_1 sym=false target=fact goal=18 facts=[19]
+    #[20] m = 0
+  → rewrite not_lt sym=false target=fact goal=18 facts=[17]
+    #[21] n <= 0
+  → rewrite nat_less_eq_def_1 sym=false target=fact goal=18 facts=[21]
+    #[22] n = 0
+  → rewrite target=fact goal=18 facts=[20,3]
+    #[23] 0 < 0 + n
+  → rewrite target=fact goal=18 facts=[22,23]
+    #[24] (0::nat) < 0 + 0
+  → rewrite nat_plus_def_1 target=fact goal=18 facts=[24]
+    #[25] (0::nat) < 0
+  → forward less_irrefl param_n="(0::nat)" goal=18
+    #[26] ~((0::nat) < 0)
+  → forward neg_e goal=18 facts=[26,25]
+    #[27] false
+  ← rule false_e goal=18 facts=[27]
+  ← intro goal=2
+    #[28] 0 < m | 0 < n
+    #[29] 0 < m + n
+  ← rule disj_e goal=29 facts=[28]
+    #[30] 0 < m --> 0 < m + n
+    #[31] 0 < n --> 0 < m + n
+  ← intro goal=30
+    #[32] 0 < m + n
+  cut "m = Suc (Pre m)" goal=32
+    #[33] m = Suc (Pre m)
+  ← rewrite eq_sym_eq goal=33
+    #[34] Suc (Pre m) = m
+  ← rule suc_pre goal=34 facts=[7]
+    #[35] Suc (Pre m) = m
+  ← rewrite source=prev goal=32 facts=[33]
+    #[36] 0 < Suc (Pre m) + n
+  ← rewrite nat_plus_def_2 goal=36
+    #[37] 0 < Suc (Pre m + n)
+  ← rule less_0 goal=37
+    #[38] 0 < Suc (Pre m + n)
+  ← intro goal=31
+    #[39] 0 < m + n
+  cut "n = Suc (Pre n)" goal=39
+    #[40] n = Suc (Pre n)
+  ← rewrite eq_sym_eq goal=40
+    #[41] Suc (Pre n) = n
+  ← rule suc_pre goal=41 facts=[14]
+    #[42] Suc (Pre n) = n
+  ← rewrite source=prev goal=39 facts=[40]
+    #[43] 0 < m + Suc (Pre n)
+  ← rewrite add_suc_right goal=43
+    #[44] 0 < Suc (m + Pre n)
+  ← rule less_0 goal=44
+    #[45] 0 < Suc (m + Pre n)
+qed
+
+theorem zero_less_pre
+  fixes n :: nat
+  prop 0 < Pre n --> 0 < n
+proof
+  ← type_cases n goal=0
+    #[1] 0 < Pre 0 --> (0::nat) < 0
+    #[2] !n. 0 < Pre (Suc n) --> 0 < Suc n
+  ← intro goal=1
+    #[3] 0 < Pre 0
+    #[4] (0::nat) < 0
+  → rewrite Pre_def_1 target=fact goal=4 facts=[3]
+  ← intro k goal=2
+    #[5] _VAR k
+    #[6] 0 < Pre (Suc k)
+    #[7] 0 < Suc k
+  ← rule less_0 goal=7
+    #[8] 0 < Suc k
+qed
+
+header "Support of a multiset"
+
+theorem set_mset_single
+  fixes a :: 'a, x :: 'a
+  prop set_mset (single_mset a) = {a}
+  [hint_rewrite]
+proof
+  ← rewrite set_equal_iff sym=false goal=0
+    #[1] !x. x Mem set_mset (single_mset a) <--> x Mem {a}
+  ← intro x goal=1
+    #[2] _VAR x
+    #[3] x Mem set_mset (single_mset a) <--> x Mem {a}
+  ← rewrite set_mset_def sym=false goal=3
+    #[4] x Mem {x1. 0 < single_mset a x1} <--> x Mem {a}
+  ← rewrite member_singleton sym=false goal=4
+    #[5] x Mem {x1. 0 < single_mset a x1} <--> x = a
+  ← rewrite single_mset_def sym=false goal=5
+    #[6] x Mem {x1. (0::nat) < (if x1 = a then 1 else 0)} <--> x = a
+  ← rewrite member_collect sym=false goal=6
+    #[7] (0::nat) < (if x = a then 1 else 0) <--> x = a
+  ← cases "x = a" goal=7
+    #[8] x = a --> (0::nat) < (if x = a then 1 else 0) <--> x = a
+    #[9] ~(x = a) --> (0::nat) < (if x = a then 1 else 0) <--> x = a
+  ← intro goal=8
+    #[10] x = a
+    #[11] (0::nat) < (if x = a then 1 else 0) <--> x = a
+  ← rewrite if_p goal=11 facts=[10]
+    #[12] (0::nat) < 1 <--> x = a
+  cut "x = a <--> true" goal=12
+    #[13] x = a <--> true
+  ← rewrite eq_true sym=true goal=13
+  ← rewrite source=prev goal=12 facts=[13]
+    #[14] (0::nat) < 1 <--> true
+  ← rewrite eq_true sym=true goal=14
+    #[15] (0::nat) < 1
+  ← rewrite nat_one_def goal=15
+    #[16] 0 < Suc 0
+  ← rule less_0 goal=16
+    #[17] 0 < Suc 0
+  ← intro goal=9
+    #[18] ~(x = a)
+    #[19] (0::nat) < (if x = a then 1 else 0) <--> x = a
+  ← rewrite if_not_p goal=19 facts=[18]
+    #[20] (0::nat) < 0 <--> x = a
+  cut "x = a <--> false" goal=20
+    #[21] x = a <--> false
+  ← rewrite eq_false sym=true goal=21
+  ← rewrite source=prev goal=20 facts=[21]
+    #[22] (0::nat) < 0 <--> false
+  ← rewrite eq_false sym=true goal=22
+    #[23] ~((0::nat) < 0)
+  ← rule less_irrefl goal=23
+    #[24] ~((0::nat) < 0)
+qed
+
+theorem set_mset_union
+  fixes M :: 'a multiset, N :: 'a multiset, x :: 'a
+  prop set_mset (union_mset M N) = set_mset M Un set_mset N
+  [hint_rewrite]
+proof
+  ← rewrite set_equal_iff sym=false goal=0
+    #[1] !x. x Mem set_mset (union_mset M N) <--> x Mem set_mset M Un set_mset N
+  ← intro x goal=1
+    #[2] _VAR x
+    #[3] x Mem set_mset (union_mset M N) <--> x Mem set_mset M Un set_mset N
+  ← rewrite set_mset_def sym=false goal=3
+    #[4] x Mem {x1. 0 < union_mset M N x1} <--> x Mem {x1. 0 < M x1} Un {x1. 0 < N x1}
+  ← rewrite member_union_iff sym=false goal=4
+    #[5] x Mem {x1. 0 < union_mset M N x1} <--> x Mem {x1. 0 < M x1} | x Mem {x1. 0 < N x1}
+  ← rewrite member_collect sym=false goal=5
+    #[6] 0 < union_mset M N x <--> 0 < M x | 0 < N x
+  ← rewrite union_mset_def sym=false goal=6
+    #[7] 0 < M x + N x <--> 0 < M x | 0 < N x
+  ← rewrite zero_less_add sym=false goal=7
+qed
+
+theorem finite_mset_single
+  fixes a :: 'a
+  prop finite_mset (single_mset a)
+proof
+  ← rewrite finite_mset_def goal=0
+    #[1] finite (set_mset (single_mset a))
+  ← rewrite set_mset_single goal=1
+    #[2] finite ({a})
+  ← rewrite finite_insert goal=2
+    #[3] finite ({}::'a => bool)
+  ← rule finite_empty goal=3
+qed
+
+theorem finite_mset_union
+  fixes M :: 'a multiset, N :: 'a multiset
+  prop finite_mset M --> finite_mset N --> finite_mset (union_mset M N)
+proof
+  ← intro goal=0
+    #[1] finite_mset M
+    #[2] finite_mset N
+    #[3] finite_mset (union_mset M N)
+  ← rewrite finite_mset_def goal=3
+    #[4] finite (set_mset (union_mset M N))
+  ← rewrite set_mset_union goal=4
+    #[5] finite (set_mset M Un set_mset N)
+  ← rule finite_union_imp goal=5
+    #[6] finite (set_mset M)
+    #[7] finite (set_mset N)
+  ← rewrite finite_mset_def sym=true goal=6
+  ← rewrite finite_mset_def sym=true goal=7
+qed
+
 header "Filtering and single copies"
 
 -- The two operations the representation lemma needs.  `filter_mset` is
@@ -120,6 +341,97 @@ header "Filtering and single copies"
 def filter_mset :: ('a ⇒ bool) ⇒ 'a multiset ⇒ 'a multiset = filter_mset P M = (%x::'a. if P x then M x else 0) [hint_rewrite]
 
 def remove_one_mset :: 'a multiset ⇒ 'a ⇒ 'a multiset = remove_one_mset M a = (%x::'a. if x = a then Pre (M x) else M x) [hint_rewrite]
+
+theorem set_mset_filter
+  fixes P :: 'a => bool, M :: 'a multiset, x :: 'a
+  prop set_mset (filter_mset P M) Sub set_mset M
+proof
+  ← rewrite subset_def goal=0
+    #[1] !x. x Mem set_mset (filter_mset P M) --> x Mem set_mset M
+  ← intro x goal=1
+    #[2] _VAR x
+    #[3] x Mem set_mset (filter_mset P M)
+    #[4] x Mem set_mset M
+  ← rewrite set_mset_def sym=false goal=4
+    #[5] x Mem {x1. 0 < M x1}
+  → rewrite set_mset_def sym=false target=fact goal=5 facts=[3]
+    #[6] x Mem {x1. 0 < filter_mset P M x1}
+  ← rewrite member_collect sym=false goal=5
+    #[7] 0 < M x
+  → rewrite member_collect target=fact goal=7 facts=[6]
+    #[8] 0 < filter_mset P M x
+  → rewrite filter_mset_def target=fact goal=7 facts=[8]
+    #[9] 0 < (if P x then M x else 0)
+  ← cases "P x" goal=7
+    #[10] P x --> 0 < M x
+    #[11] ~(P x) --> 0 < M x
+  ← intro goal=10
+    #[12] P x
+    #[13] 0 < M x
+  → rewrite if_p target=fact goal=13 facts=[9,12]
+  ← intro goal=11
+    #[14] ~(P x)
+    #[15] 0 < M x
+  → rewrite if_not_p target=fact goal=15 facts=[9,14]
+    #[16] (0::nat) < 0
+  → forward less_irrefl param_n="(0::nat)" goal=15
+    #[17] ~((0::nat) < 0)
+  → forward neg_e goal=15 facts=[17,16]
+    #[18] false
+  ← rule false_e goal=15 facts=[18]
+qed
+
+theorem set_mset_remove_one
+  fixes M :: 'a multiset, a :: 'a, x :: 'a
+  prop set_mset (remove_one_mset M a) Sub set_mset M
+proof
+  ← rewrite subset_def goal=0
+    #[1] !x. x Mem set_mset (remove_one_mset M a) --> x Mem set_mset M
+  ← intro x goal=1
+    #[2] _VAR x
+    #[3] x Mem set_mset (remove_one_mset M a)
+    #[4] x Mem set_mset M
+  ← rewrite set_mset_def sym=false goal=4
+    #[5] x Mem {x1. 0 < M x1}
+  → rewrite set_mset_def sym=false target=fact goal=5 facts=[3]
+    #[6] x Mem {x1. 0 < remove_one_mset M a x1}
+  ← rewrite member_collect sym=false goal=5
+    #[7] 0 < M x
+  → rewrite member_collect target=fact goal=7 facts=[6]
+    #[8] 0 < remove_one_mset M a x
+  → rewrite remove_one_mset_def target=fact goal=7 facts=[8]
+    #[9] 0 < (if x = a then Pre (M x) else M x)
+  ← cases "x = a" goal=7
+    #[10] x = a --> 0 < M x
+    #[11] ~(x = a) --> 0 < M x
+  ← intro goal=10
+    #[12] x = a
+    #[13] 0 < M x
+  → rewrite if_p target=fact goal=13 facts=[9,12]
+    #[14] 0 < Pre (M x)
+  → forward zero_less_pre param_n="(M x)" goal=13 facts=[14]
+  ← intro goal=11
+    #[15] ~(x = a)
+    #[16] 0 < M x
+  → rewrite if_not_p target=fact goal=16 facts=[9,15]
+qed
+
+theorem finite_mset_filter
+  fixes P :: 'a => bool, M :: 'a multiset
+  prop finite_mset M --> finite_mset (filter_mset P M)
+proof
+  ← intro goal=0
+    #[1] finite_mset M
+    #[2] finite_mset (filter_mset P M)
+  ← rewrite finite_mset_def goal=2
+    #[3] finite (set_mset (filter_mset P M))
+  ← rule finite_subset param_B="(set_mset M)" goal=3
+    #[4] set_mset (filter_mset P M) Sub set_mset M
+    #[5] finite (set_mset M)
+  ← rule set_mset_filter goal=4
+    #[6] set_mset (filter_mset P M) Sub set_mset M
+  ← rewrite finite_mset_def sym=true goal=5
+qed
 
 theorem count_filter_mset
   fixes P :: 'a => bool, M :: 'a multiset, x :: 'a
@@ -241,6 +553,321 @@ proof
   ← rewrite mset_def_2 goal=0
   ← rewrite count_union_mset goal=1
   ← rewrite count_single_mset goal=2
+qed
+
+-- The two halves of the count of a filtered list, stated without an `if` in
+-- the goal: the filter either keeps every copy of `y` (when `P y`) or none.
+-- Splitting the `if` once at the end (`count_mset_filter`) is much shorter
+-- than carrying it through the induction.
+
+theorem count_mset_filter_true
+  fixes P :: 'a => bool, xs :: 'a list, y :: 'a
+  prop P y --> count (mset (filter P xs)) y = count (mset xs) y
+proof
+  ← intro goal=0
+    #[1] P y
+    #[2] count (mset (filter P xs)) y = count (mset xs) y
+  ← induct xs list_induct goal=2
+    #[3] count (mset (filter P [])) y = count (mset []) y
+    #[4] !x. !xs. count (mset (filter P xs)) y = count (mset xs) y --> count (mset (filter P (x # xs))) y = count (mset (x # xs)) y
+  ← rewrite filter_def_1 goal=3
+    #[5] count (mset (filter P [])) y = count (mset []) y
+  ← intro "x, xs" goal=4
+    #[6] _VAR x
+    #[7] _VAR xs
+    #[8] count (mset (filter P xs)) y = count (mset xs) y
+    #[9] count (mset (filter P (x # xs))) y = count (mset (x # xs)) y
+  ← rewrite filter_def_2 goal=9
+    #[10] count (mset (if P x then x # filter P xs else filter P xs)) y = count (mset (x # xs)) y
+  ← cases "P x" goal=10
+    #[11] P x --> count (mset (if P x then x # filter P xs else filter P xs)) y = count (mset (x # xs)) y
+    #[12] ~(P x) --> count (mset (if P x then x # filter P xs else filter P xs)) y = count (mset (x # xs)) y
+  ← intro goal=11
+    #[13] P x
+    #[14] count (mset (if P x then x # filter P xs else filter P xs)) y = count (mset (x # xs)) y
+  → forward if_p param_P="(P x)" param_x="(x # filter P xs)" param_y="(filter P xs)" goal=14 facts=[13]
+    #[15] (if P x then x # filter P xs else filter P xs) = x # filter P xs
+  ← rewrite source=prev goal=14 facts=[15]
+    #[16] count (mset (x # filter P xs)) y = count (mset (x # xs)) y
+  ← rewrite count_mset_cons goal=16
+    #[17] (if y = x then 1 else 0) + count (mset (filter P xs)) y = (if y = x then 1 else 0) + count (mset xs) y
+  ← rewrite source=prev goal=17 facts=[8]
+    #[18] (if y = x then 1 else 0) + count (mset (filter P xs)) y = (if y = x then 1 else 0) + count (mset xs) y
+  ← intro goal=12
+    #[19] ~(P x)
+    #[20] count (mset (if P x then x # filter P xs else filter P xs)) y = count (mset (x # xs)) y
+  → forward if_not_p param_P="(P x)" param_x="(x # filter P xs)" param_y="(filter P xs)" goal=20 facts=[19]
+    #[21] (if P x then x # filter P xs else filter P xs) = filter P xs
+  ← rewrite source=prev goal=20 facts=[21]
+    #[22] count (mset (filter P xs)) y = count (mset (x # xs)) y
+  ← rewrite source=prev goal=22 facts=[8]
+    #[23] count (mset xs) y = count (mset (x # xs)) y
+  ← cases "y = x" goal=23
+    #[24] y = x --> count (mset xs) y = count (mset (x # xs)) y
+    #[25] ~(y = x) --> count (mset xs) y = count (mset (x # xs)) y
+  ← intro goal=24
+    #[26] y = x
+    #[27] count (mset xs) y = count (mset (x # xs)) y
+  → rewrite target=fact goal=27 facts=[26,1]
+    #[28] P x
+  ← rule false_e goal=27
+    #[29] false
+  → forward neg_e goal=29 facts=[19,28]
+    #[30] false
+  ← intro goal=25
+    #[31] ~(y = x)
+    #[32] count (mset xs) y = count (mset (x # xs)) y
+  ← rewrite count_mset_cons goal=32
+    #[33] count (mset xs) y = (if y = x then 1 else 0) + count (mset xs) y
+  → forward if_not_p param_P="(y = x)" param_x="(1::nat)" param_y="(0::nat)" goal=33 facts=[31]
+    #[34] (if y = x then (1::nat) else 0) = 0
+  ← rewrite source=prev goal=33 facts=[34]
+    #[35] count (mset xs) y = 0 + count (mset xs) y
+  ← rewrite nat_plus_def_1 goal=35
+    #[36] count (mset xs) y = 0 + count (mset xs) y
+qed
+
+theorem count_mset_filter_false
+  fixes P :: 'a => bool, xs :: 'a list, y :: 'a
+  prop ~(P y) --> count (mset (filter P xs)) y = 0
+proof
+  ← intro goal=0
+    #[1] ~(P y)
+    #[2] count (mset (filter P xs)) y = 0
+  ← induct xs list_induct goal=2
+    #[3] count (mset (filter P [])) y = 0
+    #[4] !x. !xs. count (mset (filter P xs)) y = 0 --> count (mset (filter P (x # xs))) y = 0
+  ← rewrite filter_def_1 goal=3
+    #[5] count (mset []) y = 0
+  ← rewrite mset_def_1 goal=5
+    #[6] count empty_mset y = 0
+  ← rewrite count_empty_mset goal=6
+    #[7] count empty_mset y = 0
+  ← intro "x, xs" goal=4
+    #[8] _VAR x
+    #[9] _VAR xs
+    #[10] count (mset (filter P xs)) y = 0
+    #[11] count (mset (filter P (x # xs))) y = 0
+  ← rewrite filter_def_2 goal=11
+    #[12] count (mset (if P x then x # filter P xs else filter P xs)) y = 0
+  ← cases "P x" goal=12
+    #[13] P x --> count (mset (if P x then x # filter P xs else filter P xs)) y = 0
+    #[14] ~(P x) --> count (mset (if P x then x # filter P xs else filter P xs)) y = 0
+  ← intro goal=13
+    #[15] P x
+    #[16] count (mset (if P x then x # filter P xs else filter P xs)) y = 0
+  → forward if_p param_P="(P x)" param_x="(x # filter P xs)" param_y="(filter P xs)" goal=16 facts=[15]
+    #[17] (if P x then x # filter P xs else filter P xs) = x # filter P xs
+  ← rewrite source=prev goal=16 facts=[17]
+    #[18] count (mset (x # filter P xs)) y = 0
+  ← rewrite count_mset_cons goal=18
+    #[19] (if y = x then 1 else 0) + count (mset (filter P xs)) y = 0
+  ← rewrite source=prev goal=19 facts=[10]
+    #[20] (if y = x then (1::nat) else 0) + 0 = 0
+  ← rewrite add_0_right goal=20
+    #[21] (if y = x then (1::nat) else 0) = 0
+  ← cases "y = x" goal=21
+    #[22] y = x --> (if y = x then (1::nat) else 0) = 0
+    #[23] ~(y = x) --> (if y = x then (1::nat) else 0) = 0
+  ← intro goal=22
+    #[24] y = x
+    #[25] (if y = x then (1::nat) else 0) = 0
+  → forward if_p param_P="(y = x)" param_x="(1::nat)" param_y="(0::nat)" goal=25 facts=[24]
+    #[26] (if y = x then (1::nat) else 0) = 1
+  ← rewrite source=prev goal=25 facts=[26]
+    #[27] (1::nat) = 0
+  → rewrite eq_sym_eq sym=true target=fact goal=27 facts=[24]
+    #[28] x = y
+  → rewrite target=fact goal=27 facts=[28,15]
+    #[29] P y
+  ← rule false_e goal=27
+    #[30] false
+  → forward neg_e goal=30 facts=[1,29]
+    #[31] false
+  ← intro goal=23
+    #[32] ~(y = x)
+    #[33] (if y = x then (1::nat) else 0) = 0
+  → forward if_not_p param_P="(y = x)" param_x="(1::nat)" param_y="(0::nat)" goal=33 facts=[32]
+    #[34] (if y = x then (1::nat) else 0) = 0
+  ← intro goal=14
+    #[35] ~(P x)
+    #[36] count (mset (if P x then x # filter P xs else filter P xs)) y = 0
+  → forward if_not_p param_P="(P x)" param_x="(x # filter P xs)" param_y="(filter P xs)" goal=36 facts=[35]
+    #[37] (if P x then x # filter P xs else filter P xs) = filter P xs
+  ← rewrite source=prev goal=36 facts=[37]
+qed
+
+theorem count_mset_filter
+  fixes P :: 'a => bool, xs :: 'a list, y :: 'a
+  prop count (mset (filter P xs)) y = (if P y then count (mset xs) y else 0)
+  [hint_rewrite]
+proof
+  ← cases "P y" goal=0
+    #[1] P y --> count (mset (filter P xs)) y = (if P y then count (mset xs) y else 0)
+    #[2] ~(P y) --> count (mset (filter P xs)) y = (if P y then count (mset xs) y else 0)
+  ← intro goal=1
+    #[3] P y
+    #[4] count (mset (filter P xs)) y = (if P y then count (mset xs) y else 0)
+  ← rewrite if_p goal=4 facts=[3]
+    #[5] count (mset (filter P xs)) y = count (mset xs) y
+  ← intro goal=2
+    #[6] ~(P y)
+    #[7] count (mset (filter P xs)) y = (if P y then count (mset xs) y else 0)
+  ← rewrite if_not_p goal=7 facts=[6]
+    #[8] count (mset (filter P xs)) y = 0
+  ← rule count_mset_filter_true goal=5 facts=[3]
+  ← rule count_mset_filter_false goal=8 facts=[6]
+qed
+
+theorem mset_filter
+  fixes P :: 'a => bool, xs :: 'a list
+  prop mset (filter P xs) = filter_mset P (mset xs)
+  [hint_rewrite]
+proof
+  ← rule extension goal=0
+    #[1] !x. mset (filter P xs) x = filter_mset P (mset xs) x
+  ← intro y goal=1
+    #[2] _VAR y
+    #[3] mset (filter P xs) y = filter_mset P (mset xs) y
+  ← rewrite count_def sym=true goal=3
+    #[4] count (mset (filter P xs)) y = count (filter_mset P (mset xs)) y
+  ← rewrite count_filter_mset goal=4
+    #[5] count (mset (filter P xs)) y = (if P y then count (mset xs) y else 0)
+  ← rewrite count_mset_filter goal=5
+qed
+
+theorem count_mset_map
+  fixes f :: 'a => 'b, xs :: 'a list, y :: 'b
+  prop count (mset (map f xs)) y = length (filter (%x. f x = y) xs)
+proof
+  ← induct xs list_induct goal=0
+    #[1] count (mset (map f [])) y = length (filter (%x. f x = y) [])
+    #[2] !x. !xs. count (mset (map f xs)) y = length (filter (%x1. f x1 = y) xs) --> count (mset (map f (x # xs))) y = length (filter (%x1. f x1 = y) (x # xs))
+  ← rewrite map_def_1 goal=1
+    #[3] count (mset []) y = length (filter (%x. f x = y) [])
+  ← rewrite mset_def_1 goal=3
+    #[4] count empty_mset y = length (filter (%x. f x = y) [])
+  ← rewrite count_empty_mset goal=4
+    #[5] 0 = length (filter (%x. f x = y) [])
+  ← rewrite filter_def_1 goal=5
+    #[6] 0 = length ([]::'a list)
+  ← rewrite length_def_1 goal=6
+  ← intro "x, xs" goal=2
+    #[7] _VAR x
+    #[8] _VAR xs
+    #[9] count (mset (map f xs)) y = length (filter (%x. f x = y) xs)
+    #[10] count (mset (map f (x # xs))) y = length (filter (%x1. f x1 = y) (x # xs))
+  ← rewrite map_def_2 goal=10
+    #[11] count (mset (f x # map f xs)) y = length (filter (%x1. f x1 = y) (x # xs))
+  ← rewrite mset_def_2 goal=11
+    #[12] count (union_mset (single_mset (f x)) (mset (map f xs))) y = length (filter (%x1. f x1 = y) (x # xs))
+  ← rewrite count_union_mset goal=12
+    #[13] count (single_mset (f x)) y + count (mset (map f xs)) y = length (filter (%x1. f x1 = y) (x # xs))
+  ← rewrite count_single_mset goal=13
+    #[14] (if y = f x then 1 else 0) + count (mset (map f xs)) y = length (filter (%x1. f x1 = y) (x # xs))
+  ← rewrite filter_def_2 goal=14
+    #[15] (if y = f x then 1 else 0) + count (mset (map f xs)) y = length (if f x = y then x # filter (%x1. f x1 = y) xs else filter (%x1. f x1 = y) xs)
+  ← rewrite source=prev goal=15 facts=[9]
+    #[16] (if y = f x then 1 else 0) + length (filter (%x1. f x1 = y) xs) = length (if f x = y then x # filter (%x1. f x1 = y) xs else filter (%x1. f x1 = y) xs)
+  ← cases "f x = y" goal=16
+    #[17] f x = y --> (if y = f x then 1 else 0) + length (filter (%x1. f x1 = y) xs) = length (if f x = y then x # filter (%x1. f x1 = y) xs else filter (%x1. f x1 = y) xs)
+    #[18] ~(f x = y) --> (if y = f x then 1 else 0) + length (filter (%x1. f x1 = y) xs) = length (if f x = y then x # filter (%x1. f x1 = y) xs else filter (%x1. f x1 = y) xs)
+  ← intro goal=17
+    #[19] f x = y
+    #[20] (if y = f x then 1 else 0) + length (filter (%x1. f x1 = y) xs) = length (if f x = y then x # filter (%x1. f x1 = y) xs else filter (%x1. f x1 = y) xs)
+  → forward if_p param_P="(f x = y)" param_x="(x # filter (%x. f x = y) xs)" param_y="(filter (%x. f x = y) xs)" goal=20 facts=[19]
+    #[21] (if f x = y then x # filter (%x1. f x1 = y) xs else filter (%x1. f x1 = y) xs) = x # filter (%x1. f x1 = y) xs
+  ← rewrite source=prev goal=20 facts=[21]
+    #[22] (if y = f x then 1 else 0) + length (filter (%x1. f x1 = y) xs) = length (x # filter (%x1. f x1 = y) xs)
+  ← rewrite length_def_2 goal=22
+    #[23] (if y = f x then 1 else 0) + length (filter (%x1. f x1 = y) xs) = Suc (length (filter (%x1. f x1 = y) xs))
+  → rewrite eq_sym_eq sym=true target=fact goal=23 facts=[19]
+    #[24] y = f x
+  → forward if_p param_P="(y = f x)" param_x="(1::nat)" param_y="(0::nat)" goal=23 facts=[24]
+    #[25] (if y = f x then (1::nat) else 0) = 1
+  ← rewrite source=prev goal=23 facts=[25]
+    #[26] 1 + length (filter (%x. f x = y) xs) = Suc (length (filter (%x. f x = y) xs))
+  ← rewrite add_1_left goal=26
+    #[27] 1 + length (filter (%x. f x = y) xs) = Suc (length (filter (%x. f x = y) xs))
+  ← intro goal=18
+    #[28] ~(f x = y)
+    #[29] (if y = f x then 1 else 0) + length (filter (%x1. f x1 = y) xs) = length (if f x = y then x # filter (%x1. f x1 = y) xs else filter (%x1. f x1 = y) xs)
+  → forward if_not_p param_P="(f x = y)" param_x="(x # filter (%x. f x = y) xs)" param_y="(filter (%x. f x = y) xs)" goal=29 facts=[28]
+    #[30] (if f x = y then x # filter (%x1. f x1 = y) xs else filter (%x1. f x1 = y) xs) = filter (%x1. f x1 = y) xs
+  ← rewrite source=prev goal=29 facts=[30]
+    #[31] (if y = f x then 1 else 0) + length (filter (%x1. f x1 = y) xs) = length (filter (%x1. f x1 = y) xs)
+  → forward ineq_sym goal=31 facts=[28]
+    #[32] ~(y = f x)
+  → forward if_not_p param_P="(y = f x)" param_x="(1::nat)" param_y="(0::nat)" goal=31 facts=[32]
+    #[33] (if y = f x then (1::nat) else 0) = 0
+  ← rewrite source=prev goal=31 facts=[33]
+    #[34] 0 + length (filter (%x. f x = y) xs) = length (filter (%x. f x = y) xs)
+  ← rewrite nat_plus_def_1 goal=34
+    #[35] 0 + length (filter (%x. f x = y) xs) = length (filter (%x. f x = y) xs)
+qed
+
+theorem count_mset_remdups_zero
+  fixes xs :: 'a list, y :: 'a
+  prop ~(y Mem set xs) --> count (mset (remdups xs)) y = 0
+proof
+  ← induct xs list_induct goal=0
+    #[1] ~(y Mem set []) --> count (mset (remdups [])) y = 0
+    #[2] !x. !xs. (~(y Mem set xs) --> count (mset (remdups xs)) y = 0) --> ~(y Mem set (x # xs)) --> count (mset (remdups (x # xs))) y = 0
+  ← intro goal=1
+    #[3] ~(y Mem set [])
+    #[4] count (mset (remdups [])) y = 0
+  ← rewrite remdups_def_1 goal=4
+    #[5] count (mset []) y = 0
+  ← rewrite mset_def_1 goal=5
+    #[6] count empty_mset y = 0
+  ← rewrite count_empty_mset goal=6
+    #[7] count empty_mset y = 0
+  ← intro "x, xs" goal=2
+    #[8] _VAR x
+    #[9] _VAR xs
+    #[10] ~(y Mem set xs) --> count (mset (remdups xs)) y = 0
+    #[11] ~(y Mem set (x # xs))
+    #[12] count (mset (remdups (x # xs))) y = 0
+  → rewrite member_set_cons target=fact goal=12 facts=[11]
+    #[13] ~(y = x | y Mem set xs)
+  → rewrite de_morgan_thm2 target=fact goal=12 facts=[13]
+    #[14] ~(y = x) & ~(y Mem set xs)
+  → forward conj_d1 goal=12 facts=[14]
+    #[15] ~(y = x)
+  → forward conj_d2 goal=12 facts=[14]
+    #[16] ~(y Mem set xs)
+  ← cases "x Mem set xs" goal=12
+    #[17] x Mem set xs --> count (mset (remdups (x # xs))) y = 0
+    #[18] ~(x Mem set xs) --> count (mset (remdups (x # xs))) y = 0
+  ← intro goal=17
+    #[19] x Mem set xs
+    #[20] count (mset (remdups (x # xs))) y = 0
+  ← rewrite remdups_def_2 goal=20
+    #[21] count (mset (if x Mem set xs then remdups xs else x # remdups xs)) y = 0
+  → forward if_p param_P="(x Mem set xs)" param_x="(remdups xs)" param_y="(x # remdups xs)" goal=21 facts=[19]
+    #[22] (if x Mem set xs then remdups xs else x # remdups xs) = remdups xs
+  ← rewrite source=prev target=goal goal=21 facts=[22]
+    #[23] count (mset (remdups xs)) y = 0
+  ← apply_prev goal=23 facts=[10,16]
+    #[24] count (mset (remdups xs)) y = 0
+  ← intro goal=18
+    #[25] ~(x Mem set xs)
+    #[26] count (mset (remdups (x # xs))) y = 0
+  ← rewrite remdups_def_2 goal=26
+    #[27] count (mset (if x Mem set xs then remdups xs else x # remdups xs)) y = 0
+  → forward if_not_p param_P="(x Mem set xs)" param_x="(remdups xs)" param_y="(x # remdups xs)" goal=27 facts=[25]
+    #[28] (if x Mem set xs then remdups xs else x # remdups xs) = x # remdups xs
+  ← rewrite source=prev target=goal goal=27 facts=[28]
+    #[29] count (mset (x # remdups xs)) y = 0
+  ← rewrite count_mset_cons goal=29
+    #[30] (if y = x then 1 else 0) + count (mset (remdups xs)) y = 0
+  → forward if_not_p param_P="(y = x)" param_x="(1::nat)" param_y="(0::nat)" goal=30 facts=[15]
+    #[31] (if y = x then (1::nat) else 0) = 0
+  ← rewrite source=prev target=goal goal=30 facts=[31]
+    #[32] 0 + count (mset (remdups xs)) y = 0
+  ← rewrite nat_plus_def_1 goal=32
+    #[33] count (mset (remdups xs)) y = 0
+  ← apply_prev goal=33 facts=[10,16]
 qed
 
 header "Multisets built from a repeated element"
@@ -389,6 +1016,43 @@ proof
   ← rewrite union_mset_comm loc=1 goal=12
 qed
 
+theorem count_mset_append
+  fixes xs :: 'a list, ys :: 'a list, x :: 'a
+  prop count (mset (xs @ ys)) x = count (mset xs) x + count (mset ys) x
+  [hint_rewrite]
+proof
+  ← rewrite mset_append goal=0
+    #[1] count (union_mset (mset xs) (mset ys)) x = count (mset xs) x + count (mset ys) x
+  ← rewrite count_union_mset goal=1
+qed
+
+theorem count_mset_rev
+  fixes xs :: 'a list, x :: 'a
+  prop count (mset (rev xs)) x = count (mset xs) x
+  [hint_rewrite]
+proof
+  ← rewrite mset_rev goal=0
+qed
+
+-- `take`/`drop` split a list, so they split its count at each element.  This
+-- is the count-level counterpart of `append_take_drop_id`; no multiset
+-- truncation operator is introduced.
+
+theorem count_mset_take_drop
+  fixes n :: nat, xs :: 'a list, x :: 'a
+  prop count (mset (take n xs)) x + count (mset (drop n xs)) x = count (mset xs) x
+proof
+  cut "count (mset (take n xs @ drop n xs)) x = count (mset xs) x" goal=0
+    #[1] count (mset (take n xs @ drop n xs)) x = count (mset xs) x
+  cut "!ys::'a list. take n ys @ drop n ys = ys" goal=1
+    #[2] !ys::'a list. take n ys @ drop n ys = ys
+  accept append_take_drop_id goal=2
+  ← inst xs goal=1 facts=[2]
+    #[3] take n xs @ drop n xs = xs
+  ← rewrite source=prev goal=1 facts=[3]
+  ← rewrite count_mset_append sym=true goal=0
+qed
+
 theorem count_mset_list_update
   fixes i :: nat, v :: 'a, x :: 'a
   prop !xs::'a list. i < length xs --> count (mset (list_update xs i v)) x + (if x = nth xs i then 1 else 0) = count (mset xs) x + (if x = v then 1 else 0)
@@ -438,6 +1102,38 @@ proof
   → forward count_mset_list_update param_i=i param_v=v param_x=x goal=4
   ← inst xs goal=4 facts=[5]
   ← apply_prev goal=4 facts=[6,3]
+qed
+
+-- Count form of "replace position `i` by `v`": the old element loses one
+-- copy and `v` gains one.  The equality form below keeps `nth xs i` on the
+-- left rather than removing it, so the statement needs no positivity side
+-- condition on `count (mset xs) (nth xs i)`.
+
+theorem mset_list_update_union
+  fixes xs :: 'a list, i :: nat, v :: 'a, y :: 'a
+  prop i < length xs --> union_mset (mset (list_update xs i v)) (single_mset (nth xs i)) = union_mset (mset xs) (single_mset v)
+proof
+  ← intro goal=0
+    #[1] i < length xs
+    #[2] union_mset (mset (list_update xs i v)) (single_mset (nth xs i)) = union_mset (mset xs) (single_mset v)
+  ← rule extension goal=2
+    #[3] !x. union_mset (mset (list_update xs i v)) (single_mset (nth xs i)) x = union_mset (mset xs) (single_mset v) x
+  ← intro y goal=3
+    #[4] _VAR y
+    #[5] union_mset (mset (list_update xs i v)) (single_mset (nth xs i)) y = union_mset (mset xs) (single_mset v) y
+  ← rewrite count_def sym=true goal=5
+    #[6] count (union_mset (mset (list_update xs i v)) (single_mset (nth xs i))) y = count (union_mset (mset xs) (single_mset v)) y
+  ← rewrite count_union_mset goal=6
+    #[7] count (mset (list_update xs i v)) y + count (single_mset (nth xs i)) y = count (mset xs) y + count (single_mset v) y
+  ← rewrite count_single_mset goal=7
+    #[8] count (mset (list_update xs i v)) y + (if y = nth xs i then 1 else 0) = count (mset xs) y + (if y = v then 1 else 0)
+  → forward count_mset_list_update_gen param_i=i param_x=y goal=8
+    #[9] !v. !xs. i < length xs --> count (mset (list_update xs i v)) y + (if y = nth xs i then 1 else 0) = count (mset xs) y + (if y = v then 1 else 0)
+  ← inst v goal=8 facts=[9]
+    #[10] !xs. i < length xs --> count (mset (list_update xs i v)) y + (if y = nth xs i then 1 else 0) = count (mset xs) y + (if y = v then 1 else 0)
+  ← inst xs goal=8 facts=[10]
+    #[11] i < length xs --> count (mset (list_update xs i v)) y + (if y = nth xs i then 1 else 0) = count (mset xs) y + (if y = v then 1 else 0)
+  ← apply_prev goal=8 facts=[11,1]
 qed
 
 theorem set_mset_mset
@@ -966,4 +1662,410 @@ proof
   → forward goal=2 facts=[16,1,18]
   → forward goal=2 facts=[17,1,18]
   ← apply_prev goal=2 facts=[17,1,18]
+qed
+
+theorem set_mset_mset_remdups
+  fixes xs :: 'a list
+  prop set_mset (mset (remdups xs)) = set xs
+proof
+  ← rewrite set_mset_mset goal=0
+    #[1] set (remdups xs) = set xs
+  ← rewrite set_remdups goal=1
+qed
+
+theorem set_mset_filter_iff
+  fixes P :: 'a => bool, M :: 'a multiset, x :: 'a
+  prop x Mem set_mset (filter_mset P M) <--> P x & x Mem set_mset M
+proof
+  ← rewrite set_mset_def sym=false goal=0
+    #[1] x Mem {x1. 0 < filter_mset P M x1} <--> P x & x Mem {x1. 0 < M x1}
+  ← rewrite member_collect sym=false goal=1
+    #[2] 0 < filter_mset P M x <--> P x & 0 < M x
+  ← rewrite filter_mset_def sym=false goal=2
+    #[3] 0 < (if P x then M x else 0) <--> P x & 0 < M x
+  ← rule iff_i goal=3
+    #[4] 0 < (if P x then M x else 0) --> P x & 0 < M x
+    #[5] P x & 0 < M x --> 0 < (if P x then M x else 0)
+  ← intro goal=4
+    #[6] 0 < (if P x then M x else 0)
+    #[7] P x & 0 < M x
+  ← cases "P x" goal=7
+    #[8] P x --> P x & 0 < M x
+    #[9] ~(P x) --> P x & 0 < M x
+  ← intro goal=8
+    #[10] P x
+    #[11] P x & 0 < M x
+  → rewrite if_p target=fact goal=11 facts=[6,10]
+    #[12] 0 < M x
+  ← rule conj_i goal=11
+  ← intro goal=9
+    #[13] ~(P x)
+    #[14] P x & 0 < M x
+  → rewrite if_not_p target=fact goal=14 facts=[6,13]
+    #[15] (0::nat) < 0
+  → forward less_irrefl param_n="(0::nat)" goal=14
+    #[16] ~((0::nat) < 0)
+  → forward neg_e goal=14 facts=[16,15]
+    #[17] false
+  ← rule false_e goal=14 facts=[17]
+  ← intro goal=5
+    #[18] P x & 0 < M x
+    #[19] 0 < (if P x then M x else 0)
+  → forward conj_d1 goal=19 facts=[18]
+    #[20] P x
+  → forward conj_d2 goal=19 facts=[18]
+    #[21] 0 < M x
+  ← rewrite if_p goal=19 facts=[20]
+qed
+
+-- `remove_one_mset` decrements the count at `a`, and `Pre` is truncated, so
+-- `a` remains in the support exactly when at least two copies were present.
+theorem set_mset_remove_one_iff
+  fixes M :: 'a multiset, a :: 'a, x :: 'a
+  prop x Mem set_mset (remove_one_mset M a) <--> (x = a & 1 < count M a) | (~(x = a) & x Mem set_mset M)
+proof
+  ← rewrite set_mset_def sym=false goal=0
+    #[1] x Mem {x1. 0 < remove_one_mset M a x1} <--> x = a & 1 < count M a | ~(x = a) & x Mem {x1. 0 < M x1}
+  ← rewrite member_collect sym=false goal=1
+    #[2] 0 < remove_one_mset M a x <--> x = a & 1 < count M a | ~(x = a) & 0 < M x
+  ← rewrite count_def sym=false goal=2
+    #[3] 0 < remove_one_mset M a x <--> x = a & 1 < M a | ~(x = a) & 0 < M x
+  ← rewrite remove_one_mset_def sym=false goal=3
+    #[4] 0 < (if x = a then Pre (M x) else M x) <--> x = a & 1 < M a | ~(x = a) & 0 < M x
+  ← cases "x = a" goal=4
+    #[5] x = a --> 0 < (if x = a then Pre (M x) else M x) <--> x = a & 1 < M a | ~(x = a) & 0 < M x
+    #[6] ~(x = a) --> 0 < (if x = a then Pre (M x) else M x) <--> x = a & 1 < M a | ~(x = a) & 0 < M x
+  ← intro goal=5
+    #[7] x = a
+    #[8] 0 < (if x = a then Pre (M x) else M x) <--> x = a & 1 < M a | ~(x = a) & 0 < M x
+  ← rewrite source=prev goal=8 facts=[7]
+    #[9] 0 < (if a = a then Pre (M a) else M a) <--> a = a & 1 < M a | ~(a = a) & 0 < M a
+  cut "a = a" goal=9
+    #[10] a = a
+  ← refl goal=10
+    #[11] a = a
+  ← rewrite if_p goal=9 facts=[11]
+    #[12] 0 < Pre (M a) <--> a = a & 1 < M a | ~(a = a) & 0 < M a
+  → forward eq_true_intro param_A="(a = a)" goal=12 facts=[11]
+    #[13] a = a <--> true
+  ← rewrite source=prev goal=12 facts=[13]
+    #[14] 0 < Pre (M a) <--> true & 1 < M a | ~true & 0 < M a
+  ← rewrite not_true goal=14
+    #[15] 0 < Pre (M a) <--> true & 1 < M a | false & 0 < M a
+  ← rewrite conj_false_right goal=15
+    #[16] 0 < Pre (M a) <--> true & 1 < M a | false
+  ← rewrite conj_true_left goal=16
+    #[17] 0 < Pre (M a) <--> 1 < M a | false
+  ← rewrite disj_false_right goal=17
+    #[18] 0 < Pre (M a) <--> 1 < M a
+  cut "!n::nat. 0 < Pre n <--> 1 < n" goal=18
+    #[19] !n. 0 < Pre n <--> 1 < n
+  ← intro n goal=19
+    #[20] _VAR n
+    #[21] 0 < Pre n <--> 1 < n
+  ← type_cases n goal=21
+    #[22] 0 < Pre 0 <--> (1::nat) < 0
+    #[23] !n. 0 < Pre (Suc n) <--> 1 < Suc n
+  ← rewrite Pre_def_1 goal=22
+    #[24] (0::nat) < 0 <--> (1::nat) < 0
+  ← rewrite nat_less_def_1 param_m="(0::nat)" goal=24
+    #[25] (0::nat) < 0 <--> (1::nat) < 0
+  ← intro k goal=23
+    #[26] _VAR k
+    #[27] 0 < Pre (Suc k) <--> 1 < Suc k
+  ← rewrite Pre_def_2 goal=27
+    #[28] 0 < k <--> 1 < Suc k
+  ← rewrite less_suc_lesseq param_m="(1::nat)" param_n=k goal=28
+    #[29] 0 < k <--> 1 <= k
+  ← rewrite nat_one_def goal=29
+    #[30] 0 < k <--> Suc 0 <= k
+  ← rewrite lesseq_suc_less param_m="(0::nat)" param_n=k goal=30
+    #[31] 0 < k <--> Suc 0 <= k
+  ← intro goal=6
+    #[32] ~(x = a)
+    #[33] 0 < (if x = a then Pre (M x) else M x) <--> x = a & 1 < M a | ~(x = a) & 0 < M x
+  ← rewrite if_not_p goal=33 facts=[32]
+    #[34] 0 < M x <--> x = a & 1 < M a | ~(x = a) & 0 < M x
+  cut "x = a <--> false" goal=34
+    #[35] x = a <--> false
+  ← rewrite eq_false sym=true goal=35
+  ← rewrite source=prev goal=34 facts=[35]
+    #[36] 0 < M x <--> false & 1 < M a | ~false & 0 < M x
+  ← rewrite not_false goal=36
+    #[37] 0 < M x <--> false & 1 < M a | true & 0 < M x
+  ← rewrite conj_false_right goal=37
+    #[38] 0 < M x <--> false | true & 0 < M x
+  ← rewrite conj_true_left goal=38
+    #[39] 0 < M x <--> false | 0 < M x
+  ← rewrite disj_false_left goal=39
+    #[40] 0 < M x <--> false | 0 < M x
+  ← apply_prev goal=18 facts=[19]
+qed
+
+-- `take` and `drop` each account for at most the full count of the list.
+theorem count_mset_take_le
+  fixes n :: nat, xs :: 'a list, x :: 'a
+  prop count (mset (take n xs)) x <= count (mset xs) x
+proof
+  cut "count (mset xs) x = count (mset (take n xs)) x + count (mset (drop n xs)) x" goal=0
+    #[1] count (mset xs) x = count (mset (take n xs)) x + count (mset (drop n xs)) x
+  ← rewrite eq_sym_eq goal=1
+    #[2] count (mset (take n xs)) x + count (mset (drop n xs)) x = count (mset xs) x
+  ← rewrite source=prev goal=0 facts=[1]
+    #[3] count (mset (take n xs)) x <= count (mset (take n xs)) x + count (mset (drop n xs)) x
+  accept count_mset_take_drop goal=2
+  ← rule le_add goal=3
+qed
+
+theorem count_mset_drop_le
+  fixes n :: nat, xs :: 'a list, x :: 'a
+  prop count (mset (drop n xs)) x <= count (mset xs) x
+proof
+  cut "count (mset xs) x = count (mset (take n xs)) x + count (mset (drop n xs)) x" goal=0
+    #[1] count (mset xs) x = count (mset (take n xs)) x + count (mset (drop n xs)) x
+  ← rewrite eq_sym_eq goal=1
+    #[2] count (mset (take n xs)) x + count (mset (drop n xs)) x = count (mset xs) x
+  ← rewrite source=prev goal=0 facts=[1]
+    #[3] count (mset (drop n xs)) x <= count (mset (take n xs)) x + count (mset (drop n xs)) x
+  ← rewrite add_comm loc=1 goal=3
+    #[4] count (mset (drop n xs)) x <= count (mset (drop n xs)) x + count (mset (take n xs)) x
+  accept count_mset_take_drop goal=2
+  ← rule le_add goal=4
+qed
+
+-- `Pre` is positive exactly on the successors above zero, so `0 < Pre n` is
+-- the same as `1 < n`; `zero_less_pre` only gives the forward direction.
+theorem zero_less_pre_iff
+  fixes n :: nat
+  prop 0 < Pre n <--> 1 < n
+proof
+  ← type_cases n goal=0
+    #[1] 0 < Pre 0 <--> (1::nat) < 0
+    #[2] !n. 0 < Pre (Suc n) <--> 1 < Suc n
+  ← rewrite Pre_def_1 goal=1
+    #[3] (0::nat) < 0 <--> (1::nat) < 0
+  ← rewrite nat_less_def_1 param_m="(0::nat)" goal=3
+  ← intro k goal=2
+    #[4] _VAR k
+    #[5] 0 < Pre (Suc k) <--> 1 < Suc k
+  ← rewrite Pre_def_2 goal=5
+    #[6] 0 < k <--> 1 < Suc k
+  ← rewrite less_suc_lesseq param_m="(1::nat)" param_n=k goal=6
+    #[7] 0 < k <--> 1 <= k
+  ← rewrite nat_one_def goal=7
+    #[8] 0 < k <--> Suc 0 <= k
+  ← rewrite lesseq_suc_less param_m="(0::nat)" param_n=k goal=8
+qed
+
+-- The positive counterpart of `count_mset_remdups_zero`: a member of the
+-- original list survives in `remdups` exactly once.
+theorem count_mset_remdups_one
+  fixes xs :: 'a list, y :: 'a
+  prop y Mem set xs --> count (mset (remdups xs)) y = 1
+proof
+  ← induct xs list_induct goal=0
+    #[1] y Mem set [] --> count (mset (remdups [])) y = 1
+    #[2] !x. !xs. (y Mem set xs --> count (mset (remdups xs)) y = 1) --> y Mem set (x # xs) --> count (mset (remdups (x # xs))) y = 1
+  ← intro goal=1
+    #[3] y Mem set []
+    #[4] count (mset (remdups [])) y = 1
+  ← rewrite set_def_1 target=fact goal=4 facts=[3]
+    #[5] y Mem {}
+  ← rewrite member_empty target=fact goal=4 facts=[5]
+    #[6] false
+  ← rule false_e goal=4 facts=[6]
+  ← intro "x, xs" goal=2
+    #[7] _VAR x
+    #[8] _VAR xs
+    #[9] y Mem set xs --> count (mset (remdups xs)) y = 1
+    #[10] y Mem set (x # xs)
+    #[11] count (mset (remdups (x # xs))) y = 1
+  ← rewrite member_set_cons target=fact goal=11 facts=[10]
+    #[12] y = x | y Mem set xs
+  ← cases "x Mem set xs" goal=11
+    #[13] x Mem set xs --> count (mset (remdups (x # xs))) y = 1
+    #[14] ~(x Mem set xs) --> count (mset (remdups (x # xs))) y = 1
+  ← intro goal=13
+    #[15] x Mem set xs
+    #[16] count (mset (remdups (x # xs))) y = 1
+  ← rewrite remdups_def_2 goal=16
+    #[17] count (mset (if x Mem set xs then remdups xs else x # remdups xs)) y = 1
+  ← forward if_p param_P="(x Mem set xs)" param_x="(remdups xs)" param_y="(x # remdups xs)" goal=17 facts=[15]
+    #[18] (if x Mem set xs then remdups xs else x # remdups xs) = remdups xs
+  ← rewrite source=prev goal=17 facts=[18]
+    #[19] count (mset (remdups xs)) y = 1
+  cut "y Mem set xs" goal=19
+    #[20] y Mem set xs
+  ← cases "y = x" goal=20
+    #[21] y = x --> y Mem set xs
+    #[22] ~(y = x) --> y Mem set xs
+  ← intro goal=21
+    #[23] y = x
+    #[24] y Mem set xs
+  ← rewrite source=prev goal=24 facts=[23]
+  ← intro goal=22
+    #[25] ~(y = x)
+    #[26] y Mem set xs
+  ← rule disj_e goal=26 facts=[12]
+    #[27] y Mem set xs --> y Mem set xs
+  ← apply_prev goal=19 facts=[9,20]
+  ← intro goal=14
+    #[28] ~(x Mem set xs)
+    #[29] count (mset (remdups (x # xs))) y = 1
+  ← rewrite remdups_def_2 goal=29
+    #[30] count (mset (if x Mem set xs then remdups xs else x # remdups xs)) y = 1
+  ← forward if_not_p param_P="(x Mem set xs)" param_x="(remdups xs)" param_y="(x # remdups xs)" goal=30 facts=[28]
+    #[31] (if x Mem set xs then remdups xs else x # remdups xs) = x # remdups xs
+  ← rewrite source=prev goal=30 facts=[31]
+    #[32] count (mset (x # remdups xs)) y = 1
+  ← rewrite count_mset_cons goal=32
+    #[33] (if y = x then 1 else 0) + count (mset (remdups xs)) y = 1
+  ← cases "y = x" goal=33
+    #[34] y = x --> (if y = x then 1 else 0) + count (mset (remdups xs)) y = 1
+    #[35] ~(y = x) --> (if y = x then 1 else 0) + count (mset (remdups xs)) y = 1
+  ← intro goal=34
+    #[36] (if y = x then 1 else 0) + count (mset (remdups xs)) y = 1
+  ← rewrite if_p goal=36 facts=[23]
+    #[37] 1 + count (mset (remdups xs)) y = 1
+  cut "~(y Mem set xs)" goal=37
+    #[38] ~(y Mem set xs)
+  ← rewrite source=prev goal=38 facts=[23]
+  cut "count (mset (remdups xs)) y = 0" goal=37
+    #[39] count (mset (remdups xs)) y = 0
+  ← rule count_mset_remdups_zero goal=39 facts=[38]
+  ← rewrite source=prev goal=37 facts=[39]
+    #[40] (1::nat) + 0 = 1
+  ← rewrite add_0_right goal=40
+    #[41] (1::nat) + 0 = 1
+  ← intro goal=35
+    #[42] (if y = x then 1 else 0) + count (mset (remdups xs)) y = 1
+  ← rewrite if_not_p goal=42 facts=[25]
+    #[43] 0 + count (mset (remdups xs)) y = 1
+  cut "y Mem set xs" goal=43
+    #[44] y Mem set xs
+  ← rule disj_e goal=44 facts=[12]
+    #[45] y = x --> y Mem set xs
+  ← intro goal=45
+    #[46] y Mem set xs
+  ← forward neg_e goal=46 facts=[25,23]
+    #[47] false
+  ← rule false_e goal=46 facts=[47]
+    #[48] y Mem set xs
+  cut "count (mset (remdups xs)) y = 1" goal=43
+    #[49] count (mset (remdups xs)) y = 1
+  ← apply_prev goal=49 facts=[9,44]
+  ← rewrite source=prev goal=43 facts=[49]
+    #[50] (0::nat) + 1 = 1
+  ← rewrite nat_plus_def_1 goal=50
+    #[51] (0::nat) + 1 = 1
+qed
+
+theorem count_mset_remdups
+  fixes xs :: 'a list, y :: 'a
+  prop count (mset (remdups xs)) y = (if y Mem set xs then 1 else 0)
+proof
+  ← cases "y Mem set xs" goal=0
+    #[1] y Mem set xs --> count (mset (remdups xs)) y = (if y Mem set xs then 1 else 0)
+    #[2] ~(y Mem set xs) --> count (mset (remdups xs)) y = (if y Mem set xs then 1 else 0)
+  ← intro goal=1
+    #[3] y Mem set xs
+    #[4] count (mset (remdups xs)) y = (if y Mem set xs then 1 else 0)
+  ← rewrite if_p goal=4 facts=[3]
+    #[5] count (mset (remdups xs)) y = 1
+  ← rule count_mset_remdups_one goal=5 facts=[3]
+  ← intro goal=2
+    #[6] ~(y Mem set xs)
+    #[7] count (mset (remdups xs)) y = (if y Mem set xs then 1 else 0)
+  ← rewrite if_not_p goal=7 facts=[6]
+    #[8] count (mset (remdups xs)) y = 0
+  ← rule count_mset_remdups_zero goal=8 facts=[6]
+qed
+
+theorem mset_list_update
+  fixes i :: nat, xs :: 'a list, v :: 'a
+  prop i < length xs --> mset (list_update xs i v) = union_mset (remove_one_mset (mset xs) (nth xs i)) (single_mset v)
+proof
+  ← intro goal=0
+    #[1] i < length xs
+    #[2] mset (list_update xs i v) = union_mset (remove_one_mset (mset xs) (nth xs i)) (single_mset v)
+  ← rule extension goal=2
+    #[3] !x. mset (list_update xs i v) x = union_mset (remove_one_mset (mset xs) (nth xs i)) (single_mset v) x
+  ← intro y goal=3
+    #[4] _VAR y
+    #[5] mset (list_update xs i v) y = union_mset (remove_one_mset (mset xs) (nth xs i)) (single_mset v) y
+  ← rewrite count_def sym=true goal=5
+    #[6] count (mset (list_update xs i v)) y = count (union_mset (remove_one_mset (mset xs) (nth xs i)) (single_mset v)) y
+  ← rewrite count_union_mset goal=6
+    #[7] count (mset (list_update xs i v)) y = count (remove_one_mset (mset xs) (nth xs i)) y + count (single_mset v) y
+  ← rewrite count_single_mset goal=7
+    #[8] count (mset (list_update xs i v)) y = count (remove_one_mset (mset xs) (nth xs i)) y + (if y = v then 1 else 0)
+  cut "0 < count (mset xs) (nth xs i)" goal=8
+    #[9] 0 < count (mset xs) (nth xs i)
+  cut "nth xs i Mem set_mset (mset xs)" goal=9
+    #[10] nth xs i Mem set_mset (mset xs)
+  ← rewrite set_mset_mset goal=10
+    #[11] nth xs i Mem set xs
+  cut "!ys::'a list. i < length ys --> nth ys i Mem set ys" goal=11
+    #[12] !ys::'a list. i < length ys --> nth ys i Mem set ys
+  ← rule nth_mem goal=12
+    #[13] !ys::'a list. i < length ys --> nth ys i Mem set ys
+  ← inst xs goal=11 facts=[13]
+    #[14] i < length xs --> nth xs i Mem set xs
+  ← apply_prev goal=11 facts=[14,1]
+  → rewrite set_mset_def target=fact goal=9 facts=[10]
+    #[15] nth xs i Mem {x. 0 < mset xs x}
+  → rewrite member_collect target=fact goal=9 facts=[15]
+    #[16] 0 < mset xs (nth xs i)
+  → forward count_def param_M="(mset xs)" param_x="(nth xs i)" goal=9
+    #[17] count (mset xs) (nth xs i) = mset xs (nth xs i)
+  → rewrite eq_sym_eq sym=true target=fact goal=9 facts=[17]
+    #[18] mset xs (nth xs i) = count (mset xs) (nth xs i)
+  → rewrite target=fact goal=9 facts=[18,16]
+  ← cases "y = nth xs i" goal=8
+    #[19] y = nth xs i --> count (mset (list_update xs i v)) y = count (remove_one_mset (mset xs) (nth xs i)) y + (if y = v then 1 else 0)
+    #[20] ~(y = nth xs i) --> count (mset (list_update xs i v)) y = count (remove_one_mset (mset xs) (nth xs i)) y + (if y = v then 1 else 0)
+  ← intro goal=19
+    #[21] y = nth xs i
+    #[22] count (mset (list_update xs i v)) y = count (remove_one_mset (mset xs) (nth xs i)) y + (if y = v then 1 else 0)
+  ← rewrite source=prev goal=22 facts=[21]
+    #[23] count (mset (list_update xs i v)) (nth xs i) = count (remove_one_mset (mset xs) (nth xs i)) (nth xs i) + (if nth xs i = v then 1 else 0)
+  ← rewrite count_remove_one_mset_same goal=23
+    #[24] count (mset (list_update xs i v)) (nth xs i) = Pre (count (mset xs) (nth xs i)) + (if nth xs i = v then 1 else 0)
+  → forward count_mset_list_update_gen param_i=i param_x="(nth xs i)" goal=24
+    #[25] !v. !xs1. i < length xs1 --> count (mset (list_update xs1 i v)) (nth xs i) + (if nth xs i = nth xs1 i then 1 else 0) = count (mset xs1) (nth xs i) + (if nth xs i = v then 1 else 0)
+  ← inst v goal=24 facts=[25]
+    #[26] !xs1. i < length xs1 --> count (mset (list_update xs1 i v)) (nth xs i) + (if nth xs i = nth xs1 i then 1 else 0) = count (mset xs1) (nth xs i) + (if nth xs i = v then 1 else 0)
+  ← inst xs goal=24 facts=[26]
+    #[27] i < length xs --> count (mset (list_update xs i v)) (nth xs i) + (if nth xs i = nth xs i then 1 else 0) = count (mset xs) (nth xs i) + (if nth xs i = v then 1 else 0)
+  → forward goal=24 facts=[27,1]
+    #[28] count (mset (list_update xs i v)) (nth xs i) + (if nth xs i = nth xs i then 1 else 0) = count (mset xs) (nth xs i) + (if nth xs i = v then 1 else 0)
+  → forward eq_refl param_x="(nth xs i)" goal=24
+    #[29] nth xs i = nth xs i
+  → rewrite if_p target=fact goal=24 facts=[28,29]
+    #[30] count (mset (list_update xs i v)) (nth xs i) + 1 = count (mset xs) (nth xs i) + (if nth xs i = v then 1 else 0)
+  → rewrite add_1_right target=fact goal=24 facts=[30]
+    #[31] Suc (count (mset (list_update xs i v)) (nth xs i)) = count (mset xs) (nth xs i) + (if nth xs i = v then 1 else 0)
+  ← rule add_cancel_left param_x="(1::nat)" goal=24
+    #[32] 1 + count (mset (list_update xs i v)) (nth xs i) = 1 + (Pre (count (mset xs) (nth xs i)) + (if nth xs i = v then 1 else 0))
+  ← rewrite add_assoc sym=true goal=32
+    #[33] 1 + count (mset (list_update xs i v)) (nth xs i) = 1 + Pre (count (mset xs) (nth xs i)) + (if nth xs i = v then 1 else 0)
+  ← rewrite add_1_left goal=33
+    #[34] Suc (count (mset (list_update xs i v)) (nth xs i)) = Suc (Pre (count (mset xs) (nth xs i))) + (if nth xs i = v then 1 else 0)
+  ← rewrite suc_pre goal=34 facts=[9]
+  ← intro goal=20
+    #[35] ~(y = nth xs i)
+    #[36] count (mset (list_update xs i v)) y = count (remove_one_mset (mset xs) (nth xs i)) y + (if y = v then 1 else 0)
+  ← rewrite count_remove_one_mset_other goal=36 facts=[35]
+    #[37] count (mset (list_update xs i v)) y = count (mset xs) y + (if y = v then 1 else 0)
+  → forward count_mset_list_update_gen param_i=i param_x=y goal=37
+    #[38] !v. !xs. i < length xs --> count (mset (list_update xs i v)) y + (if y = nth xs i then 1 else 0) = count (mset xs) y + (if y = v then 1 else 0)
+  ← inst v goal=37 facts=[38]
+    #[39] !xs. i < length xs --> count (mset (list_update xs i v)) y + (if y = nth xs i then 1 else 0) = count (mset xs) y + (if y = v then 1 else 0)
+  ← inst xs goal=37 facts=[39]
+    #[40] i < length xs --> count (mset (list_update xs i v)) y + (if y = nth xs i then 1 else 0) = count (mset xs) y + (if y = v then 1 else 0)
+  → forward goal=37 facts=[40,1]
+    #[41] count (mset (list_update xs i v)) y + (if y = nth xs i then 1 else 0) = count (mset xs) y + (if y = v then 1 else 0)
+  → rewrite if_not_p target=fact goal=37 facts=[41,35]
+    #[42] count (mset (list_update xs i v)) y + 0 = count (mset xs) y + (if y = v then 1 else 0)
+  → rewrite add_0_right target=fact goal=37 facts=[42]
 qed

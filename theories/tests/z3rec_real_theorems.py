@@ -26,11 +26,11 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fi
 # real statements from the library (smt theory imports int/real/function)
 THEOREMS = ['int_add_comm', 'int_add_assoc', 'real_add_comm',
             'r146', 'r149', 'r151', 'r152', 'r155', 'r156',
-            'int_power_1']
+            'int_pow_1_r']
 
 # documented boundary: Z3 proves integer power through internal
 # ToReal/real-power steps; translating those needs a real-power layer
-XFAIL = {'int_power_1': 'Z3 routes int power through real-power steps'}
+XFAIL = {'int_pow_1_r': 'Z3 routes int power through real-power steps'}
 
 
 def run_theorem(name, timeout):

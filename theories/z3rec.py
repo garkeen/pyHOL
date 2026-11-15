@@ -95,7 +95,7 @@ SCHEMATIC_EXTRA = [
     'int_mul_1_l', 'int_mul_1_r', 'int_add_comm', 'int_add_assoc',
     'int_mult_comm', 'int_mult_assoc', 'int_leq', 'int_geq',
     'int_eq_move_left', 'int_geq_shift',
-    'int_mul_add_distr_r', 'int_mul_add_distr_l', 'int_power_1',
+    'int_mul_add_distr_r', 'int_mul_add_distr_l',
     # nat div/mod (library/nat.pyhol; z3 idiv/mod agree on nonneg operands)
     'div_zero', 'mod_zero',
     # real (library/real.pyhol)
@@ -346,8 +346,10 @@ def translate(term, bounds=deque(), subterms=[]):
             T = base.get_type()
             if exp.get_type() == RealType:
                 return real_power(T)(base, exp)
-            # z3 exponents are int; int.pyhol defines this power and
-            # provides theorems (int_power_1, int_power_add).
+            # z3 exponents are int, but pyHOL has no int-exponent power
+            # instance, definition, or lemmas: the term enters
+            # reconstruction as an uninterpreted constant, and such
+            # steps remain XFAIL.
             return Const('power', TFun(T, IntType, T))(base, exp)
         elif kind == Z3_OP_TO_REAL:
             return of_int(RealType)(args[0])

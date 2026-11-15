@@ -319,6 +319,38 @@ def support :: ('a ⇒ 'a ⇒ 'a) ⇒ ('b ⇒ 'a) ⇒ 'b set ⇒ 'b set = suppor
 
 def itset :: ('b ⇒ 'a ⇒ 'a) ⇒ 'b set ⇒ 'a ⇒ 'a = itset f s b = (THE g. g ({}::'b set) = b ∧ (∀x. ∀s. finite s ⟶ g (insert x s) = (if x ∈ s then g s else f x (g s)))) s
 
+theorem itset_spec
+  fixes f :: 'b ⇒ 'a ⇒ 'a, b :: 'a
+  prop (?g. g {} = b ∧ (∀x. ∀s. finite s ⟶ g (insert x s) = (if x ∈ s then g s else f x (g s)))) --> (∀g. ∀h. (g {} = b ∧ (∀x. ∀s. finite s ⟶ g (insert x s) = (if x ∈ s then g s else f x (g s)))) --> (h {} = b ∧ (∀x. ∀s. finite s ⟶ h (insert x s) = (if x ∈ s then h s else f x (h s)))) --> g = h) --> ((THE g. g {} = b ∧ (∀x. ∀s. finite s ⟶ g (insert x s) = (if x ∈ s then g s else f x (g s)))) {} = b ∧ (∀x. ∀s. finite s ⟶ (THE g. g {} = b ∧ (∀x. ∀s. finite s ⟶ g (insert x s) = (if x ∈ s then g s else f x (g s)))) (insert x s) = (if x ∈ s then (THE g. g {} = b ∧ (∀x. ∀s. finite s ⟶ g (insert x s) = (if x ∈ s then g s else f x (g s)))) s else f x ((THE g. g {} = b ∧ (∀x. ∀s. finite s ⟶ g (insert x s) = (if x ∈ s then g s else f x (g s)))) s))))
+proof
+  ← intro goal=0
+  elim g0 goal=3 facts=[1]
+  ← rule the_i param_P="(λg. g {} = b ∧ (∀x. ∀s. finite s ⟶ g (insert x s) = (if x ∈ s then g s else f x (g s))))" param_a=g0 goal=6
+  ← intro x goal=7
+  ← apply_prev goal=10 facts=[2]
+qed
+
+theorem itset_empty
+  fixes f :: 'b ⇒ 'a ⇒ 'a, b :: 'a
+  prop (?g. g {} = b ∧ (∀x. ∀s. finite s ⟶ g (insert x s) = (if x ∈ s then g s else f x (g s)))) --> (∀g. ∀h. (g {} = b ∧ (∀x. ∀s. finite s ⟶ g (insert x s) = (if x ∈ s then g s else f x (g s)))) --> (h {} = b ∧ (∀x. ∀s. finite s ⟶ h (insert x s) = (if x ∈ s then h s else f x (h s)))) --> g = h) --> itset f {} b = b
+proof
+  ← intro goal=0
+  ← rewrite itset_def sym=false goal=3
+  → forward itset_spec goal=4 facts=[1,2]
+  → forward conj_d1 goal=4 facts=[5]
+qed
+
+theorem itset_insert
+  fixes f :: 'b ⇒ 'a ⇒ 'a, b :: 'a, x :: 'b, s :: 'b set
+  prop (?g. g {} = b ∧ (∀x. ∀s. finite s ⟶ g (insert x s) = (if x ∈ s then g s else f x (g s)))) --> (∀g. ∀h. (g {} = b ∧ (∀x. ∀s. finite s ⟶ g (insert x s) = (if x ∈ s then g s else f x (g s)))) --> (h {} = b ∧ (∀x. ∀s. finite s ⟶ h (insert x s) = (if x ∈ s then h s else f x (h s)))) --> g = h) --> finite s --> itset f (insert x s) b = (if x ∈ s then itset f s b else f x (itset f s b))
+proof
+  ← intro goal=0
+  ← rewrite itset_def sym=false goal=4
+  → forward itset_spec goal=5 facts=[1,2]
+  → forward conj_d2 goal=5 facts=[6]
+  ← apply_prev goal=5 facts=[7,3]
+qed
+
 def iterate :: ('a ⇒ 'a ⇒ 'a) ⇒ 'b set ⇒ ('b ⇒ 'a) ⇒ 'a = iterate op s f = (if finite (support op f s) then itset (λx. λa. op (f x) a) (support op f s) (neutral op) else neutral op) [hint_rewrite]
 
 theorem in_support
