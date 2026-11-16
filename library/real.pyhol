@@ -7,6 +7,84 @@ def real_rel :: (nat ⇒ rat) ⇒ (nat ⇒ rat) ⇒ bool = real_rel s t ⟷ (∀
 
 quotient real (mk_real, dest_real) real_rel
 
+theorem nat_le_trans
+  fixes a :: nat, b :: nat, c :: nat
+  prop a <= b --> b <= c --> a <= c
+proof
+  ← intro goal=0
+  → forward nat_linorder goal=3
+  ← rule linorder_trans goal=3 facts=[4,1,2]
+qed
+
+theorem real_rel_refl
+  fixes s :: nat ⇒ rat
+  prop real_rel s s
+proof
+  ← rewrite real_rel_def goal=0
+  ← intro e goal=1
+  ← inst "(0::nat)" goal=4
+  ← intro n goal=5
+  ← rewrite rat_sub_refl sym=false goal=8
+  ← rewrite rat_abs_eq_generic sym=false goal=9
+  ← rewrite rat_abs_zero sym=false goal=10
+qed
+
+theorem real_rel_sym
+  fixes s :: nat ⇒ rat, t :: nat ⇒ rat
+  prop real_rel s t --> real_rel t s
+proof
+  ← intro goal=0
+  ← rewrite real_rel_def sym=false goal=2
+  → rewrite target=fact real_rel_def sym=false goal=3 facts=[1]
+  ← intro e goal=3
+  ← inst e goal=7 facts=[4]
+  → forward goal=7 facts=[8,6]
+  elim N goal=7 facts=[9]
+  ← inst N goal=12
+  ← intro n goal=13
+  ← rewrite rat_abs_eq_generic sym=false goal=16
+  ← rewrite rat_abs_sub_comm sym=false goal=17
+  ← rewrite rat_abs_eq_generic sym=true goal=18
+  ← apply_prev goal=19 facts=[11,15]
+qed
+
+theorem real_rel_trans
+  fixes s :: nat ⇒ rat, t :: nat ⇒ rat, u :: nat ⇒ rat
+  prop real_rel s t --> real_rel t u --> real_rel s u
+proof
+  ← intro goal=0
+  ← rewrite real_rel_def sym=false goal=3
+  → rewrite target=fact real_rel_def sym=false goal=4 facts=[1]
+  → rewrite target=fact real_rel_def sym=false goal=4 facts=[2]
+  ← intro e goal=4
+  → forward rat_two_pos goal=9
+  → forward rat_inverse_pos param_x="(1::rat) + 1" goal=9 facts=[10]
+  → forward rat_mult_pos param_x=e param_y="rat_inverse ((1::rat) + 1)" goal=9 facts=[8,11]
+  → forward rat_half_add_half param_x=e goal=9
+  ← inst "e * rat_inverse ((1::rat) + 1)" goal=9 facts=[5]
+  → forward goal=9 facts=[14,12]
+  elim N1 goal=9 facts=[15]
+  ← inst "e * rat_inverse ((1::rat) + 1)" goal=18 facts=[6]
+  → forward goal=18 facts=[19,12]
+  elim N2 goal=18 facts=[20]
+  ← inst "N1 + N2" goal=23
+  ← intro n goal=24
+  → forward le_add param_m=N1 param_n=N2 goal=27
+  → forward nat_le_trans param_a=N1 param_b="N1 + N2" param_c=n goal=27 facts=[28,26]
+  → forward nat_le_refl param_x=N2 goal=27
+  → forward le_add_left_mono param_m=N2 param_n=N2 param_p=N1 goal=27 facts=[30]
+  → forward nat_le_trans param_a=N2 param_b="N1 + N2" param_c=n goal=27 facts=[31,26]
+  ← inst n goal=27 facts=[17]
+  → forward goal=27 facts=[33,29]
+  ← inst n goal=27 facts=[22]
+  → forward goal=27 facts=[35,32]
+  → forward rat_abs_sub_triangle param_x="s n" param_y="t n" param_z="u n" goal=27
+  → rewrite target=fact rat_abs_eq_generic sym=true goal=27 facts=[37]
+  → forward rat_lt_add2 param_w="abs (s n - t n)" param_x="e * rat_inverse ((1::rat) + 1)" param_y="abs (t n - u n)" param_z="e * rat_inverse ((1::rat) + 1)" goal=27 facts=[34,36]
+  → forward rat_le_lt_trans param_x="abs (s n - u n)" param_y="abs (s n - t n) + abs (t n - u n)" param_z="(e * rat_inverse ((1::rat) + 1)) + (e * rat_inverse ((1::rat) + 1))" goal=27 facts=[38,39]
+  → rewrite target=fact source=prev goal=27 facts=[13,40]
+qed
+
 def real_class :: (nat ⇒ rat) ⇒ real = real_class s = mk_real (λt. real_rel s t)
 
 theorem real_rep_class
@@ -38,6 +116,93 @@ proof
 qed
 
 def real_rep :: real ⇒ nat ⇒ rat = real_rep x = (SOME s. dest_real x s)
+
+theorem real_class_nonempty
+  fixes x :: real
+  prop ∃s. dest_real x s
+proof
+  → forward real_rep_class param_x=x goal=0
+  ← rule ex_e goal=0 facts=[1]
+  ← intro a goal=2
+  ← inst a goal=5
+  ← rewrite source=prev goal=6 facts=[4]
+  ← rule real_rel_refl goal=7
+qed
+
+theorem real_rep_mem
+  fixes x :: real
+  prop dest_real x (real_rep x)
+proof
+  ← rewrite real_rep_def goal=0
+  → forward real_class_nonempty param_x=x goal=1
+  ← rule ex_e goal=1 facts=[2]
+  ← intro a goal=3
+  → forward some_i goal=6 facts=[5]
+qed
+
+theorem real_class_rel
+  fixes s :: nat ⇒ rat, t :: nat ⇒ rat
+  prop real_rel s t --> real_class s = real_class t
+proof
+  ← intro goal=0
+  ← rewrite real_class_def goal=2
+  cut "real_rel s = real_rel t" goal=3
+  ← rule extension goal=4
+  ← intro x goal=5
+  ← rule iff_i goal=7
+  ← intro goal=8
+  → forward real_rel_sym goal=11 facts=[1]
+  → forward real_rel_trans goal=11 facts=[12,10]
+  ← intro goal=9
+  → forward real_rel_trans goal=14 facts=[1,13]
+  ← rewrite eta_conversion sym=false goal=3
+  ← rewrite source=prev goal=15 facts=[4]
+qed
+
+theorem real_class_inj
+  fixes s :: nat ⇒ rat, t :: nat ⇒ rat
+  prop real_class s = real_class t --> real_rel s t
+proof
+  ← intro goal=0
+  cut "dest_real (real_class s) = dest_real (real_class t)" goal=2
+  ← rewrite source=prev goal=3 facts=[1]
+  → rewrite target=fact real_dest_class sym=false goal=2 facts=[3]
+  ← rewrite source=prev goal=2 facts=[4]
+  ← rule real_rel_refl goal=5
+qed
+
+theorem real_class_eq
+  fixes s :: nat ⇒ rat, t :: nat ⇒ rat
+  prop real_class s = real_class t <--> real_rel s t
+proof
+  ← rule iff_i goal=0
+  ← intro goal=1
+  ← rule real_class_inj goal=4 facts=[3]
+  ← intro goal=2
+  ← rule real_class_rel goal=6 facts=[5]
+qed
+
+theorem real_class_rep
+  fixes x :: real
+  prop real_class (real_rep x) = x
+proof
+  → forward real_rep_mem param_x=x goal=0
+  → forward real_rep_class param_x=x goal=0
+  → forward real_abs_rep param_a=x goal=0
+  ← rule ex_e goal=0 facts=[2]
+  ← intro a goal=4
+  → rewrite target=fact source=prev goal=7 facts=[6,1]
+  → forward real_rel_sym goal=7 facts=[8]
+  cut "real_class (real_rep x) = real_class a" goal=7
+  ← rule real_class_rel goal=10 facts=[9]
+  ← rewrite source=prev goal=7 facts=[10]
+  cut "real_rel a = dest_real x" goal=11
+  ← rewrite source=prev goal=12 facts=[6]
+  ← rewrite real_class_def goal=11
+  ← rewrite eta_conversion sym=false goal=13
+  ← rewrite source=prev goal=14 facts=[12]
+  ← rewrite source=prev goal=15 facts=[3]
+qed
 
 def of_nat :: nat ⇒ real = of_nat n = real_class (λk. of_nat n)
 
