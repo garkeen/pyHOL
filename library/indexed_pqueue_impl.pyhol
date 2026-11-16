@@ -12,7 +12,7 @@ fun ipq_idx :: 'a indexed_pqueue ⇒ nat option array
   | ipq_idx (Indexed_PQueue pq idx) = idx
 
 fun idx_pqueue :: (((nat × 'a) list) × nat) × nat option list ⇒ 'a indexed_pqueue ⇒ assn
-  | idx_pqueue (p, m) (Indexed_PQueue pq idx) = times_assn (dyn_array (fst p) pq) (snga_assn idx m)
+  | idx_pqueue (p, m) (Indexed_PQueue pq idx) = times_assn (dyn_array_assn (fst p) pq) (snga_assn idx m)
 
 def idx_pqueue_empty :: nat ⇒ 'a indexed_pqueue heap_monad = idx_pqueue_empty k = bind dyn_array_new (λpq. bind (array_new k None) (λidx. return (Indexed_PQueue pq idx))) [hint_rewrite]
 
@@ -54,7 +54,7 @@ def has_key_idx_pqueue :: nat ⇒ 'a indexed_pqueue ⇒ bool heap_monad = has_ke
 
 def update_idx_pqueue :: nat ⇒ 'a::linorder ⇒ 'a::linorder indexed_pqueue ⇒ 'a::linorder indexed_pqueue heap_monad = update_idx_pqueue k v p = bind (array_nth (ipq_idx p) k) (λi. if i = None then insert_idx_pqueue k v p else bind (array_nth_d (ipq_pq p) (the i)) (λold. bind (array_upd_d (ipq_pq p) (the i) (k, v)) (λu. if snd old ≤ v then bind (idx_bubble_down (Indexed_PQueue (ipq_pq p) (ipq_idx p)) (the i)) (λw. return (Indexed_PQueue (ipq_pq p) (ipq_idx p))) else bind (idx_bubble_up (Indexed_PQueue (ipq_pq p) (ipq_idx p)) (the i)) (λw. return (Indexed_PQueue (ipq_pq p) (ipq_idx p)))))) [hint_rewrite]
 
-def idx_pqueue_map :: (nat,'a) mapping ⇒ nat ⇒ 'a indexed_pqueue ⇒ assn = idx_pqueue_map M n p = ex_assn (λxs. times_assn (idx_pqueue ((fst xs, n), snd xs) p) (pure_assn (snd xs = tabulate n (λi. if i ∈ keys_of M then SomeC i else None)))) [hint_rewrite]
+def idx_pqueue_map_assn :: (nat,'a) mapping ⇒ nat ⇒ 'a indexed_pqueue ⇒ assn = idx_pqueue_map_assn M n p = ex_assn (λxs. times_assn (idx_pqueue ((fst xs, n), snd xs) p) (pure_assn (snd xs = tabulate n (λi. if i ∈ keys_of M then SomeC i else None)))) [hint_rewrite]
 
 theorem idx_pqueue_empty_rule
   fixes k :: nat, p :: 'a indexed_pqueue
@@ -122,20 +122,20 @@ theorem heap_implies_hd_min2
 
 theorem idx_pqueue_empty_map
   fixes n :: nat
-  prop hoare_triple emp (idx_pqueue_empty n) (idx_pqueue_map (empty_map::(nat,'a) mapping) n)
+  prop hoare_triple emp (idx_pqueue_empty n) (idx_pqueue_map_assn (empty_map::(nat,'a) mapping) n)
 
 theorem delete_min_idx_pqueue_map
   fixes M :: (nat,'a::linorder) mapping, n :: nat, p :: 'a::linorder indexed_pqueue
-  prop ¬(M = empty_map) ⟶ hoare_triple (idx_pqueue_map M n p) (delete_min_idx_pqueue p) (λr. times_assn (idx_pqueue_map (delete_map (fst (fst r)) M) n (snd r)) (times_assn (pure_assn (fst (fst r) < n)) (times_assn (pure_assn (is_heap_min (fst (fst r)) M)) (pure_assn (meval M (fst (fst r)) = SomeC (snd (fst r)))))))
+  prop ¬(M = empty_map) ⟶ hoare_triple (idx_pqueue_map_assn M n p) (delete_min_idx_pqueue p) (λr. times_assn (idx_pqueue_map_assn (delete_map (fst (fst r)) M) n (snd r)) (times_assn (pure_assn (fst (fst r) < n)) (times_assn (pure_assn (is_heap_min (fst (fst r)) M)) (pure_assn (meval M (fst (fst r)) = SomeC (snd (fst r)))))))
 
 theorem insert_idx_pqueue_map
   fixes M :: (nat,'a::linorder) mapping, n :: nat, p :: 'a::linorder indexed_pqueue, k :: nat, v :: 'a
-  prop k < n ⟶ ¬(k ∈ keys_of M) ⟶ hoare_triple (idx_pqueue_map M n p) (insert_idx_pqueue k v p) (λq. idx_pqueue_map (update_map M k v) n q)
+  prop k < n ⟶ ¬(k ∈ keys_of M) ⟶ hoare_triple (idx_pqueue_map_assn M n p) (insert_idx_pqueue k v p) (λq. idx_pqueue_map_assn (update_map M k v) n q)
 
 theorem has_key_idx_pqueue_map
   fixes M :: (nat,'a::linorder) mapping, n :: nat, p :: 'a::linorder indexed_pqueue, k :: nat
-  prop k < n ⟶ hoare_triple (idx_pqueue_map M n p) (has_key_idx_pqueue k p) (λr. times_assn (idx_pqueue_map M n p) (pure_assn (r ⟷ k ∈ keys_of M)))
+  prop k < n ⟶ hoare_triple (idx_pqueue_map_assn M n p) (has_key_idx_pqueue k p) (λr. times_assn (idx_pqueue_map_assn M n p) (pure_assn (r ⟷ k ∈ keys_of M)))
 
 theorem update_idx_pqueue_map
   fixes M :: (nat,'a::linorder) mapping, n :: nat, p :: 'a::linorder indexed_pqueue, k :: nat, v :: 'a
-  prop k < n ⟶ hoare_triple (idx_pqueue_map M n p) (update_idx_pqueue k v p) (λq. idx_pqueue_map (update_map M k v) n q)
+  prop k < n ⟶ hoare_triple (idx_pqueue_map_assn M n p) (update_idx_pqueue k v p) (λq. idx_pqueue_map_assn (update_map M k v) n q)

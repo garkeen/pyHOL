@@ -1,4 +1,5 @@
 theory record
+-- API status: convenience layer over prod; prod is canonical.
 imports prod, list
 description "Records as two-field datatypes, with field selection and functional update"
 

@@ -8,6 +8,15 @@ The ``_impl`` suffix marks imperative ``heap_monad`` declarations, so a
 monadic ``def``/``fun`` never carries the ``_imp`` suffix, and a theorem
 never carries ``_impl``: theorem names state the logic, not the
 implementation that realises it.
+
+The ``_fun`` suffix marks pure function models, so a ``def``/``fun`` with
+that suffix never returns ``heap_monad``.  Compound words such as
+``to_fun``/``_to_fun`` and ``comp_fun``/``_comp_fun`` are not
+function-model suffixes.
+
+The ``_assn`` suffix marks the separation-logic assertion layer, so an
+``_assn`` ``def``/``fun`` returns ``assn`` (or an assertion-layer
+predicate; ``in_range_assn`` is the documented bool-valued exception).
 """
 
 import re
@@ -22,6 +31,7 @@ DECL = re.compile(
 RULE = re.compile(r"^\s*\|\s*([A-Za-z_][\w']*)\s*:", re.M)
 SNAKE = re.compile(r'^[a-z][a-z0-9_]*$')
 EXEMPT = {'The', 'IF', 'Let', 'Some', '_VAR', 'undefined', 'Pre', 'Sigma', 'S'}
+ASSN_EXEMPT = {'in_range_assn'}
 
 
 def declarations(text):
@@ -84,6 +94,34 @@ class NamingTest(unittest.TestCase):
                 if kind not in ('def', 'fun') or not name.endswith('_imp'):
                     continue
                 if 'heap_monad' in declared_type(tail):
+                    bad.append('%s: %s %s' % (path.name, kind, name))
+        self.assertEqual([], bad)
+
+    def testFunSuffixedDeclarationsArePure(self):
+        bad = []
+        for path in sorted(LIB.glob('*.pyhol')):
+            text = path.read_text(encoding='utf-8')
+            for kind, name, tail in declarations(text):
+                if kind not in ('def', 'fun') or not name.endswith('_fun'):
+                    continue
+                if name in ('to_fun', 'comp_fun'):
+                    continue
+                if name.endswith(('_to_fun', '_comp_fun')):
+                    continue
+                if 'heap_monad' in declared_type(tail):
+                    bad.append('%s: %s %s' % (path.name, kind, name))
+        self.assertEqual([], bad)
+
+    def testAssnSuffixedDeclarationsAreAssertions(self):
+        bad = []
+        for path in sorted(LIB.glob('*.pyhol')):
+            text = path.read_text(encoding='utf-8')
+            for kind, name, tail in declarations(text):
+                if kind not in ('def', 'fun') or not name.endswith('_assn'):
+                    continue
+                if name in ASSN_EXEMPT:
+                    continue
+                if 'assn' not in declared_type(tail):
                     bad.append('%s: %s %s' % (path.name, kind, name))
         self.assertEqual([], bad)
 

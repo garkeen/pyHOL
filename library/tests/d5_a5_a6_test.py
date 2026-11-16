@@ -45,7 +45,7 @@ A6 = [
     ('sep_logic', 'hoare_triple'),
     ('sep_logic', 'assert_cmd'),
     ('arrays_impl', 'array_copy_impl'),
-    ('dynamic_array', 'dyn_array'),
+    ('dynamic_array', 'dyn_array_assn'),
     ('linked_list', 'os_list'),
     ('linked_list', 'os_insert_sort_aux'),
     ('linked_list', 'merge_os_list'),

@@ -1,7 +1,7 @@
 # pyHOL 手册
 
 > 项目主页见顶层 [`../README.md`](../README.md)，架构总览见 [`../arch.md`](../arch.md)，
-> 债务与进度见 [`../debt.md`](../debt.md)。本页只是手册 7 章的阅读索引。
+> 债务与进度见 [`../debt.md`](../debt.md)。本页只是手册 8 章的阅读索引。
 
 ## 阅读路线
 
@@ -15,6 +15,7 @@
 5. [`05_tactic.md`](05_tactic.md) -- 策略系统
 6. [`06_method.md`](06_method.md) -- 方法层与证明状态
 7. [`07_system.md`](07_system.md) -- 系统组织总览
+8. [`08_naming_structure.md`](08_naming_structure.md) -- 命名规则、后缀语义与 canonical API 归属
 
 ### 开发者（按需跳读）
 
@@ -22,6 +23,7 @@
 - 想写自动证明：04 -> 05 -> 03
 - 想理解 `.pyhol` 证明格式：06 -> 07
 - 想理解理论加载：07
+- 想加新理论/新 API：08（先看后缀规则和 canonical/companion 表）
 
 ## 文件索引
 
@@ -34,6 +36,7 @@
 | [`05_tactic.md`](05_tactic.md) | 策略（Tactic/统一接口/向后与正向策略目录/受检宏入口） | 详细 |
 | [`06_method.md`](06_method.md) | 方法（Method/ProofState/四种分发/方法目录/属性/step格式） | 中等 |
 | [`07_system.md`](07_system.md) | 系统总览（三层架构/理论组织与 Item 类型/领域扩展/自动化/语法层/应用层/目录索引/数据流） | 粗略 |
+| [`08_naming_structure.md`](08_naming_structure.md) | 命名与结构（后缀规则/静态约束/改名表/canonical 与 companion 归属/单向 import） | 规范 |
 
 ## 详细程度原则
 
@@ -41,6 +44,7 @@
 - 01-05（逻辑理论与核心抽象）最详细，因为这些极难改动。
 - 06（方法层）中等，较稳定但可能微调。
 - 07（系统组织）粗略，因为实现层（如 `theories/` 包机制）是权益之计，后续可能调整。
+- 08（命名与结构）是规范，稳定但会随 API 归属决议更新。
 
 ## 速查
 

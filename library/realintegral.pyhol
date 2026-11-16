@@ -1,4 +1,5 @@
 theory realintegral
+-- API status: measure-style companion to integral; do not add interval/Riemann lemmas here.
 imports realseries
 description "Integrals of real->real functions; measures of real set. Refer to realanalysis.ml from hol light."
 

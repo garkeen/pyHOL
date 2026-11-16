@@ -358,6 +358,7 @@ python validate_library.py --force    # 全量重验
 - `manual/05_tactic.md` — 策略系统
 - `manual/06_method.md` — 方法层与证明状态
 - `manual/07_system.md` — 系统组织与数据流
+- `manual/08_naming_structure.md` — 命名规则与并列 API 归属
 - `repl/repl-client.md` — REPL 客户端与 `.pyhol` 条目导出
 - `frontend/FRONTEND_API.md` — 前端 API
 - `debt.md` — 债务、覆盖率与路线图

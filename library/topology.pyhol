@@ -1,4 +1,5 @@
 theory topology
+-- API status: standalone prototype; metric is the canonical net/topology API.
 imports set, relation
 description "Basics of topological spaces"
 

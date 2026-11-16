@@ -46,7 +46,7 @@ F 和 D 不是第三、第四条债务轴：F 是"能不能写"的机制前提�
 
 | 轨道 | 机制 | 内容覆盖 | 验证 |
 |---|---|---|---|
-| **L** | 基础逻辑/集合/序/数系/列表/良基可用；`int`/`rat`/`real` 已用 quotient，`int_rep`/`rat_rep` 已改为取类成员，`topology`/`net` 已 typeabbrev | 98 个 `.pyhol`；5,067 条 theorem；4 条显式 axiom；874 个 z3 步分布在 21 个文件；int 228/228、rat 177/177 全部有 proof；手写 snake_case 已由 `naming_test` 约束，`_imp` 歧义已清，并列 API 与 `_fun`/`_assn` 语义仍见 §10.3、§10.4 | 新理论可加载；全库独立重放快照仍缺；nat/order/int/rat 定向重放已全绿；下游重放发现 gcd/prime 的既有 STEP_FAILED 见 §1 |
+| **L** | 基础逻辑/集合/序/数系/列表/良基可用；`int`/`rat`/`real` 已用 quotient，`int_rep`/`rat_rep` 已改为取类成员，`topology`/`net` 已 typeabbrev | 98 个 `.pyhol`；5,067 条 theorem；4 条显式 axiom；874 个 z3 步分布在 21 个文件；int 228/228、rat 177/177 全部有 proof；手写 snake_case 已由 `naming_test` 约束，`_imp` 歧义已清，并列 API 的 canonical 归属与 `_fun`/`_assn` 规则见 §10.3、§10.4 与 `manual/08_naming_structure.md`；合并/迁移未做 | 新理论可加载；全库独立重放快照仍缺；nat/order/int/rat 定向重放已全绿；下游重放发现 gcd/prime 的既有 STEP_FAILED 见 §1 |
 | **A** | A5/A6 的模块和声明名已铺开；堆模型、分离逻辑、各实例已有定义 | A5 14 个文件、398 条源 theorem；A6 16 个目标文件、254 条 theorem；`heap`/`mem`/`hoare` 基础设施另有 27 条（20 条 proof） | relation 20 条与 lists_ex 18 条已重放；lists_ex 另有 15 条 `UNPROVED` 账本；其余 A5 文件与 A6 目标文件 0 条 proof；A5/A6 合计 652 条源 theorem，当前干净重放 38 条 |
 | **F** | F7 部分；F8/F9 为长期项 | 单函数 `size_change` 已接入搜索；`fun_cases`、完整 scnp、`partial_function` 不在当前范围 | 样本需按 §8 重放复核 |
 | **D** | §5.1 的静默失败清单 | 见 §5 | 修复后每项需回归测试 |
@@ -124,14 +124,16 @@ HOL 库还有大量未证/公理/z3 步，A5/A6 的证明债仍未清。
   `real` 中的有理数嵌入引理，不在 rat 文件内。
 - `int`：已全绿（228/228 有 proof，0 z3）；`int_power_1` 已删除，
   int 指数幂仍无定义（z3rec 中保持 XFAIL）。
-- `filter` / `metric` / `topology`：三套网/滤子/开集接口没有统一。
-- `integral` / `realintegral`：两套积分 API 并存，命名不同。
+- `filter` / `metric` / `topology`：`metric` 是 canonical 的网/滤子/拓扑分析 API；
+  `filter`/`topology` 是 standalone prototype（当前无 importer），合并/迁移未做。
+- `integral` / `realintegral`：`integral` 是 canonical 的紧区间/Riemann 积分；
+  `realintegral` 是测度式 companion，合并/迁移未做。
 
 ### 2.5 优先级
 
 | 编号 | 内容 | 验收 |
 |---|---|---|
-| **L-P0** | 决定 `integral`/`realintegral`、`filter`/`metric`、`topology`/`metric` 的 canonical 归属 | 每个概念只剩一套 API |
+| **L-P0** | 落实 `integral`/`realintegral`、`filter`/`metric`、`topology`/`metric`、`prod`/`record` 的 canonical 归属（已决定，见 §10.3） | companion 不再新增 canonical 引理；重复引理完成迁移/去重 |
 | **L-P1** | 补 `list`/`multiset` 的剩余可选引理（`mset_map` 完整等式、`mset_take/drop` 逐项、`concat`/`zip` 组合律） | 定义 + 基本引理 + 测试 |
 | **L-P2** | 剩余代数/欧氏环律与 `real` 的算术/序引理（rat/int 已全绿） | 类实例可被泛型定理使用 |
 | **L-P3** | 生成名与后缀规则统一（§10.4、§10.5） | 无跨理论同名冲突，无未定义类实例 |
@@ -258,8 +260,10 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 
 1. **补机制**：`THE`/`SOME` 的下游前提（`netlimit`/`itset` 已补条件 spec，
    还需清理 metric/realanalysis 中无前提的使用）；int/rat 算术层已完成。
-2. **决定并列分支归属**：`integral`/`realintegral`、`filter`/`metric`、
-   `topology`/`metric`。
+2. **落实并列分支归属决定**：`integral`/`realintegral`、`filter`/`metric`、
+   `topology`/`metric`、`prod`/`record` 的归属已决定，canonical/companion 已登记
+   （§10.3、`manual/08_naming_structure.md`）；剩余工作是把 companion 的重复引理
+   合并/迁移，合并债仍在。
 3. **F7 可用部分完成**：`<c>_cases`/`<c>_elims` 已发射；`fun_cases` 命令和布尔特化登记为超出范围；F8/F9 为长期项。
 4. **清 874 个 z3 步**：基础库的 z3 步逐条换成手写证明；用根目录
    `z3_audit.py --check` 做可重复 gate。
@@ -418,26 +422,34 @@ python -m repl.client --port 8854 "<command>" "<command>"
 
 ### 10.3 P1：语义重复/并行实现（剩余）
 
-| 簇 | 文件 | 判断 |
-|---|---|---|
-| 积分 | `integral` / `realintegral` | 两套积分 API（紧区间 Riemann vs 测度式），命名不同；是否合并待定 |
-| 连续/导数 | `integral.continuous(_on)` / `realanalysis.real_continuous(_on)` / `realderivative.has_real_derivative` | 同一分析概念的多套命名；`integral.has_v_derivative` 与 `has_real_derivative` 也重叠 |
-| 滤子/网 | `filter` / `metric` | 两套形式化，未互相复用 |
-| 拓扑 | `topology` / `metric` | 一般拓扑未接管 `metric` 的 `real_open`/`real_closed`/`real_compact` |
-| 记录/积 | `prod` / `record` | `record` 是两字段派生层，未与 `prod` 统一 |
+| 簇 | 文件 | canonical 归属/登记 | 剩余工作 |
+|---|---|---|---|
+| 积分 | `integral` / `realintegral` | `integral` = canonical 紧区间/Riemann 积分；`realintegral` = 测度式 companion，不在错误层新增引理 | 合并/迁移未做：两套 API 仍并存，重复引理未去重 |
+| 连续/导数 | `integral.continuous(_on)` / `realanalysis.real_continuous(_on)` / `realderivative.has_real_derivative` | 本轮明确留待，不在 `manual/08_naming_structure.md` §3 的 canonical 表；登记前不得新增第三套 | 命名重叠仍在；`integral.has_v_derivative` 与 `has_real_derivative` 也重叠 |
+| 滤子/网 | `filter` / `metric` | `metric` = canonical 网/滤子/拓扑分析 API；`filter` = standalone prototype（无 importer），不作 canonical | 合并/迁移未做；`filter` 在获得 importer 前保持冻结 |
+| 拓扑 | `topology` / `metric` | `metric` = canonical 网/滤子/拓扑分析 API；`topology` = standalone prototype（无 importer），不作 canonical | `metric` 的 `real_open`/`real_closed`/`real_compact` 尚未由一般拓扑接管 |
+| 记录/积 | `prod` / `record` | `prod` = canonical 积；`record` = 建立在 `prod` 上的 convenience layer | 合并/迁移未做；`record` 继续保持派生便捷层 |
+
+数据结构/命令式层不是并列分支：`list`/`multiset` 是 canonical 数据结构，
+`heap`/`sep_logic` 是 canonical 命令式/分离逻辑层；A5 规格与 A6 实现按
+`规格 ← 实现` 单向依赖（如 `bst ← bst_impl`）。
 
 ### 10.4 P1：命名规范（剩余）
 
-- 手写声明的 snake_case 已由 `library/tests/naming_test.py` 静态约束。
-- `_imp`/`_impl`/`_fun`/`_assn` 的后缀语义尚未统一。
+- 手写声明的 snake_case 已由 `library/tests/naming_test.py` 静态约束（5 个测试）。
+- `_imp` 已统一为“只用于蕴含引理”，程序（`heap_monad`）不得使用；`_impl` 只用于实现侧，`theorem` 不得以 `_impl` 结尾；`_fun` 只用于纯函数模型，不得返回 `heap_monad`（`_to_fun`/`_comp_fun` 等复合词除外）。
+- `_assn` 规则已定义：派生断言带 `_assn`，主干结构谓词可省略；本轮已把 5 个派生断言改名（`btree_map_assn`、`dyn_array_assn`、`idx_pqueue_map_assn`、`int_tree_set_assn`、`int_tree_of_set_assn`，见 `manual/08_naming_structure.md`）。
+- 只剩断言层例外：`in_range_assn`（`pheap ⇒ bool`）等断言层谓词/关系，不再算“后缀未统一”；`_assn` 类型规则已由 `testAssnSuffixedDeclarationsAreAssertions` 强制，`in_range_assn` 是显式登记例外。
 
 ### 10.5 P1：划分与遗留
 
 - 无导入环（`get_import_order` 可完成）；问题不是循环，而是**并列分支**。
-- 无 importer 的文件：`filter`、`topology`、`record` 暂时没有消费者；
-  `option_size` 已由 `heap`/`mapping_str` 导入，`prod_size` 已由
-  `mutual_examples` 导入；`mem` 由 `imperative/programs/ll_while.imp` 使用；
-  `sat`/`smt` 是求解器支持，不是数学库。
+- 无 importer 的文件：`filter`、`topology`、`record` 暂时没有消费者。按 §10.3
+  的归属，`filter`/`topology` 是 standalone prototype（canonical 为 `metric`），
+  `record` 是 `prod` 之上的 convenience layer（canonical 为 `prod`）；三者都不是
+  新内容的 canonical 层，未登记 importer 前不扩展。`option_size` 已由
+  `heap`/`mapping_str` 导入，`prod_size` 已由 `mutual_examples` 导入；`mem` 由
+  `imperative/programs/ll_while.imp` 使用；`sat`/`smt` 是求解器支持，不是数学库。
 - `sep_examples` 作为 umbrella 导入全部 A6；命名修复后可作为“A6 完整可加载”的证据。
 
 ### 10.6 机制使用
@@ -465,7 +477,8 @@ python -m repl.client --port 8854 "<command>" "<command>"
 
 1. **补机制**：`THE`/`SOME` 的存在唯一性前置条件；`netlimit`/`itset` 的条件
    spec 已补，剩余 metric/realanalysis 中无前提的用法；int/rat 算术层已完成。
-2. **决定并列分支的归属**：`integral`/`realintegral`、`filter`/`metric`、
-   `topology`/`metric`。
+2. **落实并列分支的归属决定**：`integral`/`realintegral`、`filter`/`metric`、
+   `topology`/`metric`、`prod`/`record` 的归属已决定，canonical/companion 已登记
+   （§10.3、`manual/08_naming_structure.md`）；剩余合并/迁移工作未做，合并债仍在。
 3. **清 874 个 z3 步**：基础库的 z3 步逐条换成手写证明。
 4. **最后处理 2,302 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。

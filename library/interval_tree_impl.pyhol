@@ -45,7 +45,7 @@ fun int_tree_search_fuel :: nat ⇒ inode ref option ⇒ nat interval ⇒ bool h
 
 def int_tree_search :: inode ref option ⇒ nat interval ⇒ bool heap_monad = int_tree_search b x = HeapM (λh. execute (int_tree_search_fuel (lim h) b x) h) [hint_rewrite]
 
-def int_itree_tree_set :: interval_tree ⇒ inode ref option ⇒ assn = int_itree_tree_set t p = times_assn (int_tree t p) (pure_assn (is_interval_tree t)) [hint_rewrite]
+def int_tree_set_assn :: interval_tree ⇒ inode ref option ⇒ assn = int_tree_set_assn t p = times_assn (int_tree t p) (pure_assn (is_interval_tree t)) [hint_rewrite]
 
 theorem int_tree_empty_rule
   prop hoare_triple emp int_tree_empty (λp. int_tree ITip p)
@@ -71,17 +71,17 @@ theorem int_tree_insert_to_fun
   prop hoare_triple (int_tree t b) (int_tree_insert it b) (λp. int_tree (it_insert it t) p)
 
 theorem int_tree_empty_rule2
-  prop hoare_triple emp int_tree_empty (λp. int_itree_tree_set ITip p)
+  prop hoare_triple emp int_tree_empty (λp. int_tree_set_assn ITip p)
 
 theorem int_tree_insert_rule
   fixes t :: interval_tree, b :: inode ref option, it :: nat idx_interval
-  prop hoare_triple (int_itree_tree_set t b) (int_tree_insert it b) (λp. int_itree_tree_set (it_insert it t) p)
+  prop hoare_triple (int_tree_set_assn t b) (int_tree_insert it b) (λp. int_tree_set_assn (it_insert it t) p)
 
 theorem int_tree_search_rule
   fixes t :: interval_tree, b :: inode ref option, x :: nat interval
-  prop hoare_triple (int_itree_tree_set t b) (int_tree_search b x) (λr. times_assn (int_itree_tree_set t b) (pure_assn (r = it_search t x)))
+  prop hoare_triple (int_tree_set_assn t b) (int_tree_search b x) (λr. times_assn (int_tree_set_assn t b) (pure_assn (r = it_search t x)))
 
-def int_tree_of_set :: nat idx_interval set ⇒ inode ref option ⇒ assn = int_tree_of_set S b = ex_assn (λT. times_assn (int_tree T b) (pure_assn (S = itree_tree_set T))) [hint_rewrite]
+def int_tree_of_set_assn :: nat idx_interval set ⇒ inode ref option ⇒ assn = int_tree_of_set_assn S b = ex_assn (λT. times_assn (int_tree T b) (pure_assn (S = itree_tree_set T))) [hint_rewrite]
 
 header "Encoding"
 
@@ -148,7 +148,7 @@ theorem search_impl_correct
 
 theorem int_tree_delete_rule
   fixes S :: nat idx_interval set, b :: inode ref option, x :: nat idx_interval
-  prop hoare_triple (times_assn (int_tree_of_set S b) (pure_assn (is_interval (ival x)))) (delete_impl x b) (λr. int_tree_of_set (S - {x}) r)
+  prop hoare_triple (times_assn (int_tree_of_set_assn S b) (pure_assn (is_interval (ival x)))) (delete_impl x b) (λr. int_tree_of_set_assn (S - {x}) r)
 
 theorem int_tree_tip
   fixes p :: inode ref option

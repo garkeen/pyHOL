@@ -40,7 +40,7 @@ cd frontend && npm install && npm run dev
 
 - [`arch.md`](arch.md) — 项目架构总览（分层、信任模型、数据流、依赖律）
 - [`debt.md`](debt.md) — 两条债务合并后的总目标、覆盖率、路线图与验收
-- [`manual/`](manual/) — 7 章架构手册（越根本越详细）
+- [`manual/`](manual/) — 8 章架构手册（越根本越详细，含命名与结构规范）
 
 ## 测试与验证
 
@@ -61,7 +61,7 @@ python validate_library.py --force    # 忽略缓存，全量重验
 
 ## 手册
 
-完整手册在 [`manual/`](manual/)（共 7 章，越根本越详细）：
+完整手册在 [`manual/`](manual/)（共 8 章，越根本越详细）：
 
 1. `01_hol_logic.md` — HOL 逻辑基础（纯理论，无代码）
 2. `02_kernel.md` — 内核实现（Type/Term/Thm/原语/ProofTerm）
@@ -70,8 +70,9 @@ python validate_library.py --force    # 忽略缓存，全量重验
 5. `05_tactic.md` — 策略系统
 6. `06_method.md` — 方法层与证明状态
 7. `07_system.md` — 系统组织总览（理论加载、自动化、目录索引、数据流）
+8. `08_naming_structure.md` — 命名规则、后缀语义与 canonical API 归属
 
-阅读路线：新手按 01→07 顺序；开发者按需跳读（可信度看 01–03，自动化看 04–05，`.pyhol` 格式看 06–07）。也可起服务后在 `/manual` 在线阅读。
+阅读路线：新手按 01→08 顺序；开发者按需跳读（可信度看 01–03，自动化看 04–05，`.pyhol` 格式看 06–07，命名/API 归属看 08）。也可起服务后在 `/manual` 在线阅读。
 
 ## 目录索引
 

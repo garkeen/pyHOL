@@ -1,4 +1,5 @@
 theory integral
+-- API status: canonical interval/Riemann integral; realintegral is the measure-style companion.
 imports real, metric, sums
 description "Basic results about integral."
 

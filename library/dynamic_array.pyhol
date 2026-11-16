@@ -41,7 +41,7 @@ def pop_array :: 'a dynamic_array ⇒ ('a × 'a dynamic_array) heap_monad = pop_
 fun abs_array :: 'a list × nat ⇒ 'a list
   | abs_array p = take (snd p) (fst p)
 
-def dyn_array :: 'a list ⇒ 'a dynamic_array ⇒ assn = dyn_array xs a = ex_assn (λp. times_assn (dyn_array_raw p a) (times_assn (pure_assn (xs = abs_array p)) (pure_assn (snd p ≤ length (fst p))))) [hint_rewrite]
+def dyn_array_assn :: 'a list ⇒ 'a dynamic_array ⇒ assn = dyn_array_assn xs a = ex_assn (λp. times_assn (dyn_array_raw p a) (times_assn (pure_assn (xs = abs_array p)) (pure_assn (snd p ≤ length (fst p))))) [hint_rewrite]
 
 def array_swap_d :: 'a dynamic_array ⇒ nat ⇒ nat ⇒ unit heap_monad = array_swap_d d i j = bind (array_nth_d d i) (λx. bind (array_nth_d d j) (λy. bind (array_upd_d d i y) (λu. array_upd_d d j x))) [hint_rewrite]
 
@@ -83,31 +83,31 @@ theorem pop_array_rule
 
 theorem dyn_array_new_rule2
   fixes p :: 'a dynamic_array
-  prop hoare_triple emp dyn_array_new (λp. dyn_array ([]::'a list) p)
+  prop hoare_triple emp dyn_array_new (λp. dyn_array_assn ([]::'a list) p)
 
 theorem array_length_rule2
   fixes xs :: 'a list, p :: 'a dynamic_array
-  prop hoare_triple (dyn_array xs p) (array_length p) (λr. times_assn (dyn_array xs p) (pure_assn (r = length xs)))
+  prop hoare_triple (dyn_array_assn xs p) (array_length p) (λr. times_assn (dyn_array_assn xs p) (pure_assn (r = length xs)))
 
 theorem array_nth_rule2
   fixes xs :: 'a list, p :: 'a dynamic_array, i :: nat
-  prop i < length xs ⟶ hoare_triple (dyn_array xs p) (array_nth_d p i) (λr. times_assn (dyn_array xs p) (pure_assn (r = nth xs i)))
+  prop i < length xs ⟶ hoare_triple (dyn_array_assn xs p) (array_nth_d p i) (λr. times_assn (dyn_array_assn xs p) (pure_assn (r = nth xs i)))
 
 theorem array_upd_rule2
   fixes xs :: 'a list, p :: 'a dynamic_array, i :: nat, x :: 'a
-  prop i < length xs ⟶ hoare_triple (dyn_array xs p) (array_upd_d p i x) (λu. dyn_array (list_update xs i x) p)
+  prop i < length xs ⟶ hoare_triple (dyn_array_assn xs p) (array_upd_d p i x) (λu. dyn_array_assn (list_update xs i x) p)
 
 theorem push_array_rule2
   fixes xs :: 'a list, p :: 'a dynamic_array, x :: 'a
-  prop hoare_triple (dyn_array xs p) (push_array x p) (dyn_array (append xs [x]))
+  prop hoare_triple (dyn_array_assn xs p) (push_array x p) (dyn_array_assn (append xs [x]))
 
 theorem pop_array_rule2
   fixes xs :: 'a list, p :: 'a dynamic_array
-  prop ¬(xs = []) ⟶ hoare_triple (dyn_array xs p) (pop_array p) (λr. times_assn (dyn_array (butlast xs) (snd r)) (pure_assn (fst r = last xs)))
+  prop ¬(xs = []) ⟶ hoare_triple (dyn_array_assn xs p) (pop_array p) (λr. times_assn (dyn_array_assn (butlast xs) (snd r)) (pure_assn (fst r = last xs)))
 
 theorem array_swap_rule
   fixes xs :: 'a list, p :: 'a dynamic_array, i :: nat, j :: nat
-  prop i < length xs ⟶ j < length xs ⟶ hoare_triple (dyn_array xs p) (array_swap_d p i j) (λu. dyn_array (list_swap xs i j) p)
+  prop i < length xs ⟶ j < length xs ⟶ hoare_triple (dyn_array_assn xs p) (array_swap_d p i j) (λu. dyn_array_assn (list_swap xs i j) p)
 
 theorem double_length_abs
   fixes xs :: 'a list, n :: nat

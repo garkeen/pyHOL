@@ -263,4 +263,6 @@ Method.apply -> Tactic / Macro -> ProofTerm
 
 ---
 
+**下一章**：[`08_naming_structure.md`](08_naming_structure.md) -- 命名规则与并列 API 归属。
+
 **返回**：[`README.md`](README.md)

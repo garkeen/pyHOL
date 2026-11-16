@@ -24,11 +24,11 @@ theorem op_int_is_interval
 
 theorem rect_inter_next_rule
   fixes rects :: nat rectangle list, a :: nat operation array, S :: nat idx_interval set, b :: inode ref option, k :: nat
-  prop is_rect_list rects ⟶ k < length (all_ops rects) ⟶ hoare_triple (times_assn (snga_assn a (all_ops rects)) (int_tree_of_set S b)) (rect_inter_next a b k) (λr. times_assn (snga_assn a (all_ops rects)) (int_tree_of_set (apply_ops_k_next rects S k) r))
+  prop is_rect_list rects ⟶ k < length (all_ops rects) ⟶ hoare_triple (times_assn (snga_assn a (all_ops rects)) (int_tree_of_set_assn S b)) (rect_inter_next a b k) (λr. times_assn (snga_assn a (all_ops rects)) (int_tree_of_set_assn (apply_ops_k_next rects S k) r))
 
 theorem rect_inter_to_fun_ind
   fixes rects :: nat rectangle list, a :: nat operation array, S :: nat idx_interval set, b :: inode ref option, k :: nat
-  prop is_rect_list rects ⟶ k < length (all_ops rects) ⟶ hoare_triple (times_assn (snga_assn a (all_ops rects)) (int_tree_of_set S b)) (rect_inter_impl a b k) (λr. times_assn (snga_assn a (all_ops rects)) (pure_assn (r ⟷ rect_inter rects S k)))
+  prop is_rect_list rects ⟶ k < length (all_ops rects) ⟶ hoare_triple (times_assn (snga_assn a (all_ops rects)) (int_tree_of_set_assn S b)) (rect_inter_impl a b k) (λr. times_assn (snga_assn a (all_ops rects)) (pure_assn (r ⟷ rect_inter rects S k)))
 
 theorem rect_inter_all_correct
   fixes rects :: nat rectangle list

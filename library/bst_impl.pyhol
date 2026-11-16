@@ -57,7 +57,7 @@ fun btree_delete_fuel :: nat ⇒ 'a::ord ⇒ ('a,'b) bnode ref option ⇒ ('a,'b
 
 def btree_delete :: 'a::ord ⇒ ('a,'b) bnode ref option ⇒ ('a,'b) bnode ref option heap_monad = btree_delete k b = HeapM (λh. execute (btree_delete_fuel (lim h) k b) h) [hint_rewrite]
 
-def btree_map :: ('a,'b) mapping ⇒ ('a::linorder,'b) bnode ref option ⇒ assn = btree_map M p = ex_assn (λt. times_assn (btree t p) (times_assn (pure_assn (bst_tree_sorted t)) (pure_assn (M = stree_map t)))) [hint_rewrite]
+def btree_map_assn :: ('a,'b) mapping ⇒ ('a::linorder,'b) bnode ref option ⇒ assn = btree_map_assn M p = ex_assn (λt. times_assn (btree t p) (times_assn (pure_assn (bst_tree_sorted t)) (pure_assn (M = stree_map t)))) [hint_rewrite]
 
 theorem tree_empty_rule
   prop hoare_triple emp tree_empty (λp. btree (STip::('a,'b) stree) p)
@@ -91,19 +91,19 @@ theorem btree_search_correct
   prop hoare_triple (times_assn (btree t b) (pure_assn (bst_tree_sorted t))) (btree_search x b) (λr. times_assn (btree t b) (pure_assn (r = tree_search t x)))
 
 theorem btree_empty_rule_map
-  prop hoare_triple emp tree_empty (λp. btree_map (empty_map::('a::linorder,'b) mapping) p)
+  prop hoare_triple emp tree_empty (λp. btree_map_assn (empty_map::('a::linorder,'b) mapping) p)
 
 theorem btree_insert_rule_map
   fixes M :: ('a::linorder,'b) mapping, b :: ('a::linorder,'b) bnode ref option, k :: 'a, v :: 'b
-  prop hoare_triple (btree_map M b) (btree_insert k v b) (btree_map (update_map M k v))
+  prop hoare_triple (btree_map_assn M b) (btree_insert k v b) (btree_map_assn (update_map M k v))
 
 theorem btree_delete_rule_map
   fixes M :: ('a::linorder,'b) mapping, b :: ('a::linorder,'b) bnode ref option, x :: 'a
-  prop hoare_triple (btree_map M b) (btree_delete x b) (btree_map (delete_map x M))
+  prop hoare_triple (btree_map_assn M b) (btree_delete x b) (btree_map_assn (delete_map x M))
 
 theorem btree_search_rule_map
   fixes M :: ('a::linorder,'b) mapping, b :: ('a::linorder,'b) bnode ref option, x :: 'a
-  prop hoare_triple (btree_map M b) (btree_search x b) (λr. times_assn (btree_map M b) (pure_assn (r = meval M x)))
+  prop hoare_triple (btree_map_assn M b) (btree_search x b) (λr. times_assn (btree_map_assn M b) (pure_assn (r = meval M x)))
 
 header "Node encoding and assertion laws"
 

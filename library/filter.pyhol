@@ -1,4 +1,5 @@
 theory filter
+-- API status: standalone prototype; metric is the canonical net/topology API.
 imports set, nat
 description "Filters as families of sets, with principal filters and convergence"
 
