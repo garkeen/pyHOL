@@ -4950,18 +4950,30 @@ qed
 theorem real_geq_comp1
   fixes a :: real, b :: real, x :: real
   prop x >= a --> x >= b --> a >= b --> x >= a
+proof
+  ← intro goal=0
+qed
 
 theorem real_geq_comp2
   fixes a :: real, b :: real, x :: real
   prop x >= a --> x >= b --> b >= a --> x >= b
+proof
+  ← intro goal=0
+qed
 
 theorem real_leq_comp1
   fixes a :: real, b :: real, x :: real
   prop x <= a --> x <= b --> a <= b --> x <= a
+proof
+  ← intro goal=0
+qed
 
 theorem real_leq_comp2
   fixes a :: real, b :: real, x :: real
   prop x <= a --> x <= b --> b <= a --> x <= b
+proof
+  ← intro goal=0
+qed
 
 theorem real_comp_contr1
   fixes a :: real, b :: real, x :: real
@@ -5122,14 +5134,23 @@ theorem real_gt_to_geq
 theorem real_dec_upper_bound1
   fixes l :: real, u :: real, v :: real, x :: real
   prop x <= u - l --> x <= v - l --> u <= v --> x <= u - l
+proof
+  ← intro goal=0
+qed
 
 theorem real_dec_upper_bound2
   fixes l :: real, u :: real, v :: real, x :: real
   prop x <= u - l --> x <= v --> u <= v --> x <= u - l
+proof
+  ← intro goal=0
+qed
 
 theorem real_dec_upper_bound3
   fixes l :: real, u :: real, v :: real, x :: real
   prop x <= u --> x <= v - l --> u <= v --> x <= u
+proof
+  ← intro goal=0
+qed
 
 theorem real_comp_contr3
   fixes l :: real, u :: real, v :: real, x :: real
@@ -5146,14 +5167,23 @@ theorem real_comp_contr5
 theorem real_inc_lower_bound1
   fixes l :: real, u :: real, v :: real, x :: real
   prop x >= u + l --> x >= v + l --> u >= v --> x >= u + l
+proof
+  ← intro goal=0
+qed
 
 theorem real_inc_lower_bound2
   fixes l :: real, u :: real, v :: real, x :: real
   prop x >= u + l --> x >= v --> u >= v --> x >= u + l
+proof
+  ← intro goal=0
+qed
 
 theorem real_inc_lower_bound3
   fixes l :: real, u :: real, v :: real, x :: real
   prop x >= u --> x >= v + l --> u >= v --> x >= u
+proof
+  ← intro goal=0
+qed
 
 theorem real_less_to_leq
   fixes l :: real, u :: real, x :: real
@@ -5170,22 +5200,45 @@ theorem real_leq_conj_exists
 theorem real_geq_refl
   fixes x :: real
   prop x >= x
+proof
+  ← rewrite greater_eq_def sym=false goal=0
+  ← rule real_le_refl goal=1
+qed
 
 theorem real_leq_or_not_less
   fixes b :: real, x :: real
   prop x >= b | ~(x > b)
+proof
+  ← rewrite greater_eq_def sym=false goal=0
+  ← rewrite greater_def sym=false goal=1
+  ← rewrite real_less_def sym=false goal=2
+  ← rewrite double_neg sym=false goal=3
+  ← rule real_le_total goal=4
+qed
 
 theorem real_geq_or_not_gt
   fixes b :: real, x :: real
   prop x <= b | ~(x < b)
+proof
+  ← rewrite real_less_def sym=false goal=0
+  ← rewrite double_neg sym=false goal=1
+  ← rule real_le_total goal=2
+qed
 
 theorem real_geq_sym
   fixes x :: real, y :: real
   prop x >= y | y >= x
+proof
+  ← rewrite greater_eq_def sym=false goal=0
+  ← rule real_le_total goal=1
+qed
 
 theorem real_leq_sym
   fixes x :: real, y :: real
   prop x <= y | y <= x
+proof
+  ← rule real_le_total goal=0
+qed
 
 theorem real_gt_neg_lt
   fixes x :: real, y :: real
