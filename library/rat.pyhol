@@ -5014,6 +5014,51 @@ proof
   ← rule rat_le_add goal=3 facts=[1]
 qed
 
+theorem rat_neg_sub
+  fixes a :: rat, b :: rat
+  prop (-a) - (-b) = b - a
+proof
+  ← rewrite rat_sub_eq_add_neg sym=false goal=0
+  ← rewrite rat_neg_neg sym=false goal=1
+  ← rewrite rat_add_comm loc=0.1 sym=false goal=2
+qed
+
+theorem rat_abs_neg_sub
+  fixes a :: rat, b :: rat
+  prop abs ((-a) - (-b)) = abs (a - b)
+proof
+  ← rewrite rat_neg_sub sym=false goal=0
+  ← rewrite rat_abs_eq_generic sym=false goal=1
+  ← rewrite rat_abs_sub_comm loc=0.1 sym=false goal=2
+qed
+
+theorem rat_add_ac3
+  fixes x :: rat, y :: rat, z :: rat
+  prop x + (y + z) = y + (x + z)
+proof
+  ← rewrite rat_add_assoc sym=false goal=0
+  ← rewrite rat_add_comm loc=0.1.0.1 sym=false goal=1
+qed
+
+theorem rat_add_sub
+  fixes a :: rat, b :: rat, c :: rat, d :: rat
+  prop (a + b) - (c + d) = (a - c) + (b - d)
+proof
+  ← rewrite rat_sub_eq_add_neg sym=false goal=0
+  ← rewrite rat_neg_add sym=false goal=1
+  ← rewrite rat_add_assoc sym=true loc=0.1 goal=2
+  ← rewrite rat_add_ac3 loc=0.1.1 sym=false goal=3
+  ← rewrite rat_add_assoc sym=false loc=0.1 goal=4
+qed
+
+theorem rat_abs_add_sub_le
+  fixes a :: rat, b :: rat, c :: rat, d :: rat
+  prop abs ((a + b) - (c + d)) <= abs (a - c) + abs (b - d)
+proof
+  ← rewrite rat_add_sub sym=false goal=0
+  ← rule rat_abs_triangle_generic goal=1
+qed
+
 theorem rat_half_add_half
   fixes x :: rat
   prop x * rat_inverse ((1::rat) + 1) + x * rat_inverse ((1::rat) + 1) = x

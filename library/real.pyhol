@@ -210,6 +210,89 @@ proof
   ← rule conj_i goal=10 facts=[6,9]
 qed
 
+theorem cauchy_const
+  fixes c :: rat
+  prop cauchy (λn. c)
+proof
+  ← rewrite cauchy_def sym=false goal=0
+  ← intro e goal=1
+  ← inst "(0::nat)" goal=4
+  ← intro m goal=5
+  ← intro n goal=8
+  ← rewrite rat_sub_refl sym=false goal=11
+  ← rewrite rat_abs_eq_generic sym=false goal=12
+  ← rewrite rat_abs_zero sym=false goal=13
+qed
+
+theorem cauchy_neg
+  fixes s :: nat ⇒ rat
+  prop cauchy s --> cauchy (λn. - s n)
+proof
+  ← intro goal=0
+  ← rewrite cauchy_def sym=false goal=2
+  → rewrite target=fact cauchy_def sym=false goal=3 facts=[1]
+  ← intro e goal=3
+  ← inst e goal=7 facts=[4]
+  → forward goal=7 facts=[8,6]
+  elim N goal=7 facts=[9]
+  ← inst N goal=12
+  ← intro m goal=13
+  ← intro n goal=16
+  ← rewrite rat_abs_neg_sub sym=false goal=19
+  ← inst m goal=20 facts=[11]
+  → forward goal=20 facts=[21,15]
+  ← inst n goal=20 facts=[22]
+  → forward goal=20 facts=[23,18]
+  ← apply_prev goal=20 facts=[24]
+qed
+
+theorem cauchy_add
+  fixes s :: nat ⇒ rat, t :: nat ⇒ rat
+  prop cauchy s --> cauchy t --> cauchy (λn. s n + t n)
+proof
+  ← intro goal=0
+  ← rewrite cauchy_def sym=false goal=3
+  → rewrite target=fact cauchy_def sym=false goal=4 facts=[1]
+  → rewrite target=fact cauchy_def sym=false goal=4 facts=[2]
+  ← intro e goal=4
+  → forward rat_two_pos goal=9
+  → forward rat_inverse_pos param_x="(1::rat) + 1" goal=9 facts=[10]
+  → forward rat_mult_pos param_x=e param_y="rat_inverse ((1::rat) + 1)" goal=9 facts=[8,11]
+  → forward rat_half_add_half param_x=e goal=9
+  ← inst "e * rat_inverse ((1::rat) + 1)" goal=9 facts=[5]
+  → forward goal=9 facts=[14,12]
+  elim N1 goal=9 facts=[15]
+  ← inst "e * rat_inverse ((1::rat) + 1)" goal=18 facts=[6]
+  → forward goal=18 facts=[19,12]
+  elim N2 goal=18 facts=[20]
+  ← inst "N1 + N2" goal=23
+  ← intro m goal=24
+  ← intro n goal=27
+  → forward le_add param_m=N1 param_n=N2 goal=30
+  → forward nat_le_trans param_a=N1 param_b="N1 + N2" param_c=m goal=30 facts=[31,26]
+  → forward nat_le_trans param_a=N1 param_b="N1 + N2" param_c=n goal=30 facts=[31,29]
+  → forward nat_le_refl param_x=N2 goal=30
+  → forward le_add_left_mono param_m=N2 param_n=N2 param_p=N1 goal=30 facts=[34]
+  → forward nat_le_trans param_a=N2 param_b="N1 + N2" param_c=m goal=30 facts=[35,26]
+  → forward nat_le_trans param_a=N2 param_b="N1 + N2" param_c=n goal=30 facts=[35,29]
+  ← inst m goal=30 facts=[17]
+  → forward goal=30 facts=[38,32]
+  ← inst n goal=30 facts=[39]
+  → forward goal=30 facts=[40,33]
+  ← inst m goal=30 facts=[22]
+  → forward goal=30 facts=[42,36]
+  ← inst n goal=30 facts=[43]
+  → forward goal=30 facts=[44,37]
+  → forward rat_abs_add_sub_le param_a="s m" param_b="t m" param_c="s n" param_d="t n" goal=30
+  → forward rat_lt_add2 param_w="abs (s m - s n)" param_x="e * rat_inverse ((1::rat) + 1)" param_y="abs (t m - t n)" param_z="e * rat_inverse ((1::rat) + 1)" goal=30 facts=[41,45]
+  → forward rat_le_lt_trans param_x="abs ((s m + t m) - (s n + t n))" param_y="abs (s m - s n) + abs (t m - t n)" param_z="(e * rat_inverse ((1::rat) + 1)) + (e * rat_inverse ((1::rat) + 1))" goal=30 facts=[46,47]
+  → rewrite target=fact source=prev goal=30 facts=[13,48]
+qed
+
+theorem cauchy_sub
+  fixes s :: nat ⇒ rat, t :: nat ⇒ rat
+  prop cauchy s --> cauchy t --> cauchy (λn. s n - t n)
+
 def real_class :: (nat ⇒ rat) ⇒ real = real_class s = mk_real (λt. real_rel s t)
 
 theorem real_rep_class
