@@ -9,7 +9,35 @@ quotient real (mk_real, dest_real) real_rel
 
 def real_class :: (nat ⇒ rat) ⇒ real = real_class s = mk_real (λt. real_rel s t)
 
-def real_rep :: real ⇒ nat ⇒ rat = real_rep x = (THE s. dest_real x s)
+theorem real_rep_class
+  fixes x :: real
+  prop ∃s. dest_real x = real_rel s
+proof
+  cut "(∃s. dest_real x = real_rel s) <--> (dest_real (mk_real (dest_real x)) = dest_real x)" goal=0
+  cut "dest_real (mk_real (dest_real x)) = dest_real x" goal=0
+  → forward real_abs_rep param_a=x goal=2
+  ← rewrite source=prev goal=2 facts=[3]
+  → forward real_rep_abs param_s="dest_real x" goal=1
+  ← rewrite source=prev goal=0 facts=[1]
+  ← apply_prev goal=1 facts=[4]
+qed
+
+theorem real_dest_class
+  fixes s :: nat ⇒ rat
+  prop dest_real (real_class s) = real_rel s
+proof
+  ← rewrite real_class_def goal=0
+  ← rewrite eta_conversion sym=false goal=1
+  → forward real_rep_abs param_s="real_rel s" goal=2
+  cut "(∃x. real_rel s = real_rel x) <--> (dest_real (mk_real (real_rel s)) = real_rel s)" goal=2
+  cut "∃x. real_rel s = real_rel x" goal=2
+  ← inst s goal=5
+  ← rule eq_refl goal=6
+  ← apply_prev goal=4 facts=[3]
+  → rewrite target=fact source=prev goal=2 facts=[4,5]
+qed
+
+def real_rep :: real ⇒ nat ⇒ rat = real_rep x = (SOME s. dest_real x s)
 
 def of_nat :: nat ⇒ real = of_nat n = real_class (λk. of_nat n)
 
@@ -91,6 +119,14 @@ theorem real_mult_comm
   fixes x :: real, y :: real
   prop x * y = y * x
   [hint_rewrite,hint_resolve,hint_backward]
+proof
+  ← rewrite real_times_def sym=false goal=0
+  cut "(λk. real_rep x k * real_rep y k) = (λk. real_rep y k * real_rep x k)" goal=1
+  ← rule extension goal=2
+  ← intro k goal=3
+  ← rewrite rat_mult_comm loc=0.1 sym=false goal=5
+  ← rewrite source=prev goal=1 facts=[2]
+qed
 
 theorem real_mul_lid
   fixes x :: real
@@ -270,24 +306,73 @@ proof
   ← rule real_le_total goal=6
 qed
 
+theorem real_lt_irrefl
+  fixes x :: real
+  prop ~(x < x)
+proof
+  ← rewrite real_less_def sym=false goal=0
+  ← rewrite double_neg sym=false goal=1
+  ← rule real_le_refl goal=2
+qed
+
+theorem real_lt_cases
+  fixes x :: real, y :: real
+  prop x < y | y < x | x = y
+proof
+  → forward real_le_total param_x=x param_y=y goal=0
+  ← rule disj_e goal=0 facts=[1]
+  ← intro goal=2
+  ← cases "x = y" goal=5
+  ← intro goal=6
+  ← rule disj_i2 goal=9
+  ← rule disj_i2 goal=10
+  ← intro goal=7
+  cut "x < y" goal=12
+  ← rule disj_i1 goal=12 facts=[13]
+  ← rewrite real_lt_le sym=false goal=13
+  ← rule conj_i goal=14 facts=[4,11]
+  ← intro goal=3
+  ← cases "x = y" goal=16
+  ← intro goal=17
+  ← rule disj_i2 goal=19
+  ← rule disj_i2 goal=20
+  ← intro goal=18
+  → rewrite eq_sym_eq sym=false target=fact goal=21 facts=[11]
+  cut "y < x" goal=21
+  ← rewrite real_lt_le sym=false goal=23
+  ← rule conj_i goal=24 facts=[15,22]
+  ← rule disj_i2 goal=21
+  ← rule disj_i1 goal=25
+qed
+
 theorem real_linorder_lt
   prop linorder_lt (less :: real ⇒ real ⇒ bool)
 proof
   ← rewrite linorder_lt_def sym=false goal=0
-    #[1] (!x::real. ~(x < x)) & (!x::real. !y. !z. x < y --> y < z --> x < z) & (!x::real. !y. x < y | y < x | x = y)
-  ← rewrite real_less_def sym=false goal=1
-    #[2] (!x::real. ~~(x <= x)) & (!x::real. !y. !z. ~(y <= x) --> ~(z <= y) --> ~(z <= x)) & (!x::real. !y. ~(y <= x) | ~(x <= y) | x = y)
-  ← z3 goal=2
+  ← rule conj_i goal=1
+  ← intro x goal=2
+  ← rule real_lt_irrefl goal=5
+  ← rule conj_i goal=3
+  ← intro x,y,z goal=6
+  ← rewrite real_less_def sym=false goal=12
+  ← rule neg_i goal=13
+  ← intro goal=14
+  → rewrite target=fact real_lt_le sym=false goal=16 facts=[10]
+  → forward conj_d1 goal=16 facts=[17]
+  → forward real_le_trans param_y=x goal=16 facts=[15,18]
+  → rewrite target=fact real_less_def sym=false goal=16 facts=[11]
+  ← rule neg_e goal=16 facts=[20,19]
+  ← intro x,y goal=7
+  ← rule real_lt_cases goal=21
 qed
 
 theorem real_linorder_lt_le
   prop linorder_lt_le (less_eq :: real ⇒ real ⇒ bool) (less :: real ⇒ real ⇒ bool)
 proof
   ← rewrite linorder_lt_le_def sym=false goal=0
-    #[1] !x::real. !y. x < y --> x <= y
-  ← rewrite real_less_def sym=false goal=1
-    #[2] !x::real. !y. ~(y <= x) --> x <= y
-  ← z3 goal=2
+  ← intro x,y goal=1
+  → rewrite target=fact real_lt_le sym=false goal=5 facts=[4]
+  ← rule conj_d1 goal=5 facts=[6]
 qed
 
 -- End-to-end use of the instance (the `nat_le_refl` pattern in
@@ -863,6 +948,19 @@ theorem real_eq_i_from_lt_gt
   fixes x :: real, y :: real
   prop (x < y --> false) --> (y < x --> false) --> x = y
   [hint_backward]
+proof
+  ← intro goal=0
+  → forward real_lt_cases param_x=x param_y=y goal=3
+  ← rule disj_e goal=3 facts=[4]
+  ← intro goal=5
+  → forward goal=8 facts=[1,7]
+  ← rule false_e goal=8 facts=[9]
+  ← intro goal=6
+  ← rule disj_e goal=12 facts=[11]
+  ← intro goal=13
+  → forward goal=16 facts=[2,15]
+  ← rule false_e goal=16 facts=[17]
+qed
 
 theorem real_lt_mul
   fixes x :: real, y :: real
