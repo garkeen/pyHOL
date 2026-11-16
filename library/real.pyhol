@@ -5,6 +5,52 @@ description "real numbers"
 
 def real_rel :: (nat ⇒ rat) ⇒ (nat ⇒ rat) ⇒ bool = real_rel s t ⟷ (∀e. 0 < e ⟶ (∃N. ∀n. N ≤ n ⟶ abs (s n - t n) < e))
 
+fun seq_bound :: (nat ⇒ rat) ⇒ nat ⇒ rat
+  | seq_bound s 0 = abs (s 0)
+  | seq_bound s (Suc n) = seq_bound s n + abs (s (Suc n))
+
+theorem seq_bound_nonneg
+  fixes s :: nat ⇒ rat, n :: nat
+  prop 0 <= seq_bound s n
+proof
+  ← induct n nat_induct goal=0
+  ← rewrite seq_bound_def_1 sym=false goal=1
+  ← rule rat_abs_nonneg_generic goal=3
+  ← intro n goal=2
+  ← rewrite seq_bound_def_2 sym=false goal=6
+  → forward rat_abs_nonneg_generic param_x="s (Suc n)" goal=7
+  → forward rat_nonneg_add goal=7 facts=[5,8]
+qed
+
+theorem seq_bound_ge
+  fixes s :: nat ⇒ rat, n :: nat
+  prop abs (s n) <= seq_bound s n
+proof
+  ← induct n nat_induct goal=0
+  ← rewrite seq_bound_def_1 sym=false goal=1
+  ← rule rat_le_refl goal=3
+  ← intro n goal=2
+  ← rewrite seq_bound_def_2 sym=false goal=6
+  → forward seq_bound_nonneg param_s=s param_n=n goal=7
+  ← rule rat_le_add_self goal=7 facts=[8]
+qed
+
+theorem seq_bound_mono
+  fixes s :: nat ⇒ rat, n :: nat
+  prop seq_bound s n <= seq_bound s (Suc n)
+proof
+  ← induct n nat_induct goal=0
+  ← rewrite seq_bound_def_2 sym=false goal=1
+  → forward rat_abs_nonneg_generic param_x="s (Suc 0)" goal=3
+  → forward rat_le_add_self param_x="seq_bound s 0" param_y="abs (s (Suc 0))" goal=3 facts=[4]
+  → rewrite target=fact rat_add_comm sym=false goal=3 facts=[5]
+  ← intro n goal=2
+  ← rewrite seq_bound_def_2 sym=false loc=1 goal=8
+  → forward rat_abs_nonneg_generic param_x="s (Suc (Suc n))" goal=9
+  → forward rat_le_add_self param_x="seq_bound s (Suc n)" param_y="abs (s (Suc (Suc n)))" goal=9 facts=[10]
+  → rewrite target=fact rat_add_comm sym=false goal=9 facts=[11]
+qed
+
 quotient real (mk_real, dest_real) real_rel
 
 theorem nat_le_trans
