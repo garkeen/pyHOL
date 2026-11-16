@@ -4979,6 +4979,41 @@ proof
   ← rewrite rat_abs_def sym=false goal=1
 qed
 
+theorem rat_abs_nonneg_generic
+  fixes x :: rat
+  prop 0 <= abs x
+proof
+  ← rewrite rat_abs_eq_generic sym=false goal=0
+  ← rule rat_abs_nonneg goal=1
+qed
+
+theorem rat_abs_triangle_generic
+  fixes x :: rat, y :: rat
+  prop abs (x + y) <= abs x + abs y
+proof
+  ← rewrite rat_abs_eq_generic sym=false goal=0
+  ← rule rat_abs_triangle goal=1
+qed
+
+theorem rat_nonneg_add
+  fixes x :: rat, y :: rat
+  prop 0 <= x --> 0 <= y --> 0 <= x + y
+proof
+  ← intro goal=0
+  cut "0 + 0 <= x + y" goal=3
+  ← rule rat_le_add2 goal=4 facts=[1,2]
+  → rewrite target=fact rat_add_zero_l sym=false goal=3 facts=[4]
+qed
+
+theorem rat_le_add_self
+  fixes x :: rat, y :: rat
+  prop 0 <= y --> x <= y + x
+proof
+  ← intro goal=0
+  ← rewrite rat_add_zero_l sym=true loc=0.1 goal=2
+  ← rule rat_le_add goal=3 facts=[1]
+qed
+
 theorem rat_half_add_half
   fixes x :: rat
   prop x * rat_inverse ((1::rat) + 1) + x * rat_inverse ((1::rat) + 1) = x
