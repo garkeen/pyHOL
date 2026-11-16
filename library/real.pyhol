@@ -5251,21 +5251,65 @@ proof
   ← rewrite real_eq_add_rcancel sym=false goal=1
 qed
 
+theorem real_sub_sub_cancel
+  fixes c :: real, x :: real, y :: real
+  prop (x - c) - (y - c) = x - y
+proof
+  ← rewrite real_minus_def sym=false goal=0
+  ← rewrite real_minus_def sym=false goal=1
+  ← rewrite real_neg_add sym=false goal=2
+  ← rewrite real_neg_neg sym=false goal=3
+  ← rewrite real_add_assoc sym=true goal=4
+  ← rewrite real_add_ac3 loc=0.1.1 sym=false goal=5
+  ← rewrite real_add_linv sym=false goal=6
+  ← rewrite real_add_rid sym=false goal=7
+qed
+
+theorem real_sub_sub_swap
+  fixes x :: real, y :: real, z :: real
+  prop z - (x - y) = y - (x - z)
+proof
+  ← rewrite real_minus_def sym=false goal=0
+  ← rewrite real_minus_def sym=false goal=1
+  ← rewrite real_neg_add sym=false goal=2
+  ← rewrite real_neg_neg sym=false goal=3
+  ← rewrite real_add_ac3 sym=false goal=4
+  ← rewrite real_add_comm loc=0.1.1 sym=false goal=5
+qed
+
 theorem real_sub_both_sides_le
   fixes c :: real, x :: real, y :: real
   prop x < y <--> x - c < y - c
+proof
+  ← rewrite real_sub_lt sym=true goal=0
+  ← rewrite real_sub_sub_cancel sym=false goal=1
+qed
 
 theorem real_sub_both_sides_leq
   fixes c :: real, x :: real, y :: real
   prop x <= y <--> x - c <= y - c
+proof
+  ← rewrite real_sub_le sym=true goal=0
+  ← rewrite real_sub_sub_cancel sym=false goal=1
+qed
 
 theorem real_sub_both_sides_gt
   fixes c :: real, x :: real, y :: real
   prop x > y <--> x - c > y - c
+proof
+  ← rewrite greater_def sym=false goal=0
+  ← rewrite real_sub_lt sym=true goal=1
+  ← rewrite real_sub_sub_cancel sym=false goal=2
+qed
 
 theorem real_sub_both_sides_geq
   fixes c :: real, x :: real, y :: real
   prop x >= y <--> x - c >= y - c
+proof
+  ← rewrite greater_eq_def sym=false goal=0
+  ← rewrite real_sub_le sym=true goal=1
+  ← rewrite real_sub_sub_cancel sym=false goal=2
+qed
 
 theorem real_gt_to_geq
   fixes D :: real, l :: real, x :: real
@@ -5461,6 +5505,11 @@ qed
 theorem real_simplex_delta2
   fixes x :: real, y :: real, z :: real
   prop x - y < z <--> y > x - z
+proof
+  ← rewrite greater_def sym=false goal=0
+  ← rewrite real_sub_lt sym=true goal=1
+  ← rewrite real_sub_sub_swap loc=0.1.1 sym=false goal=2
+qed
 
 theorem real_simplex_delta3
   fixes c :: real, x :: real, y :: real
@@ -5523,9 +5572,24 @@ theorem real_neg_divides_larger_1
   fixes x :: real, y :: real
   prop y >= 1 --> x < 0 --> x <= x / y
 
+theorem real_max_le
+  fixes x :: real, y :: real, z :: real
+  prop max x y <= z <--> x <= z & y <= z
+proof
+  ← rewrite real_max_min sym=false goal=0
+  ← rewrite real_neg_neg sym=true loc=0.1.1 goal=1
+  ← rewrite real_le_lneg2 sym=false goal=2
+  ← rewrite real_le_min sym=false goal=3
+  ← rewrite real_le_lneg2 sym=false goal=4
+qed
+
 theorem both_leq_max
   fixes x :: real, y :: real, z :: real
   prop max x y <= z --> x <= z & y <= z
+proof
+  ← intro goal=0
+  ← rewrite real_max_le sym=true goal=2
+qed
 
 theorem real_neg_div_pos
   fixes x :: real, y :: real
@@ -5541,9 +5605,38 @@ proof
   ← rule real_le_refl goal=3
 qed
 
+theorem real_min_comm
+  fixes x :: real, y :: real
+  prop min x y = min y x
+proof
+  ← cases "x <= y" goal=0
+  ← intro goal=1
+  ← rewrite min_def sym=false goal=4
+  ← rewrite if_p sym=false goal=5 facts=[3]
+  ← cases "y <= x" goal=6
+  ← intro goal=7
+  ← rewrite if_p sym=false goal=10 facts=[9]
+  ← rewrite real_le_antisym sym=true goal=11
+  ← rule conj_i goal=12 facts=[3,9]
+  ← intro goal=8
+  ← rewrite if_not_p sym=false goal=14 facts=[13]
+  ← intro goal=2
+  ← rewrite min_def sym=false goal=17
+  ← rewrite if_not_p sym=false goal=18 facts=[16]
+  → rewrite target=fact real_not_leq sym=false goal=19 facts=[16]
+  → rewrite target=fact real_ge_to_le sym=false goal=19 facts=[20]
+  → forward real_lt_imp_le goal=19 facts=[21]
+  ← rewrite if_p sym=false goal=19 facts=[22]
+qed
+
 theorem max_min
   fixes x :: real, y :: real
   prop max (-y) (-x) = -(min x y)
+proof
+  ← rewrite real_max_min sym=false goal=0
+  ← rewrite real_neg_neg sym=false goal=1
+  ← rewrite real_min_comm loc=0.1.1 sym=false goal=2
+qed
 
 theorem real_less_max
   fixes x :: real, y :: real
