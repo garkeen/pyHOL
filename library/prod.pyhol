@@ -24,3 +24,17 @@ proof
   ← intro u,v goal=3
   ← rule eq_refl goal=6
 qed
+
+theorem pair_ext
+  fixes p :: ('a,'b) prod, q :: ('a,'b) prod
+  prop fst p = fst q ⟶ snd p = snd q ⟶ p = q
+  [hint_backward]
+proof
+  ← type_cases p goal=0
+  ← type_cases q goal=1
+  ← intro left,right,l2,r2 goal=2
+  → rewrite fst_def_1 target=fact goal=9 facts=[7]
+  → rewrite snd_def_1 target=fact goal=9 facts=[8]
+  ← rewrite source=prev goal=9 facts=[10]
+  ← rewrite source=prev goal=12 facts=[11]
+qed
