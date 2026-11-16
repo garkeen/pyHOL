@@ -172,7 +172,7 @@ proof
     #[7] if b s then P s else Q s
     #[8] sem (Cond b c1 c2) s s2
     #[9] R s2
-  ← rule Sem_cases goal=9 facts=[8]
+  ← rule sem_cases goal=9 facts=[8]
     #[10] ∀f. ∀s1. Cond b c1 c2 = Basic f ⟶ s = s1 ⟶ s2 = f s1 ⟶ R s2
     #[11] ∀c11. ∀s1. ∀s3. ∀c21. ∀s21. Cond b c1 c2 = Seq c11 c21 ⟶ s = s1 ⟶ s2 = s21 ⟶ sem c11 s1 s3 ⟶ sem c21 s3 s21 ⟶ R s2
     #[12] ∀b1. ∀s1. ∀c11. ∀s21. ∀c21. Cond b c1 c2 = Cond b1 c11 c21 ⟶ s = s1 ⟶ s2 = s21 ⟶ b1 s1 ⟶ sem c11 s1 s21 ⟶ R s2
@@ -306,7 +306,7 @@ proof
     #[1] entail (λs. I s ∧ ¬(b s)) Q
     #[2] valid (λs. I s ∧ b s) c I
     #[3] ∀d. ∀x. ∀y. sem d x y ⟶ d = While b I c ⟶ I x ⟶ Q y
-  ← rule Sem_induct goal=3
+  ← rule sem_induct goal=3
     #[4] ∀f. ∀s. Basic f = While b I c ⟶ I s ⟶ Q (f s)
     #[5] ∀c1. ∀s. ∀s3. ∀c2. ∀s2. sem c1 s s3 ⟶ (c1 = While b I c ⟶ I s ⟶ Q s3) ⟶ sem c2 s3 s2 ⟶ (c2 = While b I c ⟶ I s3 ⟶ Q s2) ⟶ Seq c1 c2 = While b I c ⟶ I s ⟶ Q s2
     #[6] ∀b1. ∀s. ∀c1. ∀s2. ∀c2. b1 s ⟶ sem c1 s s2 ⟶ (c1 = While b I c ⟶ I s ⟶ Q s2) ⟶ Cond b1 c1 c2 = While b I c ⟶ I s ⟶ Q s2

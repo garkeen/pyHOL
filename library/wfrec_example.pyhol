@@ -34,9 +34,9 @@ proof
     #[2] wfx_f = (SOME g. !z. g z = wfrec_h (measure wfx_measure) wfx_h g z)
   ← rewrite wfrec_eq goal=0 facts=[1,2]
     #[3] wfrec_h (measure wfx_measure) wfx_h wfx_f (Pair 0 n) = n
-  ← unfold wfrec_H_def goal=3
+  ← unfold wfrec_h_def goal=3
     #[4] wfx_h (cut wfx_f (measure wfx_measure) (Pair 0 n)) (Pair 0 n) = n
-  ← unfold wfx_H_def goal=4
+  ← unfold wfx_h_def goal=4
     #[5] (if fst (Pair (0::nat) n) = 0 then snd (Pair (0::nat) n) else Suc (cut wfx_f (measure wfx_measure) (Pair 0 n) (Pair (Pre (fst (Pair 0 n))) (snd (Pair (0::nat) n))))) = n
   ← rewrite snd_def_1 goal=5
     #[6] (if fst (Pair (0::nat) n) = 0 then n else Suc (cut wfx_f (measure wfx_measure) (Pair 0 n) (Pair (Pre (fst (Pair 0 n))) n))) = n
@@ -59,9 +59,9 @@ proof
   ← rule wfrec_eq goal=3 facts=[1,2]
   ← rewrite source=prev goal=0 facts=[3]
     #[4] wfrec_h (measure wfx_measure) wfx_h wfx_f (Pair (Suc m) n) = Suc (wfx_f (Pair m n))
-  ← unfold wfrec_H_def goal=4
+  ← unfold wfrec_h_def goal=4
     #[5] wfx_h (cut wfx_f (measure wfx_measure) (Pair (Suc m) n)) (Pair (Suc m) n) = Suc (wfx_f (Pair m n))
-  ← unfold wfx_H_def goal=5
+  ← unfold wfx_h_def goal=5
     #[6] (if fst (Pair (Suc m) n) = 0 then snd (Pair (Suc m) n) else Suc (cut wfx_f (measure wfx_measure) (Pair (Suc m) n) (Pair (Pre (fst (Pair (Suc m) n))) (snd (Pair (Suc m) n))))) = Suc (wfx_f (Pair m n))
   ← rewrite snd_def_1 goal=6
     #[7] (if fst (Pair (Suc m) n) = 0 then n else Suc (cut wfx_f (measure wfx_measure) (Pair (Suc m) n) (Pair (Pre (fst (Pair (Suc m) n))) n))) = Suc (wfx_f (Pair m n))

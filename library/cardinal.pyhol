@@ -217,7 +217,7 @@ theorem countable_subset_nat
   prop countable s
   [hint_backward]
 proof
-  ← rule countable_subset param_t="(univ::nat set)" goal=0
+  ← rule countable_subset param_B="(univ::nat set)" goal=0
     #[1] countable (univ::nat set)
     #[2] s ⊆ univ
   ← rule countable_nat goal=1
