@@ -180,6 +180,69 @@ class ItemsTest(unittest.TestCase):
         with global_setting(unicode=False):
             self.assertEqual(printer.print_extensions(ext), '\n'.join(ext_output))
 
+    def testQuotientDomain(self):
+        basic.load_theory('logic_base')
+        nat_item = items.parse_item({
+            "args": [],
+            "constrs": [
+                {"args": [], "name": "zero", "type": "nat"},
+                {"args": ["n"], "name": "Suc", "type": "nat => nat"}
+            ],
+            "name": "nat",
+            "ty": "type.ind"
+        })
+        theory.thy.unchecked_extend(nat_item.get_extension())
+        rel_item = items.parse_item({
+            "name": "myrel_d", "type": "nat => nat => bool", "ty": "def.ax"})
+        theory.thy.unchecked_extend(rel_item.get_extension())
+        dom_item = items.parse_item({
+            "name": "dom_d", "type": "nat => bool", "ty": "def.ax"})
+        theory.thy.unchecked_extend(dom_item.get_extension())
+
+        quot_item = items.parse_item({
+            "name": "myqd", "abs": "mk_myqd", "rep": "dest_myqd",
+            "rel": "myrel_d", "domain": "dom_d", "ty": "type.quot"})
+        self.assertIsNone(quot_item.error)
+        self.assertEqual(quot_item.args, [])
+        ext = quot_item.get_extension()
+        theory.thy.unchecked_extend(ext)
+        ext_output = [
+            "Type myqd 0",
+            "Constant mk_myqd :: (nat => bool) => myqd",
+            "Constant dest_myqd :: myqd => nat => bool",
+            "Theorem myqd_abs_rep: !a. mk_myqd (dest_myqd a) = a",
+            "Theorem myqd_rep_abs: !s. (?x. dom_d x & s = myrel_d x) <--> dest_myqd (mk_myqd s) = s"
+        ]
+
+        with global_setting(unicode=False):
+            self.assertEqual(printer.print_extensions(ext), '\n'.join(ext_output))
+
+    def testQuotientBadDomain(self):
+        basic.load_theory('logic_base')
+        nat_item = items.parse_item({
+            "args": [],
+            "constrs": [
+                {"args": [], "name": "zero", "type": "nat"},
+                {"args": ["n"], "name": "Suc", "type": "nat => nat"}
+            ],
+            "name": "nat",
+            "ty": "type.ind"
+        })
+        theory.thy.unchecked_extend(nat_item.get_extension())
+        rel_item = items.parse_item({
+            "name": "myrel_bd", "type": "nat => nat => bool", "ty": "def.ax"})
+        theory.thy.unchecked_extend(rel_item.get_extension())
+        # Not a predicate: nat => nat, not nat => bool.
+        bad_dom = items.parse_item({
+            "name": "baddom", "type": "nat => nat", "ty": "def.ax"})
+        theory.thy.unchecked_extend(bad_dom.get_extension())
+
+        bad_item = items.parse_item({
+            "name": "badqd", "abs": "mk_badqd", "rep": "dest_badqd",
+            "rel": "myrel_bd", "domain": "baddom", "ty": "type.quot"})
+        self.assertIsNotNone(bad_item.error)
+        self.assertIn("domain must have type", str(bad_item.error))
+
     def testQuotientBadRelation(self):
         basic.load_theory('logic_base')
         nat_item = items.parse_item({

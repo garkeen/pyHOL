@@ -447,7 +447,7 @@ def datatype_axioms(name, args, constrs, family=None):
     return res
 
 
-def quotient_axioms(name, args, rel, abs_name, rep_name):
+def quotient_axioms(name, args, rel, abs_name, rep_name, domain=None):
     """Axiom extensions for a quotient type.
 
     Follows HOL Light's define_quotient_type (quot.ml:26-35): the new
@@ -458,9 +458,15 @@ def quotient_axioms(name, args, rel, abs_name, rep_name):
       |- !a. abs (rep a) = a
       |- !s. (?x. s = rel x) <=> (rep (abs s) = s)
 
-    They hold for *any* relation rel, so the extension is consistent
-    without requiring rel to be an equivalence relation; that is needed
-    only to lift operations, and is the user's obligation.
+    With a domain predicate, the quotient is *partial*: only elements
+    satisfying `domain` are represented, and the second law becomes
+
+      |- !s. (?x. domain x & s = rel x) <=> (rep (abs s) = s)
+
+    They hold for *any* relation rel (and any domain predicate), so the
+    extension is consistent without requiring rel to be an equivalence
+    relation; that is needed only to lift operations, and is the user's
+    obligation.
 
     name -- name of the quotient type.
     args -- list of type-argument names.
@@ -468,6 +474,8 @@ def quotient_axioms(name, args, rel, abs_name, rep_name):
     abs_name, rep_name -- names of the abstraction and representation
       constants.  Both map between the predicate type A => bool and the
       quotient type.
+    domain -- optional predicate of type A => bool restricting the
+      represented elements.
 
     """
     tvars = [TVar(targ) for targ in args]
@@ -483,7 +491,10 @@ def quotient_axioms(name, args, rel, abs_name, rep_name):
 
     s = Var('s', P)
     x = Var('x', A)
-    law2 = Forall(s, Eq(Exists(x, Eq(s, rel(x))), Eq(rep(abs(s)), s)))
+    membership = Eq(s, rel(x))
+    if domain is not None:
+        membership = And(domain(x), membership)
+    law2 = Forall(s, Eq(Exists(x, membership), Eq(rep(abs(s)), s)))
 
     return [
         extension.Theorem(name + "_abs_rep", mk_axiom(law1)),

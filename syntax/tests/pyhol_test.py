@@ -168,5 +168,33 @@ class PyholDirectionTest(unittest.TestCase):
         self.assertEqual(bad, [])
 
 
+class PyholQuotientTest(unittest.TestCase):
+    """`quotient ... domain=...` parses and exports back."""
+
+    def testDomainRoundTrip(self):
+        from syntax import pyhol
+        src = ("theory t\nimports\n\n"
+               "quotient myq (mk_myq, dest_myq) myrel domain=dom\n")
+        item = pyhol.parse_pyhol(src)['content'][0]
+        self.assertEqual(item['ty'], 'type.quot')
+        self.assertEqual(item['rel'], 'myrel')
+        self.assertEqual(item['domain'], 'dom')
+
+        text = pyhol.export_pyhol(pyhol.parse_pyhol(src))
+        self.assertIn(
+            'quotient myq (mk_myq, dest_myq) myrel domain=dom', text)
+        again = pyhol.parse_pyhol(text)['content'][0]
+        self.assertEqual(again, item)
+
+    def testNoDomainOmitsKey(self):
+        from syntax import pyhol
+        src = ("theory t\nimports\n\n"
+               "quotient myq (mk_myq, dest_myq) myrel\n")
+        item = pyhol.parse_pyhol(src)['content'][0]
+        self.assertNotIn('domain', item)
+        text = pyhol.export_pyhol(pyhol.parse_pyhol(src))
+        self.assertNotIn('domain=', text)
+
+
 if __name__ == "__main__":
     unittest.main()

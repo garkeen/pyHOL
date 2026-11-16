@@ -14,7 +14,7 @@ Format specification:
     type <name> [<args>]
     typeabbrev <name> [<args>] = <type>
     class <name> = <pred> (<op> :: <type>, ...), <pred> (<op> :: <type>, ...)
-    quotient <name> (<abs>, <rep>) <relation>
+    quotient <name> (<abs>, <rep>) <relation> [domain=<pred>]
     def <name> :: <type> = <prop> [attrs]
     fun <name> :: <type>\n  | <rule> ...
     inductive <name> :: <type>\n  | <rule_name>: <prop> ...
@@ -271,8 +271,11 @@ def _export_class(item):
 
 
 def _export_quotient(item):
-    return ['quotient %s (%s, %s) %s' % (
-        item['name'], item['abs'], item['rep'], item.get('rel', ''))]
+    line = 'quotient %s (%s, %s) %s' % (
+        item['name'], item['abs'], item['rep'], item.get('rel', ''))
+    if item.get('domain'):
+        line += ' domain=%s' % item['domain']
+    return [line]
 
 
 def _export_def(item):
@@ -883,15 +886,24 @@ def _parse_type(lines, i):
 
 def _parse_quotient(lines, i):
     line = lines[i].rstrip()
-    # quotient name (abs, rep) relation
+    # quotient name (abs, rep) relation [domain=pred]
     m = re.match(
         r'^quotient\s+(\S+)\s*\(\s*([^,()]+?)\s*,\s*([^,()]+?)\s*\)\s*(.+)$',
         line)
     if not m:
         return None, i + 1
-    return {'ty': 'type.quot', 'name': m.group(1),
+    rel = m.group(4).strip()
+    domain = None
+    m_domain = re.search(r'\s+domain=(.+)$', rel)
+    if m_domain:
+        domain = _norm_arrows(m_domain.group(1).strip())
+        rel = rel[:m_domain.start()].strip()
+    item = {'ty': 'type.quot', 'name': m.group(1),
             'abs': m.group(2).strip(), 'rep': m.group(3).strip(),
-            'rel': _norm_arrows(m.group(4).strip())}, i + 1
+            'rel': _norm_arrows(rel)}
+    if domain is not None:
+        item['domain'] = domain
+    return item, i + 1
 
 
 def _parse_typeabbrev(lines, i):

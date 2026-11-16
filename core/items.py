@@ -1139,18 +1139,21 @@ class Quotient(Item):
         self.abs_name = None
         self.rep_name = None
         self.rel = None
+        self.domain = None
         self.error = None
 
     def __eq__(self, other):
         return self.ty == other.ty and self.name == other.name and \
             self.args == other.args and self.abs_name == other.abs_name and \
             self.rep_name == other.rep_name and self.rel == other.rel and \
+            self.domain == other.domain and \
             self.error == other.error
 
     def parse(self, data):
         self.name = data['name']
         self.abs_name = data['abs']
         self.rep_name = data['rep']
+        self.domain = None
 
         try:
             self.rel = context.parse_term(data['rel'])
@@ -1161,6 +1164,19 @@ class Quotient(Item):
                 raise ItemException(
                     "Quotient %s: relation must have type A => A => bool, "
                     "got %s" % (self.name, printer.print_type(rel_T)))
+            # An optional domain restricts the quotient to the relation's
+            # elements satisfying the predicate (a partial quotient).
+            domain_str = data.get('domain')
+            if domain_str is not None:
+                self.domain = context.parse_term(domain_str)
+                domain_T = self.domain.get_type()
+                expected_T = TFun(rel_T.domain_type(), BoolType)
+                if domain_T != expected_T:
+                    raise ItemException(
+                        "Quotient %s: domain must have type %s => bool, got %s"
+                        % (self.name,
+                           printer.print_type(rel_T.domain_type()),
+                           printer.print_type(domain_T)))
             # The arity is the relation's type variables, as in HOL Light's
             # define_quotient_type and HOL Zero's new_tyconst_definition.
             if _has_schematic_tvar(rel_T):
@@ -1187,7 +1203,8 @@ class Quotient(Item):
         res.append(extension.Constant(self.abs_name, TFun(P, T)))
         res.append(extension.Constant(self.rep_name, TFun(T, P)))
         res.extend(defcheck.quotient_axioms(
-            self.name, self.args, self.rel, self.abs_name, self.rep_name))
+            self.name, self.args, self.rel, self.abs_name, self.rep_name,
+            domain=self.domain))
         return res
 
     def get_display(self):
@@ -1201,13 +1218,15 @@ class Quotient(Item):
         }
         if self.rel is not None:
             res['rel'] = display_term(self.rel)
+        if self.domain is not None:
+            res['domain'] = display_term(self.domain)
         return res
 
     def parse_edit(self, edit_data):
         self.parse(edit_data)
 
     def export_json(self):
-        return {
+        res = {
             'ty': 'type.quot',
             'name': self.name,
             'args': self.args,
@@ -1215,6 +1234,9 @@ class Quotient(Item):
             'rep': self.rep_name,
             'rel': self.rel if self.error else export_term(self.rel)
         }
+        if self.domain is not None:
+            res['domain'] = self.domain if self.error else export_term(self.domain)
+        return res
 
 class TypeAbbrev(Item):
     """Type abbreviations (type synonyms).
