@@ -242,30 +242,32 @@ theorem real_preorder
   prop preorder (less_eq :: real ⇒ real ⇒ bool)
 proof
   ← rewrite preorder_def sym=false goal=0
-    #[1] (!x::real. x <= x) & (!x::real. !y. !z. x <= y --> y <= z --> x <= z)
-  ← z3 goal=1
+  ← rule conj_i goal=1
+  ← intro x goal=2
+  ← rule real_le_refl goal=5
+  ← intro a,b,c goal=3
+  ← rule real_le_trans param_y=b goal=11 facts=[9,10]
 qed
 
 theorem real_order
   prop order (less_eq :: real ⇒ real ⇒ bool)
 proof
   ← rewrite order_def sym=false goal=0
-    #[1] preorder (less_eq::real => real => bool) & (!x::real. !y. x <= y --> y <= x --> x = y)
-  ← rewrite preorder_def sym=false goal=1
-    #[2] ((!x::real. x <= x) & (!x::real. !y. !z. x <= y --> y <= z --> x <= z)) & (!x::real. !y. x <= y --> y <= x --> x = y)
-  ← z3 goal=2
+  ← rule conj_i goal=1
+  ← rule real_preorder goal=2
+  ← intro x,y goal=3
+  ← rewrite real_le_antisym sym=true goal=8
+  ← rule conj_i goal=9 facts=[6,7]
 qed
 
 theorem real_linorder
   prop linorder (less_eq :: real ⇒ real ⇒ bool)
 proof
   ← rewrite linorder_def sym=false goal=0
-    #[1] order (less_eq::real => real => bool) & (!x::real. !y. x <= y | y <= x)
-  ← rewrite order_def sym=false goal=1
-    #[2] (preorder (less_eq::real => real => bool) & (!x::real. !y. x <= y --> y <= x --> x = y)) & (!x::real. !y. x <= y | y <= x)
-  ← rewrite preorder_def sym=false goal=2
-    #[3] (((!x::real. x <= x) & (!x::real. !y. !z. x <= y --> y <= z --> x <= z)) & (!x::real. !y. x <= y --> y <= x --> x = y)) & (!x::real. !y. x <= y | y <= x)
-  ← z3 goal=3
+  ← rule conj_i goal=1
+  ← rule real_order goal=2
+  ← intro x,y goal=3
+  ← rule real_le_total goal=6
 qed
 
 theorem real_linorder_lt
@@ -539,6 +541,18 @@ theorem real_le_lneg
   fixes x :: real, y :: real
   prop -x <= y <--> 0 <= x + y
   [hint_rewrite]
+proof
+  ← rule iff_i goal=0
+  ← intro goal=1
+  → forward real_le_ladd_imp param_x=x goal=4 facts=[3]
+  → rewrite target=fact real_add_rinv sym=false goal=4 facts=[5]
+  ← intro goal=2
+  → forward real_le_ladd_imp param_x=-x goal=7 facts=[6]
+  → rewrite target=fact real_add_rid sym=false goal=7 facts=[8]
+  → rewrite target=fact real_add_assoc sym=false goal=7 facts=[9]
+  → rewrite target=fact real_add_linv sym=false goal=7 facts=[10]
+  → rewrite target=fact real_add_lid sym=false goal=7 facts=[11]
+qed
 
 theorem real_le_lneg2
   fixes x :: real, y :: real
@@ -1000,6 +1014,13 @@ qed
 theorem real_geq_trans
   fixes x :: real, y :: real, z :: real
   prop x >= y --> y >= z --> x >= z
+proof
+  ← intro goal=0
+  → rewrite target=fact greater_eq_def sym=false goal=3 facts=[1]
+  → rewrite target=fact greater_eq_def sym=false goal=3 facts=[2]
+  ← rewrite greater_eq_def sym=false goal=3
+  ← rule real_le_trans param_y=y goal=6 facts=[5,4]
+qed
 
 theorem real_le_add
   fixes x :: real, y :: real
@@ -1055,11 +1076,43 @@ theorem real_neg_sub
   fixes x :: real, y :: real
   prop -(x - y) = y - x
   [hint_rewrite]
+proof
+  ← rewrite real_minus_def sym=false goal=0
+  ← rewrite real_neg_add sym=false goal=1
+  ← rewrite real_neg_neg sym=false goal=2
+  ← rewrite real_add_comm loc=0.1 sym=false goal=3
+qed
 
 theorem real_le_lt
   fixes x :: real, y :: real
   prop x <= y <--> x < y | x = y
   [hint_rewrite]
+proof
+  ← cases "x = y" goal=0
+  ← intro goal=1
+  ← rewrite source=prev goal=4 facts=[3]
+  ← rule iff_i goal=5
+  ← intro goal=6
+  ← rule disj_i2 goal=9
+  ← rule eq_refl goal=10
+  ← intro goal=7
+  ← rule real_le_refl goal=13
+  ← intro goal=2
+  ← rule iff_i goal=16
+  ← intro goal=17
+  ← rule disj_i1 goal=20
+  cut "x <= y & ~(x = y)" goal=21
+  ← rule conj_i goal=22
+  → rewrite target=fact real_lt_le sym=true goal=21 facts=[22]
+  ← intro goal=18
+  ← rule disj_e goal=24 facts=[23]
+  ← intro goal=25
+  ← rule real_lt_imp_le goal=28 facts=[27]
+  ← intro goal=26
+  cut "false" goal=30
+  ← rule neg_e goal=31 facts=[15]
+  ← rule false_e goal=30 facts=[31]
+qed
 
 theorem real_sub_lt
   fixes x :: real, y :: real
@@ -1075,12 +1128,18 @@ proof
     #[3] ¬(-(y - x) ≤ 0) ⟷ ¬(x ≤ y)
   ← rewrite real_le_lneg goal=3
     #[4] ¬(0 ≤ y - x + 0) ⟷ ¬(x ≤ y)
+  ← rewrite real_add_rid sym=false goal=4
+  ← rewrite real_sub_le sym=false goal=5
 qed
 
 theorem real_not_lt
   fixes x :: real, y :: real
   prop ~(x < y) <--> y <= x
   [hint_rewrite,hint_rewrite_sym]
+proof
+  ← rewrite real_less_def sym=false goal=0
+  ← rewrite double_neg sym=false goal=1
+qed
 
 theorem real_sub_0
   fixes x :: real, y :: real
@@ -1233,10 +1292,26 @@ qed
 theorem real_abs_pos_eq
   fixes x :: real
   prop x >= 0 --> abs x = x
+proof
+  ← intro goal=0
+  → rewrite target=fact greater_eq_def sym=false goal=2 facts=[1]
+  ← rewrite abs_def sym=false goal=2
+  ← rewrite if_p sym=false goal=4 facts=[3]
+qed
 
 theorem real_abs_neg_eq
   fixes x :: real
   prop x <= 0 --> abs x = -x
+proof
+  ← intro goal=0
+  cut "abs (-x) = -x" goal=2
+  cut "-x >= 0" goal=3
+  ← rewrite greater_eq_def sym=false goal=4
+  ← rewrite real_le_rneg sym=false goal=5
+  ← rewrite real_add_lid sym=false goal=6
+  ← rule real_abs_pos_eq goal=3 facts=[4]
+  ← rewrite real_abs_neg sym=true goal=2
+qed
 
 theorem real_abs_between
   fixes d :: real, x :: real, y :: real
@@ -2241,6 +2316,9 @@ qed
 theorem real_divide_1
   fixes x :: real
   prop x = x / 1
+proof
+  ← rewrite real_div_1 sym=false goal=0
+qed
 
 theorem real_divide_eq
   fixes a :: real, b :: real, c :: real, d :: real
@@ -4978,10 +5056,23 @@ qed
 theorem real_comp_contr1
   fixes a :: real, b :: real, x :: real
   prop a < b --> x >= b --> x <= a --> false
+proof
+  ← intro goal=0
+  → rewrite target=fact greater_eq_def sym=false goal=4 facts=[2]
+  → forward real_le_trans param_y=x goal=4 facts=[5,3]
+  → rewrite target=fact real_less_def sym=false goal=4 facts=[1]
+  ← rule neg_e goal=4 facts=[7,6]
+qed
 
 theorem real_comp_contr2
   fixes a :: real, b :: real, x :: real
   prop a < b --> b <= x --> x <= a --> false
+proof
+  ← intro goal=0
+  → forward real_le_trans param_y=x goal=4 facts=[2,3]
+  → rewrite target=fact real_less_def sym=false goal=4 facts=[1]
+  ← rule neg_e goal=4 facts=[6,5]
+qed
 
 theorem real_times_0
   fixes a :: real, x :: real
@@ -5002,14 +5093,31 @@ theorem real_leq_mul_neg
 theorem real_geq_mul_pos
   fixes a :: real, l :: real, x :: real
   prop x >= l --> a > 0 --> a * l <= a * x
+proof
+  ← intro goal=0
+  → rewrite target=fact greater_eq_def sym=false goal=3 facts=[1]
+  → rewrite target=fact greater_def sym=false goal=3 facts=[2]
+  → forward real_lt_imp_le goal=3 facts=[5]
+  ← rule real_le_lmul goal=3 facts=[6,4]
+qed
 
 theorem real_leq_pair_plus
   fixes a :: real, b :: real, c :: real, d :: real
   prop a <= b --> c <= d --> a + c <= b + d
+proof
+  ← intro goal=0
+  ← rule real_le_add2 goal=3 facts=[1,2]
+qed
 
 theorem real_leq_mul_pos
   fixes a :: real, u :: real, x :: real
   prop x <= u --> a > 0 --> a * x <= a * u
+proof
+  ← intro goal=0
+  → rewrite target=fact greater_def sym=false goal=3 facts=[2]
+  → forward real_lt_imp_le goal=3 facts=[4]
+  ← rule real_le_lmul goal=3 facts=[5,1]
+qed
 
 theorem real_geq_mul_less
   fixes a :: real, l :: real, x :: real
@@ -5064,10 +5172,18 @@ qed
 theorem real_not_leq
   fixes x :: real, y :: real
   prop ~(x <= y) <--> x > y
+proof
+  ← rewrite greater_def sym=false goal=0
+  ← rewrite real_less_def sym=false goal=1
+qed
 
 theorem real_ge_le_same_num
   fixes x :: real, y :: real
   prop x = y <--> x <= y & x >= y
+proof
+  ← rewrite greater_eq_def sym=false goal=0
+  ← rewrite real_le_antisym sym=false goal=1
+qed
 
 theorem real_of_int_0
   prop of_int 0 = 0
@@ -5078,18 +5194,38 @@ theorem real_of_int_1
 theorem real_le_sub
   fixes x :: real, y :: real
   prop x < y <--> x - y < 0
+proof
+  ← rewrite real_lt_neg2 sym=true loc=1 goal=0
+  ← rewrite real_neg_0 sym=false goal=1
+  ← rewrite real_neg_sub sym=false goal=2
+  ← rewrite real_sub_lt sym=false goal=3
+qed
 
 theorem real_leq_sub
   fixes x :: real, y :: real
   prop x <= y <--> x - y <= 0
+proof
+  ← rewrite real_le_lneg2 sym=true loc=1 goal=0
+  ← rewrite real_neg_0 sym=false goal=1
+  ← rewrite real_neg_sub sym=false goal=2
+  ← rewrite real_sub_le sym=false goal=3
+qed
 
 theorem real_gt_sub
   fixes x :: real, y :: real
   prop x > y <--> x - y > 0
+proof
+  ← rewrite greater_def sym=false goal=0
+  ← rewrite real_sub_lt sym=false goal=1
+qed
 
 theorem real_geq_sub
   fixes x :: real, y :: real
   prop x >= y <--> x - y >= 0
+proof
+  ← rewrite greater_eq_def sym=false goal=0
+  ← rewrite real_sub_le sym=false goal=1
+qed
 
 theorem real_le_gt
   fixes x :: real
@@ -5110,6 +5246,10 @@ theorem real_geq_leq
 theorem real_sub_both_sides_eq
   fixes c :: real, x :: real, y :: real
   prop x = y <--> x - c = y - c
+proof
+  ← rewrite real_minus_def sym=false goal=0
+  ← rewrite real_eq_add_rcancel sym=false goal=1
+qed
 
 theorem real_sub_both_sides_le
   fixes c :: real, x :: real, y :: real
@@ -5130,6 +5270,17 @@ theorem real_sub_both_sides_geq
 theorem real_gt_to_geq
   fixes D :: real, l :: real, x :: real
   prop x > l --> (?D. D > 0 --> x >= l + D)
+proof
+  ← intro goal=0
+  ← inst "x - l" goal=2
+  ← intro goal=3
+  ← rewrite greater_eq_def sym=false goal=5
+  ← rewrite real_minus_def sym=false goal=6
+  ← rewrite real_add_ac3 sym=false goal=7
+  ← rewrite real_add_rinv sym=false goal=8
+  ← rewrite real_add_rid sym=false goal=9
+  ← rule real_le_refl goal=10
+qed
 
 theorem real_dec_upper_bound1
   fixes l :: real, u :: real, v :: real, x :: real
@@ -5155,14 +5306,35 @@ qed
 theorem real_comp_contr3
   fixes l :: real, u :: real, v :: real, x :: real
   prop l > 0 --> x <= u - l --> x >= v --> u - l < v --> false
+proof
+  ← intro goal=0
+  → rewrite target=fact greater_eq_def sym=false goal=5 facts=[3]
+  → forward real_le_trans param_y=x goal=5 facts=[6,2]
+  → rewrite target=fact real_less_def sym=false goal=5 facts=[4]
+  ← rule neg_e goal=5 facts=[8,7]
+qed
 
 theorem real_comp_contr4
   fixes l :: real, u :: real, v :: real, x :: real
   prop l > 0 --> x <= u --> x >= v + l --> u < v + l --> false
+proof
+  ← intro goal=0
+  → rewrite target=fact greater_eq_def sym=false goal=5 facts=[3]
+  → forward real_le_trans param_y=x goal=5 facts=[6,2]
+  → rewrite target=fact real_less_def sym=false goal=5 facts=[4]
+  ← rule neg_e goal=5 facts=[8,7]
+qed
 
 theorem real_comp_contr5
   fixes l :: real, u :: real, v :: real, x :: real
   prop l > 0 --> x <= u - l --> x >= v + l --> u - l < v + l --> false
+proof
+  ← intro goal=0
+  → rewrite target=fact greater_eq_def sym=false goal=5 facts=[3]
+  → forward real_le_trans param_y=x goal=5 facts=[6,2]
+  → rewrite target=fact real_less_def sym=false goal=5 facts=[4]
+  ← rule neg_e goal=5 facts=[8,7]
+qed
 
 theorem real_inc_lower_bound1
   fixes l :: real, u :: real, v :: real, x :: real
@@ -5188,14 +5360,42 @@ qed
 theorem real_less_to_leq
   fixes l :: real, u :: real, x :: real
   prop x < u --> (?l. x <= u - l)
+proof
+  ← intro goal=0
+  ← inst "u - x" goal=2
+  ← rewrite real_minus_def sym=false goal=3
+  ← rewrite real_minus_def sym=false goal=4
+  ← rewrite real_neg_add sym=false goal=5
+  ← rewrite real_neg_neg sym=false goal=6
+  ← rewrite real_add_assoc sym=false goal=7
+  ← rewrite real_add_rinv sym=false goal=8
+  ← rewrite real_add_lid sym=false goal=9
+  ← rule real_le_refl goal=10
+qed
 
 theorem real_greater_to_geq
   fixes l :: real, u :: real, x :: real
   prop x > l --> (?u. x >= l + u)
+proof
+  ← intro goal=0
+  ← inst "x - l" goal=2
+  ← rewrite greater_eq_def sym=false goal=3
+  ← rewrite real_minus_def sym=false goal=4
+  ← rewrite real_add_ac3 sym=false goal=5
+  ← rewrite real_add_rinv sym=false goal=6
+  ← rewrite real_add_rid sym=false goal=7
+  ← rule real_le_refl goal=8
+qed
 
 theorem real_leq_conj_exists
   fixes Q :: real => bool, u :: real, x :: real
   prop x <= u --> (?t. Q t) --> (?t1. x <= u & Q t1)
+proof
+  ← intro goal=0
+  elim t goal=3 facts=[2]
+  ← inst t goal=6
+  ← rule conj_i goal=7 facts=[1,5]
+qed
 
 theorem real_geq_refl
   fixes x :: real
@@ -5240,17 +5440,23 @@ proof
   ← rule real_le_total goal=0
 qed
 
-theorem real_gt_neg_lt
-  fixes x :: real, y :: real
-  prop x > y <--> ~(x < y)
-
 theorem real_not_geq
   fixes x :: real, y :: real
   prop ~(x >= y) <--> x < y
+proof
+  ← rewrite greater_eq_def sym=false goal=0
+  ← rewrite real_less_def sym=false goal=1
+qed
 
 theorem real_simplex_delta1
   fixes delta :: real, x :: real
   prop delta > 0 --> x <= 0 --> delta > x
+proof
+  ← intro goal=0
+  ← rewrite greater_def sym=false goal=3
+  → rewrite target=fact greater_def sym=false goal=4 facts=[1]
+  ← rule real_let_trans param_y="(0::real)" goal=4 facts=[2,5]
+qed
 
 theorem real_simplex_delta2
   fixes x :: real, y :: real, z :: real
@@ -5263,10 +5469,20 @@ theorem real_simplex_delta3
 theorem real_not_gt
   fixes x :: real, y :: real
   prop ~(x > y) <--> x <= y
+proof
+  ← rewrite greater_def sym=false goal=0
+  ← rewrite real_less_def sym=false goal=1
+  ← rewrite double_neg sym=false goal=2
+qed
 
 theorem real_neg_lt
   fixes x :: real, y :: real
   prop ~(x < y) <--> x >= y
+proof
+  ← rewrite real_less_def sym=false goal=0
+  ← rewrite double_neg sym=false goal=1
+  ← rewrite greater_eq_def sym=false goal=2
+qed
 
 theorem real_divides_larger_1
   fixes x :: real, y :: real
@@ -5275,14 +5491,33 @@ theorem real_divides_larger_1
 theorem min_greater_0
   fixes x :: real, y :: real
   prop x > 0 --> y > 0 --> min x y > 0
+proof
+  ← intro goal=0
+  ← rewrite greater_def sym=false goal=3
+  ← rewrite real_lt_min sym=false goal=4
+  → rewrite target=fact greater_def sym=false goal=5 facts=[1]
+  → rewrite target=fact greater_def sym=false goal=5 facts=[2]
+  ← rule conj_i goal=5 facts=[6,7]
+qed
 
 theorem both_geq_min
   fixes x :: real, y :: real, z :: real
   prop min x y >= z --> x >= z & y >= z
+proof
+  ← intro goal=0
+  → rewrite target=fact greater_eq_def sym=false goal=2 facts=[1]
+  ← rewrite greater_eq_def sym=false goal=2
+  → rewrite target=fact real_le_min sym=false goal=4 facts=[3]
+qed
 
 theorem max_less_0
   fixes x :: real, y :: real
   prop x < 0 --> y < 0 --> max x y < 0
+proof
+  ← intro goal=0
+  ← rewrite real_max_lt sym=false goal=3
+  ← rule conj_i goal=4 facts=[1,2]
+qed
 
 theorem real_neg_divides_larger_1
   fixes x :: real, y :: real
@@ -5299,6 +5534,12 @@ theorem real_neg_div_pos
 theorem real_greater_min
   fixes x :: real, y :: real
   prop x >= min x y
+proof
+  ← rewrite greater_eq_def sym=false goal=0
+  ← rewrite real_min_le sym=false goal=1
+  ← rule disj_i1 goal=2
+  ← rule real_le_refl goal=3
+qed
 
 theorem max_min
   fixes x :: real, y :: real
@@ -5307,12 +5548,31 @@ theorem max_min
 theorem real_less_max
   fixes x :: real, y :: real
   prop x <= max x y
+proof
+  ← cases "x <= y" goal=0
+  ← intro goal=1
+  → forward real_max_eq_right goal=4 facts=[3]
+  ← rewrite source=prev goal=4 facts=[5]
+  ← intro goal=2
+  → rewrite target=fact real_not_leq sym=false goal=7 facts=[6]
+  → forward real_max_eq_left goal=7 facts=[8]
+  ← rewrite source=prev goal=7 facts=[9]
+  ← rule real_le_refl goal=10
+qed
 
 theorem min_pos
   fixes x :: real, y :: real
   prop x > 0 --> y > 0 --> min x y > 0
+proof
+  ← intro goal=0
+  ← rule min_greater_0 goal=3 facts=[1,2]
+qed
 
 theorem real_zero_minus
   fixes x :: real
   prop 0 - x = -x
+proof
+  ← rewrite real_minus_def sym=false goal=0
+  ← rewrite real_add_lid sym=false goal=1
+qed
 
