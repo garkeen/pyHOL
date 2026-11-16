@@ -26,7 +26,8 @@ class UnionFind():
 
     def insert(self, item):
         """Insert a new element."""
-        assert item not in self.parents, "insert: item already in union-find."
+        if item in self.parents:
+            raise AssertionError("insert: item already in union-find. Got %r" % (item,))
 
         self.parents[item] = None
         self.size[item] = 1
@@ -36,7 +37,8 @@ class UnionFind():
         along the way.
 
         """
-        assert item in self.parents, "find: item not in union-find."
+        if item not in self.parents:
+            raise AssertionError("find: item not in union-find. Got %r" % (item,))
 
         path = []
         while self.parents[item] != None:

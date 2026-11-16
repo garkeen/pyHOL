@@ -44,7 +44,8 @@ class int_norm_macro(Macro):
         return self._norm_pts
 
     def can_eval(self, goal):
-        assert isinstance(goal, Term), "int_norm_macro"
+        if not isinstance(goal, Term):
+            raise AssertionError("int_norm_macro")
         if not (goal.is_equals() and goal.lhs.get_type() == IntType):
             return False
 
@@ -52,11 +53,14 @@ class int_norm_macro(Macro):
         return pt1.prop.rhs == pt2.prop.rhs
 
     def get_proof_term(self, goal, pts):
-        assert len(pts) == 0, "int_norm_macro"
-        assert goal.is_equals(), "int_norm_macro: goal is not an equality."
+        if not (len(pts) == 0):
+            raise AssertionError("int_norm_macro")
+        if not goal.is_equals():
+            raise AssertionError("int_norm_macro: goal is not an equality.")
 
         pt1, pt2 = self._norm_pair(goal)
-        assert pt1.prop.rhs == pt2.prop.rhs, "int_norm_macro: normalization is not equal."
+        if not (pt1.prop.rhs == pt2.prop.rhs):
+            raise AssertionError("int_norm_macro: normalization is not equal.")
         return pt1.transitive(pt2.symmetric())
 
 
@@ -77,9 +81,12 @@ class int_eval_macro(Macro):
         self.limit = None
 
     def eval(self, goal, prevs):
-        assert len(prevs) == 0, "int_eval_macro: no conditions expected"
-        assert goal.is_equals(), "int_eval_macro: goal must be an equality"
-        assert int_eval(goal.lhs) == int_eval(goal.rhs), "int_eval_macro: two sides are not equal"
+        if not (len(prevs) == 0):
+            raise AssertionError("int_eval_macro: no conditions expected")
+        if not goal.is_equals():
+            raise AssertionError("int_eval_macro: goal must be an equality")
+        if int_eval(goal.lhs) != int_eval(goal.rhs):
+            raise AssertionError("int_eval_macro: two sides are not equal")
 
         return oracle_thm(self.name, goal)
 
@@ -89,13 +96,15 @@ def int_eq_proof(goal, prevs):
 
     Example: a = b + 3 <==> a - 3 = b.
     """
-    assert goal.is_equals(), "int_eq_norm, %s is not equation" % goal
+    if not goal.is_equals():
+        raise AssertionError("int_eq_norm, %s is not equation" % goal)
 
     # Get normal form on both sides.
     pt1 = refl(goal.lhs).on_rhs(norm_eq())
     pt2 = refl(goal.rhs).on_rhs(norm_eq())
 
-    assert pt1.rhs == pt2.rhs
+    if not (pt1.rhs == pt2.rhs):
+        raise AssertionError("int_eq_proof: expected %s = %s" % (pt1.rhs, pt2.rhs))
     return pt1.transitive(pt2.symmetric())
 
 
@@ -121,9 +130,10 @@ def int_ineq_proof(goal):
     3) c * x + ⋯ > 0 --> (-c) * x + ⋯ < 0;
     4) c * x + ⋯ ≥ 0 --> (-c) * x + ⋯ < 1;
     """
-    assert isinstance(goal, Term), "%s should be a hol term" % str(goal)
-    assert goal.is_less() or goal.is_less_eq() or goal.is_greater() or goal.is_greater_eq(),\
-        "%s should be an inequality term" % str(goal)
+    if not isinstance(goal, Term):
+        raise AssertionError("%s should be a hol term" % str(goal))
+    if not (goal.is_less() or goal.is_less_eq() or goal.is_greater() or goal.is_greater_eq()):
+        raise AssertionError("%s should be an inequality term" % str(goal))
 
     norm_ineq_pt = norm_eq().get_proof_term(goal)
     # find the first monomial
@@ -132,7 +142,8 @@ def int_ineq_proof(goal):
         first_monomial = first_monomial.arg1
 
     coeff = first_monomial.arg1 if first_monomial.is_times() else first_monomial
-    assert coeff.is_int()
+    if not coeff.is_int():
+        raise AssertionError("int_ineq_proof: expected integer coefficient, got %s" % coeff)
     coeff_value = int_eval(coeff)
     # normalize
     if norm_ineq_pt.rhs.is_less():
@@ -165,8 +176,10 @@ def int_ineq_mul_const_proof(prevs, args):
 
     return a proof term like: c * m ⋈ c * n
     """
-    assert isinstance(prevs, ProofTerm) and prevs.prop.arg1.is_int() and prevs.prop.arg.is_zero(), "Unexpected %s" % str(prevs)
-    assert isinstance(args, Term) and (args.is_less() or args.is_less_eq() or args.is_greater or args.is_greater_eq())
+    if not (isinstance(prevs, ProofTerm) and prevs.prop.arg1.is_int() and prevs.prop.arg.is_zero()):
+        raise AssertionError("Unexpected %s" % str(prevs))
+    if not (isinstance(args, Term) and (args.is_less() or args.is_less_eq() or args.is_greater or args.is_greater_eq())):
+        raise AssertionError("int_ineq_mul_const_proof: expected a comparison term, got %s" % args)
     th_names = ['int_pos_mul_less', 'int_neg_mul_less', 'int_pos_mul_less_eq', 'int_neg_mul_less_eq',
                 'int_pos_mul_greater', 'int_neg_mul_greater', 'int_pos_mul_greater_eq', 'int_neg_mul_greater_eq']
     for th in th_names:
@@ -197,13 +210,15 @@ class int_const_ineq_macro(Macro):
         self.limit = None
 
     def eval(self, goal, prevs):
-        assert len(prevs) == 0, "int_const_ineq: no conditions expected"
+        if not (len(prevs) == 0):
+            raise AssertionError("int_const_ineq: no conditions expected")
 
         if is_not(goal):
             goal = goal.arg
 
-        assert (goal.is_compares() or goal.is_equals()) and goal.arg1.is_constant() and goal.arg.is_constant()\
-            and goal.arg1.get_type() == IntType, repr(goal)
+        if not ((goal.is_compares() or goal.is_equals()) and goal.arg1.is_constant() and goal.arg.is_constant()
+                and goal.arg1.get_type() == IntType):
+            raise AssertionError(repr(goal))
         lhs, rhs = int_eval(goal.arg1), int_eval(goal.arg)
         if goal.is_less():
             holds = lhs < rhs
@@ -285,9 +300,10 @@ def omega_norm_int_ineq_proof(goal):
     3) c * x + ⋯ > 0 --> c * x + ⋯ ≥ 1;
     4) c * x + ⋯ ≥ 0 --> no conversion;
     """
-    assert isinstance(goal, Term), "%s should be a hol term" % str(goal)
-    assert goal.is_less() or goal.is_less_eq() or goal.is_greater() or goal.is_greater_eq(),\
-        "%s should be an inequality term" % str(goal)
+    if not isinstance(goal, Term):
+        raise AssertionError("%s should be a hol term" % str(goal))
+    if not (goal.is_less() or goal.is_less_eq() or goal.is_greater() or goal.is_greater_eq()):
+        raise AssertionError("%s should be an inequality term" % str(goal))
 
     norm_ineq_pt = norm_eq().get_proof_term(goal)
     # find the first monomial
@@ -296,7 +312,8 @@ def omega_norm_int_ineq_proof(goal):
         first_monomial = first_monomial.arg1
 
     coeff = first_monomial.arg1 if first_monomial.is_times() else first_monomial
-    assert coeff.is_int()
+    if not coeff.is_int():
+        raise AssertionError("omega_norm_int_ineq_proof: expected integer coefficient, got %s" % coeff)
     coeff_value = int_eval(coeff)
     # normalize
     if norm_ineq_pt.rhs.is_greater_eq():
@@ -328,7 +345,8 @@ def int_eq_comparison_proof(goal):
     """
     Prove two comparisons' equivalence.
     """
-    assert goal.is_equals() and goal.lhs.is_compares() and goal.rhs.is_compares()
+    if not (goal.is_equals() and goal.lhs.is_compares() and goal.rhs.is_compares()):
+        raise AssertionError("int_eq_comparison_proof: expected equality of comparisons, got %s" % goal)
 
     pt1 = refl(goal.lhs).on_rhs(omega_form_conv())
     pt2 = refl(goal.rhs).on_rhs(omega_form_conv())

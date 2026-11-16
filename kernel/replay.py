@@ -48,7 +48,8 @@ def _replay(prf: Proof, axioms):
     recorded as an axiom hole. The empty set means no axiom holes.
 
     """
-    assert isinstance(prf, Proof), "replay"
+    if not isinstance(prf, Proof):
+        raise AssertionError("replay")
 
     ths = {}  # id tuple -> Thm, theorems derived so far
     holes = []  # list of (rule, label, Thm)

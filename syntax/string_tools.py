@@ -19,22 +19,26 @@ def mk_char(c):
     HOL character.
 
     """
-    assert isinstance(c, str) and len(c) == 1, "mk_char: expect a string of length 1"
+    if not (isinstance(c, str) and len(c) == 1):
+        raise AssertionError("mk_char: expect a string of length 1, got %r" % (c,))
     return Char(Binary(ord(c)))
 
 def mk_string(s):
     """Given a Python string, return the corresponding HOL string."""
-    assert isinstance(s, str), "mk_string: expect a string"
+    if not isinstance(s, str):
+        raise AssertionError("mk_string: expect a string, got %r" % (s,))
     return String(mk_literal_list([mk_char(c) for c in s], charT))
 
 def is_char(t):
     """Whether the given term is a HOL character."""
-    assert isinstance(t, Term), "is_char"
+    if not isinstance(t, Term):
+        raise AssertionError("is_char: expect a Term, got %r" % (t,))
     return t.is_comb('Char', 1) and t.arg.is_binary()
 
 def is_string(t):
     """Whether the given term is a HOL string."""
-    assert isinstance(t, Term), "is_string"
+    if not isinstance(t, Term):
+        raise AssertionError("is_string: expect a Term, got %r" % (t,))
     return t.is_comb('String', 1) and is_literal_list(t.arg) and \
         all(is_char(c) for c in dest_literal_list(t.arg))
 
@@ -43,12 +47,16 @@ def dest_char(t):
     of length 1.
 
     """
-    assert isinstance(t, Term), "dest_char"
-    assert t.is_comb('Char', 1) and t.arg.is_binary(), "dest_char"
+    if not isinstance(t, Term):
+        raise AssertionError("dest_char: expect a Term, got %r" % (t,))
+    if not (t.is_comb('Char', 1) and t.arg.is_binary()):
+        raise AssertionError("dest_char: expect a Char application to a binary, got %r" % (t,))
     return chr(t.arg.dest_binary())
 
 def dest_string(t):
     """Given a HOL string, return the corresponding Python string."""
-    assert isinstance(t, Term), "dest_string"
-    assert t.is_comb('String', 1) and is_literal_list(t.arg), "dest_string"
+    if not isinstance(t, Term):
+        raise AssertionError("dest_string: expect a Term, got %r" % (t,))
+    if not (t.is_comb('String', 1) and is_literal_list(t.arg)):
+        raise AssertionError("dest_string: expect a String application to a literal list, got %r" % (t,))
     return ''.join(dest_char(c) for c in dest_literal_list(t.arg))

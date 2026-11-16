@@ -36,9 +36,12 @@ class real_eval_macro(Macro):
         self.limit = None
 
     def eval(self, goal, prevs):
-        assert len(prevs) == 0, "real_eval_macro: no conditions expected"
-        assert goal.is_equals(), "real_eval_macro: goal must be an equality"
-        assert real_eval(goal.lhs) == real_eval(goal.rhs), "real_eval_macro: two sides are not equal"
+        if not (len(prevs) == 0):
+            raise AssertionError("real_eval_macro: no conditions expected")
+        if not goal.is_equals():
+            raise AssertionError("real_eval_macro: goal must be an equality")
+        if real_eval(goal.lhs) != real_eval(goal.rhs):
+            raise AssertionError("real_eval_macro: two sides are not equal")
 
         return oracle_thm(self.name, goal)
 
@@ -53,13 +56,16 @@ class real_norm_macro(Macro):
         self.limit = 'real_neg_0'
 
     def eval(self, goal, pts):
-        assert len(pts) == 0, "real_norm_macro"
-        assert self.can_eval(goal), "real_norm_macro"
+        if not (len(pts) == 0):
+            raise AssertionError("real_norm_macro")
+        if not self.can_eval(goal):
+            raise AssertionError("real_norm_macro")
 
         return oracle_thm(self.name, goal)
 
     def can_eval(self, goal):
-        assert isinstance(goal, Term), "real_norm_macro"
+        if not isinstance(goal, Term):
+            raise AssertionError("real_norm_macro")
         if not (goal.is_equals() and goal.lhs.is_real()):
             return False
 
@@ -110,16 +116,21 @@ class RealCompareMacro(Macro):
         self.limit = None
 
     def eval(self, goal, prevs=[]):
-        assert goal.is_compares(), "real_compare_macro: Should be an inequality term"
+        if not goal.is_compares():
+            raise AssertionError("real_compare_macro: Should be an inequality term")
         lhs, rhs = real_eval(goal.arg1), real_eval(goal.arg)
         if goal.is_less():
-            assert lhs < rhs, "%f !< %f" % (lhs, rhs)
+            if not (lhs < rhs):
+                raise AssertionError("%f !< %f" % (lhs, rhs))
         elif goal.is_less_eq():
-            assert lhs <= rhs, "%f !<= %f" % (lhs, rhs)
+            if not (lhs <= rhs):
+                raise AssertionError("%f !<= %f" % (lhs, rhs))
         elif goal.is_greater():
-            assert lhs > rhs, "%f !> %f" % (lhs, rhs)
+            if not (lhs > rhs):
+                raise AssertionError("%f !> %f" % (lhs, rhs))
         elif goal.is_greater_eq():
-            assert lhs >= rhs, "%f !>= %f" % (lhs, rhs)
+            if not (lhs >= rhs):
+                raise AssertionError("%f !>= %f" % (lhs, rhs))
 
         return oracle_thm(self.name, goal)
 
@@ -133,13 +144,15 @@ class real_const_ineq_macro(Macro):
         self.limit = None
 
     def eval(self, goal, prevs):
-        assert len(prevs) == 0, "int_const_ineq: no conditions expected"
+        if not (len(prevs) == 0):
+            raise AssertionError("int_const_ineq: no conditions expected")
 
         if is_not(goal):
             goal = goal.arg
 
-        assert (goal.is_compares() or goal.is_equals()) and goal.arg1.is_constant() and goal.arg.is_constant()\
-            and goal.arg1.get_type() == RealType, repr(goal)
+        if not ((goal.is_compares() or goal.is_equals()) and goal.arg1.is_constant() and goal.arg.is_constant()
+                and goal.arg1.get_type() == RealType):
+            raise AssertionError(repr(goal))
         lhs, rhs = real_eval(goal.arg1), real_eval(goal.arg)
         if goal.is_less():
             holds = lhs < rhs
@@ -166,12 +179,14 @@ class RealCompEq(Macro):
         self.limit = None
 
     def get_proof_term(self, goal, prevs=[]):
-        assert goal.is_equals() and goal.lhs.is_compares() and goal.rhs.is_compares()
+        if not (goal.is_equals() and goal.lhs.is_compares() and goal.rhs.is_compares()):
+            raise AssertionError("real_eq_comparison: expected equality of comparisons, got %s" % goal)
 
         pt_refl1, pt_refl2 = refl(goal.lhs).on_rhs(real_norm_comparison()), \
                 refl(goal.rhs).on_rhs(real_norm_comparison())
 
-        assert pt_refl1.rhs == pt_refl2.rhs
+        if not (pt_refl1.rhs == pt_refl2.rhs):
+            raise AssertionError("real_eq_comparison: expected %s = %s" % (pt_refl1.rhs, pt_refl2.rhs))
 
         return pt_refl1.transitive(pt_refl2.symmetric())
 

@@ -828,7 +828,8 @@ def parse_args(sig, args, *, ctxt=None):
     """Parse the argument according to the signature."""
     try:
         if sig == None:
-            assert args == "", "rule expects no argument."
+            if args != "":
+                raise AssertionError("rule expects no argument, got %r" % (args,))
             return None
         elif sig == str:
             return args

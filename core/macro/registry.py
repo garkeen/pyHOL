@@ -27,7 +27,8 @@ class intros_macro(Macro):
         self.limit = None
 
     def get_proof_term(self, args, prevs):
-        assert len(prevs) >= 1, "intros_macro"
+        if not (len(prevs) >= 1):
+            raise AssertionError("intros_macro")
         if args is None:
             args = []
         pt, intros = prevs[-1], prevs[:-1]
@@ -38,12 +39,14 @@ class intros_macro(Macro):
             if intro.th.prop.is_VAR():  # variable case
                 pt = pt.forall_intr(intro.prop.arg)
             elif len(args) > 0 and intro.th.prop == args[0]:  # exists case
-                assert is_exists(intro.prop), "intros_macro"
+                if not is_exists(intro.prop):
+                    raise AssertionError("intros_macro")
                 pt = apply_theorem('ex_e', intro, pt)
                 args = args[1:]
             else:  # assume case
-                assert len(intro.th.hyps) == 1 and intro.th.hyps[0] == intro.th.prop, \
-                    "intros_macro"
+                if not (len(intro.th.hyps) == 1 and
+                        intro.th.hyps[0] == intro.th.prop):
+                    raise AssertionError("intros_macro")
                 pt = pt.implies_intr(intro.prop)
         return pt
 
@@ -59,7 +62,8 @@ class resolve_theorem_macro(Macro):
     def get_proof_term(self, args, pts):
         th_name, goal = args
         pt = ProofTerm.theorem(th_name)
-        assert len(pts) == 1, "resolve_theorem_macro"
+        if not (len(pts) == 1):
+            raise AssertionError('resolve_theorem_macro')
 
         # Shape normalization (C4): derive |- ~A from related shapes.
         if is_not(pt.prop):
@@ -95,7 +99,8 @@ class beta_norm_macro(Macro):
         self.limit = None
 
     def get_proof_term(self, args, pts):
-        assert args is None, "beta_norm_macro"
+        if args is not None:
+            raise AssertionError("beta_norm_macro")
         return pts[0].on_prop(beta_norm_conv())
 
 class apply_theorem_inst_macro(Macro):
@@ -112,7 +117,8 @@ class apply_theorem_inst_macro(Macro):
 
     def get_proof_term(self, args, pts):
         name, inst = args
-        assert len(pts) == 0, "apply_theorem_inst"
+        if not (len(pts) == 0):
+            raise AssertionError('apply_theorem_inst')
         pt = ProofTerm.theorem(name)
         if inst.tyinst:
             pt = pt.subst_type(inst.tyinst)
@@ -146,7 +152,8 @@ class apply_theorem_macro(Macro):
         th = theory.get_theorem(name)
         As, C = th.prop.strip_implies()
 
-        assert len(pts) <= len(As), "apply_theorem: too many prevs."
+        if not (len(pts) <= len(As)):
+            raise AssertionError('apply_theorem: too many prevs.')
 
         # First attempt to match type variables
         svars = th.prop.get_svars()
@@ -168,7 +175,8 @@ class apply_theorem_macro(Macro):
 
         # Check that all type variables are instantiated
         for stvar in th.prop.get_stvars():
-            assert stvar.name in inst.tyinst, "apply_theorem: unmatched type variable %s" % stvar
+            if not (stvar.name in inst.tyinst):
+                raise AssertionError('apply_theorem: unmatched type variable %s' % stvar)
 
         remain_svars = [t.subst_type(inst.tyinst) for t in svars if t.name not in inst]
         for v in reversed(remain_svars):
@@ -188,7 +196,8 @@ class accept_macro(Macro):
 
     def get_proof_term(self, args, pts):
         th_name, inst, hyps = args
-        assert len(pts) == 0, "accept_macro"
+        if not (len(pts) == 0):
+            raise AssertionError('accept_macro')
         pt = ProofTerm.theorem(th_name)
         if inst.tyinst:
             pt = pt.subst_type(inst.tyinst)
@@ -212,16 +221,17 @@ class simp_macro(Macro):
     def get_proof_term(self, args, pts):
         C = args
         cv_acc, current = simp_sweep(C)
-        assert cv_acc is not None and current != C, \
-            "simp_macro: nothing to simplify"
+        if not (cv_acc is not None and current != C):
+            raise AssertionError("simp_macro: nothing to simplify")
         pt = cv_acc.get_proof_term(C).symmetric()  # current = C
         if len(pts) == 0:
             # The result is reflexive: close with reflexivity.
-            assert pt.prop.lhs.is_equals() and pt.prop.lhs.lhs == pt.prop.lhs.rhs, \
-                "simp_macro: expected reflexive result"
+            if not (pt.prop.lhs.is_equals() and
+                    pt.prop.lhs.lhs == pt.prop.lhs.rhs):
+                raise AssertionError("simp_macro: expected reflexive result")
             return pt.equal_elim(refl(pt.prop.lhs.lhs))
-        assert len(pts) == 1 and pts[0].th.prop == current, \
-            "simp_macro: sweep mismatch"
+        if not (len(pts) == 1 and pts[0].th.prop == current):
+            raise AssertionError("simp_macro: sweep mismatch")
         return pt.equal_elim(pts[0])
 
 class unfold_macro(Macro):
@@ -240,10 +250,12 @@ class unfold_macro(Macro):
         cv = then_conv(top_conv(rewr_conv(th_name, sym=self.sym)), beta_norm_conv())
         pt = cv.get_proof_term(C).symmetric()
         if len(pts) == 0:
-            assert pt.prop.lhs.is_equals() and pt.prop.lhs.lhs == pt.prop.lhs.rhs, \
-                "unfold_macro: expected reflexive result"
+            if not (pt.prop.lhs.is_equals() and
+                    pt.prop.lhs.lhs == pt.prop.lhs.rhs):
+                raise AssertionError("unfold_macro: expected reflexive result")
             return pt.equal_elim(refl(pt.prop.lhs.lhs))
-        assert len(pts) == 1, "unfold_macro"
+        if len(pts) != 1:
+            raise AssertionError("unfold_macro")
         return pt.equal_elim(pts[0])
 
 class rewrite_goal_loc_macro(Macro):
@@ -263,10 +275,13 @@ class rewrite_goal_loc_macro(Macro):
                        beta_norm_conv())
         pt = cv.get_proof_term(C).symmetric()
         if len(pts) == 0:
-            assert pt.prop.lhs.is_equals() and pt.prop.lhs.lhs == pt.prop.lhs.rhs, \
-                "rewrite_goal_loc_macro: expected reflexive result"
+            if not (pt.prop.lhs.is_equals() and
+                    pt.prop.lhs.lhs == pt.prop.lhs.rhs):
+                raise AssertionError(
+                    "rewrite_goal_loc_macro: expected reflexive result")
             return pt.equal_elim(refl(pt.prop.lhs.lhs))
-        assert len(pts) == 1, "rewrite_goal_loc_macro"
+        if len(pts) != 1:
+            raise AssertionError("rewrite_goal_loc_macro")
         return pt.equal_elim(pts[0])
 
 class apply_induct_macro(Macro):
@@ -302,7 +317,8 @@ class apply_fact_macro(Macro):
 
     def get_proof_term(self, args, pts):
         if not self.with_inst:
-            assert len(pts) >= 2, "apply fact: too few prevs"
+            if not (len(pts) >= 2):
+                raise AssertionError('apply fact: too few prevs')
 
         pt, pt_prevs = pts[0], pts[1:]
 
@@ -310,10 +326,12 @@ class apply_fact_macro(Macro):
         new_names = get_forall_names(pt.prop)
 
         new_vars, As, C = strip_all_implies(pt.prop, new_names)
-        assert len(pt_prevs) <= len(As), "apply_fact: too many prevs"
+        if not (len(pt_prevs) <= len(As)):
+            raise AssertionError('apply_fact: too many prevs')
 
         if self.with_inst:
-            assert len(args) == len(new_names), "apply_fact_macro: wrong number of args."
+            if not (len(args) == len(new_names)):
+                raise AssertionError('apply_fact_macro: wrong number of args.')
             inst = Inst({nm: v for nm, v in zip(new_names, args)})
         else:
             inst = Inst()
@@ -360,8 +378,8 @@ class rewrite_goal_macro(Macro):
         self.limit = None
 
     def get_proof_term(self, args, pts):
-        assert isinstance(args, tuple) and len(args) == 2 and \
-               isinstance(args[0], str) and isinstance(args[1], Term), "rewrite_goal: signature"
+        if not (isinstance(args, tuple) and len(args) == 2 and isinstance(args[0], str) and isinstance(args[1], Term)):
+            raise AssertionError('rewrite_goal: signature')
 
         name, goal = args
         eq_pt = ProofTerm.theorem(name)
@@ -369,7 +387,8 @@ class rewrite_goal_macro(Macro):
         if len(pts) == len(eq_pt.assums):
             rewr_cv = rewr_conv(eq_pt, sym=self.sym, conds=pts)
         else:
-            assert len(pts) == len(eq_pt.assums) + 1, "rewrite_goal: wrong number of prevs"
+            if not (len(pts) == len(eq_pt.assums) + 1):
+                raise AssertionError('rewrite_goal: wrong number of prevs')
             rewr_cv = rewr_conv(eq_pt, sym=self.sym, conds=pts[1:])
 
         cv = then_conv(top_sweep_conv(rewr_cv), beta_norm_conv())
@@ -391,12 +410,14 @@ class rewrite_fact_macro(Macro):
         self.limit = None
 
     def get_proof_term(self, args, pts):
-        assert isinstance(args, str), "rewrite_fact_macro: signature"
+        if not (isinstance(args, str)):
+            raise AssertionError('rewrite_fact_macro: signature')
 
         th_name = args
         eq_pt = ProofTerm.theorem(th_name)
 
-        assert len(pts) == len(eq_pt.assums) + 1, "rewrite_fact_macro: signature"
+        if not (len(pts) == len(eq_pt.assums) + 1):
+            raise AssertionError('rewrite_fact_macro: signature')
 
         # Check rewriting using the theorem has an effect
         if not has_rewrite(th_name, pts[0].prop, sym=self.sym, conds=pts[1:]):
@@ -423,7 +444,8 @@ class rewrite_goal_with_prev_macro(Macro):
         self.limit = None
 
     def get_proof_term(self, args, pts):
-        assert isinstance(args, Term), "rewrite_goal_macro: signature"
+        if not (isinstance(args, Term)):
+            raise AssertionError('rewrite_goal_macro: signature')
 
         goal = args
         eq_pt = pts[0]
@@ -462,7 +484,8 @@ class rewrite_fact_with_prev_macro(Macro):
         self.limit = None
 
     def get_proof_term(self, args, pts):
-        assert len(pts) == 2, "rewrite_fact_with_prev"
+        if not (len(pts) == 2):
+            raise AssertionError('rewrite_fact_with_prev')
 
         eq_pt, pt = pts
 
@@ -472,14 +495,16 @@ class rewrite_fact_with_prev_macro(Macro):
         new_vars, eq_As, eq_C = strip_all_implies(eq_pt.prop, new_names)
 
         # First fact must be an equality
-        assert len(eq_As) == 0 and eq_C.is_equals(), "rewrite_fact_with_prev"
+        if not (len(eq_As) == 0 and eq_C.is_equals()):
+            raise AssertionError('rewrite_fact_with_prev')
 
         for new_var in new_vars:
             eq_pt = eq_pt.forall_elim(new_var)
 
         # Check rewriting using eq_pt has an effect
         cv1 = top_sweep_conv(rewr_conv(eq_pt))
-        assert not cv1.eval(pt.prop).is_reflexive(), "rewrite_fact_with_prev"
+        if cv1.eval(pt.prop).is_reflexive():
+            raise AssertionError('rewrite_fact_with_prev')
 
         cv = then_conv(cv1, beta_norm_conv())
         return pt.on_prop(cv)
@@ -492,8 +517,10 @@ class forall_elim_gen_macro(Macro):
         self.limit = None
 
     def get_proof_term(self, args, pts):
-        assert len(pts) == 1, "forall_elim_gen"
-        assert isinstance(args, Term), "forall_elim_gen"
+        if len(pts) != 1:
+            raise AssertionError("forall_elim_gen")
+        if not isinstance(args, Term):
+            raise AssertionError("forall_elim_gen")
         s = args  # term to instantiate
 
         pt = pts[0].forall_elim(s)
@@ -509,10 +536,13 @@ class eq_apply_macro(Macro):
         self.limit = None
 
     def get_proof_term(self, args, pts):
-        assert len(pts) == 1, "eq_apply"
-        assert isinstance(args, Term), "eq_apply"
+        if len(pts) != 1:
+            raise AssertionError("eq_apply")
+        if not isinstance(args, Term):
+            raise AssertionError("eq_apply")
         eq_pt = pts[0]
-        assert eq_pt.prop.is_equals(), "eq_apply: not an equality"
+        if not eq_pt.prop.is_equals():
+            raise AssertionError("eq_apply: not an equality")
 
         pt = eq_pt.combination(ProofTerm.reflexive(args))
         if pt.prop.beta_norm() != pt.prop:
@@ -527,12 +557,16 @@ class eq_abs_macro(Macro):
         self.limit = None
 
     def get_proof_term(self, args, pts):
-        assert args is None, "eq_abs"
-        assert len(pts) == 1, "eq_abs"
+        if args is not None:
+            raise AssertionError("eq_abs")
+        if len(pts) != 1:
+            raise AssertionError("eq_abs")
         pt = pts[0]
-        assert pt.prop.is_forall(), "eq_abs: not a forall"
+        if not pt.prop.is_forall():
+            raise AssertionError("eq_abs: not a forall")
         abs_body = pt.prop.arg
-        assert abs_body.body.is_equals(), "eq_abs: body is not an equality"
+        if not abs_body.body.is_equals():
+            raise AssertionError("eq_abs: body is not an equality")
 
         x = Var(abs_body.var_name, abs_body.var_T)
         pt = pt.forall_elim(x).abstraction(x)
@@ -558,7 +592,8 @@ class trivial_macro(Macro):
     def get_proof_term(self, args, pts):
         new_names = get_forall_names(args)
         vars, As, C = strip_all_implies(args, new_names)
-        assert C in As, "trivial_macro"
+        if C not in As:
+            raise AssertionError("trivial_macro")
 
         pt = ProofTerm.assume(C)
         for A in reversed(As):
@@ -591,7 +626,8 @@ class auto_close_macro(Macro):
         computes that instantiation (it owns both theorems), so the
         auto_close line itself stays argument-free and the specialization
         is recorded as visible subst_type / substitution primitive lines."""
-        assert len(pts) == 1, "auto_close_macro"
+        if len(pts) != 1:
+            raise AssertionError("auto_close_macro")
         pt = pts[0]
         if args:
             if args.tyinst:

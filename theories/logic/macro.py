@@ -54,7 +54,8 @@ def imp_conj_proof(goal, pts):
         elif t == true:
             return apply_theorem('true_i')
         else:
-            assert t in dct.keys(), 'imp_conj_macro'
+            if t not in dct.keys():
+                raise AssertionError('imp_conj_macro')
             return dct[t]
 
     A = goal.arg1
@@ -98,7 +99,8 @@ def imp_disj_proof(goal, pts):
             pt2 = traverse_A(t.arg)
             return apply_theorem('disj_e2', pt1, pt2)
         else:
-            assert t in pts_B, "imp_disj: %s not found in conclusion" % t
+            if t not in pts_B:
+                raise AssertionError("imp_disj: %s not found in conclusion" % t)
             return pts_B[t]
 
     triv = apply_theorem('trivial', inst=Inst(A=goal.arg))
@@ -140,7 +142,8 @@ def resolution_proof(arg, pts):
         if side is not None:
             break
 
-    assert side is not None, "resolution: literal not found"
+    if side is None:
+        raise AssertionError("resolution: literal not found")
 
     # If side is wrong, just swap:
     if side == 'right':

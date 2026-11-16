@@ -69,7 +69,8 @@ def _whole_prop_match(th_name: str, goal: Thm):
     # subst_type + substitution on check), keeping the proof area free
     # of raw primitive reference lines.
     pt = eval_macro('apply_theorem_inst', (th_name, inst), [])
-    assert pt.th.prop == goal.prop, "_whole_prop_match: instantiation mismatch"
+    if not (pt.th.prop == goal.prop):
+        raise AssertionError('_whole_prop_match: instantiation mismatch')
     return pt
 
 
@@ -83,7 +84,8 @@ def _backward_rule(th_name, goal, inst, prevs):
     """
     th = theory.get_theorem(th_name)
     As, C = th.assums, th.concl
-    assert len(prevs) <= len(As), "_backward_rule: too many previous facts"
+    if not (len(prevs) <= len(As)):
+        raise AssertionError('_backward_rule: too many previous facts')
     if inst is None:
         inst = Inst()
 
@@ -141,7 +143,8 @@ class rule(Tactic):
             th_name, inst = args
         else:
             th_name, inst = args, None
-        assert isinstance(th_name, str), "rule: theorem name must be a string"
+        if not (isinstance(th_name, str)):
+            raise AssertionError('rule: theorem name must be a string')
         if prevs is None:
             prevs = []
         return _backward_rule(th_name, goal, inst, prevs)
@@ -162,15 +165,13 @@ class resolve(Tactic):
     def get_proof_term(self, *, args=None, prevs=None):
         goal = prevs[0].th
         prevs = prevs[1:]
-        assert isinstance(args, str) and len(prevs) == 1, "resolve: type"
+        if not (isinstance(args, str) and len(prevs) == 1):
+            raise AssertionError('resolve: type')
         th_name = args
         th = theory.get_theorem(th_name)
 
-        assert (is_not(th.prop) or
-                (th.prop.is_implies() and th.prop.arg == false) or
-                (th.prop.is_equals() and th.prop.rhs == false)), \
-            "resolve: theorem %s is not a negation " \
-            "(accepted shapes: ~A, A --> false, A = false)" % th_name
+        if not (is_not(th.prop) or (th.prop.is_implies() and th.prop.arg == false) or (th.prop.is_equals() and th.prop.rhs == false)):
+            raise AssertionError('resolve: theorem %s is not a negation (accepted shapes: ~A, A --> false, A = false)' % th_name)
 
         # Matching against the fact is done in the macro.
         return eval_macro('resolve_theorem', (args, goal.prop), prevs)
@@ -209,11 +210,11 @@ class var_induct(Tactic):
         goal = prevs[0].th
         prevs = prevs[1:]
         th_name, var = args
-        assert not (goal.prop.is_forall() and
-                    goal.prop.arg.var_name == var.name), (
-            "var_induct: the goal starts with a forall binding the "
-            "induction variable %s; introduce it first, then apply "
-            "induction on the body." % var.name)
+        if goal.prop.is_forall() and goal.prop.arg.var_name == var.name:
+            raise AssertionError(
+                "var_induct: the goal starts with a forall binding the "
+                "induction variable %s; introduce it first, then apply "
+                "induction on the body." % var.name)
         P = Lambda(var, goal.prop)
         th = theory.get_theorem(th_name)
         f, th_args = th.concl.strip_comb()
@@ -244,10 +245,11 @@ class simp(Tactic):
     def get_proof_term(self, *, args=None, prevs=None):
         goal = prevs[0].th
         prevs = prevs[1:]
-        assert len(prevs) == 0, "simp"
+        if len(prevs) != 0:
+            raise AssertionError("simp")
         cv_acc, new_goal = simp_sweep(goal.prop)
-        assert cv_acc is not None and new_goal != goal.prop, \
-            "simp: nothing to simplify"
+        if not (cv_acc is not None and new_goal != goal.prop):
+            raise AssertionError("simp: nothing to simplify")
         if new_goal.is_equals() and new_goal.lhs == new_goal.rhs:
             return eval_macro('simp', goal.prop, [])
         return eval_macro('simp', goal.prop,
@@ -266,8 +268,8 @@ class rewrite_goal(Tactic):
         C = goal.prop
 
         # Check whether rewriting using the theorem has an effect
-        assert has_rewrite(th_name, C, sym=self.sym, conds=prevs), \
-            "rewrite: unable to apply theorem."
+        if not (has_rewrite(th_name, C, sym=self.sym, conds=prevs)):
+            raise AssertionError('rewrite: unable to apply theorem.')
 
         cv = then_conv(top_sweep_conv(rewr_conv(th_name, sym=self.sym, conds=prevs)),
                        beta_norm_conv())
@@ -282,7 +284,8 @@ class rewrite_goal(Tactic):
             return eval_macro(macro_name, args=(th_name, C), prevs=prevs)
         else:
             new_goal = Goal(new_goal, goal.hyps).sorry()
-            assert new_goal.prop != goal.prop, "rewrite: unable to apply theorem"
+            if not (new_goal.prop != goal.prop):
+                raise AssertionError('rewrite: unable to apply theorem')
             return eval_macro(macro_name, args=(th_name, C), prevs=[new_goal] + prevs)
 
 class rewrite_goal_with_conv(Tactic):
@@ -310,7 +313,8 @@ class rewrite_goal_with_prev(Tactic):
     def get_proof_term(self, *, args=None, prevs=None):
         goal = prevs[0].th
         prevs = prevs[1:]
-        assert isinstance(prevs, list) and len(prevs) == 1, "rewrite_goal_with_prev"
+        if not (isinstance(prevs, list) and len(prevs) == 1):
+            raise AssertionError('rewrite_goal_with_prev')
         pt = prevs[0]
         C = goal.prop
 
@@ -320,13 +324,15 @@ class rewrite_goal_with_prev(Tactic):
         new_vars, prev_As, prev_C = logic.strip_all_implies(pt.prop, new_names)
 
         # Fact used must be an equality
-        assert len(prev_As) == 0 and prev_C.is_equals(), "rewrite_goal_with_prev"
+        if not (len(prev_As) == 0 and prev_C.is_equals()):
+            raise AssertionError('rewrite_goal_with_prev')
 
         for new_var in new_vars:
             pt = pt.forall_elim(new_var)
 
         # Check whether rewriting using the theorem has an effect
-        assert has_rewrite(pt.th, C), "rewrite_goal_with_prev"
+        if not (has_rewrite(pt.th, C)):
+            raise AssertionError('rewrite_goal_with_prev')
 
         cv = then_conv(top_sweep_conv(rewr_conv(pt)),
                        beta_norm_conv())
@@ -343,13 +349,15 @@ class apply_prev(Tactic):
     def get_proof_term(self, *, args=None, prevs=None):
         goal = prevs[0].th
         prevs = prevs[1:]
-        assert isinstance(prevs, list) and len(prevs) >= 1, "apply_prev"
+        if not (isinstance(prevs, list) and len(prevs) >= 1):
+            raise AssertionError('apply_prev')
         pt, prev_pts = prevs[0], prevs[1:]
 
         # First, obtain the patterns
         new_names = logic.get_forall_names(pt.prop)
         new_vars, As, C = logic.strip_all_implies(pt.prop, new_names)
-        assert len(prev_pts) <= len(As), "apply_prev: too many prev_pts"
+        if not (len(prev_pts) <= len(As)):
+            raise AssertionError('apply_prev: too many prev_pts')
 
         if args is None:
             inst = Inst()
@@ -400,7 +408,8 @@ class cases(Tactic):
         if isinstance(args, tuple):
             case_expr, cases_thm = args
         else:
-            assert isinstance(args, Term), "cases"
+            if not isinstance(args, Term):
+                raise AssertionError("cases")
             case_expr = args
             cases_thm = 'classical_cases'
 
@@ -426,11 +435,13 @@ class datatype_cases(Tactic):
         if isinstance(args, tuple):
             case_expr, cases_thm = args
         else:
-            assert isinstance(args, Term), "datatype_cases"
+            if not isinstance(args, Term):
+                raise AssertionError("datatype_cases")
             case_expr = args
             case_T = case_expr.get_type()
-            assert isinstance(case_T, TConst) and not case_T.is_fun(), \
-                "datatype_cases: expression type is not a datatype"
+            if not (isinstance(case_T, TConst) and not case_T.is_fun()):
+                raise AssertionError(
+                    "datatype_cases: expression type is not a datatype")
             cases_thm = case_T.name + '_cases'
 
         th = theory.get_theorem(cases_thm)
@@ -466,16 +477,20 @@ class inst_exists_goal(Tactic):
         if isinstance(args, tuple):
             witness, exists_intro_thm = args
         else:
-            assert isinstance(args, Term), "inst_exists_goal"
+            if not isinstance(args, Term):
+                raise AssertionError("inst_exists_goal")
             witness = args
             exists_intro_thm = 'ex_i'
 
         C = goal.prop
-        assert is_exists(C), "inst_exists_goal: goal is not exists statement"
+        if not is_exists(C):
+            raise AssertionError(
+                "inst_exists_goal: goal is not exists statement")
         argT = witness.get_type()
-        assert C.arg.var_T == argT, "inst_exists_goal: incorrect type: expect %s, given %s" % (
-            str(C.arg.var_T), str(argT)
-        )
+        if C.arg.var_T != argT:
+            raise AssertionError(
+                "inst_exists_goal: incorrect type: expect %s, given %s" % (
+                    str(C.arg.var_T), str(argT)))
 
         # Apply ex_i backward via the shared helper (not a tactic call).
         return _backward_rule(exists_intro_thm, goal, Inst(P=C.arg, a=witness), [])
@@ -492,14 +507,17 @@ class unfold(Tactic):
     def get_proof_term(self, *, args=None, prevs=None):
         goal = prevs[0].th
         prevs = prevs[1:]
-        assert len(prevs) == 0, "unfold"
+        if len(prevs) != 0:
+            raise AssertionError("unfold")
         th_name = args
-        assert isinstance(th_name, str), "unfold"
+        if not isinstance(th_name, str):
+            raise AssertionError("unfold")
         theory.get_theorem(th_name)
         cv = then_conv(top_conv(rewr_conv(th_name, sym=self.sym)), beta_norm_conv())
         eq_th = cv.eval(goal.prop)
         new_goal = eq_th.prop.rhs
-        assert new_goal != goal.prop, "unfold: no effect"
+        if new_goal == goal.prop:
+            raise AssertionError("unfold: no effect")
         macro_name = 'unfold_sym' if self.sym else 'unfold'
         if new_goal.is_equals() and new_goal.lhs == new_goal.rhs:
             return eval_macro(macro_name, (th_name, goal.prop), [])
@@ -518,15 +536,18 @@ class rewrite_goal_loc(Tactic):
     def get_proof_term(self, *, args=None, prevs=None):
         goal = prevs[0].th
         prevs = prevs[1:]
-        assert len(prevs) == 0, "rewrite_goal_loc"
+        if len(prevs) != 0:
+            raise AssertionError("rewrite_goal_loc")
         th_name = args
-        assert isinstance(th_name, str), "rewrite_goal_loc"
+        if not isinstance(th_name, str):
+            raise AssertionError("rewrite_goal_loc")
         theory.get_theorem(th_name)
         cv = then_conv(loc_conv(self.loc, rewr_conv(th_name, sym=self.sym)),
                        beta_norm_conv())
         eq_th = cv.eval(goal.prop)
         new_goal = eq_th.prop.rhs
-        assert new_goal != goal.prop, "rewrite_goal_loc: no effect"
+        if new_goal == goal.prop:
+            raise AssertionError("rewrite_goal_loc: no effect")
         macro_name = 'rewrite_goal_loc_sym' if self.sym else 'rewrite_goal_loc'
         if new_goal.is_equals() and new_goal.lhs == new_goal.rhs:
             return eval_macro(macro_name, (th_name, self.loc, goal.prop), [])
@@ -574,7 +595,8 @@ class trans(Tactic):
         if not goal.prop.is_equals():
             raise TacticException('trans: goal is not an equality')
         u = args
-        assert isinstance(u, Term), "trans"
+        if not isinstance(u, Term):
+            raise AssertionError("trans")
         s, t = goal.prop.arg1, goal.prop.arg
         if u.get_type() != s.get_type():
             raise TacticException('trans: middle term has type %s, expect %s' % (
@@ -647,7 +669,8 @@ class accept(Tactic):
     def get_proof_term(self, *, args=None, prevs=None):
         goal = prevs[0].th
         prevs = prevs[1:]
-        assert isinstance(args, str), "accept: theorem name must be a string"
+        if not (isinstance(args, str)):
+            raise AssertionError('accept: theorem name must be a string')
         th_name = args
         try:
             return self._stripped_accept(th_name, goal)
@@ -728,10 +751,12 @@ class apply_theorem_forward(Tactic):
             th_name, user_inst, provided = args
         else:
             th_name, user_inst, provided = args, None, []
-        assert isinstance(th_name, str), "apply_theorem_forward"
+        if not (isinstance(th_name, str)):
+            raise AssertionError('apply_theorem_forward')
         th = theory.get_theorem(th_name)
         As, C = th.assums, th.concl
-        assert len(prevs) <= len(As), "apply_theorem_forward: too many prevs"
+        if not (len(prevs) <= len(As)):
+            raise AssertionError('apply_theorem_forward: too many prevs')
 
         # Forward matching (for param detection). Mirror rule's detection.
         inst_check = Inst() if user_inst is None else user_inst
@@ -763,8 +788,10 @@ class rewrite_fact_forward(Tactic):
     def get_proof_term(self, *, args=None, prevs=None):
         if prevs is None:
             prevs = []
-        assert isinstance(args, str), "rewrite_fact_forward"
-        assert len(prevs) >= 1, "rewrite_fact_forward: need a fact to rewrite"
+        if not (isinstance(args, str)):
+            raise AssertionError('rewrite_fact_forward')
+        if not (len(prevs) >= 1):
+            raise AssertionError('rewrite_fact_forward: need a fact to rewrite')
         # Reasoning: does the theorem actually rewrite the fact?
         if not has_rewrite(args, prevs[0].prop, sym=self.sym, conds=prevs[1:]):
             raise InvalidDerivationException("rewrite_fact using %s" % args)
@@ -782,12 +809,14 @@ class apply_fact_forward(Tactic):
     def get_proof_term(self, *, args=None, prevs=None):
         if prevs is None:
             prevs = []
-        assert len(prevs) >= 2, "apply_fact_forward: too few prevs"
+        if not (len(prevs) >= 2):
+            raise AssertionError('apply_fact_forward: too few prevs')
         pt_fact = prevs[0]
         pt_prevs = prevs[1:]
         new_names = logic.get_forall_names(pt_fact.prop)
         new_vars, As, C = logic.strip_all_implies(pt_fact.prop, new_names)
-        assert len(pt_prevs) <= len(As), "apply_fact_forward: too many prevs"
+        if not (len(pt_prevs) <= len(As)):
+            raise AssertionError('apply_fact_forward: too many prevs')
         # Forward matching (mirror the macro).
         inst = Inst()
         for idx, pt_prev in enumerate(pt_prevs):
@@ -808,11 +837,13 @@ class rewrite_fact_with_prev_forward(Tactic):
     def get_proof_term(self, *, args=None, prevs=None):
         if prevs is None:
             prevs = []
-        assert len(prevs) == 2, "rewrite_fact_with_prev_forward"
+        if not (len(prevs) == 2):
+            raise AssertionError('rewrite_fact_with_prev_forward')
         eq_pt, pt = prevs[0], prevs[1]
         new_names = logic.get_forall_names(eq_pt.prop)
         new_vars, eq_As, eq_C = logic.strip_all_implies(eq_pt.prop, new_names)
-        assert len(eq_As) == 0 and eq_C.is_equals(), "rewrite_fact_with_prev_forward"
+        if not (len(eq_As) == 0 and eq_C.is_equals()):
+            raise AssertionError('rewrite_fact_with_prev_forward')
         # forall_elim the equality (instantiate its forall vars)
         for new_var in new_vars:
             eq_pt = eq_pt.forall_elim(new_var)
@@ -832,7 +863,10 @@ class forall_elim_forward(Tactic):
     def get_proof_term(self, *, args=None, prevs=None):
         if prevs is None:
             prevs = []
-        assert len(prevs) == 1, "forall_elim_forward"
-        assert isinstance(args, Term), "forall_elim_forward"
-        assert prevs[0].prop.is_forall(), "forall_elim_forward: fact is not forall"
+        if len(prevs) != 1:
+            raise AssertionError("forall_elim_forward")
+        if not isinstance(args, Term):
+            raise AssertionError("forall_elim_forward")
+        if not prevs[0].prop.is_forall():
+            raise AssertionError("forall_elim_forward: fact is not forall")
         return eval_macro('forall_elim_gen', args, prevs)

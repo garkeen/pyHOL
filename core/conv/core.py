@@ -297,7 +297,10 @@ class top_conv(Conv):
         self.cvs = []
         for cv in cvs:
             if isinstance(cv, tuple):
-                assert len(cv) == 2 and isinstance(cv[0], str) and isinstance(cv[1], str)
+                if not (len(cv) == 2 and isinstance(cv[0], str)
+                        and isinstance(cv[1], str)):
+                    raise AssertionError(
+                        "top_conv: expected a (name, 'sym') tuple, got %r" % (cv,))
                 if cv[1] == 'sym':
                     cv = rewr_conv(cv[0], sym=True)
                 else:
@@ -404,7 +407,8 @@ class rewr_conv(Conv):
 
         # The conclusion of eq_pt should be an equality, and the number of
         # assumptions in eq_pt should match number of conditions.
-        assert self.C.is_equals(), "rewr_conv: theorem is not an equality."
+        if not self.C.is_equals():
+            raise AssertionError("rewr_conv: theorem is not an equality.")
         if len(self.As) != len(self.conds):
             raise ConvException("rewr_conv: number of conds does not agree")
 
@@ -434,7 +438,8 @@ class rewr_conv(Conv):
         if self.sym:
             pt = pt.symmetric()
 
-        assert pt.th.is_equals(), "rewr_conv: wrong result."
+        if not pt.th.is_equals():
+            raise AssertionError("rewr_conv: wrong result.")
 
         if not matcher.is_fo_pattern(self.eq_pt.prop):
             pt = pt.on_prop(beta_norm_conv())
@@ -442,7 +447,10 @@ class rewr_conv(Conv):
         if pt.th.prop.lhs != t:
             pt = pt.on_prop(eta_conv())
 
-        assert pt.th.prop.lhs == t, "rewr_conv: wrong result. Expected %s, got %s" % (str(t), str(pt.th.prop.lhs))
+        if pt.th.prop.lhs != t:
+            raise AssertionError(
+                "rewr_conv: wrong result. Expected %s, got %s"
+                % (str(t), str(pt.th.prop.lhs)))
         return pt
 
 class replace_conv(Conv):

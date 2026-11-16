@@ -49,8 +49,9 @@ class Z3Macro(Macro):
         if not backend.z3_loaded:
             raise RuntimeError("Z3 is not installed")
         assms = [prev.prop for prev in prevs]
-        if backend.check_z3:
-            assert backend.solve(Implies(*(assms + [args]))), "Z3: not solved."
+        if backend.check_z3 and not backend.solve(Implies(*(assms + [args]))):
+            raise AssertionError(
+                "Z3: not solved. oracle 守卫失败：目标未被求解器确认")
 
         return oracle_thm(self.name, args, *(th.hyps for th in prevs))
 

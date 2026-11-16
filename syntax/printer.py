@@ -84,7 +84,8 @@ def print_extensions(exts):
 def print_type_constr(constr):
     """Print a given type constructor."""
     argsT, _ = constr['type'].strip_type()
-    assert len(argsT) == len(constr['args']), "print_type_constr: unexpected number of args."
+    if len(argsT) != len(constr['args']):
+        raise AssertionError("print_type_constr: unexpected number of args. Expected %d, got %d" % (len(argsT), len(constr['args'])))
     res = pprint.N(constr['name'])
     for i, arg in enumerate(constr['args']):
         res += pprint.N(' (' + arg + ' :: ') + print_type(argsT[i]) + pprint.N(')')

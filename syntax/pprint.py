@@ -731,7 +731,8 @@ def print_ast(ast):
             add_normal('(')
             rec(ast.f)
             add_normal(')(')
-            assert len(ast.upds) > 0
+            if len(ast.upds) <= 0:
+                raise AssertionError("print_ast: fun_upd expects at least one update, got %d" % len(ast.upds))
             rec(ast.upds[0][0])
             add_normal(' := ')
             rec(ast.upds[0][1])

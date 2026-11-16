@@ -253,7 +253,8 @@ class Term:
         """
         if self is other:
             return True
-        assert isinstance(other, Term), "cannot compare Term with %s" % str(type(other))
+        if not isinstance(other, Term):
+            raise AssertionError("cannot compare Term with %s" % str(type(other)))
 
         if self._id == other._id:
             return True
@@ -579,12 +580,14 @@ class Term:
 
     @property
     def lhs(self) -> Term:
-        assert self.is_equals(), "lhs: not an equality."
+        if not self.is_equals():
+            raise AssertionError("lhs: not an equality.")
         return self.arg1
 
     @property
     def rhs(self) -> Term:
-        assert self.is_equals(), "rhs: not an equality."
+        if not self.is_equals():
+            raise AssertionError("rhs: not an equality.")
         return self.arg
 
     def incr_boundvars(self, inc):
@@ -816,7 +819,8 @@ class Term:
         in the body.
 
         """
-        assert self.is_abs(), 'dest_abs'
+        if not self.is_abs():
+            raise AssertionError('dest_abs')
         var_names = [v.name for v in self.body.get_vars()]
         if var_name is None:
             var_name = self.var_name

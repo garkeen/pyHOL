@@ -41,13 +41,15 @@ class intros_macro(Macro):
         self.limit = None
 
     def get_proof_term(self, args, pts):
-        assert len(pts) >= 1, "bootstrap intros_macro"
+        if not (len(pts) >= 1):
+            raise AssertionError("bootstrap intros_macro")
         pt = pts[-1]
         for prev in reversed(pts[:-1]):
             # Each prev proves an assumption A_i.
-            assert prev.th.hyps == (prev.th.prop,), \
-                ("bootstrap intros_macro: prev must be a bare assumption, "
-                 "got %s" % prev.th)
+            if prev.th.hyps != (prev.th.prop,):
+                raise AssertionError(
+                    "bootstrap intros_macro: prev must be a bare assumption, "
+                    "got %s" % prev.th)
             pt = pt.implies_intr(prev.th.prop)
         return pt
 
@@ -69,14 +71,17 @@ class trivial_macro(Macro):
     def get_proof_term(self, args, pts):
         prop = args
         As, C = prop.strip_implies()
-        assert C in As, "bootstrap trivial_macro: %s not among assumptions" % C
+        if C not in As:
+            raise AssertionError(
+                "bootstrap trivial_macro: %s not among assumptions" % C)
         pt = ProofTerm.assume(C)
         for A in reversed(As):
             pt = pt.implies_intr(A)
         return pt
 
     def expand(self, prefix, args, prevs):
-        assert not prevs, "bootstrap trivial_macro takes no prevs"
+        if prevs:
+            raise AssertionError("bootstrap trivial_macro takes no prevs")
         return self.get_proof_term(args, []).export(prefix)
 
 

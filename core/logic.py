@@ -25,7 +25,8 @@ def mk_exists1(x, body):
     the term ?!x. P.
 
     """
-    assert x.is_var(), "mk_exists1"
+    if not x.is_var():
+        raise AssertionError("mk_exists1")
     exists1_t = Const("exists1", TFun(TFun(x.T, BoolType), BoolType))
     return exists1_t(Lambda(x, body))
 
@@ -34,7 +35,8 @@ def mk_the(x, body):
     the term THE x. P.
 
     """
-    assert x.is_var(), "mk_the"
+    if not x.is_var():
+        raise AssertionError("mk_the")
     the_t = Const("The", TFun(TFun(x.T, BoolType), x.T))
     return the_t(Lambda(x, body))
 
@@ -43,7 +45,8 @@ def mk_some(x, body):
     the term SOME x. P.
 
     """
-    assert x.is_var(), "mk_some"
+    if not x.is_var():
+        raise AssertionError("mk_some")
     some_t = Const("Some", TFun(TFun(x.T, BoolType), x.T))
     return some_t(Lambda(x, body))
 
@@ -88,8 +91,10 @@ def strip_all_implies(t, names, svar=True):
 
     """
     if t.is_forall():
-        assert len(names) > 0, "strip_all_implies: not enough names input."
-        assert isinstance(names[0], str), "strip_all_implies: names must be strings."
+        if len(names) == 0:
+            raise AssertionError("strip_all_implies: not enough names input.")
+        if not isinstance(names[0], str):
+            raise AssertionError("strip_all_implies: names must be strings.")
         if svar:
             v = SVar(names[0], t.arg.var_T)
         else:
@@ -97,7 +102,8 @@ def strip_all_implies(t, names, svar=True):
         vars, As, C = strip_all_implies(t.arg.subst_bound(v), names[1:], svar=svar)
         return ([v] + vars, As, C)
     else:
-        assert len(names) == 0, "strip_all_implies: too many names input."
+        if len(names) != 0:
+            raise AssertionError("strip_all_implies: too many names input.")
         As, C = t.strip_implies()
         return ([], As, C)
 
@@ -111,7 +117,8 @@ def strip_exists(t, names):
 
     """
     if is_exists(t) and len(names) > 0:
-        assert isinstance(names[0], str), "strip_exists: names must be strings."
+        if not isinstance(names[0], str):
+            raise AssertionError("strip_exists: names must be strings.")
         v = Var(names[0], t.arg.var_T)
         vars, body = strip_exists(t.arg.subst_bound(v), names[1:])
         return ([v] + vars, body)

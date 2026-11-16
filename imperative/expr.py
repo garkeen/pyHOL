@@ -144,14 +144,17 @@ class Op(Expr):
         self.op = op
 
         if len(args) == 1:
-            assert op in ["-", "~"]
+            if op not in ["-", "~"]:
+                raise AssertionError("Op: unary operator must be '-' or '~', got %r" % (op,))
         else:
-            assert len(args) == 2
-            assert op in [
+            if len(args) != 2:
+                raise AssertionError("Op: expected 1 or 2 arguments, got %d" % len(args))
+            if op not in [
                 "+", "-", "*",  # arithmetic
                 "==", "!=", "<=", "<", ">=", ">",  # comparison
                 "&", "|", "-->", "<-->",  # boolean
-            ]
+            ]:
+                raise AssertionError("Op: unknown binary operator %r" % (op,))
 
         self.args = list(args)
 

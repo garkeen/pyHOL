@@ -236,7 +236,9 @@ def _first_order_match(pat, t, inst):
                                 # Otherwise, perform the abstraction.
                                 inst_t = Lambda(v, inst_t)
                         else:
-                            assert v.name in inst
+                            if v.name not in inst:
+                                raise AssertionError(
+                                    "matcher: variable %s is not instantiated" % v.name)
                             inst_v = inst[v.name]
                             if inst_t.is_comb() and inst_t.arg == inst_v and not find_term(inst_t.fun, inst_v):
                                 inst_t = inst_t.fun

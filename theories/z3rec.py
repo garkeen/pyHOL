@@ -16,7 +16,7 @@ from kernel.term import *
 from syntax.numeral import *  # noqa: F401,F403  (numeral sugar moved out of kernel)
 from syntax.logicops import *  # noqa: F401,F403  (logic sugar moved out of kernel)
 from kernel.proofterm import ProofTerm, refl, eval_macro
-from kernel.thm import Thm
+from kernel.thm import Thm, InvalidDerivationException
 from kernel.macro import Macro
 from kernel.theory import verify, register_macro
 from kernel import theory
@@ -117,7 +117,8 @@ SCHEMATIC_EXTRA = [
 
 class Z3Term:
     def __init__(self, t):
-        assert isinstance(t, z3.AstRef), "%s is not z3 term!" % str(t)
+        if not isinstance(t, z3.AstRef):
+            raise AssertionError("%s is not z3 term!" % str(t))
         self.t = t
 
     def __eq__(self, value):
@@ -194,7 +195,8 @@ def solve_cnf(F):
     encode_pt = tseitin.encode(Not(F), conj_norm)
     cnf = tseitin.convert_cnf(encode_pt.prop)
     res, proof = sat.solve_cnf(cnf)
-    assert res == 'unsatisfiable', 'solve_cnf: statement is not provable'
+    if res != 'unsatisfiable':
+        raise RuntimeError('solve_cnf: statement is not provable')
     
     # Perform the resolution steps
     clause_pts = [ProofTerm.assume(clause) for clause in strip_conj(encode_pt.prop)]
@@ -206,7 +208,8 @@ def solve_cnf(F):
         clause_pts.append(pt)
 
     contra_pt = clause_pts[-1]
-    assert contra_pt.prop == false
+    if contra_pt.prop != false:
+        raise ValueError('solve_cnf: resolution did not derive false')
     
     # Show contradiction from ~F and definitions of new variables
     pt1, pt2 = encode_pt, contra_pt
@@ -504,7 +507,10 @@ def monotonicity(pts, concl):
     else:
         eq_prop = concl # f x1 x2 ... xk ~ f y1 y2 ... yk
         eq_hyps = pts
-        assert eq_prop.lhs.head == eq_prop.rhs.head
+        if eq_prop.lhs.head != eq_prop.rhs.head:
+            raise InvalidDerivationException(
+                'monotonicity: head mismatch: %s != %s'
+                % (str(eq_prop.lhs.head), str(eq_prop.rhs.head)))
         head = eq_prop.lhs.head
         if head.name == "disj":
             head_arity = len(strip_disj(concl.lhs))
@@ -1427,7 +1433,9 @@ def not_or_elim(arg1, arg2):
             return pt_r.on_prop(try_conv(rewr_conv('double_neg')))
         else:
             pt = pt_r
-    assert pt.prop == disj
+    if pt.prop != disj:
+        raise AssertionError(
+            "not_or_elim: expected %s, got %s" % (disj, pt.prop))
     return pt.on_prop(try_conv(rewr_conv('double_neg')))
 
 def double_neg(pt):
@@ -1458,9 +1466,9 @@ def beta_norm_lambda_eq(pt):
     Suppose pt is: ⊢ (λx. p)(x) <--> (λy. q)(y)
     return a proofterm: ⊢ p x <--> q y
     """
-    assert isinstance(pt, ProofTerm) and pt.prop.is_equals() and\
-        pt.prop.lhs.head.is_abs() and pt.prop.rhs.head.is_abs(), \
-        "Invalid ProofTerm: %s" % str(pt)
+    if not (isinstance(pt, ProofTerm) and pt.prop.is_equals() and
+            pt.prop.lhs.head.is_abs() and pt.prop.rhs.head.is_abs()):
+        raise AssertionError("Invalid ProofTerm: %s" % str(pt))
     lhs, rhs = pt.prop.lhs, pt.prop.rhs
     pt_lhs = ProofTerm.beta_conv(lhs).symmetric()
     pt_rhs = ProofTerm.beta_conv(rhs)
@@ -1616,7 +1624,8 @@ def unit_resolution(pt1, pts, concl, z3terms):
                 side = 'left'
                 break
         
-        assert side is not None, 'literal not found'
+        if side is None:
+            raise AssertionError('unit_resolution: literal not found')
 
         resolved_literal = disj1[j]
 

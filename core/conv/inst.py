@@ -35,7 +35,8 @@ def inst_theorem(th_name, *pts, inst=None):
     """
     th = theory.get_theorem(th_name)
     As, C = th.prop.strip_implies()
-    assert len(pts) <= len(As), "inst_theorem: too many prevs"
+    if len(pts) > len(As):
+        raise AssertionError("inst_theorem: too many prevs")
 
     if inst is None:
         inst = Inst()
@@ -50,8 +51,9 @@ def inst_theorem(th_name, *pts, inst=None):
     inst = matcher.first_order_match_list(pats, ts, inst)
 
     for stvar in th.prop.get_stvars():
-        assert stvar.name in inst.tyinst, \
-            "inst_theorem: unmatched type variable %s" % stvar
+        if stvar.name not in inst.tyinst:
+            raise AssertionError(
+                "inst_theorem: unmatched type variable %s" % stvar)
 
     pt = ProofTerm.theorem(th_name)
     pt = pt.subst_type(inst.tyinst).substitution(inst)

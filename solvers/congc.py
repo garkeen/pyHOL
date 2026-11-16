@@ -101,7 +101,8 @@ class CongClosure:
 
     def add_var(self, s):
         """Add new variable."""
-        assert isinstance(s, str)
+        if not isinstance(s, str):
+            raise AssertionError("add_var: expect a string, got %r" % (s,))
         if s not in self.rep:
             self.rep[s] = s
             self.class_list[s] = [s]
@@ -114,7 +115,8 @@ class CongClosure:
         of strings (for f(s1, s2)). t must be a string.
 
         """
-        assert isinstance(t, str)
+        if not isinstance(t, str):
+            raise AssertionError("merge: expect t to be a string, got %r" % (t,))
         self.add_var(t)
         self.comb_class_list_current = False
         if isinstance(s, str):
@@ -125,7 +127,8 @@ class CongClosure:
         else:
             # Merge f(a1, a2) = t
             a1, a2 = s
-            assert isinstance(a1, str) and isinstance(a2, str)
+            if not (isinstance(a1, str) and isinstance(a2, str)):
+                raise AssertionError("merge: expect a pair of strings, got %r and %r" % (a1, a2))
             self.add_var(a1)
             self.add_var(a2)
             self.comb_eqs.append((s, t))
@@ -229,7 +232,8 @@ class CongClosure:
         s_path = self._path_to_root(s)
         t_path = self._path_to_root(t)
 
-        assert s_path[-1][0] == t_path[-1][0], "explain: s and t are not in the same tree"
+        if s_path[-1][0] != t_path[-1][0]:
+            raise AssertionError("explain: s and t are not in the same tree. Roots are %r and %r" % (s_path[-1][0], t_path[-1][0]))
 
         # Traverse back. pos is the number of nodes from the root.
         pos = 1
@@ -261,7 +265,8 @@ class CongClosure:
 
     def test(self, t1, t2):
         """Test whether t1 is equal to t2."""
-        assert isinstance(t1, str) and isinstance(t2, str)
+        if not (isinstance(t1, str) and isinstance(t2, str)):
+            raise AssertionError("test: expect two strings, got %r and %r" % (t1, t2))
         return self.rep[t1] == self.rep[t2]
 
     def _compute_comb_class(self):
@@ -295,7 +300,8 @@ class CongClosure:
         - Each value is a representative.
         
         """
-        assert isinstance(t, str)
+        if not isinstance(t, str):
+            raise AssertionError("ematch: expect t to be a string, got %r" % (t,))
         if not self.comb_class_list_current:
             self._compute_comb_class()
 
@@ -370,7 +376,8 @@ class CongClosureHOL:
 
     def add_const(self, t):
         """Add a new constant representing t."""
-        assert t not in self.rev_index, "add_atomic_term: t already exists."
+        if t in self.rev_index:
+            raise AssertionError("add_atomic_term: t already exists. Got %r" % (t,))
         self.num_consts += 1
         new_var = "s" + str(self.num_consts)
         self.index[new_var] = t
@@ -463,7 +470,8 @@ class CongClosureHOL:
                     pt = pt.transitive(eq_pt)
                     cur_pos = b
                 else:
-                    assert b == cur_pos
+                    if b != cur_pos:
+                        raise AssertionError("explain: expected b == cur_pos, got b=%r and cur_pos=%r" % (b, cur_pos))
                     pt = pt.transitive(pt, eq_pt.symmetric())
                     cur_pos = a
 
@@ -505,7 +513,8 @@ class CongClosureHOL:
         def convert_raw_inst(raw_inst):
             res = dict()
             for k, v in raw_inst.items():
-                assert k.startswith('?') and v in self.index
+                if not (k.startswith('?') and v in self.index):
+                    raise AssertionError("ematch: expected a '?'-prefixed variable and an indexed value, got %r and %r" % (k, v))
                 res[k[1:]] = self.index[v]
             return res
 

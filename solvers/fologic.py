@@ -96,7 +96,8 @@ def simplify(fm):
     elif is_conj(fm) or is_disj(fm) or fm.is_implies() or fm.is_equals():
         return simplify1(fm.head(simplify(fm.arg1), simplify(fm.arg)))
     elif fm.is_forall() or is_exists(fm):
-        assert fm.arg.is_abs()
+        if not fm.arg.is_abs():
+            raise AssertionError("simplify: expected fm.arg to be an abstraction, got %r" % (fm.arg,))
         return simplify1(fm.fun(Abs(fm.arg.var_name, fm.arg.var_T, simplify(fm.arg.body))))
     else:
         return fm
@@ -126,15 +127,18 @@ def nnf(fm):
             return Or(And(nnf(p.arg1), nnf(Not(p.arg))),
                       And(nnf(Not(p.arg1)), nnf(p.arg)))
         elif p.is_forall():
-            assert p.arg.is_abs()
+            if not p.arg.is_abs():
+                raise AssertionError("nnf: expected p.arg to be an abstraction, got %r" % (p.arg,))
             return exists(p.arg.var_T)(Abs(p.arg.var_name, p.arg.var_T, nnf(Not(p.arg.body))))
         elif is_exists(p):
-            assert p.arg.is_abs()
+            if not p.arg.is_abs():
+                raise AssertionError("nnf: expected p.arg to be an abstraction, got %r" % (p.arg,))
             return term.forall(p.arg.var_T)(Abs(p.arg.var_name, p.arg.var_T, nnf(Not(p.arg.body))))
         else:
             return fm
     elif fm.is_forall() or is_exists(fm):
-        assert fm.arg.is_abs()
+        if not fm.arg.is_abs():
+            raise AssertionError("nnf: expected fm.arg to be an abstraction, got %r" % (fm.arg,))
         return fm.fun(Abs(fm.arg.var_name, fm.arg.var_T, nnf(fm.arg.body)))
     else:
         return fm

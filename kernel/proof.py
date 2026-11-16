@@ -144,7 +144,8 @@ class ProofItem():
     def get_sorrys(self) -> List[Thm]:
         """Return the list of gaps in the item (including subproofs)."""
         if self.rule == 'sorry':
-            assert self.subproof is None
+            if self.subproof is not None:
+                raise AssertionError("get_sorrys: expect a sorry item to have no subproof, got item %r" % (self.id,))
             return [self.th]
         
         if self.subproof:

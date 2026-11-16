@@ -115,7 +115,8 @@ class HoareTransformer(Transformer):
         return expr.ITE(cond, e1, e2)
 
     def fun_expr(self, fname, *args):
-        assert fname in expr.global_fnames, "Function %s not found" % fname
+        if fname not in expr.global_fnames:
+            raise AssertionError("Function %s not found" % fname)
         return expr.Fun(fname, *args)
 
     def expr_cond(self, e):

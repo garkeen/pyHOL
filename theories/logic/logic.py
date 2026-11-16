@@ -57,7 +57,8 @@ class norm_conj_assoc(Conv):
             return all_conv().get_proof_term(t)
 
 def conj_thms(*pts):
-    assert len(pts) > 0, 'conj_thms: input list is empty.'
+    if len(pts) <= 0:
+        raise AssertionError('conj_thms: input list is empty.')
     if len(pts) == 1:
         return pts[0]
     else:

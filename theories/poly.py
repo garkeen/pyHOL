@@ -47,10 +47,11 @@ class Monomial:
         (2, ((x, 2), (y, 1))) -> 2 * x^2 * y
 
         """
-        assert isinstance(coeff, (int, Fraction))
-        assert all(isinstance(factor, Iterable) and len(factor) == 2 and \
-            isinstance(factor[1], int) for factor in factors), \
-            "Unexpected argument for factors: %s" % str(factors)
+        if not isinstance(coeff, (int, Fraction)):
+            raise AssertionError("Monomial: expect coeff to be an int or Fraction, got %r" % (coeff,))
+        if not all(isinstance(factor, Iterable) and len(factor) == 2 and \
+            isinstance(factor[1], int) for factor in factors):
+            raise AssertionError("Unexpected argument for factors: %s" % str(factors))
         self.coeff = coeff
         self.factors = collect_pairs(factors)
 
@@ -105,7 +106,8 @@ class Monomial:
         return len(self.factors) == 0
 
     def get_constant(self):
-        assert self.is_constant()
+        if not self.is_constant():
+            raise AssertionError("get_constant: expect a constant monomial, got factors %r" % (self.factors,))
         return self.coeff
 
 
@@ -113,7 +115,8 @@ class Polynomial:
     """Represents a polynomial."""
     def __init__(self, monomials):
         monomials = tuple(monomials)
-        assert all(isinstance(mono, Monomial) for mono in monomials)
+        if not all(isinstance(mono, Monomial) for mono in monomials):
+            raise AssertionError("Polynomial: expect monomials to be Monomial, got %r" % (monomials,))
         ts = collect_pairs((mono.factors, mono.coeff) for mono in monomials)
         self.monomials = tuple(Monomial(coeff, factor) for factor, coeff in ts)
 
@@ -145,7 +148,8 @@ class Polynomial:
         return Polynomial(m1 * m2 for m1 in self.monomials for m2 in other.monomials)
 
     def __pow__(self, other):
-        assert isinstance(other, int) and other >= 0
+        if not (isinstance(other, int) and other >= 0):
+            raise AssertionError("Polynomial.__pow__: expect a non-negative integer exponent, got %r" % (other,))
         if other == 0:
             return Polynomial([Monomial(1, [])])
 
@@ -178,7 +182,8 @@ def singleton(s):
 
 def constant(c):
     """Polynomial for c (numerical constant)."""
-    assert isinstance(c, (int, Fraction))
+    if not isinstance(c, (int, Fraction)):
+        raise AssertionError("constant: expect an int or Fraction, got %r" % (c,))
     if isinstance(c, Fraction) and c.denominator == 1:
         return Polynomial([Monomial(c.numerator, tuple())])
     else:

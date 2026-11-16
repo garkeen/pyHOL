@@ -114,7 +114,8 @@ def solve_cnf(cnf, *, debug=False):
             has_resolution = False
             for lit in clause:
                 name, val = lit
-                assert name in assigns and val != assigns[name][0]
+                if not (name in assigns and val != assigns[name][0]):
+                    raise AssertionError("analyze_conflict: expected %r to be assigned the opposite of %r" % (name, val))
                 _, is_decide, level, propagate_id = assigns[name]
                 if not is_decide:
                     has_resolution = True

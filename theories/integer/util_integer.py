@@ -59,7 +59,8 @@ def strip_times_full(t):
 
 def dest_times(t):
     """Destruct a multiplication term into (left, right)."""
-    assert t.is_times(), "dest_times"
+    if not t.is_times():
+        raise AssertionError("dest_times: expect a multiplication term, got %r" % (t,))
     return t.arg1, t.arg
 
 def compare_atom(t1, t2):

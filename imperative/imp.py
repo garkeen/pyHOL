@@ -121,7 +121,8 @@ class eval_Sem_macro(Macro):
         self.limit = 'sem_assign_v'
 
     def can_eval(self, goal):
-        assert isinstance(goal, Term), "eval_Sem_macro"
+        if not isinstance(goal, Term):
+            raise AssertionError("eval_Sem_macro: expect a Term goal, got %r" % (goal,))
         f, (com, st, st2) = goal.strip_comb()
         try:
             pt = eval_Sem(com, st)
@@ -130,10 +131,12 @@ class eval_Sem_macro(Macro):
         return st2 == pt.prop.arg        
 
     def get_proof_term(self, args, pts):
-        assert len(pts) == 0, "eval_Sem_macro"
+        if len(pts) != 0:
+            raise AssertionError("eval_Sem_macro: expect no premises, got %d" % len(pts))
         f, (com, st, st2) = args.strip_comb()
         pt = eval_Sem(com, st)
-        assert st2 == pt.prop.arg, "eval_Sem_macro: wrong result."
+        if st2 != pt.prop.arg:
+            raise AssertionError("eval_Sem_macro: wrong result. Expected %r, got %r" % (st2, pt.prop.arg))
         return pt
 
 
@@ -225,7 +228,8 @@ class vcg_macro(Macro):
         self.limit = 'while_rule'
 
     def get_proof_term(self, goal, pts):
-        assert goal.is_comb("valid", 3), "vcg_macro"
+        if not goal.is_comb("valid", 3):
+            raise AssertionError("vcg_macro: expect a valid goal with 3 arguments, got %r" % (goal,))
         P, c, Q = goal.args
 
         # Obtain the theorem [...] |- Valid P c Q
@@ -240,7 +244,8 @@ class vcg_tactic(Tactic):
     def get_proof_term(self, *, args=None, prevs=None):
         goal = prevs[0].th
         prevs = prevs[1:]
-        assert goal.prop.is_comb("valid", 3), "vcg_tactic"
+        if not goal.prop.is_comb("valid", 3):
+            raise AssertionError("vcg_tactic: expect a valid goal with 3 arguments, got %r" % (goal.prop,))
         P, c, Q = goal.prop.args
 
         T = Q.get_type().domain_type()
@@ -276,7 +281,8 @@ def vcg_solve(goal):
     solves the verification conditions using SMT.
     
     """
-    assert goal.is_comb("valid", 3), "vcg_solve"
+    if not goal.is_comb("valid", 3):
+        raise AssertionError("vcg_solve: expect a valid goal with 3 arguments, got %r" % (goal,))
     P, c, Q = goal.args
 
     T = Q.get_type().domain_type()

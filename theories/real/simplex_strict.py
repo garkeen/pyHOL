@@ -38,12 +38,16 @@ delta = Var("δ", RealType)
 
 class Pair:
     def __init__(self, x, y=0):
-        assert isinstance(x, (int, Fraction)) or x in (math.inf, -math.inf)
+        if not (isinstance(x, (int, Fraction)) or x in (math.inf, -math.inf)):
+            raise AssertionError(
+                "Pair: expected an int, Fraction or infinity, got %s" % type(x).__name__)
         if x not in (math.inf, -math.inf):
             self.x = Fraction(x)
         else:
             self.x = x
-        assert isinstance(y, (int, Fraction))
+        if not isinstance(y, (int, Fraction)):
+            raise AssertionError(
+                "Pair: expected an int or Fraction delta, got %s" % type(y).__name__)
         self.y = Fraction(y)
 
     def __repr__(self):
@@ -65,45 +69,65 @@ class Pair:
                 return "%s - δ" % self.x
 
     def __eq__(self, other):
-        assert isinstance(other, Pair)
+        if not isinstance(other, Pair):
+            raise AssertionError(
+                "Pair.__eq__: expected a Pair, got %s" % type(other).__name__)
         return self.x == other.x and self.y == other.y
 
     def __add__(self, other):
-        assert isinstance(other, Pair)
+        if not isinstance(other, Pair):
+            raise AssertionError(
+                "Pair.__add__: expected a Pair, got %s" % type(other).__name__)
         return Pair(self.x + other.x, self.y + other.y)
 
     def __mul__(self, a):
-        assert isinstance(a, (int, Fraction))
+        if not isinstance(a, (int, Fraction)):
+            raise AssertionError(
+                "Pair.__mul__: expected an int or Fraction, got %s" % type(a).__name__)
         a = Fraction(a)
         return Pair(a * self.x, a * self.y)
 
     def __rmul__(self, a):
-        assert isinstance(a, (int, Fraction))
+        if not isinstance(a, (int, Fraction)):
+            raise AssertionError(
+                "Pair.__rmul__: expected an int or Fraction, got %s" % type(a).__name__)
         a = Fraction(a)
         return Pair(a * self.x, a * self.y)        
 
     def __sub__(self, other):
-        assert isinstance(other, Pair)
+        if not isinstance(other, Pair):
+            raise AssertionError(
+                "Pair.__sub__: expected a Pair, got %s" % type(other).__name__)
         return Pair(self.x - other.x, self.y - other.y)
     
     def __lt__(self, other):
-        assert isinstance(other, Pair)
+        if not isinstance(other, Pair):
+            raise AssertionError(
+                "Pair.__lt__: expected a Pair, got %s" % type(other).__name__)
         return self.x < other.x or (self.x == other.x and self.y < other.y)
 
     def __gt__(self, other):
-        assert isinstance(other, Pair)
+        if not isinstance(other, Pair):
+            raise AssertionError(
+                "Pair.__gt__: expected a Pair, got %s" % type(other).__name__)
         return self.x > other.x or (self.x == other.x and self.y > other.y)
 
     def __le__(self, other):
-        assert isinstance(other, Pair)
+        if not isinstance(other, Pair):
+            raise AssertionError(
+                "Pair.__le__: expected a Pair, got %s" % type(other).__name__)
         return self.x < other.x or (self.x == other.x and self.y <= other.y)
 
     def __ge__(self, other):
-        assert isinstance(other, Pair)
+        if not isinstance(other, Pair):
+            raise AssertionError(
+                "Pair.__ge__: expected a Pair, got %s" % type(other).__name__)
         return self.x > other.x or (self.x == other.x and self.y >= other.y)     
 
     def __truediv__(self, other):
-        assert isinstance(other, (int, Fraction))
+        if not isinstance(other, (int, Fraction)):
+            raise AssertionError(
+                "Pair.__truediv__: expected an int or Fraction, got %s" % type(other).__name__)
         return Pair(Fraction(self.x, other), Fraction(self.y, other))    
 
     def __hash__(self):
@@ -113,7 +137,8 @@ def binary_delta(p1, p2):
     """Given two pairs (x_1, y_1) and (x_2, y_2), where (x_1, y_1) ≤ (x_2, y_2),
     return a δ_0 which satisfies x_1 + y_1 * δ_0 ≤ x_2 + y_2 * δ_0. 
     """
-    assert p1 <= p2, "%s is larger than %s" % (p1, p2)
+    if not p1 <= p2:
+        raise AssertionError("%s is larger than %s" % (p1, p2))
 
     if p1.x < p2.x and p1.y > p2.y:
         return Fraction(p2.x - p1.x, p1.y - p2.y)
@@ -155,8 +180,12 @@ class AssertLowerException(Exception):
 class Jar:
     """A pair (coeff, name), represent a coeff * var term."""
     def __init__(self, coeff, var):
-        assert(isinstance(coeff, numbers.Number))
-        assert(isinstance(var, str))
+        if not isinstance(coeff, numbers.Number):
+            raise AssertionError(
+                "Jar: expected a number coefficient, got %s" % type(coeff).__name__)
+        if not isinstance(var, str):
+            raise AssertionError(
+                "Jar: expected a str variable, got %s" % type(var).__name__)
         self.coeff = coeff
         self.var = var
 
@@ -176,7 +205,10 @@ class Jar:
 
 class Bound:
     def __init__(self, lower, upper):
-        assert isinstance(lower, numbers.Number) and isinstance(upper, numbers.Number)
+        if not (isinstance(lower, numbers.Number) and isinstance(upper, numbers.Number)):
+            raise AssertionError(
+                "Bound: expected number bounds, got %s and %s"
+                % (type(lower).__name__, type(upper).__name__))
         self.lower = lower
         self.upper = upper
 
@@ -186,8 +218,11 @@ class Bound:
 class Equation:
     """Each equation contains a dependent variable, and several independent variables."""
     def __init__(self, dept, indepts):
-        assert isinstance(dept, Jar)
-        assert all(isinstance(idt, Jar) for idt in indepts)
+        if not isinstance(dept, Jar):
+            raise AssertionError(
+                "Equation: expected a Jar dependent variable, got %s" % type(dept).__name__)
+        if not all(isinstance(idt, Jar) for idt in indepts):
+            raise AssertionError("Equation: expected every independent variable to be a Jar")
         self.dept = dept
         self.indepts = indepts
 
@@ -197,8 +232,12 @@ class InEquation:
 class GreaterEq(InEquation):
     """Represent a greater equality term."""
     def __init__(self, jars, lower_bound):
-        assert(all(isinstance(j, Jar) for j in jars))
-        assert(isinstance(lower_bound, Pair))
+        if not all(isinstance(j, Jar) for j in jars):
+            raise AssertionError("GreaterEq: expected every jar to be a Jar")
+        if not isinstance(lower_bound, Pair):
+            raise AssertionError(
+                "GreaterEq: expected a Pair lower bound, got %s"
+                % type(lower_bound).__name__)
         self.jars = tuple(jars)
         self.lower_bound = lower_bound
 
@@ -210,8 +249,12 @@ class GreaterEq(InEquation):
 class LessEq(InEquation):
     """Represent a greater equality term."""
     def __init__(self, jars, upper_bound):
-        assert(all(isinstance(j, Jar) for j in jars))
-        assert(isinstance(upper_bound, Pair))
+        if not all(isinstance(j, Jar) for j in jars):
+            raise AssertionError("LessEq: expected every jar to be a Jar")
+        if not isinstance(upper_bound, Pair):
+            raise AssertionError(
+                "LessEq: expected a Pair upper bound, got %s"
+                % type(upper_bound).__name__)
         self.jars = tuple(jars)
         self.upper_bound = upper_bound
 
@@ -222,7 +265,8 @@ class Tableau:
     """A tableau is a list of equalities.
     """
     def __init__(self, eqs):
-        assert all(isinstance(eq, Equation) for eq in eqs)
+        if not all(isinstance(eq, Equation) for eq in eqs):
+            raise AssertionError("Tableau: expected every equation to be an Equation")
         self.eqs = eqs
 
     def __len__(self):
@@ -233,7 +277,9 @@ class Tableau:
 
 def collect_vars_from_ineq(ineq):
     """Give an inequation, return a set in which are the _vars."""
-    assert isinstance(ineq, InEquation)
+    if not isinstance(ineq, InEquation):
+        raise AssertionError(
+            "collect_vars_from_ineq: expected InEquation, got %s" % type(ineq).__name__)
     _vars = set()
     for jar in ineq.jars:
         _vars.add(jar.var)
@@ -375,7 +421,9 @@ class Simplex:
         """
         Add an inequality to the current solver, and update relevant states.
         """
-        assert isinstance(ineq, InEquation)
+        if not isinstance(ineq, InEquation):
+            raise AssertionError(
+                "Simplex.add_ineq: expected InEquation, got %s" % type(ineq).__name__)
         self.original.append(ineq)
         if isinstance(ineq, GreaterEq):
             if len(ineq.jars) == 1: # a * x >= b
@@ -534,13 +582,16 @@ class Simplex:
         xi is a basic variable, xj is a non_basic variable.
         return the aij in the equation of xi = ... + aij * xj + ...
         """
-        assert xi in self.basic and xj in self.non_basic
+        if not (xi in self.basic and xj in self.non_basic):
+            raise AssertionError(
+                "aij: expected a basic xi and a non-basic xj, got %s and %s" % (xi, xj))
         jars = self.equality[xi]
         _, res =  find_coeff(xj, jars)
         return res.coeff if res is not None else 0
     
     def update(self, x, v):
-        assert x in self.non_basic
+        if x not in self.non_basic:
+            raise AssertionError("update: expected a non-basic variable, got %s" % x)
         if x in self.nbasic_basic:
             rlt = self.nbasic_basic[x]
             for b in rlt:
@@ -560,7 +611,9 @@ class Simplex:
         After get the representation, we find other equalities which use xj,
         substitute xj with the above equality's rhs and normalize it.
         """
-        assert xi in self.basic and xj in self.non_basic
+        if not (xi in self.basic and xj in self.non_basic):
+            raise AssertionError(
+                "pivot: expected a basic xi and a non-basic xj, got %s and %s" % (xi, xj))
         a = self.aij(xi, xj)
         # get the equality
         jars = self.equality[xi]
@@ -598,7 +651,10 @@ class Simplex:
                     self.nbasic_basic[v.var] = {key}
 
     def pivotAndUpdate(self, xi, xj, v):
-        assert xi in self.basic and xj in self.non_basic
+        if not (xi in self.basic and xj in self.non_basic):
+            raise AssertionError(
+                "pivotAndUpdate: expected a basic xi and a non-basic xj, got %s and %s"
+                % (xi, xj))
         a = self.aij(xi, xj)
         theta = (v - self.mapping[xi]) / a
         self.mapping[xi] = v
@@ -611,7 +667,8 @@ class Simplex:
         self.pivot(xi, xj)
 
     def assert_upper(self, x, c):
-        assert x in self.bound, "No such variable in solver"
+        if x not in self.bound:
+            raise AssertionError("No such variable in solver")
         l, u = self.bound[x]
         
         if c < l:
@@ -622,7 +679,8 @@ class Simplex:
                 self.update(x, c)
 
     def assert_lower(self, x, c):
-        assert x in self.bound, "No such variable in solver"
+        if x not in self.bound:
+            raise AssertionError("No such variable in solver")
         l, u = self.bound[x]
         if c > u:
             raise AssertLowerException("%s's lower bound %s is larger than %s" % (x, str(l), str(c)))
@@ -858,7 +916,10 @@ class SimplexHOLWrapper:
         If necessary, introduce new variables to construct elemenatry atoms, and also
         add equality proofterm to eq_pts.
         """
-        assert isinstance(ineq, InEquation)
+        if not isinstance(ineq, InEquation):
+            raise AssertionError(
+                "SimplexHOLWrapper.add_ineq: expected InEquation, got %s"
+                % type(ineq).__name__)
         lhs_atoms = [Real(j.coeff) * Var(j.var, RealType) for j in ineq.jars]
         lhs = sum(lhs_atoms[1:], lhs_atoms[0])
         if isinstance(ineq, GreaterEq): # a * x + b * y + ... ≥ c 
@@ -1073,7 +1134,8 @@ class SimplexHOLWrapper:
         """
         Explanation is the core procedure which returns an unsatisfiable proof.
         """
-        assert self.simplex.wrong_var is not None, "No var causes contradiction."
+        if self.simplex.wrong_var is None:
+            raise AssertionError("No var causes contradiction.")
         contr_var = Var(self.simplex.wrong_var, RealType)
         unsat_clause = self.simplex.explaination(contr_var.name)
 
@@ -1099,7 +1161,8 @@ class SimplexHOLWrapper:
             for var, upper_bound in hol_unsat_upper_bound.items():
                 # the coefficient must < 0, so coeff * upper_bound is coeff * x 's lower bound 
                 coeff = self.simplex.aij(contr_var.name, var.name)
-                assert coeff < 0
+                if coeff >= 0:
+                    raise AssertionError("explanation: expected coeff < 0, got %s" % coeff)
                 pt_coeff_less_zero = eval_macro('real_compare', less(RealType)(Real(coeff), Real(0)))
                 # ⊢ x <= u --> a < 0 --> a * u <= a * x
                 pt_lower_bound = apply_theorem('real_leq_mul_neg', upper_bound, pt_coeff_less_zero)
@@ -1110,7 +1173,8 @@ class SimplexHOLWrapper:
             for var, lower_bound in hol_unsat_lower_bound.items():
                 # the coefficient must > 0, so coeff * lower_bound is coeff * x 's lower bound 
                 coeff = self.simplex.aij(contr_var.name, var.name)
-                assert coeff > 0
+                if coeff <= 0:
+                    raise AssertionError("explanation: expected coeff > 0, got %s" % coeff)
                 pt_coeff_greater_zero = eval_macro('real_compare', greater(RealType)(Real(coeff), Real(0)))
                 # ⊢ x >= l --> a > 0 --> a * l <= a * x
                 pt_lower_bound = apply_theorem('real_geq_mul_pos', lower_bound, pt_coeff_greater_zero)
@@ -1147,7 +1211,8 @@ class SimplexHOLWrapper:
             for var, upper_bound in hol_unsat_upper_bound.items():
                 # the coefficient must > 0, so coeff * upper_bound is coeff * x 's upper bound 
                 coeff = self.simplex.aij(contr_var.name, var.name)
-                assert coeff > 0
+                if coeff <= 0:
+                    raise AssertionError("explanation: expected coeff > 0, got %s" % coeff)
                 pt_coeff_greater_zero = eval_macro('real_compare', greater(RealType)(Real(coeff), Real(0)))
                 # ⊢ x <= u --> a > 0 --> a * x <= a * u
                 pt_upper_bound = apply_theorem('real_leq_mul_pos', upper_bound, pt_coeff_greater_zero)
@@ -1156,7 +1221,8 @@ class SimplexHOLWrapper:
             for var, lower_bound in hol_unsat_lower_bound.items():
                 # the coefficient must < 0, so coeff * lower_bound is coeff * x 's upper bound 
                 coeff = self.simplex.aij(contr_var.name, var.name)
-                assert coeff < 0
+                if coeff >= 0:
+                    raise AssertionError("explanation: expected coeff < 0, got %s" % coeff)
                 pt_coeff_greater_zero = eval_macro('real_compare', less(RealType)(Real(coeff), Real(0)))
                 # ⊢ x >= l --> a < 0 --> a * x <= a * l
                 pt_lower_bound = apply_theorem('real_geq_mul_less', lower_bound, pt_coeff_greater_zero)

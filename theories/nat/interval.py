@@ -29,7 +29,8 @@ class numseg_conv(Conv):
     def get_proof_term(self, t):
         from theories.nat import util_nat as nat
         from theories.nat.macro import nat_const_less_macro, nat_const_less_eq_macro
-        assert is_interval(t), "numseg_conv"
+        if not is_interval(t):
+            raise AssertionError("numseg_conv: expect an interval, got %r" % (t,))
         mt, nt = t.args
         m, n = mt.dest_number(), nt.dest_number()
         pt = refl(t)

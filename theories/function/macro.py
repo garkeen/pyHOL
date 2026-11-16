@@ -17,11 +17,14 @@ class fun_upd_eval_macro(Macro):
         self.limit = 'fun_upd_twist'
 
     def get_proof_term(self, args, pts):
-        assert len(pts) == 0, "fun_upd_eval_macro"
-        assert args.is_equals(), "fun_upd_eval_macro: goal is not an equality"
+        if len(pts) != 0:
+            raise AssertionError("fun_upd_eval_macro")
+        if not args.is_equals():
+            raise AssertionError("fun_upd_eval_macro: goal is not an equality")
 
         t1, t2 = args.arg1, args.arg
         pt = fun_upd_eval_conv().get_proof_term(t1)
-        assert pt.prop.arg == t2, "fun_upd_eval_macro: incorrect rhs"
+        if pt.prop.arg != t2:
+            raise AssertionError("fun_upd_eval_macro: incorrect rhs")
 
         return pt

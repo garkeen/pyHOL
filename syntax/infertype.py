@@ -25,7 +25,8 @@ EMPTY_CTXT = EmptyCtxt()
 
 class TypeInferenceException(Exception):
     def __init__(self, err):
-        assert isinstance(err, str)
+        if not isinstance(err, str):
+            raise AssertionError("TypeInferenceException: expect a string message, got %r" % (err,))
         self.err = err
 
 

@@ -98,14 +98,17 @@ def Number(T, x):
     if x == 1:
         return Const('one', T)
     if x < 0:
-        assert T != NatType, "Number: natural numbers cannot be negative."
+        if T == NatType:
+            raise AssertionError("Number: natural numbers cannot be negative.")
         return uminus(T)(Number(T, -x))
     if isinstance(x, Fraction):
         if x.denominator == 1:
             return Number(T, x.numerator)
         else:
-            assert T != NatType, "Number: natural numbers cannot be fractions."
-            assert T != IntType, "Number: integers cannot be fractions."
+            if T == NatType:
+                raise AssertionError("Number: natural numbers cannot be fractions.")
+            if T == IntType:
+                raise AssertionError("Number: integers cannot be fractions.")
             return divides(T)(Number(T, x.numerator), Number(T, x.denominator))
 
     return of_nat(T)(Binary(x))
@@ -125,7 +128,8 @@ def Eq(s, t):
 
     """
     if isinstance(s, (int, Fraction)):
-        assert isinstance(t, Term), "Eq: one of the arguments must be a term."
+        if not isinstance(t, Term):
+            raise AssertionError("Eq: one of the arguments must be a term.")
         s = Number(t.get_type(), s)
     elif isinstance(t, (int, Fraction)):
         t = Number(s.get_type(), t)

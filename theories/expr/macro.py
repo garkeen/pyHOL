@@ -48,7 +48,8 @@ def avalI_eval(s, t):
         elif t.head == V:
             x, = t.args
             res = fun_upd_eval_conv().eval(s(x)).prop.rhs
-            assert res.is_number(), "get_avalI"
+            if not (res.is_number()):
+                raise AssertionError('get_avalI')
             return res.dest_number()
         elif t.head == Plus:
             a1, a2 = t.args
@@ -69,7 +70,8 @@ class prove_avalI_macro(Macro):
         self.limit = 'aval_i_times'
 
     def can_eval(self, goal):
-        assert isinstance(goal, Term), "prove_avalI_macro"
+        if not isinstance(goal, Term):
+            raise AssertionError("prove_avalI_macro")
         if goal.head != avalI or len(goal.args) != 3:
             return False
         s, t, n = goal.args
@@ -81,9 +83,12 @@ class prove_avalI_macro(Macro):
         return n == Nat(res)
 
     def get_proof_term(self, goal, pts):
-        assert isinstance(goal, Term), "prove_avalI_macro"
-        assert len(pts) == 0, "prove_avalI_macro"
+        if not isinstance(goal, Term):
+            raise AssertionError("prove_avalI_macro")
+        if not (len(pts) == 0):
+            raise AssertionError("prove_avalI_macro")
         s, t, n = goal.args
         pt = avalI_proof_th(s, t)
-        assert n == pt.prop.arg, "prove_avalI_macro: wrong result."
+        if not (n == pt.prop.arg):
+            raise AssertionError("prove_avalI_macro: wrong result.")
         return pt

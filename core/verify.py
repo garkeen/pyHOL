@@ -237,7 +237,8 @@ def verify(prf, rpt=None, *, no_gaps=False, trust=frozenset(), axioms=None,
         if rule == "":
             return
         if rule == "sorry":
-            assert seq.th is not None, "sorry must have explicit statement."
+            if seq.th is None:
+                raise AssertionError("sorry must have explicit statement.")
             if no_gaps:
                 raise CheckProofException("gaps are not allowed")
             if rpt is not None and seq.th not in rpt.gaps:
@@ -356,9 +357,10 @@ def verify(prf, rpt=None, *, no_gaps=False, trust=frozenset(), axioms=None,
 
         if has_macro(rule):
             macro = get_macro(rule)
-            assert macro.level is None or (isinstance(macro.level, int)
-                                           and macro.level >= 0), \
-                ("verify: invalid macro level " + str(macro.level))
+            if not (macro.level is None or (isinstance(macro.level, int)
+                                            and macro.level >= 0)):
+                raise AssertionError(
+                    "verify: invalid macro level " + str(macro.level))
             if macro.level == 0:
                 # Computation oracle: expansion is impossible. Only
                 # trusted names may evaluate; the result is emitted as
@@ -547,9 +549,10 @@ def set_replay_fn(fn):
 
 
 def _replay(item, name, trust=frozenset()):
-    assert _replay_fn is not None, (
-        "verify: replay function not registered -- "
-        "import method.stable_state (the method layer) first")
+    if _replay_fn is None:
+        raise AssertionError(
+            "verify: replay function not registered -- "
+            "import method.stable_state (the method layer) first")
     return _replay_fn(item, name, trust=trust)
 
 

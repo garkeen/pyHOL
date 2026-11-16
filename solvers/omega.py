@@ -42,8 +42,9 @@ class Factoid:
 
     """
     def __init__(self, coeff):
-        assert isinstance(coeff, collections.abc.Iterable) and \
-            all(isinstance(i, int) for i in coeff) and len(coeff) > 0, "Invalid coefficients list"
+        if not (isinstance(coeff, collections.abc.Iterable) and
+                all(isinstance(i, int) for i in coeff) and len(coeff) > 0):
+            raise AssertionError("Invalid coefficients list: %r" % (coeff,))
         self.coeff = tuple(coeff)
     
     def __len__(self):
@@ -131,7 +132,8 @@ def combine_real_factoid(i, f1, f2):
     all coefficients can be divided by some factor.
 
     """
-    assert f1[i] > 0 and f2[i] < 0 and i < len(f1) - 1, "combine_real_factoid"
+    if not (f1[i] > 0 and f2[i] < 0 and i < len(f1) - 1):
+        raise AssertionError("combine_real_factoid: expect f1[i] > 0, f2[i] < 0 and i < len(f1) - 1, got f1[i]=%r, f2[i]=%r, i=%r, len(f1)=%r" % (f1[i], f2[i], i, len(f1)))
     c0, d0 = f1[i], -f2[i]
     g = gcd(c0, d0)
     c, d = int(c0 / g), int(d0 / g)
@@ -146,7 +148,8 @@ def combine_dark_factoid(i, f1, f2):
     strictly negative in f2.
 
     """
-    assert f1[i] > 0 and f2[i] < 0 and i < len(f1) - 1, "combine_real_factoid"
+    if not (f1[i] > 0 and f2[i] < 0 and i < len(f1) - 1):
+        raise AssertionError("combine_real_factoid: expect f1[i] > 0, f2[i] < 0 and i < len(f1) - 1, got f1[i]=%r, f2[i]=%r, i=%r, len(f1)=%r" % (f1[i], f2[i], i, len(f1)))
     a, b = f1[i], -f2[i]
     dark_factoid = [a * n + b * m for m, n in zip(f1, f2)]
     dark_factoid[-1] = dark_factoid[-1] - (a - 1) * (b - 1)
@@ -192,7 +195,8 @@ def factoid_to_term(vars, f):
     Here vars is the list of variables.
 
     """
-    assert len(vars) + 1 == len(f)
+    if len(vars) + 1 != len(f):
+        raise AssertionError("factoid_to_term: expected len(vars) + 1 == len(f), got len(vars)=%d and len(f)=%d" % (len(vars), len(f)))
     s = [numeral.Int(c) * v for c, v in zip(f[:-1], vars) if c != 0] + [numeral.Int(f[-1])]
     return numeral.less_eq(numeral.IntType)(numeral.Int(0), sum(s[1:], s[0]))
 
@@ -519,7 +523,8 @@ def extend_vmap(db, i, vmap):
                 if lower is None or c > lower:
                     lower = c
     
-    assert lower <= upper
+    if not (lower <= upper):
+        raise AssertionError("extend_vmap: expected lower <= upper, got lower=%r and upper=%r" % (lower, upper))
     
     vmap[i] = lower
     return vmap
@@ -529,7 +534,8 @@ def zero_upto(n):
     Returns an integer map that maps the integers from 0..n (inclusive)
     to Arbint.zero.
     """
-    assert n >= 0, "zero_upto need called negative number" 
+    if n < 0:
+        raise AssertionError("zero_upto need called negative number, got %r" % (n,))
     v = dict()
     for i in range(n + 1):
         v[i] = 0

@@ -111,7 +111,8 @@ class Thm:
         """
         if self is other:
             return True
-        assert isinstance(other, Thm), "cannot compare Thm with %s" % str(type(other))
+        if not isinstance(other, Thm):
+            raise AssertionError("cannot compare Thm with %s" % str(type(other)))
         if self.hyps == other.hyps:
             return self.prop == other.prop
         return set(self.hyps) == set(other.hyps) and self.prop == other.prop
@@ -150,7 +151,8 @@ class Thm:
 
         A |- A
         """
-        assert isinstance(A, Term), "Thm.assume"
+        if not isinstance(A, Term):
+            raise AssertionError("Thm.assume")
         return Thm(A, A)
     
     @staticmethod
@@ -435,5 +437,6 @@ def oracle_thm(name, prop, *hyps):
     the ONLY constructor for theorems produced by a level-0 oracle
     macro eval.  The verification trust set admits or rejects by name,
     and the hole appears in replay as ("oracle", name, th).."""
-    assert isinstance(name, str) and name, "oracle_thm: oracle name required"
+    if not (isinstance(name, str) and name):
+        raise AssertionError("oracle_thm: oracle name required")
     return Thm(prop, *hyps)

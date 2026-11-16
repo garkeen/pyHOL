@@ -423,7 +423,8 @@ class ProofState():
         prevs = [ProofTerm.atom(prev, self.get_proof_item(prev).th) for prev in prevs]
         
         cur_item = self.get_proof_item(id)
-        assert cur_item.rule == "sorry", "apply_tactic: id is not a gap"
+        if cur_item.rule != "sorry":
+            raise AssertionError("apply_tactic: id is not a gap")
 
         pt = tactic.get_proof_term(args=args, prevs=[ProofTerm.atom(id, cur_item.th)] + prevs)
         return self._finish_backward(id, pt)
@@ -437,12 +438,15 @@ class ProofState():
         args are extra macro arguments after the goal proposition.
         Auto-close follows the same explicit rules as apply_tactic.
         """
-        assert theory.has_macro(macro_name), \
-            "apply_macro: %s is not available." % macro_name
+        if not theory.has_macro(macro_name):
+            raise AssertionError(
+                "apply_macro: %s is not available." % macro_name)
         macro = theory.get_macro(macro_name)
         if macro.limit is not None:
-            assert theory.thy.has_theorem(macro.limit), \
-                "apply_macro: %s is not available in this theory." % macro_name
+            if not theory.thy.has_theorem(macro.limit):
+                raise AssertionError(
+                    "apply_macro: %s is not available in this theory."
+                    % macro_name)
         if macro.level == 0:
             # Computation oracle explicitly requested through the
             # checked channel (audit §7.1): this application IS the
@@ -457,7 +461,8 @@ class ProofState():
         prevs = [ProofTerm.atom(prev, self.get_proof_item(prev).th) for prev in prevs]
 
         cur_item = self.get_proof_item(id)
-        assert cur_item.rule == "sorry", "apply_macro: id is not a gap"
+        if cur_item.rule != "sorry":
+            raise AssertionError("apply_macro: id is not a gap")
 
         if args is None:
             macro_args = cur_item.th.prop
@@ -1046,10 +1051,12 @@ class intro(Method):
 
     def apply(self, state: ProofState, id, data, prevs):
         cur_item = state.get_proof_item(id)
-        assert cur_item.rule == "sorry", "introduction: id is not a gap"
+        if cur_item.rule != "sorry":
+            raise AssertionError("introduction: id is not a gap")
 
         prop = cur_item.th.prop
-        assert prop.is_implies() or prop.is_forall(), "introduction"
+        if not (prop.is_implies() or prop.is_forall()):
+            raise AssertionError("introduction")
 
         if prop.is_forall() and 'names' not in data:
             # Count nested foralls so frontend can pre-fill the right
@@ -1102,7 +1109,8 @@ class elim(Method):
         return pprint.N("Instantiate exists fact")
 
     def apply(self, state: ProofState, id, data, prevs):
-        assert len(prevs) == 1, "elim"
+        if len(prevs) != 1:
+            raise AssertionError("elim")
 
         # Parse the list of variable names
         with context.fresh_context(vars=state.get_vars(id)):
@@ -1113,7 +1121,8 @@ class elim(Method):
 
         exists_item = state.get_proof_item(prevs[0])
         exists_prop = exists_item.th.prop
-        assert is_exists(exists_prop), "elim"
+        if not is_exists(exists_prop):
+            raise AssertionError("elim")
 
         vars, body = logic.strip_exists(exists_prop, names)
 
@@ -1176,9 +1185,10 @@ class elim(Method):
         pt = tactic.elim_exists().get_proof_term(
             args=(names, exists_pt, wired_prev_pts, intros_item.args),
             prevs=[ProofTerm.atom(id, gap_th)])
-        assert intros_item.th.prop == pt.th.prop and \
-            set(intros_item.th.hyps) == set(pt.th.hyps), \
-            "elim: rewired intros line does not match derived proof term"
+        if not (intros_item.th.prop == pt.th.prop and
+                set(intros_item.th.hyps) == set(pt.th.hyps)):
+            raise AssertionError(
+                "elim: rewired intros line does not match derived proof term")
 
 
 class inst_forall_impl(Method):
@@ -1280,7 +1290,8 @@ class induct(Method):
         # Find variable
         with context.fresh_context(vars=state.get_vars(id)):
             var_name = data.get('var') or data.get('param_var')
-            assert var_name in context.ctxt.vars, "induction: cannot find variable."
+            if var_name not in context.ctxt.vars:
+                raise AssertionError("induction: cannot find variable.")
             var = Var(var_name, context.ctxt.vars[var_name])
 
         thm_name = data.get('theorem') or data.get('param_theorem')
@@ -1876,8 +1887,8 @@ def apply_method(state: ProofState, step):
     goal_id = ItemID(step['goal_id'])
     fact_ids = [ItemID(fact_id) for fact_id in step['fact_ids']] \
         if 'fact_ids' in step and step['fact_ids'] else []
-    assert all(goal_id.can_depend_on(fact_id) for fact_id in fact_ids), \
-        "apply_method: illegal dependence."
+    if not all(goal_id.can_depend_on(fact_id) for fact_id in fact_ids):
+        raise AssertionError("apply_method: illegal dependence.")
     return method.apply(state, goal_id, step, fact_ids)
 
 def output_step(state: ProofState, step):

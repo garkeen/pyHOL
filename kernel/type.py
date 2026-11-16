@@ -114,12 +114,14 @@ class Type:
     
     def domain_type(self):
         """Given a type of form a => b, return a."""
-        assert self.is_fun(), "domain_type"
+        if not self.is_fun():
+            raise AssertionError("domain_type")
         return self.args[0]
     
     def range_type(self):
         """Given a type of form a => b, return b."""
-        assert self.is_fun(), "range_type"
+        if not self.is_fun():
+            raise AssertionError("range_type")
         return self.args[1]
 
     def strip_type(self):
@@ -183,7 +185,10 @@ class Type:
             elif self.is_tvar():
                 self._hash_val = hash(("TVAR", self.name))
             else:
-                assert self.is_tconst()
+                if not self.is_tconst():
+                    raise AssertionError(
+                        "Type.__hash__: expected a type constant, got ty=%s name=%s"
+                        % (self.ty, self.name))
                 self._hash_val = hash(("TCONST", self.name, tuple(hash(arg) for arg in self.args)))
         return self._hash_val
     
@@ -192,7 +197,8 @@ class Type:
             return False
         if self is other:
             return True
-        assert isinstance(other, Type), "cannot compare Type with %s" % str(type(other))
+        if not isinstance(other, Type):
+            raise AssertionError("cannot compare Type with %s" % str(type(other)))
 
         ty = self.ty
         if ty != other.ty:

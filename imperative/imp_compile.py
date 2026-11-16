@@ -292,7 +292,8 @@ def get_assigned_vars(com):
     """Collect names of variables assigned in the command."""
     res = set()
     if isinstance(com, com_mod.Assign):
-        assert isinstance(com.v, expr_mod.Var), "Assign target must be a variable"
+        if not isinstance(com.v, expr_mod.Var):
+            raise AssertionError("Assign target must be a variable, got %r" % (com.v,))
         res.add(com.v.name)
     elif isinstance(com, com_mod.Seq):
         res |= get_assigned_vars(com.c1)
@@ -510,7 +511,8 @@ class Translator:
         if isinstance(com, com_mod.Skip):
             return imp.Skip(self.T)
         elif isinstance(com, com_mod.Assign):
-            assert isinstance(com.v, expr_mod.Var), "Assign target must be a variable"
+            if not isinstance(com.v, expr_mod.Var):
+                raise AssertionError("Assign target must be a variable, got %r" % (com.v,))
             if com.v.name not in self.state_idx:
                 raise CompileError("Assigning to undeclared or non-state variable '%s'." % com.v.name)
             idx = Number(NatType, self.state_idx[com.v.name])

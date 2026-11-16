@@ -37,9 +37,12 @@ class nat_eval_macro(Macro):
         self.limit = None
 
     def eval(self, goal, prevs):
-        assert len(prevs) == 0, "nat_eval_macro: no conditions expected"
-        assert goal.is_equals(), "nat_eval_macro: goal must be an equality"
-        assert nat_eval(goal.lhs) == nat_eval(goal.rhs), "nat_eval_macro: two sides are not equal"
+        if not (len(prevs) == 0):
+            raise AssertionError("nat_eval_macro: no conditions expected")
+        if not goal.is_equals():
+            raise AssertionError("nat_eval_macro: goal must be an equality")
+        if nat_eval(goal.lhs) != nat_eval(goal.rhs):
+            raise AssertionError("nat_eval_macro: two sides are not equal")
 
         return oracle_thm(self.name, goal)
 
@@ -61,7 +64,8 @@ class nat_norm_macro(Macro):
         self.limit = 'nat_nat_power_def_1'
 
     def can_eval(self, goal):
-        assert isinstance(goal, Term), "nat_norm_macro"
+        if not isinstance(goal, Term):
+            raise AssertionError("nat_norm_macro")
         if not (goal.is_equals() and goal.lhs.get_type() == NatType):
             return False
 
@@ -77,19 +81,23 @@ class nat_norm_macro(Macro):
 def nat_norm_proof(goal, pts):
     """Proof logic of nat_norm_macro: normalize both sides of an
     equality of nat terms and chain the two conversions."""
-    assert len(pts) == 0, "nat_norm_macro"
-    assert goal.is_equals(), "nat_norm_macro: goal is not an equality."
+    if not (len(pts) == 0):
+        raise AssertionError("nat_norm_macro")
+    if not goal.is_equals():
+        raise AssertionError("nat_norm_macro: goal is not an equality.")
 
     t1, t2 = goal.args
     pt1 = norm_full().get_proof_term(t1)
     pt2 = norm_full().get_proof_term(t2)
-    assert pt1.prop.rhs == pt2.prop.rhs, "nat_norm_macro: normalization is not equal."
+    if not (pt1.prop.rhs == pt2.prop.rhs):
+        raise AssertionError("nat_norm_macro: normalization is not equal.")
     return pt1.transitive(pt2.symmetric())
 
 
 def ineq_zero_proof_term(n):
     """Returns the inequality n ~= 0."""
-    assert n != 0, "ineq_zero_proof_term: n = 0"
+    if not (n != 0):
+        raise AssertionError("ineq_zero_proof_term: n = 0")
     if n == 1:
         return ProofTerm.theorem("one_nonzero")
     elif n % 2 == 0:
@@ -99,7 +107,8 @@ def ineq_zero_proof_term(n):
 
 def ineq_one_proof_term(n):
     """Returns the inequality n ~= 1."""
-    assert n != 1, "ineq_one_proof_term: n = 1"
+    if not (n != 1):
+        raise AssertionError("ineq_one_proof_term: n = 1")
     if n == 0:
         return apply_theorem("ineq_sym", ProofTerm.theorem("one_nonzero"))
     elif n % 2 == 0:
@@ -109,7 +118,8 @@ def ineq_one_proof_term(n):
 
 def ineq_proof_term(m, n):
     """Returns the inequality m ~= n."""
-    assert m != n, "ineq_proof_term: m = n"
+    if not (m != n):
+        raise AssertionError("ineq_proof_term: m = n")
     if n == 0:
         return ineq_zero_proof_term(m)
     elif n == 1:
@@ -139,7 +149,8 @@ def is_nat_const_ineq(goal):
 
 def nat_const_ineq_proof(goal, pts):
     """Proof logic of nat_const_ineq_macro."""
-    assert len(pts) == 0 and is_nat_const_ineq(goal), "nat_const_ineq_macro"
+    if not (len(pts) == 0 and is_nat_const_ineq(goal)):
+        raise AssertionError("nat_const_ineq_macro")
 
     m, n = goal.arg.args
     pt = ineq_proof_term(m.dest_number(), n.dest_number())
@@ -154,7 +165,8 @@ class nat_const_ineq_macro(Macro):
         self.limit = 'bit1_neq_one'
 
     def can_eval(self, goal):
-        assert isinstance(goal, Term), "nat_const_ineq_macro"
+        if not isinstance(goal, Term):
+            raise AssertionError("nat_const_ineq_macro")
         return is_nat_const_ineq(goal)
 
     def get_proof_term(self, goal, pts):
@@ -175,10 +187,12 @@ def is_nat_const_less_eq(goal):
 
 def nat_const_less_eq_proof(goal, pts):
     """Proof logic of nat_const_less_eq_macro."""
-    assert len(pts) == 0 and is_nat_const_less_eq(goal), "nat_const_less_eq_macro"
+    if not (len(pts) == 0 and is_nat_const_less_eq(goal)):
+        raise AssertionError("nat_const_less_eq_macro")
 
     m, n = goal.args
-    assert m.dest_number() <= n.dest_number()
+    if not (m.dest_number() <= n.dest_number()):
+        raise AssertionError("nat_const_less_eq_proof: expected %s <= %s" % (m.dest_number(), n.dest_number()))
     p = Nat(n.dest_number() - m.dest_number())
     eq = refl(m + p).on_rhs(norm_full()).symmetric()
     goal2 = rewr_conv('less_eq_exist').eval(goal).prop.rhs
@@ -194,7 +208,8 @@ class nat_const_less_eq_macro(Macro):
         self.limit = 'bit1_neq_one'
 
     def can_eval(self, goal):
-        assert isinstance(goal, Term), "nat_const_less_eq_macro"
+        if not isinstance(goal, Term):
+            raise AssertionError("nat_const_less_eq_macro")
         return is_nat_const_less_eq(goal)
 
     def get_proof_term(self, goal, pts):
@@ -206,10 +221,13 @@ def nat_less_eq(t1, t2):
 def nat_const_less_proof(goal, pts):
     """Proof logic of nat_const_less_macro: combine less_eq with
     the disequality of the operands."""
-    assert isinstance(goal, Term)
-    assert len(pts) == 0, "nat_const_less_macro"
+    if not isinstance(goal, Term):
+        raise AssertionError("nat_const_less_proof: expected Term, got %s" % type(goal).__name__)
+    if not (len(pts) == 0):
+        raise AssertionError("nat_const_less_macro")
     m, n = goal.args
-    assert m.dest_number() < n.dest_number()
+    if not (m.dest_number() < n.dest_number()):
+        raise AssertionError("nat_const_less_proof: expected %s < %s" % (m.dest_number(), n.dest_number()))
     less_eq_pt = nat_const_less_eq_proof(m <= n, [])
     ineq_pt = nat_const_ineq_proof(Not(Eq(m, n)), [])
     return apply_theorem("less_lesseq_i", less_eq_pt, ineq_pt)

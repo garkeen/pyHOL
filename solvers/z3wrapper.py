@@ -488,7 +488,8 @@ def solve_and_proof(t, debug=False):
         s.set("timeout", Z3_TIMEOUT)
         s = solve_core(s, t, debug)
         result = s.check()
-        assert str(result) == 'unsat', "Z3: not solved (result=%s)" % result
+        if str(result) != 'unsat':
+            raise AssertionError("Z3: not solved (result=%s)" % result)
         return s.proof(), s.assertions()
     finally:
         z3.set_param(proof=False)

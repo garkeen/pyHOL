@@ -36,7 +36,8 @@ class OmegaHOL:
         """
         Must guarantee the input inequalities are all integer terms.
         """
-        assert isinstance(ineqs, collections.abc.Iterable) and all(is_integer_ineq(t) for t in ineqs)
+        if not (isinstance(ineqs, collections.abc.Iterable) and all(is_integer_ineq(t) for t in ineqs)):
+            raise AssertionError("Omega: expect an iterable of integer inequalities, got %r" % (ineqs,))
         self.ineqs = ineqs
         
         # store all the normal form inequlities: 0 <= Σ ai * xi + c
@@ -76,7 +77,8 @@ class OmegaHOL:
                 return proofterm.eval_macro('int_const_ineq', numeral.less(numeral.IntType)(numeral.Int(c), numeral.Int(0)))
         
         def ineq_mul_const(c, pt):
-            assert c != 0
+            if c == 0:
+                raise ValueError('ineq_mul_const: zero coefficient')
             pt_c = get_const_comp_pt(c)
             if c > 0:
                 return logic.apply_theorem('int_geq_zero_mul_pos', pt_c, pt)
@@ -95,7 +97,8 @@ class OmegaHOL:
     def gcd_pt(self, vars, pt):
         fact = term_to_factoid(vars, pt.prop)
         g = functools.reduce(gcd, fact[:-1])
-        assert g > 1
+        if g <= 1:
+            raise ValueError('gcd_pt: gcd must exceed 1, got %s' % g)
         pt1 = proofterm.eval_macro('int_const_ineq', numeral.Int(g) > numeral.Int(0))
         pt2 = pt
         elim_gcd_fact = [floor(i / g) for i in fact]

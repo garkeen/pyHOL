@@ -32,7 +32,8 @@ def has_method(name: str) -> bool:
 
 def get_method(name: str) -> "Method":
     """Return method with the given name."""
-    assert has_method(name), "get_method: %s is not available" % name
+    if not has_method(name):
+        raise AssertionError("get_method: %s is not available" % name)
     return global_methods[name]
 
 def get_all_methods() -> Dict[str, "Method"]:
@@ -134,7 +135,8 @@ def register_macro_method(name: str, *, limit=None):
             return pprint.N(name + ": ") + pprint.KWGreen("(solves)")
 
         def apply(self, state, id, data, prevs):
-            assert len(prevs) == 0, name
+            if len(prevs) != 0:
+                raise AssertionError(name)
             state.apply_macro(id, name)
 
     _macro_method.__name__ = name + '_method'

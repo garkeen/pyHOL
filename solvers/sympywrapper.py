@@ -194,7 +194,8 @@ class SymPyMacro(Macro):
             return False
 
     def eval(self, goal, prevs):
-        assert self.can_eval(goal, prevs), "sympy: not solved."
+        if not self.can_eval(goal, prevs):
+            raise AssertionError("sympy: not solved.")
         return oracle_thm(self.name, goal, *(th.hyps for th in prevs))
 
 

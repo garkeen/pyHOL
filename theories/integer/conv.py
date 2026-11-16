@@ -46,7 +46,8 @@ def strip_times_full(t):
 
 def dest_times(t):
     """Given t1 * t2, return (t1, t2)."""
-    assert t.is_times(), "dest_times"
+    if not t.is_times():
+        raise AssertionError("dest_times")
     return (t.arg1, t.arg)
 
 
@@ -134,10 +135,12 @@ def convert_to_poly(t):
 
 def from_mono(m):
     """Convert a monomial to an integer term."""
-    assert isinstance(m, poly.Monomial), "from_mono: input is not a monomial"
+    if not isinstance(m, poly.Monomial):
+        raise AssertionError("from_mono: input is not a monomial")
     factors = []
     for base, power in m.factors:
-        assert isinstance(base, Term), "from_mono: base is not a Term"
+        if not isinstance(base, Term):
+            raise AssertionError("from_mono: base is not a Term")
         baseT = base.get_type()
         if baseT != IntType:
             base = Const('of_nat', TFun(baseT, IntType))(base)
@@ -386,8 +389,9 @@ class norm_eq(Conv):
     """Given an equality(inequality), move all term from rhs to lhs, and .
     """
     def get_proof_term(self, t):
-        assert t.is_equals() or t.is_less_eq() or t.is_less()\
-            or t.is_greater_eq() or t.is_greater(), "%s is not an equality term" % t
+        if not (t.is_equals() or t.is_less_eq() or t.is_less()
+                or t.is_greater_eq() or t.is_greater()):
+            raise AssertionError("%s is not an equality term" % t)
         pt1 = refl(t) # a = b <==> a = b
         if t.is_equals():
             pt2 = pt1.on_rhs(rewr_conv('int_sub_move_0_r', sym=True)) # a = b <==> a - b = 0
@@ -414,7 +418,8 @@ def collect_int_polynomial_coeff(poly):
     """Give an polynomial p, normalize it
     return a list of triple: (coeff, var_name, power)
     """
-    assert poly.get_type() == IntType, "%s should be an integer term" % str(poly)
+    if poly.get_type() != IntType:
+        raise AssertionError("%s should be an integer term" % str(poly))
     p = simp_full().get_proof_term(poly).rhs
     triple = []
     while p.is_plus() or p.is_times():
@@ -576,11 +581,13 @@ class int_gcd_compares(Conv):
 
         simp_t_times_gcd = Int(g) * simp_t
         pt_simp_t_times_gcd = refl(simp_t_times_gcd).on_rhs(omega_simp_full_conv()).symmetric()
-        assert self.mk_premise is not None, \
-            "int_gcd_compares: caller must supply mk_premise (|- g > 0 fact)"
+        if self.mk_premise is None:
+            raise AssertionError(
+                "int_gcd_compares: caller must supply mk_premise (|- g > 0 fact)")
         pt_c = self.mk_premise(g)
-        assert pt_c.prop == greater(IntType)(Int(g), Int(0)), \
-            "int_gcd_compares: premise should be g > 0, got %s" % str(pt_c.prop)
+        if pt_c.prop != greater(IntType)(Int(g), Int(0)):
+            raise AssertionError(
+                "int_gcd_compares: premise should be g > 0, got %s" % str(pt_c.prop))
         if t.is_less():
             gcd_pt = ProofTerm.theorem('int_simp_less')
         elif t.is_less_eq():
@@ -614,8 +621,9 @@ class int_neq_false_conv(Conv):
             raise ConvException(str(tm))
 
         lhs_value = int_eval(tm.lhs)
-        assert self.mk_premise is not None, \
-            "int_neq_false_conv: caller must supply mk_premise (|- c > 0 / |- c < 0 fact)"
+        if self.mk_premise is None:
+            raise AssertionError(
+                "int_neq_false_conv: caller must supply mk_premise (|- c > 0 / |- c < 0 fact)")
         premise_pt = self.mk_premise(lhs_value)
         if lhs_value > 0:
             return inst_theorem("int_pos_neq_zero", premise_pt)

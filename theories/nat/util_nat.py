@@ -64,7 +64,8 @@ def nat_eval(t):
 
 def ineq_zero_proof_term(n):
     """Returns the inequality n ~= 0."""
-    assert n != 0, "ineq_zero_proof_term: n = 0"
+    if n == 0:
+        raise ValueError("ineq_zero_proof_term: n = 0")
     if n == 1:
         return ProofTerm.theorem("one_nonzero")
     elif n % 2 == 0:
@@ -74,7 +75,8 @@ def ineq_zero_proof_term(n):
 
 def ineq_one_proof_term(n):
     """Returns the inequality n ~= 1."""
-    assert n != 1, "ineq_one_proof_term: n = 1"
+    if n == 1:
+        raise ValueError("ineq_one_proof_term: n = 1")
     if n == 0:
         return apply_theorem("ineq_sym", ProofTerm.theorem("one_nonzero"))
     elif n % 2 == 0:
@@ -84,7 +86,8 @@ def ineq_one_proof_term(n):
 
 def ineq_proof_term(m, n):
     """Returns the inequality m ~= n."""
-    assert m != n, "ineq_proof_term: m = n"
+    if m == n:
+        raise ValueError("ineq_proof_term: m = n")
     if n == 0:
         return ineq_zero_proof_term(m)
     elif n == 1:

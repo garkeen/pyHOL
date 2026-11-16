@@ -712,10 +712,12 @@ def convert_to_poly(t):
 
 def from_mono(m):
     """Convert a monomial to a term."""
-    assert isinstance(m, poly.Monomial), "from_mono: input is not a monomial"
+    if not isinstance(m, poly.Monomial):
+        raise AssertionError("from_mono: input is not a monomial")
     factors = []
     for base, power in m.factors:
-        assert isinstance(base, Term), "from_mono: base is not a Term"
+        if not isinstance(base, Term):
+            raise AssertionError("from_mono: base is not a Term")
         baseT = base.get_type()
         if baseT != RealType:
             base = Const('of_nat', TFun(baseT, RealType))(base)

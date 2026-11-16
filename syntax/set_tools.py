@@ -112,5 +112,6 @@ def mk_collect(x, body):
     the term {x. P}.
 
     """
-    assert x.is_var(), "mk_collect"
+    if not x.is_var():
+        raise AssertionError("mk_collect: expect x to be a variable, got %r" % (x,))
     return collect(x.T)(Lambda(x, body))

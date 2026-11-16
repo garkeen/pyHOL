@@ -47,8 +47,10 @@ class ParameterQueryException(Exception):
 
     """
     def __init__(self, params, hints=None):
-        assert isinstance(params, list) and all(isinstance(param, str) for param in params), \
-            "ParameterQueryException: input is not a list of strings"
+        if not (isinstance(params, list)
+                and all(isinstance(param, str) for param in params)):
+            raise AssertionError(
+                "ParameterQueryException: input is not a list of strings")
         self.params = params
         self.hints = hints or {}
 
@@ -119,7 +121,8 @@ class Theory:
         if name not in self.data:
             raise TheoryException("Add data")
 
-        assert isinstance(self.data[name], dict), "add_data: data must be a dictionary"
+        if not isinstance(self.data[name], dict):
+            raise AssertionError("add_data: data must be a dictionary")
 
         self.data[name][key] = val
         self.version += 1
@@ -364,7 +367,8 @@ class Theory:
         from kernel import replay as _replay_mod
         from kernel.replay import ReplayException
 
-        assert isinstance(prf, Proof), "verify"
+        if not isinstance(prf, Proof):
+            raise AssertionError("verify")
         try:
             res_th, holes = _replay_mod.replay(prf, axioms=axioms)
         except ReplayException as e:
@@ -409,19 +413,22 @@ class Theory:
 
     def extend_type(self, ext):
         """Extend the theory by adding a type."""
-        assert ext.is_tconst(), "extend_type"
+        if not ext.is_tconst():
+            raise AssertionError("extend_type")
 
         self.add_type_sig(ext.name, ext.arity)
 
     def extend_constant(self, ext):
         """Extend the theory by adding a constant."""
-        assert ext.is_constant(), "extend_constant"
+        if not ext.is_constant():
+            raise AssertionError("extend_constant")
 
         self.add_term_sig(ext.name, ext.T)
 
     def extend_attribute(self, ext):
         """Extend the theory by adding an attribute."""
-        assert ext.is_attribute(), "extend_attribute"
+        if not ext.is_attribute():
+            raise AssertionError("extend_attribute")
 
         self.add_attribute(ext.name, ext.attribute)
 
@@ -544,7 +551,8 @@ def has_macro(name: str) -> bool:
 
 def get_macro(name: str):  # return Macro
     """Obtain the macro with the given name."""
-    assert has_macro(name), "get_macro: %s is not available." % name
+    if not has_macro(name):
+        raise AssertionError("get_macro: %s is not available." % name)
     return global_macros[name]
 
 def register_macro(name: str):

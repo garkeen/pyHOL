@@ -41,10 +41,12 @@ class ProofTerm:
             prevs = []
         prev_ths = [prev.th for prev in prevs]
         if rule == 'atom':
-            assert th is not None, "ProofTerm: must provide th for atom."
+            if th is None:
+                raise AssertionError("ProofTerm: must provide th for atom.")
             self.th = th
         elif rule == 'sorry':
-            assert th is not None, "ProofTerm: must provide th for sorry."
+            if th is None:
+                raise AssertionError("ProofTerm: must provide th for sorry.")
             self.th = th
         elif rule == 'variable':
             nm, T = args
@@ -59,8 +61,9 @@ class ProofTerm:
             # eval_macro).  Construction no longer evaluates the macro
             # as a side effect -- evaluation is an explicit action
             # (audit §7.1).
-            assert th is not None, \
-                "ProofTerm: macro node '%s' must provide th (use eval_macro)" % rule
+            if th is None:
+                raise AssertionError(
+                    "ProofTerm: macro node '%s' must provide th (use eval_macro)" % rule)
             self.th = th
 
         self.args = args
@@ -227,7 +230,8 @@ class ProofTerm:
 
         def rec(pt: ProofTerm):
             # Should not call _export when self is already in seq_to_id
-            assert pt.th not in seq_to_id, "export: th already found."
+            if pt.th in seq_to_id:
+                raise AssertionError("export: th already found.")
 
             # An atom root is a pure reference: the cited item's theorem is
             # reused as-is. Atom prevs never reach rec (they are inlined as
@@ -235,8 +239,9 @@ class ProofTerm:
             # with a single reference line.
             is_ref = pt.rule == 'atom'
             if is_ref:
-                assert pt.args is not None, \
-                    "export: atom without a reference id"
+                if pt.args is None:
+                    raise AssertionError(
+                        "export: atom without a reference id")
                 ids = [pt.args]
             else:
                 ids = []
@@ -294,7 +299,8 @@ class ProofTerm:
 
     def on_lhs(self, *cvs):
         """Apply the given expression to the lhs of the proposition."""
-        assert self.prop.is_equals(), "on_lhs: theorem is not an equality."
+        if not self.prop.is_equals():
+            raise AssertionError("on_lhs: theorem is not an equality.")
         pt = self
         for cv in cvs:
             eq_pt = cv.get_proof_term(pt.prop.lhs)
@@ -303,7 +309,8 @@ class ProofTerm:
 
     def on_rhs(self, *cvs):
         """Same as on_arg, except check the current theorem is an equality."""
-        assert self.prop.is_equals(), "on_rhs: theorem is not an equality."
+        if not self.prop.is_equals():
+            raise AssertionError("on_rhs: theorem is not an equality.")
         pt = self
         for cv in cvs:
             eq_pt = cv.get_proof_term(pt.prop.rhs)
