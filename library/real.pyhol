@@ -555,14 +555,20 @@ qed
 theorem real_inv_0
   prop real_inverse 0 = 0
   [hint_rewrite]
+proof
+  ← rewrite real_inverse_def sym=false goal=0
+  cut "(0::real) = 0" goal=1
+  ← rule eq_refl goal=2
+  ← rewrite if_p sym=false goal=1 facts=[2]
+qed
 
--- NOTE: `real_inv_0` and `real_mul_linv` stay unproved on purpose. Both are
+-- NOTE: `real_mul_linv` stays unproved on purpose. It is
 -- provable by z3 *interactively* (a whole theory is loaded in the REPL), but
 -- not during library replay, where this item is checked before
 -- `real_inverse_divide` (line ~1528) exists: solvers/z3wrapper.py's
 -- `norm_term` rewrites with that theorem only when `has_theorem` says it is
 -- in scope, so the oracle sees a different normal form and fails. Proving
--- them needs either moving them after `real_inverse_divide` or a
+-- it needs either moving it after `real_inverse_divide` or a
 -- normalization that does not depend on optional context -- not done here.
 
 theorem real_mul_linv
