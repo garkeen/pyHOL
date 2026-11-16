@@ -53,7 +53,11 @@ proof
     #[4] ∃B. ∀x. x ∈ s ⟶ abs x ≤ B
   → rewrite target=fact real_bounded_def sym=false goal=4 facts=[1]
     #[5] ∃B. ∀x. x ∈ t ⟶ abs x ≤ B
-  ← z3 goal=4 facts=[2,5]
+  elim B goal=4 facts=[5]
+  ← inst B goal=8
+  ← intro x goal=10
+  → forward subset_e goal=13 facts=[2,12]
+  ← apply_prev goal=13 facts=[7,14]
 qed
 
 theorem real_bounded_union
