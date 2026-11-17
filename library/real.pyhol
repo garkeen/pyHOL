@@ -316,6 +316,25 @@ proof
   → rewrite target=fact source=prev goal=27 facts=[13,40]
 qed
 
+theorem vanishes_const_ne_zero
+  fixes c :: rat
+  prop ~(c = 0) --> ~(vanishes (λn. c))
+proof
+  ← intro goal=0
+  → forward rat_abs_pos param_x=c goal=2 facts=[1]
+  → rewrite rat_abs_eq_generic target=fact sym=true goal=2 facts=[3]
+  ← rule neg_i goal=2
+  ← intro goal=5
+  → rewrite vanishes_def target=fact goal=7 facts=[6]
+  → forward goal=7 facts=[8,4]
+  elim N goal=7 facts=[9]
+  → inst N goal=12 facts=[11]
+  → forward nat_le_refl param_x=N goal=12
+  → forward goal=12 facts=[13,14]
+  → forward rat_lt_irrefl param_x="abs c" goal=12
+  ← rule neg_e goal=12 facts=[16,15]
+qed
+
 theorem real_rel_cauchy1
   fixes s :: nat ⇒ rat, t :: nat ⇒ rat
   prop real_rel s t --> cauchy s
@@ -980,6 +999,23 @@ proof
   → forward real_dest_class param_s="(λn::nat. (0::rat))" goal=3 facts=[5]
   → rewrite target=fact source=prev goal=3 facts=[6,4]
   ← rule real_rel_sym goal=3 facts=[7]
+qed
+
+theorem real_one_ne_zero
+  prop ~((1::real) = 0)
+proof
+  ← rule neg_i goal=0
+  ← intro goal=1
+  → forward real_rep_one goal=3
+  → rewrite source=prev target=fact goal=3 facts=[2,4]
+  → forward real_rel_sym param_s="real_rep (0::real)" param_t="(λn::nat. (1::rat))" goal=3 facts=[5]
+  → forward real_rep_zero goal=3
+  → forward real_rel_trans param_s="(λn::nat. (1::rat))" param_t="real_rep (0::real)" param_u="(λn::nat. (0::rat))" goal=3 facts=[6,7]
+  → forward real_rel_vanishes param_s="(λn::nat. (1::rat))" param_t="(λn::nat. (0::rat))" goal=3 facts=[8]
+  → rewrite rat_sub_zero target=fact goal=3 facts=[9]
+  → forward rat_one_ne_zero goal=3
+  → forward vanishes_const_ne_zero param_c="(1::rat)" goal=3 facts=[11]
+  ← rule neg_e goal=3 facts=[12,10]
 qed
 
 def real_inverse :: real ⇒ real = real_inverse x = (if x = 0 then 0 else THE y. x * y = 1)
@@ -1976,6 +2012,26 @@ proof
   → rewrite target=fact real_mul_lneg sym=false goal=7 facts=[10]
     #[11] 0 ≤ --(x * x)
   → rewrite target=fact real_neg_neg sym=false goal=7 facts=[11]
+qed
+
+theorem real_zero_le_one
+  prop (0::real) <= 1
+proof
+  → forward real_le_square param_x="(1::real)" goal=0
+  → rewrite real_mul_lid target=fact goal=0 facts=[1]
+qed
+
+theorem real_zero_lt_one
+  prop (0::real) < 1
+proof
+  ← rewrite real_less_def sym=false goal=0
+  ← rule neg_i goal=1
+  ← intro goal=2
+  → forward real_zero_le_one goal=4
+  → forward real_one_ne_zero goal=4
+  → forward conj_i goal=4 facts=[3,5]
+  → rewrite real_le_antisym target=fact goal=4 facts=[7]
+  ← rule neg_e goal=4 facts=[6,8]
 qed
 
 theorem real_mul_rid
@@ -3676,8 +3732,7 @@ proof
     #[4] ∀n. 0 < x ^ n ⟶ 0 < x ^ Suc n
   ← rewrite real_nat_power_def_1 sym=false goal=3
     #[5] (0::real) < 1
-  ← z3 goal=5
-    #[6] (0::real) < 1
+  ← rule real_zero_lt_one goal=5
   ← intro n goal=4
     #[7] _VAR n
     #[8] 0 < x ^ n
@@ -4182,8 +4237,7 @@ proof
     #[4] ∀n. ¬(x ^ n = 0) ⟶ ¬(x ^ Suc n = 0)
   ← rewrite real_nat_power_def_1 sym=false goal=3
     #[5] ¬((1::real) = 0)
-  ← z3 goal=5
-    #[6] ¬((1::real) = 0)
+  ← rule real_one_ne_zero goal=5
   ← intro n goal=4
     #[7] _VAR n
     #[8] ¬(x ^ n = 0)
@@ -4320,6 +4374,69 @@ proof
   ← z3 goal=0
 qed
 
+theorem real_two_eq
+  prop (2::real) = 1 + 1
+proof
+  → forward real_mul_2 param_x="(1::real)" goal=0
+  → rewrite real_mul_rid target=fact goal=0 facts=[1]
+qed
+
+theorem real_one_lt_two
+  prop (1::real) < 2
+proof
+  → forward real_zero_lt_one goal=0
+  → forward real_lt_ladd_imp param_x="(1::real)" param_y="(0::real)" param_z="(1::real)" goal=0 facts=[1]
+  → rewrite real_add_rid target=fact goal=0 facts=[2]
+  → rewrite real_two_eq target=fact sym=true goal=0 facts=[3]
+qed
+
+theorem real_zero_lt_two
+  prop (0::real) < 2
+proof
+  → forward real_zero_lt_one goal=0
+  → forward real_one_lt_two goal=0
+  → forward real_lt_trans param_x="(0::real)" param_y="(1::real)" param_z="(2::real)" goal=0 facts=[1,2]
+qed
+
+theorem real_one_le_two
+  prop (1::real) <= 2
+proof
+  → forward real_one_lt_two goal=0
+  → forward real_lt_imp_le param_x="(1::real)" param_y="(2::real)" goal=0 facts=[1]
+qed
+
+theorem real_pow_zero_eq_zero
+  fixes x :: real
+  prop ((1::real) = 0) <--> (x = 0 & ~((0::nat) = 0))
+proof
+  ← rule iff_i goal=0
+  ← intro goal=1
+  → forward real_one_ne_zero goal=4
+  ← rule false_e goal=4
+  ← rule neg_e goal=6 facts=[5]
+  ← intro goal=2
+  → forward conj_d2 goal=8 facts=[7]
+  → forward eq_refl param_x="(0::nat)" goal=8
+  ← rule false_e goal=8
+  ← rule neg_e goal=11 facts=[9,10]
+qed
+
+theorem real_neg_one_ne_one
+  prop ~(-(1::real) = 1)
+proof
+  ← rule neg_i goal=0
+  ← intro goal=1
+  → forward real_zero_lt_two goal=3
+  → forward real_lt_neq param_x="(0::real)" param_y="(2::real)" goal=3 facts=[4]
+  → forward real_add_linv param_x="(1::real)" goal=3
+  → rewrite target=fact eq_sym_eq sym=false goal=3 facts=[6]
+  cut "(0::real) = 2" goal=3
+  ← rewrite source=prev goal=8 facts=[7]
+  ← rewrite real_two_eq sym=false goal=9
+  ← rewrite source=prev goal=10 facts=[2]
+  ← rule neg_e goal=3 facts=[5,8]
+qed
+
 theorem real_pow_eq_0
   fixes n :: nat, x :: real
   prop x ^ n = 0 <--> x = 0 & ~(n = 0)
@@ -4330,7 +4447,7 @@ proof
     #[2] ∀n. x ^ n = 0 ⟷ x = 0 ∧ ¬(n = 0) ⟶ x ^ Suc n = 0 ⟷ x = 0 ∧ ¬(Suc n = 0)
   ← rewrite real_nat_power_def_1 sym=false goal=1
     #[3] (1::real) = 0 ⟷ x = 0 ∧ ¬((0::nat) = 0)
-  ← z3 goal=3
+  ← rule real_pow_zero_eq_zero param_x=x goal=3
   ← intro n goal=2
     #[4] _VAR n
     #[5] x ^ n = 0 ⟷ x = 0 ∧ ¬(n = 0)
@@ -4520,8 +4637,7 @@ proof
     #[3] real_inverse x ≤ real_inverse 1
   ← rule real_le_inv2 goal=3
     #[4] (0::real) < 1
-  ← z3 goal=4
-    #[5] (0::real) < 1
+  ← rule real_zero_lt_one goal=4
 qed
 
 theorem real_inv_1_le
@@ -4654,8 +4770,7 @@ proof
     #[13] 0 ≤ x
   ← rule real_le_trans param_y="(1::real)" goal=13
     #[14] (0::real) ≤ 1
-  ← z3 goal=14
-    #[15] (0::real) ≤ 1
+  ← rule real_zero_le_one goal=14
   ← rule real_pow_le_1 goal=12
   → rewrite target=fact real_mult_comm sym=false goal=9 facts=[10]
     #[16] 1 * x ^ m ≤ x ^ p * x ^ m
@@ -4735,8 +4850,7 @@ proof
     #[13] 0 < x
   ← rule real_lt_trans param_y="(1::real)" goal=13
     #[14] (0::real) < 1
-  ← z3 goal=14
-    #[15] (0::real) < 1
+  ← rule real_zero_lt_one goal=14
   ← rule real_pow_lt_1 goal=12
     #[16] ¬(Suc d = 0)
   ← rewrite eq_sym_eq sym=false goal=16
@@ -4882,7 +4996,7 @@ theorem real_lt_pow2
 proof
   ← rule real_pow_lt goal=0
     #[1] (0::real) < 2
-  ← z3 goal=1
+  ← rule real_zero_lt_two goal=1
 qed
 
 theorem real_le_pow2
@@ -4899,7 +5013,7 @@ proof
   ← rule real_pow_mono goal=2
     #[4] (1::real) ≤ 2
     #[5] 0 ≤ n
-  ← z3 goal=4
+  ← rule real_one_le_two goal=4
   ← rule le_0 goal=5
 qed
 
@@ -5311,7 +5425,7 @@ proof
     #[17] x ^ n = 1 ⟷ abs x = 1 ∧ (x < 0 ⟶ even n) ∨ n = 0
   cut "abs x = 1 --> x = 1 | x = -1" goal=17
     #[18] abs x = 1 ⟶ x = 1 ∨ x = -1
-  ← z3 goal=18
+  ← rule real_abs_eq_disj param_k="(1::real)" goal=18
     #[19] abs x = 1 ⟶ x = 1 ∨ x = -1
   ← rule iff_i goal=17
     #[20] x ^ n = 1 ⟶ abs x = 1 ∧ (x < 0 ⟶ even n) ∨ n = 0
@@ -5354,8 +5468,7 @@ proof
     #[42] ¬((if even n then (1::real) else -1) = 1)
   ← rewrite if_not_p sym=false goal=42 facts=[41]
     #[43] ¬(-(1::real) = 1)
-  ← z3 goal=43
-    #[44] ¬(-(1::real) = 1)
+  ← rule real_neg_one_ne_one goal=43
   ← intro goal=21
     #[45] abs x = 1 ∧ (x < 0 ⟶ even n) ∨ n = 0
     #[46] x ^ n = 1
@@ -5759,7 +5872,7 @@ theorem real_arch_pow2
 proof
   ← rule real_arch_pow goal=0
     #[1] (1::real) < 2
-  ← z3 goal=1
+  ← rule real_one_lt_two goal=1
 qed
 
 theorem real_arch_pow_inv
@@ -6088,7 +6201,11 @@ proof
     #[3] real_sgn 1 = 1
   ← rewrite real_sgn_def sym=false goal=3
     #[4] (if (0::real) < 1 then (1::real) else if (1::real) < 0 then -1 else 0) = 1
-  ← z3 goal=4
+  → forward real_zero_lt_one goal=4
+    #[5] (0::real) < 1
+  ← rewrite if_p goal=4 facts=[5]
+    #[6] (1::real) = 1
+  ← rule eq_refl goal=6
   ← intro n goal=2
     #[5] _VAR n
     #[6] real_sgn (x ^ n) = real_sgn x ^ n
@@ -6467,7 +6584,7 @@ proof
   ← rule sqrt_unique goal=0
     #[1] (0::real) ≤ 1
     #[2] (1::real) ^ (2::nat) = 1
-  ← z3 goal=1
+  ← rule real_zero_le_one goal=1
   ← rewrite real_pow_one sym=false goal=2
 qed
 
@@ -6624,8 +6741,7 @@ proof
     #[17] ¬(0 < sqrt x)
   ← rewrite if_not_p sym=false goal=16 facts=[17]
     #[18] ¬(-(1::real) = 1)
-  ← z3 goal=18
-    #[19] ¬(-(1::real) = 1)
+  ← rule real_neg_one_ne_one goal=18
   ← intro goal=7
     #[20] 0 = x
     #[21] 0 ≤ sqrt x

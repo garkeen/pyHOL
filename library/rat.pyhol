@@ -5326,3 +5326,12 @@ proof
     #[41] rat_class (rat_rep (rat_class (Pair (nat_to_int k + 1) 1))) = rat_class (Pair (nat_to_int k + 1) 1)
   ← rewrite source=prev goal=39 facts=[41]
 qed
+
+theorem rat_sub_zero
+  fixes x :: rat
+  prop x - (0::rat) = x
+proof
+  ← rewrite rat_sub_eq_add_neg sym=false goal=0
+  ← rewrite rat_neg_zero sym=false goal=1
+  ← rewrite rat_add_zero_r sym=false goal=2
+qed
