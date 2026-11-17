@@ -5335,3 +5335,114 @@ proof
   ← rewrite rat_neg_zero sym=false goal=1
   ← rewrite rat_add_zero_r sym=false goal=2
 qed
+
+theorem rat_mul_inverse_l
+  fixes a :: rat, c :: rat
+  prop ¬(c = 0) ⟶ (a * c) * rat_inverse c = a
+proof
+  ← intro goal=0
+  ← trans "a * (c * rat_inverse c)" goal=2
+  ← rewrite rat_mult_assoc sym=true goal=3
+  ← rewrite rat_mult_inverse sym=false goal=4 facts=[1]
+  ← rewrite rat_mul_1_r sym=false goal=6
+qed
+
+theorem rat_mul_inverse_r
+  fixes a :: rat, c :: rat
+  prop ¬(c = 0) ⟶ (c * a) * rat_inverse c = a
+proof
+  ← intro goal=0
+  ← trans "c * (a * rat_inverse c)" goal=2
+  ← rewrite rat_mult_assoc sym=false goal=3
+  cut "c * (a * rat_inverse c) = c * (rat_inverse c * a)" goal=4
+  cut "a * rat_inverse c = rat_inverse c * a" goal=6
+  ← rule rat_mult_comm param_x=a param_y="rat_inverse c" goal=7
+  ← rewrite source=prev goal=6 facts=[8]
+  ← rewrite source=prev goal=4 facts=[9]
+  ← trans "(c * rat_inverse c) * a" goal=10
+  ← rewrite rat_mult_assoc sym=true goal=11
+  ← rewrite rat_mult_inverse sym=false goal=12 facts=[1]
+  ← rewrite rat_mul_1_l sym=false goal=14
+qed
+
+theorem rat_mul_inverse_square
+  fixes e :: rat, c :: rat
+  prop ¬(c = 0) ⟶ e * c * c * (rat_inverse c * rat_inverse c) = e
+proof
+  ← intro goal=0
+  → forward rat_mult_ne_zero param_x=c param_y=c goal=2 facts=[1,1]
+  → forward rat_inverse_mult_distrib param_x=c param_y=c goal=2 facts=[1,1]
+  → rewrite eq_sym_eq sym=false target=fact goal=2 facts=[4]
+  ← rewrite source=prev goal=2 facts=[5]
+  cut "e * (c * c) = e * c * c" goal=6
+  ← rule rat_mult_assoc param_x=e param_y=c param_z=c goal=7
+  ← rewrite eq_sym_eq sym=false target=fact goal=6 facts=[8]
+  ← rewrite source=prev goal=6 facts=[9]
+  ← rule rat_mul_inverse_l param_a=e param_c="c * c" goal=10 facts=[3]
+qed
+
+theorem rat_mult_le_le
+  fixes a :: rat, b :: rat, c :: rat, d :: rat
+  prop 0 <= a ⟶ a <= b ⟶ 0 <= c ⟶ c <= d ⟶ a * c <= b * d
+proof
+  ← intro goal=0
+  → forward rat_mult_le_pos param_x=a param_y=b param_z=c goal=5 facts=[3,2]
+  → forward rat_le_trans param_x="(0::rat)" param_y=a param_z=b goal=5 facts=[1,2]
+  → forward rat_mult_le_pos param_x=c param_y=d param_z=b goal=5 facts=[7,4]
+  → rewrite rat_mult_comm sym=false target=fact goal=5 facts=[8]
+  ← rule rat_le_trans goal=5 facts=[6,9]
+qed
+
+theorem rat_ne_zero_of_pos_lt_abs
+  fixes c :: rat, x :: rat
+  prop 0 < c ⟶ c <= abs x ⟶ ~(x = 0)
+proof
+  ← intro goal=0
+  ← rule neg_i goal=3
+  ← intro goal=4
+  → rewrite source=prev target=fact goal=6 facts=[5,2]
+  → rewrite rat_abs_eq_generic sym=false target=fact goal=6 facts=[7]
+  → rewrite rat_abs_zero sym=false target=fact goal=6 facts=[8]
+  → forward rat_le_lt_trans param_x=c param_y="(0::rat)" param_z=c goal=6 facts=[9,1]
+  → forward rat_lt_irrefl param_x=c goal=6
+  ← rule neg_e goal=6 facts=[11,10]
+qed
+
+theorem rat_abs_inverse_le
+  fixes c :: rat, x :: rat
+  prop 0 < c ⟶ c <= abs x ⟶ abs (rat_inverse x) <= rat_inverse c
+proof
+  ← intro goal=0
+  cut "~(x = 0)" goal=3
+  ← rule neg_i goal=4
+  ← intro goal=5
+  → rewrite source=prev target=fact goal=7 facts=[6,2]
+  → rewrite rat_abs_eq_generic sym=false target=fact goal=7 facts=[8]
+  → rewrite rat_abs_zero sym=false target=fact goal=7 facts=[9]
+  → forward rat_le_lt_trans param_x=c param_y="(0::rat)" param_z=c goal=7 facts=[10,1]
+  → forward rat_lt_irrefl param_x=c goal=7
+  ← rule neg_e goal=7 facts=[12,11]
+  ← rewrite rat_abs_eq_generic sym=false goal=3
+  → rewrite rat_abs_eq_generic sym=false target=fact goal=13 facts=[2]
+  → forward rat_inverse_mult param_x=x goal=13 facts=[4]
+  → forward rat_abs_mult param_x="rat_inverse x" param_y=x goal=13
+  → rewrite source=prev target=fact goal=13 facts=[15,16]
+  → forward rat_zero_lt_one goal=13
+  → forward rat_abs_of_pos param_x="(1::rat)" goal=13 facts=[18]
+  → rewrite source=prev target=fact goal=13 facts=[19,17]
+  → rewrite eq_sym_eq sym=false target=fact goal=13 facts=[20]
+  → forward rat_abs_nonneg param_x="rat_inverse x" goal=13
+  → forward rat_mult_le_pos param_x=c param_y="rat_abs x" param_z="rat_abs (rat_inverse x)" goal=13 facts=[22,14]
+  → forward rat_mult_comm param_x="rat_abs x" param_y="rat_abs (rat_inverse x)" goal=13
+  → rewrite source=prev target=fact goal=13 facts=[24,23]
+  → rewrite source=prev target=fact goal=13 facts=[21,25]
+  → forward rat_inverse_pos param_x=c goal=13 facts=[1]
+  → forward rat_lt_imp_le param_x="(0::rat)" param_y="rat_inverse c" goal=13 facts=[27]
+  → forward rat_mult_le_pos param_x="c * rat_abs (rat_inverse x)" param_y="(1::rat)" param_z="rat_inverse c" goal=13 facts=[28,26]
+  → forward rat_lt_imp_neq param_x="(0::rat)" param_y=c goal=13 facts=[1]
+  → rewrite eq_sym_eq sym=false target=fact goal=13 facts=[30]
+  → rewrite rat_mul_inverse_r sym=false target=fact goal=13 facts=[29,31]
+  → forward rat_mul_1_l param_x="rat_inverse c" goal=13
+  → rewrite eq_sym_eq sym=false target=fact goal=13 facts=[33]
+  ← rewrite source=prev goal=13 facts=[34]
+qed

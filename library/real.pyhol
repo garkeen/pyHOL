@@ -1494,19 +1494,374 @@ proof
   ← rewrite if_p sym=false goal=1 facts=[2]
 qed
 
--- NOTE: `real_mul_linv` stays unproved on purpose. It is
--- provable by z3 *interactively* (a whole theory is loaded in the REPL), but
--- not during library replay, where this item is checked before
--- `real_inverse_divide` (line ~1528) exists: solvers/z3wrapper.py's
--- `norm_term` rewrites with that theorem only when `has_theorem` says it is
--- in scope, so the oracle sees a different normal form and fails. Proving
--- it needs either moving it after `real_inverse_divide` or a
--- normalization that does not depend on optional context -- not done here.
+theorem real_class_zero
+  prop real_class (λn::nat. (0::rat)) = (0::real)
+proof
+  → forward real_rep_zero goal=0
+  → forward real_class_rel param_s="real_rep (0::real)" param_t="(λn::nat. (0::rat))" goal=0
+  → forward real_class_rep param_x="(0::real)" goal=0
+  ← trans "real_class (real_rep (0::real))" goal=0
+  → forward goal=4 facts=[2,1]
+  → rewrite eq_sym_eq sym=false target=fact goal=4 facts=[5]
+qed
+
+theorem real_class_one
+  prop real_class (λn::nat. (1::rat)) = (1::real)
+proof
+  → forward real_rep_one goal=0
+  → forward real_class_rel param_s="real_rep (1::real)" param_t="(λn::nat. (1::rat))" goal=0
+  → forward real_class_rep param_x="(1::real)" goal=0
+  ← trans "real_class (real_rep (1::real))" goal=0
+  → forward goal=4 facts=[2,1]
+  → rewrite eq_sym_eq sym=false target=fact goal=4 facts=[5]
+qed
+
+theorem vanishes_sub_zero
+  fixes s :: nat ⇒ rat
+  prop vanishes s --> vanishes (λn::nat. s n - (0::rat))
+proof
+  ← intro goal=0
+  cut "(λn::nat. s n - (0::rat)) = s" goal=1
+  ← rule extension goal=3
+  ← intro n goal=4
+  ← rewrite rat_sub_zero sym=false goal=6
+  ← rewrite source=prev goal=2 facts=[3]
+qed
+
+theorem real_mul_rearrange
+  fixes x :: real, y :: real, z :: real
+  prop (x * z) * y = (x * y) * z
+proof
+  ← trans "x * (z * y)" goal=0
+  ← rewrite real_mult_assoc sym=true goal=1
+  ← trans "x * (y * z)" goal=2
+  → forward real_mult_comm param_x=z param_y=y goal=3
+  ← rewrite source=prev goal=3 facts=[5]
+  ← rewrite real_mult_assoc sym=false goal=4
+qed
+
+theorem real_inverse_unique
+  fixes x :: real, y :: real, z :: real
+  prop x * y = 1 ⟶ x * z = 1 ⟶ y = z
+proof
+  ← intro goal=0
+  → forward real_mul_lid param_x=y goal=3
+  → rewrite eq_sym_eq sym=false target=fact goal=3 facts=[4]
+  ← trans "1 * y" goal=3
+  → rewrite eq_sym_eq sym=false target=fact goal=6 facts=[2]
+  ← trans "(x * z) * y" goal=6
+  ← rewrite source=prev goal=8 facts=[7]
+  ← trans "(x * y) * z" goal=9
+  ← rule real_mul_rearrange param_x=x param_y=y param_z=z goal=11
+  ← rewrite source=prev goal=12 facts=[1]
+  ← rewrite real_mul_lid sym=false goal=14
+qed
+
+theorem vanishes_of_eventually_zero
+  fixes s :: nat ⇒ rat, N :: nat
+  prop (∀n. N <= n --> s n = (0::rat)) --> vanishes s
+proof
+  ← intro goal=0
+  ← rewrite vanishes_def sym=false goal=2
+  ← intro e goal=3
+  ← rule ex_i param_a=N goal=6
+  ← intro n goal=7
+  → inst n target=fact goal=10 facts=[1]
+  → forward goal=10 facts=[11,9]
+  → rewrite source=prev target=goal goal=10 facts=[12]
+  ← rewrite rat_abs_eq_generic sym=false goal=13
+  ← rewrite rat_abs_zero sym=false goal=14
+qed
+
+theorem real_rep_class_rep
+  fixes t :: nat ⇒ rat
+  prop cauchy t --> real_rel (real_rep (real_class t)) t
+proof
+  ← intro goal=0
+  → forward real_rep_mem param_x="real_class t" goal=2
+  → forward real_dest_class param_s=t goal=2 facts=[1]
+  → rewrite source=prev target=fact goal=2 facts=[4,3]
+  → forward real_rel_sym param_s=t param_t="real_rep (real_class t)" goal=2 facts=[5]
+qed
+
+theorem real_rel_one_of_eventually_one
+  fixes u :: nat ⇒ rat
+  prop cauchy u --> (∃N. ∀n. N <= n --> u n = (1::rat)) --> real_rel u (λn::nat. (1::rat))
+proof
+  ← intro goal=0
+  elim N goal=3 facts=[2]
+  ← rewrite real_rel_def sym=false goal=6
+  ← rule conj_i goal=7
+  ← rule conj_i goal=8
+  → forward cauchy_const param_c="(1::rat)" goal=9
+  ← rule vanishes_of_eventually_zero param_s="(λn. u n - (1::rat))" param_N=N goal=10
+  ← intro n goal=12
+  → inst n target=fact goal=15 facts=[5]
+  → forward goal=15 facts=[16,14]
+  ← rewrite source=prev goal=15 facts=[17]
+  ← rewrite rat_sub_refl sym=false goal=18
+qed
+
+theorem not_vanishes_large
+  fixes s :: nat ⇒ rat
+  prop ~(vanishes s) --> (∃e. 0 < e ∧ (∀N. ∃n. N <= n ∧ e <= abs (s n)))
+proof
+  ← intro goal=0
+  → rewrite vanishes_def target=fact goal=2 facts=[1]
+  → rewrite not_all target=fact goal=2 facts=[3]
+  elim e goal=2 facts=[4]
+  ← rule ex_i param_a=e goal=7
+  → rewrite not_imp target=fact goal=8 facts=[6]
+  → forward conj_d1 goal=8 facts=[9]
+  → forward conj_d2 goal=8 facts=[9]
+  ← rule conj_i goal=8
+  ← intro N goal=12
+  → rewrite not_exists target=fact goal=13 facts=[11]
+  → inst N target=fact goal=14 facts=[15]
+  → rewrite not_all target=fact goal=14 facts=[16]
+  elim n goal=14 facts=[17]
+  → rewrite not_imp target=fact goal=20 facts=[19]
+  → forward conj_d1 goal=20 facts=[21]
+  → forward conj_d2 goal=20 facts=[21]
+  → forward rat_le_of_not_lt param_x="abs (s n)" param_y=e goal=20 facts=[23]
+  ← rule ex_i param_a=n goal=20
+  ← rule conj_i goal=25
+qed
+
+theorem rat_inverse_sub
+  fixes x :: rat, y :: rat
+  prop ¬(x = 0) ⟶ ¬(y = 0) ⟶ rat_inverse x - rat_inverse y = (y - x) * (rat_inverse x * rat_inverse y)
+proof
+  ← intro goal=0
+  ← trans "rat_inverse x * (y * rat_inverse y) - (x * rat_inverse x) * rat_inverse y" goal=3
+  ← rewrite rat_mult_inverse sym=false facts=[2] goal=4
+  ← rewrite rat_mul_1_r sym=false goal=6
+  ← rewrite rat_mult_inverse sym=false facts=[1] goal=7
+  ← rewrite rat_mul_1_l sym=false goal=8
+  ← rewrite rat_mult_assoc sym=false goal=5
+  ← rewrite rat_sub_mul sym=true goal=10
+  cut "rat_inverse x * y - x * rat_inverse x = (y - x) * rat_inverse x" goal=11
+  ← trans "y * rat_inverse x - x * rat_inverse x" goal=12
+  → forward rat_mult_comm param_x="rat_inverse x" param_y=y goal=13
+  ← rewrite source=prev goal=13 facts=[15]
+  ← rewrite rat_sub_mul sym=false goal=14
+  ← rewrite source=prev goal=11 facts=[12]
+qed
+
+theorem rat_abs_inverse_sub
+  fixes x :: rat, y :: rat
+  prop ¬(x = 0) ⟶ ¬(y = 0) ⟶ abs (rat_inverse x - rat_inverse y) = abs (x - y) * (abs (rat_inverse x) * abs (rat_inverse y))
+proof
+  ← intro goal=0
+  → forward rat_inverse_sub param_x=x param_y=y goal=3 facts=[1,2]
+  ← trans "abs ((y - x) * (rat_inverse x * rat_inverse y))" goal=3
+  ← rewrite source=prev goal=5 facts=[4]
+  ← rewrite rat_abs_mult_generic sym=false goal=6
+  ← rewrite rat_abs_mult_generic sym=false goal=7
+  cut "abs (y - x) = abs (x - y)" goal=8
+  ← rewrite rat_abs_eq_generic sym=false goal=9
+  ← rule rat_abs_sub_comm param_x=y param_y=x goal=10
+  ← rewrite source=prev goal=8 facts=[9]
+qed
+
+theorem real_rep_not_vanishes
+  fixes x :: real
+  prop ~(x = 0) --> ~(vanishes (real_rep x))
+proof
+  ← intro goal=0
+  ← rule neg_i goal=2
+  ← intro goal=3
+  → forward real_rep_cauchy param_x=x goal=5
+  cut "real_rel (real_rep x) (λn::nat. (0::rat))" goal=5
+  ← rewrite real_rel_def sym=false goal=7
+  ← rule conj_i goal=8
+  ← rule conj_i goal=9
+  → forward cauchy_const param_c="(0::rat)" goal=10
+  ← rule vanishes_sub_zero param_s="real_rep x" goal=11
+  → forward real_class_rel param_s="real_rep x" param_t="(λn::nat. (0::rat))" goal=5 facts=[7]
+  → forward real_class_rep param_x=x goal=5
+  cut "x = (0::real)" goal=5
+  ← trans "real_class (real_rep x)" goal=15
+  ← rewrite eq_sym_eq sym=false goal=16
+  ← trans "real_class (λn::nat. (0::rat))" goal=17
+  ← rule real_class_zero goal=18
+  ← rule neg_e goal=5 facts=[1,15]
+qed
+
+theorem cauchy_not_vanishes_lower_bound
+  fixes s :: nat ⇒ rat
+  prop cauchy s --> ~(vanishes s) --> (∃N. ∃c. 0 < c ∧ (∀n. N <= n --> c <= abs (s n)))
+proof
+  ← intro goal=0
+  → forward not_vanishes_large param_s=s goal=3 facts=[2]
+  elim e goal=3 facts=[4]
+  → forward conj_d1 goal=7 facts=[6]
+  → forward conj_d2 goal=7 facts=[6]
+  → forward rat_two_pos goal=7
+  → forward rat_inverse_pos param_x="(1::rat) + 1" goal=7 facts=[10]
+  → forward rat_mult_pos param_x=e param_y="rat_inverse ((1::rat) + 1)" goal=7 facts=[8,11]
+  → forward rat_half_add_half param_x=e goal=7
+  → rewrite cauchy_def target=fact goal=7 facts=[1]
+  → inst "e * rat_inverse ((1::rat) + 1)" target=fact goal=7 facts=[14]
+  → forward goal=7 facts=[15,12]
+  elim N0 goal=7 facts=[16]
+  → inst N0 target=fact goal=19 facts=[9]
+  elim N goal=19 facts=[20]
+  → forward conj_d1 goal=23 facts=[22]
+  → forward conj_d2 goal=23 facts=[22]
+  ← rule ex_i param_a=N0 goal=23
+  ← rule ex_i param_a="e * rat_inverse ((1::rat) + 1)" goal=26
+  ← rule conj_i goal=27
+  ← intro n goal=28
+  → inst N target=fact goal=31 facts=[18]
+  → forward goal=31 facts=[32,24]
+  → inst n target=fact goal=31 facts=[33]
+  → forward goal=31 facts=[34,30]
+  ← rule rat_le_of_not_lt param_x="abs (s n)" param_y="e * rat_inverse ((1::rat) + 1)" goal=31
+  ← rule neg_i goal=36
+  ← intro goal=37
+  → forward rat_abs_le_abs_sub_add param_x="s N" param_y="s n" goal=39
+  → forward rat_lt_add2 param_w="abs (s N - s n)" param_x="e * rat_inverse ((1::rat) + 1)" param_y="abs (s n)" param_z="e * rat_inverse ((1::rat) + 1)" goal=39 facts=[35,38]
+  → forward rat_le_lt_trans param_x="abs (s N)" param_y="abs (s N - s n) + abs (s n)" param_z="e * rat_inverse ((1::rat) + 1) + e * rat_inverse ((1::rat) + 1)" goal=39 facts=[40,41]
+  → rewrite source=prev target=fact goal=39 facts=[13,42]
+  → forward rat_lt_le_trans param_x="abs (s N)" param_y=e param_z="abs (s N)" goal=39 facts=[43,25]
+  → forward rat_lt_irrefl param_x="abs (s N)" goal=39
+  ← rule neg_e goal=39 facts=[45,44]
+qed
+
+theorem real_inverse_eq_of_mul
+  fixes x :: real, y :: real
+  prop ~(x = 0) ⟶ x * y = 1 ⟶ real_inverse x = y
+proof
+  ← intro goal=0
+  ← rewrite real_inverse_def sym=false goal=3
+  ← rewrite if_not_p sym=false goal=4 facts=[1]
+  ← rule the_equality param_a=y goal=5
+  ← intro z goal=6
+  ← rule real_inverse_unique param_x=x param_y=z param_z=y goal=9 facts=[8,2]
+qed
+
+theorem cauchy_inverse_of_lower_bound
+  fixes s :: nat ⇒ rat, N :: nat, c :: rat
+  prop cauchy s ⟶ 0 < c ⟶ (∀n. N <= n --> c <= abs (s n)) ⟶ cauchy (λn. rat_inverse (s n))
+proof
+  ← intro goal=0
+  → forward rat_lt_imp_neq param_x="(0::rat)" param_y=c goal=4 facts=[2]
+  → rewrite eq_sym_eq sym=false target=fact goal=4 facts=[5]
+  ← rewrite cauchy_def sym=false goal=4
+  ← intro eps goal=7
+  → forward rat_mult_pos param_x=eps param_y=c goal=10 facts=[9,2]
+  → forward rat_mult_pos param_x="eps * c" param_y=c goal=10 facts=[11,2]
+  → rewrite cauchy_def target=fact goal=10 facts=[1]
+  → inst "(eps * c) * c" target=fact goal=10 facts=[13]
+  → forward goal=10 facts=[14,12]
+  elim M goal=10 facts=[15]
+  ← rule ex_i param_a="N + M" goal=18
+  ← intro m goal=19
+  ← intro n goal=22
+  → forward le_add param_m=N param_n=M goal=25
+  → forward nat_le_trans param_a=N param_b="N + M" param_c=m goal=25 facts=[26,21]
+  → forward nat_le_refl param_x=M goal=25
+  → forward le_add_left_mono param_m=M param_n=M param_p=N goal=25 facts=[28]
+  → forward nat_le_trans param_a=M param_b="N + M" param_c=m goal=25 facts=[29,21]
+  → forward nat_le_trans param_a=N param_b="N + M" param_c=n goal=25 facts=[26,24]
+  → forward nat_le_trans param_a=M param_b="N + M" param_c=n goal=25 facts=[29,24]
+  → inst m target=fact goal=25 facts=[3]
+  → forward goal=25 facts=[33,27]
+  → inst n target=fact goal=25 facts=[3]
+  → forward goal=25 facts=[35,31]
+  → forward rat_ne_zero_of_pos_lt_abs param_c=c param_x="s m" goal=25 facts=[2,34]
+  → forward rat_ne_zero_of_pos_lt_abs param_c=c param_x="s n" goal=25 facts=[2,36]
+  → forward rat_abs_inverse_sub param_x="s m" param_y="s n" goal=25 facts=[37,38]
+  → inst m target=fact goal=25 facts=[17]
+  → forward goal=25 facts=[40,30]
+  → inst n target=fact goal=25 facts=[41]
+  → forward goal=25 facts=[42,32]
+  → forward rat_abs_inverse_le param_c=c param_x="s m" goal=25 facts=[2,34]
+  → forward rat_abs_inverse_le param_c=c param_x="s n" goal=25 facts=[2,36]
+  → forward rat_abs_nonneg param_x="rat_inverse (s m)" goal=25
+  → forward rat_inverse_pos param_x=c goal=25 facts=[2]
+  → forward rat_lt_imp_le param_x="(0::rat)" param_y="rat_inverse c" goal=25 facts=[47]
+  → forward rat_abs_nonneg param_x="rat_inverse (s n)" goal=25
+  → rewrite rat_abs_eq_generic sym=true target=fact goal=25 facts=[46]
+  → rewrite rat_abs_eq_generic sym=true target=fact goal=25 facts=[49]
+  → forward rat_mult_le_le param_a="abs (rat_inverse (s m))" param_b="rat_inverse c" param_c="abs (rat_inverse (s n))" param_d="rat_inverse c" goal=25 facts=[50,44,51,45]
+  → forward rat_inverse_ne_zero param_x="s m" goal=25 facts=[37]
+  → forward rat_inverse_ne_zero param_x="s n" goal=25 facts=[38]
+  → forward rat_abs_pos param_x="rat_inverse (s m)" goal=25 facts=[53]
+  → forward rat_abs_pos param_x="rat_inverse (s n)" goal=25 facts=[54]
+  → rewrite rat_abs_eq_generic sym=true target=fact goal=25 facts=[55]
+  → rewrite rat_abs_eq_generic sym=true target=fact goal=25 facts=[56]
+  → forward rat_mult_pos param_x="abs (rat_inverse (s m))" param_y="abs (rat_inverse (s n))" goal=25 facts=[57,58]
+  → forward rat_lt_mult_pos param_x="abs (s m - s n)" param_y="eps * c * c" param_z="abs (rat_inverse (s m)) * abs (rat_inverse (s n))" goal=25 facts=[59,43]
+  → forward rat_mul_inverse_square param_e=eps param_c=c goal=25 facts=[6]
+  → forward rat_lt_imp_le param_x="(0::rat)" param_y="eps * c * c" goal=25 facts=[12]
+  → forward rat_mult_le_pos param_x="abs (rat_inverse (s m)) * abs (rat_inverse (s n))" param_y="rat_inverse c * rat_inverse c" param_z="eps * c * c" goal=25 facts=[62,52]
+  → forward rat_mult_comm param_x="abs (rat_inverse (s m)) * abs (rat_inverse (s n))" param_y="eps * c * c" goal=25
+  → forward rat_mult_comm param_x="rat_inverse c * rat_inverse c" param_y="eps * c * c" goal=25
+  → rewrite source=prev target=fact goal=25 facts=[64,63]
+  → rewrite source=prev target=fact goal=25 facts=[65,66]
+  → rewrite source=prev target=fact goal=25 facts=[61,67]
+  → forward rat_lt_le_trans param_x="abs (s m - s n) * (abs (rat_inverse (s m)) * abs (rat_inverse (s n)))" param_y="eps * c * c * (abs (rat_inverse (s m)) * abs (rat_inverse (s n)))" param_z=eps goal=25 facts=[60,68]
+  ← rewrite source=prev goal=25 facts=[39]
+qed
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 theorem real_mul_linv
   fixes x :: real
   prop ~(x = 0) --> real_inverse x * x = 1
   [hint_backward,hint_forward]
+proof
+  ← intro goal=0
+  → forward real_rep_not_vanishes param_x=x goal=2 facts=[1]
+  → forward real_rep_cauchy param_x=x goal=2
+  → forward cauchy_not_vanishes_lower_bound param_s="real_rep x" goal=2 facts=[4,3]
+  elim N goal=2 facts=[5]
+  elim c goal=8 facts=[7]
+  → forward conj_d1 goal=11 facts=[10]
+  → forward conj_d2 goal=11 facts=[10]
+  → forward cauchy_inverse_of_lower_bound param_s="real_rep x" param_N=N param_c=c goal=11 facts=[4,12,13]
+  → forward real_rep_class_rep param_t="(λn. rat_inverse (real_rep x n))" goal=11 facts=[14]
+  → forward real_rel_refl param_s="real_rep x" goal=11 facts=[4]
+  → forward real_rel_mul param_s="real_rep x" param_s1="real_rep x" param_t="real_rep (real_class (λn. rat_inverse (real_rep x n)))" param_t1="(λn. rat_inverse (real_rep x n))" goal=11 facts=[16,15]
+  → forward cauchy_mul param_s="real_rep x" param_t="(λn. rat_inverse (real_rep x n))" goal=11 facts=[4,14]
+  cut "(∃N. ∀n. N <= n --> real_rep x n * rat_inverse (real_rep x n) = (1::rat))" goal=11
+  ← rule ex_i param_a=N goal=19
+  ← intro n goal=20
+  → inst n target=fact goal=23 facts=[13]
+  → forward goal=23 facts=[24,22]
+  → forward rat_ne_zero_of_pos_lt_abs param_c=c param_x="real_rep x n" goal=23 facts=[12,25]
+  → forward rat_mult_inverse param_x="real_rep x n" goal=23 facts=[26]
+  → forward real_rel_one_of_eventually_one param_u="(λn. real_rep x n * rat_inverse (real_rep x n))" goal=11 facts=[18,19]
+  → forward real_rep_times param_x=x param_y="real_class (λn. rat_inverse (real_rep x n))" goal=11
+  → forward real_rel_trans param_s="real_rep (x * real_class (λn. rat_inverse (real_rep x n)))" param_t="(λn. real_rep x n * real_rep (real_class (λn1. rat_inverse (real_rep x n1))) n)" param_u="(λn. real_rep x n * rat_inverse (real_rep x n))" goal=11 facts=[29,17]
+  → forward real_rel_trans param_s="real_rep (x * real_class (λn. rat_inverse (real_rep x n)))" param_t="(λn. real_rep x n * rat_inverse (real_rep x n))" param_u="(λn::nat. (1::rat))" goal=11 facts=[30,28]
+  → forward real_class_rel param_s="real_rep (x * real_class (λn. rat_inverse (real_rep x n)))" param_t="(λn::nat. (1::rat))" goal=11 facts=[31]
+  → forward real_class_rep param_x="x * real_class (λn. rat_inverse (real_rep x n))" goal=11
+  → forward real_class_one goal=11
+  cut "x * real_class (λn. rat_inverse (real_rep x n)) = (1::real)" goal=11
+  ← trans "real_class (real_rep (x * real_class (λn. rat_inverse (real_rep x n))))" goal=35
+  ← rewrite eq_sym_eq sym=false goal=36
+  ← trans "real_class (λn::nat. (1::rat))" goal=37
+  → forward real_inverse_eq_of_mul param_x=x param_y="real_class (λn. rat_inverse (real_rep x n))" goal=11 facts=[1,35]
+  ← rewrite source=prev goal=11 facts=[38]
+  ← rewrite real_mult_comm sym=false goal=39
+qed
 
 theorem real_of_nat_eq
   fixes m :: nat, n :: nat
@@ -6204,8 +6559,6 @@ proof
   → forward real_zero_lt_one goal=4
     #[5] (0::real) < 1
   ← rewrite if_p goal=4 facts=[5]
-    #[6] (1::real) = 1
-  ← rule eq_refl goal=6
   ← intro n goal=2
     #[5] _VAR n
     #[6] real_sgn (x ^ n) = real_sgn x ^ n
@@ -6236,7 +6589,8 @@ proof
     #[6] (if ¬(x ^ (2::nat) ≤ 0) then (1::real) else 0) = (if ¬(abs x ≤ 0) then 1 else 0)
   cut "!x::real. 0 <= x --> (x <= 0 <--> x = 0)" goal=6
     #[7] ∀x::real. 0 ≤ x ⟶ x ≤ 0 ⟷ x = 0
-  ← rule real_le_antisym_iff goal=7
+  ← intro x goal=7
+  ← rule real_le_antisym_iff param_x=x goal=10 facts=[9]
   → forward goal=6 facts=[7,3]
     #[8] abs x ≤ 0 ⟷ abs x = 0
   ← rewrite source=prev goal=6 facts=[8]
