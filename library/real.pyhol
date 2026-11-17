@@ -335,6 +335,33 @@ proof
   ← rule neg_e goal=12 facts=[16,15]
 qed
 
+theorem vanishes_const
+  fixes c :: rat
+  prop vanishes (λn. c) <--> c = 0
+  [hint_rewrite]
+proof
+  ← rule iff_i goal=0
+    #[1] vanishes (λn. c) ⟶ c = 0
+    #[2] c = 0 ⟶ vanishes (λn. c)
+  ← intro goal=1
+    #[3] vanishes (λn. c)
+    #[4] c = 0
+  ← rule contradiction goal=4
+    #[5] ¬(c = 0) ⟶ c = 0
+  ← intro goal=5
+    #[6] ¬(c = 0)
+    #[7] c = 0
+  → forward vanishes_const_ne_zero param_c=c goal=7 facts=[6]
+    #[8] ¬vanishes (λn. c)
+  ← rule neg_e_gen goal=7 facts=[8,3]
+  ← intro goal=2
+    #[9] c = 0
+    #[10] vanishes (λn. c)
+  ← rewrite source=prev goal=10 facts=[9]
+    #[11] vanishes (λn. (0::rat))
+  ← rule vanishes_zero goal=11
+qed
+
 theorem real_rel_cauchy1
   fixes s :: nat ⇒ rat, t :: nat ⇒ rat
   prop real_rel s t --> cauchy s
@@ -416,6 +443,39 @@ proof
   ← rewrite rat_sub_refl sym=false goal=11
   ← rewrite rat_abs_eq_generic sym=false goal=12
   ← rewrite rat_abs_zero sym=false goal=13
+qed
+
+theorem real_rel_const
+  fixes a :: rat, b :: rat
+  prop real_rel (λn. a) (λn. b) <--> a = b
+  [hint_rewrite]
+proof
+  ← rule iff_i goal=0
+    #[1] real_rel (λn. a) (λn. b) ⟶ a = b
+    #[2] a = b ⟶ real_rel (λn. a) (λn. b)
+  ← intro goal=1
+    #[3] real_rel (λn. a) (λn. b)
+    #[4] a = b
+  → forward real_rel_vanishes param_s="(λn::nat. a)" param_t="(λn::nat. b)" goal=4 facts=[3]
+    #[5] vanishes (λn. a - b)
+  → rewrite target=fact vanishes_const sym=false goal=4 facts=[5]
+    #[6] a - b = 0
+  → forward rat_sub_add_cancel param_x=a param_y=b goal=4
+    #[7] (a - b) + b = a
+  → rewrite target=fact source=prev goal=4 facts=[6,7]
+    #[8] (0::rat) + b = a
+  → rewrite target=fact rat_add_zero_l sym=false goal=4 facts=[8]
+    #[9] b = a
+  → rewrite target=fact eq_sym_eq sym=false goal=4 facts=[9]
+    #[10] a = b
+  ← intro goal=2
+    #[11] a = b
+    #[12] real_rel (λn. a) (λn. b)
+  → forward cauchy_const param_c=b goal=12
+    #[13] cauchy (λn. b)
+  ← rewrite source=prev goal=12 facts=[11]
+    #[14] real_rel (λn. b) (λn. b)
+  ← rule real_rel_refl goal=14 facts=[13]
 qed
 
 theorem cauchy_neg
@@ -1848,6 +1908,31 @@ theorem real_of_nat_eq
   fixes m :: nat, n :: nat
   prop (of_nat::nat => real) m = of_nat n <--> m = n
   [hint_rewrite]
+proof
+  ← rule iff_i goal=0
+    #[1] of_nat m = of_nat n ⟶ m = n
+    #[2] m = n ⟶ of_nat m = of_nat n
+  ← intro goal=1
+    #[3] of_nat m = of_nat n
+    #[4] m = n
+  → forward cauchy_const param_c="(of_nat::nat ⇒ rat) m" goal=4
+    #[5] cauchy (λn. of_nat m)
+  → forward cauchy_const param_c="(of_nat::nat ⇒ rat) n" goal=4
+    #[6] cauchy (λn. of_nat n)
+  → rewrite target=fact real_of_nat_def sym=false goal=4 facts=[3]
+    #[7] real_class (λk. of_nat m) = real_class (λk. of_nat n)
+  → forward real_class_inj param_s="(λk::nat. (of_nat::nat ⇒ rat) m)" param_t="(λk::nat. (of_nat::nat ⇒ rat) n)" goal=4 facts=[5,6,7]
+    #[8] real_rel (λk. of_nat m) (λk. of_nat n)
+  → rewrite target=fact real_rel_const sym=false goal=4 facts=[8]
+    #[9] (of_nat m :: rat) = of_nat n
+  → rewrite target=fact rat_of_nat_eq sym=false goal=4 facts=[9]
+    #[10] m = n
+  ← intro goal=2
+    #[11] m = n
+    #[12] of_nat m = of_nat n
+  ← rewrite source=prev goal=12 facts=[11]
+    #[13] of_nat n = of_nat n
+qed
 
 theorem real_of_nat_id
   fixes n :: nat
@@ -5641,6 +5726,46 @@ theorem real_pow_lt2
   fixes n :: nat, x :: real, y :: real
   prop 0 <= x --> x < y --> ~(n = 0) --> x ^ n < y ^ n
   [hint_backward,hint_backward1,hint_forward]
+proof
+  ← induct n nat_induct goal=0
+    #[1] 0 ≤ x ⟶ x < y ⟶ ¬((0::nat) = 0) ⟶ x ^ (0::nat) < y ^ (0::nat)
+    #[2] ∀n. (0 ≤ x ⟶ x < y ⟶ ¬(n = 0) ⟶ x ^ n < y ^ n) ⟶ 0 ≤ x ⟶ x < y ⟶ ¬(Suc n = 0) ⟶ x ^ Suc n < y ^ Suc n
+  ← intro goal=1
+    #[3] 0 ≤ x
+    #[4] x < y
+    #[5] ¬((0::nat) = 0)
+    #[6] x ^ (0::nat) < y ^ (0::nat)
+  → forward eq_refl param_x="(0::nat)" goal=6
+    #[7] (0::nat) = 0
+  ← rule neg_e_gen goal=6 facts=[5,7]
+  ← intro k goal=2
+    #[8] _VAR k
+    #[9] 0 ≤ x ⟶ x < y ⟶ ¬(k = 0) ⟶ x ^ k < y ^ k
+    #[10] ¬(Suc k = 0)
+    #[11] x ^ Suc k < y ^ Suc k
+  ← rewrite real_nat_power_def_2 sym=false goal=11
+    #[12] x * x ^ k < y * y ^ k
+  ← cases "k = 0" goal=12
+    #[13] k = 0 ⟶ x * x ^ k < y * y ^ k
+    #[14] ¬(k = 0) ⟶ x * x ^ k < y * y ^ k
+  ← intro goal=13
+    #[15] k = 0
+    #[16] x * x ^ k < y * y ^ k
+  ← rewrite source=prev goal=16 facts=[15]
+    #[17] x * x ^ (0::nat) < y * y ^ (0::nat)
+  ← rewrite real_nat_power_def_1 sym=false goal=17
+    #[18] x * 1 < y * 1
+  ← rewrite real_mul_rid sym=false goal=18
+    #[19] x < y
+  ← intro goal=14
+    #[20] ¬(k = 0)
+    #[21] x * x ^ k < y * y ^ k
+  → forward goal=21 facts=[9,3,4,20]
+    #[22] x ^ k < y ^ k
+  → forward real_pow_le param_n=k param_x=x goal=21 facts=[3]
+    #[23] 0 ≤ x ^ k
+  ← rule real_lt_mul2 goal=21 facts=[3,4,23,22]
+qed
 
 theorem real_pow_lt_1
   fixes n :: nat, x :: real
@@ -6404,10 +6529,6 @@ proof
     #[15] 0 ≤ x ∨ 0 < -x
   ← z3 goal=15
     #[16] 0 ≤ x ∨ 0 < -x
-  cut "!x::real. !y. -x < -y <--> y < x" goal=12 facts=[14]
-    #[17] ∀x::real. ∀y. -x < -y ⟷ y < x
-  ← rule real_lt_neg2 goal=17
-    #[18] ∀x::real. ∀y. -x < -y ⟷ y < x
   ← rule disj_e goal=12 facts=[14]
     #[19] 0 ≤ y ⟶ x ^ n < y ^ n
     #[20] 0 ≤ -y ⟶ x ^ n < y ^ n
@@ -6433,7 +6554,7 @@ proof
     #[32] 0 < -(x ^ n)
   → rewrite target=fact real_neg_0 sym=true goal=28 facts=[32]
     #[33] -0 < -(x ^ n)
-  → rewrite target=fact source=prev goal=28 facts=[18,33]
+  → rewrite target=fact real_lt_neg2 sym=false goal=28 facts=[33]
     #[34] x ^ n < 0
   ← rule real_lte_trans goal=28 facts=[34]
     #[35] 0 ≤ y ^ n
@@ -6456,7 +6577,7 @@ proof
     #[44] -y < -x ⟶ ¬(n = 0) ⟶ (if ¬(odd n) then y ^ n else -(y ^ n)) < (if ¬(odd n) then x ^ n else -(x ^ n))
   → rewrite target=fact if_not_p2 sym=false goal=41 facts=[44,2]
     #[45] -y < -x ⟶ ¬(n = 0) ⟶ -(y ^ n) < -(x ^ n)
-  → rewrite target=fact source=prev goal=41 facts=[18,45]
+  → rewrite target=fact real_lt_neg2 sym=false goal=41 facts=[45]
     #[46] x < y ⟶ ¬(n = 0) ⟶ x ^ n < y ^ n
   ← apply_prev goal=41 facts=[46]
 qed

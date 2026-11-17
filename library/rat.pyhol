@@ -5446,3 +5446,196 @@ proof
   → rewrite eq_sym_eq sym=false target=fact goal=13 facts=[33]
   ← rewrite source=prev goal=13 facts=[34]
 qed
+
+theorem int_of_nat_eq
+  fixes m :: nat, n :: nat
+  prop (of_nat::nat => int) m = of_nat n <--> m = n
+  [hint_rewrite]
+proof
+  ← rewrite int_of_nat_def sym=false goal=0
+    #[1] int_class (Pair m 0) = int_class (Pair n 0) ⟷ m = n
+  ← rewrite int_class_eq sym=false goal=1
+    #[2] int_rel (Pair m 0) (Pair n 0) ⟷ m = n
+  ← rewrite int_rel_def sym=false goal=2
+    #[3] fst (Pair m 0) + snd (Pair n 0) = fst (Pair n 0) + snd (Pair m 0) ⟷ m = n
+  ← rewrite fst_def_1 sym=false goal=3
+    #[4] m + snd (Pair n 0) = fst (Pair n 0) + snd (Pair m 0) ⟷ m = n
+  ← rewrite snd_def_1 sym=false goal=4
+    #[5] m + 0 = n + 0 ⟷ m = n
+  ← rewrite add_0_right sym=false goal=5
+    #[6] m = n ⟷ m = n
+qed
+
+theorem snd_pair_one_ne_zero
+  fixes a :: int
+  prop ~(snd (Pair a (1::nat)) = 0)
+proof
+  ← rewrite snd_def_1 sym=false goal=0
+  ← rule one_nonzero goal=1
+qed
+
+theorem rat_rel_pair_one
+  fixes a :: int, b :: int
+  prop rat_rel (Pair a (1::nat)) (Pair b (1::nat)) <--> a = b
+  [hint_rewrite]
+proof
+  → forward snd_pair_one_ne_zero param_a=a goal=0
+    #[1] ~(snd (Pair a 1) = 0)
+  → forward snd_pair_one_ne_zero param_a=b goal=0
+    #[2] ~(snd (Pair b 1) = 0)
+  ← rewrite rat_rel_iff goal=0 facts=[1,2]
+    #[3] fst (Pair a 1) * nat_to_int (snd (Pair b 1)) = fst (Pair b 1) * nat_to_int (snd (Pair a 1)) ⟷ a = b
+  ← rewrite fst_def_1 sym=false goal=3
+    #[4] a * nat_to_int (snd (Pair b 1)) = b * nat_to_int (snd (Pair a 1)) ⟷ a = b
+  ← rewrite snd_def_1 sym=false goal=4
+    #[5] a * nat_to_int 1 = b * nat_to_int 1 ⟷ a = b
+  ← rewrite nat_to_int_one sym=false goal=5
+    #[6] a * 1 = b * 1 ⟷ a = b
+  ← rewrite int_mul_1_r sym=false goal=6
+    #[7] a = b ⟷ a = b
+qed
+
+theorem rat_class_pair_one_eq
+  fixes a :: int, b :: int
+  prop rat_class (Pair a (1::nat)) = rat_class (Pair b (1::nat)) <--> a = b
+  [hint_rewrite]
+proof
+  ← rule iff_i goal=0
+    #[1] rat_class (Pair a 1) = rat_class (Pair b 1) ⟶ a = b
+    #[2] a = b ⟶ rat_class (Pair a 1) = rat_class (Pair b 1)
+  ← intro goal=1
+    #[3] rat_class (Pair a 1) = rat_class (Pair b 1)
+    #[4] a = b
+  → forward rat_class_inj param_p="Pair a (1::nat)" param_q="Pair b (1::nat)" goal=4 facts=[3]
+    #[5] rat_rel (Pair a 1) (Pair b 1)
+  ← rewrite rat_rel_pair_one sym=true goal=4
+    #[6] rat_rel (Pair a 1) (Pair b 1)
+  ← intro goal=2
+    #[7] a = b
+    #[8] rat_class (Pair a 1) = rat_class (Pair b 1)
+  ← rule rat_class_rel_eq param_p="Pair a (1::nat)" param_q="Pair b (1::nat)" goal=8
+    #[9] rat_rel (Pair a 1) (Pair b 1)
+  ← rewrite rat_rel_pair_one sym=false goal=9
+    #[10] a = b
+qed
+
+theorem rat_of_nat_eq
+  fixes m :: nat, n :: nat
+  prop (of_nat::nat => rat) m = of_nat n <--> m = n
+  [hint_rewrite]
+proof
+  ← rule iff_i goal=0
+    #[1] of_nat m = of_nat n ⟶ m = n
+    #[2] m = n ⟶ of_nat m = of_nat n
+  ← intro goal=1
+    #[3] of_nat m = of_nat n
+    #[4] m = n
+  → rewrite target=fact rat_of_nat_def sym=false goal=4 facts=[3]
+    #[5] rat_class (Pair (of_nat m) 1) = rat_class (Pair (of_nat n) 1)
+  → rewrite target=fact rat_class_pair_one_eq sym=false goal=4 facts=[5]
+    #[6] (of_nat::nat => int) m = of_nat n
+  → rewrite target=fact int_of_nat_eq sym=false goal=4 facts=[6]
+    #[7] m = n
+  ← intro goal=2
+    #[8] m = n
+    #[9] of_nat m = of_nat n
+  ← rewrite source=prev goal=9 facts=[8]
+    #[10] of_nat n = of_nat n
+qed
+
+theorem int_of_nat_add
+  fixes m :: nat, n :: nat
+  prop (of_nat::nat => int) m + of_nat n = of_nat (m + n)
+  [hint_rewrite]
+proof
+  ← rewrite int_of_nat_def sym=false goal=0
+    #[1] int_class (Pair m 0) + int_class (Pair n 0) = int_class (Pair (m + n) 0)
+  ← rewrite int_add_class sym=false goal=1
+    #[2] int_class (Pair (fst (Pair m 0) + fst (Pair n 0)) (snd (Pair m 0) + snd (Pair n 0))) = int_class (Pair (m + n) 0)
+  ← rewrite fst_def_1 sym=false goal=2
+    #[3] int_class (Pair (m + n) (snd (Pair m 0) + snd (Pair n 0))) = int_class (Pair (m + n) 0)
+  ← rewrite snd_def_1 sym=false goal=3
+    #[4] int_class (Pair (m + n) (0 + 0)) = int_class (Pair (m + n) 0)
+  ← rewrite add_0_right sym=false goal=4
+    #[5] int_class (Pair (m + n) 0) = int_class (Pair (m + n) 0)
+qed
+
+theorem rat_of_nat_add
+  fixes m :: nat, n :: nat
+  prop (of_nat::nat => rat) m + of_nat n = of_nat (m + n)
+  [hint_rewrite]
+proof
+  ← rewrite rat_of_nat_def sym=false goal=0
+    #[1] rat_class (Pair (of_nat m) 1) + rat_class (Pair (of_nat n) 1) = rat_class (Pair (of_nat (m + n)) 1)
+  → forward snd_pair_one_ne_zero param_a="(of_nat::nat => int) m" goal=1
+    #[2] ¬(snd (Pair (of_nat m) 1) = 0)
+  → forward snd_pair_one_ne_zero param_a="(of_nat::nat => int) n" goal=1
+    #[3] ¬(snd (Pair (of_nat n) 1) = 0)
+  ← rewrite rat_add_class sym=false goal=1 facts=[2,3]
+    #[4] rat_class (Pair (fst (Pair (of_nat m) 1) * of_nat (snd (Pair (of_nat n) 1)) + fst (Pair (of_nat n) 1) * of_nat (snd (Pair (of_nat m) 1))) (snd (Pair (of_nat m) 1) * snd (Pair (of_nat n) 1))) = rat_class (Pair (of_nat (m + n)) 1)
+  ← rewrite fst_def_1 sym=false goal=4
+    #[5] rat_class (Pair (of_nat m * of_nat 1 + of_nat n * of_nat 1) (snd (Pair (of_nat m) 1) * snd (Pair (of_nat n) 1))) = rat_class (Pair (of_nat (m + n)) 1)
+  ← rewrite snd_def_1 sym=false goal=5
+    #[6] rat_class (Pair (of_nat m * of_nat 1 + of_nat n * of_nat 1) (1 * 1)) = rat_class (Pair (of_nat (m + n)) 1)
+  ← rewrite int_of_nat_def sym=false goal=6
+    #[7] rat_class (Pair (of_nat m * int_class (Pair 1 0) + of_nat n * int_class (Pair 1 0)) (1 * 1)) = rat_class (Pair (of_nat (m + n)) 1)
+  ← rewrite int_one_class sym=true goal=7
+    #[8] rat_class (Pair (of_nat m * 1 + of_nat n * 1) (1 * 1)) = rat_class (Pair (of_nat (m + n)) 1)
+  ← rewrite int_mul_1_r sym=false goal=8
+    #[9] rat_class (Pair (of_nat m + of_nat n) (1 * 1)) = rat_class (Pair (of_nat (m + n)) 1)
+  ← rewrite mult_1_left sym=false goal=9
+    #[10] rat_class (Pair (of_nat m + of_nat n) 1) = rat_class (Pair (of_nat (m + n)) 1)
+  ← rewrite rat_class_pair_one_eq sym=false goal=10
+    #[11] int_class (Pair m 0) + int_class (Pair n 0) = int_class (Pair (m + n) 0)
+  ← rewrite int_of_nat_def sym=true goal=11
+    #[12] (of_nat::nat => int) m + of_nat n = of_nat (m + n)
+  ← rule int_of_nat_add goal=12
+qed
+
+theorem int_of_nat_mult
+  fixes m :: nat, n :: nat
+  prop (of_nat::nat => int) m * of_nat n = of_nat (m * n)
+  [hint_rewrite]
+proof
+  ← rewrite int_of_nat_def sym=false goal=0
+    #[1] int_class (Pair m 0) * int_class (Pair n 0) = int_class (Pair (m * n) 0)
+  ← rewrite int_mul_class sym=false goal=1
+    #[2] int_class (Pair (fst (Pair m 0) * fst (Pair n 0) + snd (Pair m 0) * snd (Pair n 0)) (fst (Pair m 0) * snd (Pair n 0) + snd (Pair m 0) * fst (Pair n 0))) = int_class (Pair (m * n) 0)
+  ← rewrite fst_def_1 sym=false goal=2
+    #[3] int_class (Pair (m * n + snd (Pair m 0) * snd (Pair n 0)) (m * snd (Pair n 0) + snd (Pair m 0) * n)) = int_class (Pair (m * n) 0)
+  ← rewrite snd_def_1 sym=false goal=3
+    #[4] int_class (Pair (m * n + 0 * 0) (m * 0 + 0 * n)) = int_class (Pair (m * n) 0)
+  ← rewrite int_class_eq sym=false goal=4
+    #[5] int_rel (Pair (m * n + 0 * 0) (m * 0 + 0 * n)) (Pair (m * n) 0)
+  ← rewrite int_rel_def sym=false goal=5
+    #[6] fst (Pair (m * n + 0 * 0) (m * 0 + 0 * n)) + snd (Pair (m * n) 0) = fst (Pair (m * n) 0) + snd (Pair (m * n + 0 * 0) (m * 0 + 0 * n))
+  ← rewrite fst_def_1 sym=false goal=6
+    #[7] (m * n + 0 * 0) + snd (Pair (m * n) 0) = m * n + snd (Pair (m * n + 0 * 0) (m * 0 + 0 * n))
+  ← rewrite snd_def_1 sym=false goal=7
+    #[8] (m * n + 0 * 0) + 0 = m * n + (m * 0 + 0 * n)
+  nat_norm goal=8
+qed
+
+theorem rat_of_nat_mult
+  fixes m :: nat, n :: nat
+  prop (of_nat::nat => rat) m * of_nat n = of_nat (m * n)
+  [hint_rewrite]
+proof
+  ← rewrite rat_of_nat_def sym=false goal=0
+    #[1] rat_class (Pair (of_nat m) 1) * rat_class (Pair (of_nat n) 1) = rat_class (Pair (of_nat (m * n)) 1)
+  → forward snd_pair_one_ne_zero param_a="(of_nat::nat => int) m" goal=1
+    #[2] ¬(snd (Pair (of_nat m) 1) = 0)
+  → forward snd_pair_one_ne_zero param_a="(of_nat::nat => int) n" goal=1
+    #[3] ¬(snd (Pair (of_nat n) 1) = 0)
+  ← rewrite rat_mult_class sym=false goal=1 facts=[2,3]
+    #[4] rat_class (Pair (fst (Pair (of_nat m) 1) * fst (Pair (of_nat n) 1)) (snd (Pair (of_nat m) 1) * snd (Pair (of_nat n) 1))) = rat_class (Pair (of_nat (m * n)) 1)
+  ← rewrite fst_def_1 sym=false goal=4
+    #[5] rat_class (Pair (of_nat m * of_nat n) (snd (Pair (of_nat m) 1) * snd (Pair (of_nat n) 1))) = rat_class (Pair (of_nat (m * n)) 1)
+  ← rewrite snd_def_1 sym=false goal=5
+    #[6] rat_class (Pair (of_nat m * of_nat n) (1 * 1)) = rat_class (Pair (of_nat (m * n)) 1)
+  ← rewrite mult_1_left sym=false goal=6
+    #[7] rat_class (Pair (of_nat m * of_nat n) (1::nat)) = rat_class (Pair (of_nat (m * n)) 1)
+  ← rewrite rat_class_pair_one_eq sym=false goal=7
+    #[8] (of_nat::nat => int) m * of_nat n = of_nat (m * n)
+  ← rule int_of_nat_mult goal=8
+qed
