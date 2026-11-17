@@ -1215,16 +1215,6 @@ proof
   ← rule real_le_mul goal=4
 qed
 
-theorem real_ge_divide
-  fixes x :: real, y :: real
-  prop x >= 0 --> y > 0 --> x / y >= 0
-proof
-  ← rewrite greater_eq_def sym=false goal=0
-  ← rewrite greater_def sym=false goal=1
-  ← rewrite real_less_def sym=false goal=2
-  ← z3 goal=3
-qed
-
 theorem real_gt_add
   fixes x :: real, y :: real
   prop x > 0 --> y > 0 --> x + y > 0
@@ -1261,15 +1251,6 @@ proof
   → forward real_le_trans param_x=x param_y="x + y" param_z="(0::real)" goal=15 facts=[17,7]
     #[18] x ≤ 0
   ← rule neg_e goal=15 facts=[3]
-qed
-
-theorem real_gt_mul
-  fixes x :: real, y :: real
-  prop x > 0 --> y > 0 --> x * y > 0
-proof
-  ← rewrite greater_def sym=false goal=0
-  ← rewrite real_less_def sym=false goal=1
-  ← z3 goal=2
 qed
 
 theorem real_lt_neq
@@ -2674,6 +2655,18 @@ proof
     #[20] ¬(0 = y)
   ← rule conj_d2 goal=20 facts=[6]
     #[21] ¬(0 = y)
+qed
+
+theorem real_gt_mul
+  fixes x :: real, y :: real
+  prop x > 0 --> y > 0 --> x * y > 0
+proof
+  ← rewrite greater_def sym=false goal=0
+  ← intro goal=1
+    #[2] 0 < x
+    #[3] 0 < y
+    #[4] 0 < x * y
+  ← rule real_lt_mul goal=4 facts=[2,3]
 qed
 
 theorem real_lte_total
@@ -4155,7 +4148,19 @@ proof
     #[1] 0 < x
     #[2] y < z
     #[3] x * y < x * z
-  ← z3 goal=3 facts=[2,1]
+  ← rewrite real_sub_lt sym=true goal=3
+    #[4] 0 < x * z - x * y
+  ← rewrite real_minus_def sym=false goal=4
+    #[5] 0 < x * z + -(x * y)
+  ← rewrite real_mul_rneg sym=true goal=5
+    #[6] 0 < x * z + x * -y
+  ← rewrite real_add_ldistrib sym=true goal=6
+    #[7] 0 < x * (z + -y)
+  ← rewrite real_minus_def sym=true goal=7
+    #[8] 0 < x * (z - y)
+  ← rule real_lt_mul goal=8 facts=[1]
+    #[9] 0 < z - y
+  ← rewrite real_sub_lt sym=false goal=9
 qed
 
 theorem real_inverse_divide
@@ -4176,7 +4181,30 @@ proof
   ← intro goal=0
     #[1] x * y = 1
     #[2] real_inverse y = x
-  ← z3 goal=2 facts=[1]
+  cut "~(y = 0)" goal=2
+    #[3] ¬(y = 0)
+  ← rule neg_i goal=3
+    #[4] y = 0 ⟶ false
+  ← intro goal=4
+    #[5] y = 0
+    #[6] false
+  → rewrite target=fact source=prev goal=6 facts=[5,1]
+    #[7] x * 0 = 1
+  → rewrite real_mul_rzero target=fact goal=6 facts=[7]
+    #[8] (0::real) = 1
+  → rewrite eq_sym_eq sym=false target=fact goal=6 facts=[8]
+    #[9] (1::real) = 0
+  → forward real_one_ne_zero goal=6
+    #[10] ¬((1::real) = 0)
+  ← rule neg_e goal=6 facts=[10,9]
+  → forward real_mul_linv param_x=y goal=2 facts=[3]
+    #[11] real_inverse y * y = 1
+  → rewrite target=fact real_mult_comm sym=false goal=2 facts=[11]
+    #[12] y * real_inverse y = 1
+  → rewrite target=fact real_mult_comm sym=false goal=2 facts=[1]
+    #[13] y * x = 1
+  → forward real_inverse_unique param_x=y param_y="real_inverse y" param_z=x goal=2 facts=[12,13]
+    #[14] real_inverse y = x
 qed
 
 theorem real_inv_inv
@@ -4247,7 +4275,31 @@ proof
   ← intro goal=0
     #[1] 0 < x
     #[2] 0 < real_inverse x
-  ← z3 goal=2 facts=[1]
+  ← rewrite real_less_def sym=false goal=2
+    #[3] ¬(real_inverse x ≤ 0)
+  ← rule neg_i goal=3
+    #[4] real_inverse x ≤ 0 ⟶ false
+  ← intro goal=4
+    #[5] real_inverse x ≤ 0
+    #[6] false
+  → forward real_lt_imp_le param_x="(0::real)" param_y=x goal=6 facts=[1]
+    #[7] 0 ≤ x
+  → forward real_mul_nonpos_of_nonpos_nonneg param_x="real_inverse x" param_y=x goal=6 facts=[5,7]
+    #[8] real_inverse x * x ≤ 0
+  → forward real_lt_neq param_x="(0::real)" param_y=x goal=6 facts=[1]
+    #[9] ¬(0 = x)
+  → rewrite target=fact eq_sym_eq sym=false goal=6 facts=[9]
+    #[10] ¬(x = 0)
+  → forward real_mul_linv param_x=x goal=6 facts=[10]
+    #[11] real_inverse x * x = 1
+  → rewrite target=fact source=prev goal=6 facts=[11,8]
+    #[12] (1::real) ≤ 0
+  cut "~((1::real) <= 0)" goal=6
+    #[13] ¬((1::real) ≤ 0)
+  ← rewrite real_less_def sym=true goal=13
+    #[14] (0::real) < 1
+  ← rule real_zero_lt_one goal=14
+  ← rule neg_e goal=6 facts=[13,12]
 qed
 
 theorem real_lt_inv_eq
@@ -4290,6 +4342,25 @@ proof
   ← rewrite real_lt_inv_eq sym=false goal=5
 qed
 
+theorem real_ge_divide
+  fixes x :: real, y :: real
+  prop x >= 0 --> y > 0 --> x / y >= 0
+proof
+  ← rewrite greater_eq_def sym=false goal=0
+  ← rewrite greater_def sym=false goal=1
+  ← intro goal=2
+    #[3] 0 ≤ x
+    #[4] 0 < y
+    #[5] 0 ≤ x / y
+  ← rewrite real_divide_def sym=false goal=5
+    #[6] 0 ≤ x * real_inverse y
+  ← rule real_le_mul goal=6 facts=[3]
+    #[7] 0 ≤ real_inverse y
+  ← rule real_lt_imp_le goal=7
+    #[8] 0 < real_inverse y
+  ← rule real_lt_inv goal=8 facts=[4]
+qed
+
 theorem real_inv_neg
   fixes x :: real
   prop real_inverse (-x) = -(real_inverse x)
@@ -4309,14 +4380,26 @@ proof
     #[7] (0::real) = -0
   ← rewrite real_neg_0 sym=false goal=7
     #[8] (0::real) = -0
-  ← z3 goal=2
+  ← intro goal=2
+    #[9] ¬(x = 0)
+    #[10] real_inverse (-x) = -(real_inverse x)
+  ← rule real_mul_linv_uniq goal=10
+    #[11] (-(real_inverse x)) * (-x) = 1
+  ← rewrite real_mul_lneg sym=false goal=11
+    #[12] -(real_inverse x * -x) = 1
+  ← rewrite real_mul_rneg sym=false goal=12
+    #[13] -(-(real_inverse x * x)) = 1
+  ← rewrite real_neg_neg sym=false goal=13
+    #[14] real_inverse x * x = 1
+  ← rule real_mul_linv goal=14 facts=[9]
 qed
 
 theorem real_inv_1
   prop real_inverse 1 = 1
   [hint_rewrite]
 proof
-  ← z3 goal=0
+  ← rule real_mul_linv_uniq goal=0
+  ← rewrite real_mul_lid sym=false goal=1
 qed
 
 theorem real_inv_eq_1
@@ -4423,7 +4506,24 @@ proof
     #[7] abs (0::real) = 0
   ← rewrite real_abs_0 sym=false goal=7
     #[8] abs (0::real) = 0
-  ← z3 goal=2
+  ← intro goal=2
+    #[9] ¬(x = 0)
+    #[10] abs (real_inverse x) = real_inverse (abs x)
+  → forward real_mul_linv param_x=x goal=10 facts=[9]
+    #[11] real_inverse x * x = 1
+  ← rewrite eq_sym_eq sym=false goal=10
+    #[12] real_inverse (abs x) = abs (real_inverse x)
+  ← rule real_mul_linv_uniq goal=12
+    #[13] abs (real_inverse x) * abs x = 1
+  ← rewrite real_abs_mul sym=true goal=13
+    #[14] abs (real_inverse x * x) = 1
+  ← rewrite source=prev goal=14 facts=[11]
+    #[15] abs (1::real) = 1
+  ← rule real_abs_pos_eq goal=15
+    #[16] (1::real) ≥ 0
+  ← rewrite greater_eq_def sym=false goal=16
+    #[17] (0::real) ≤ 1
+  ← rule real_zero_le_one goal=17
 qed
 
 theorem real_abs_div
@@ -4477,7 +4577,23 @@ proof
   ← intro goal=12
     #[19] ¬(y = 0)
     #[20] real_inverse (x * y) = real_inverse x * real_inverse y
-  ← z3 goal=20 facts=[19,9]
+  → forward real_mul_linv param_x=x goal=20 facts=[9]
+    #[21] real_inverse x * x = 1
+  → forward real_mul_linv param_x=y goal=20 facts=[19]
+    #[22] real_inverse y * y = 1
+  ← rule real_mul_linv_uniq goal=20
+    #[23] (real_inverse x * real_inverse y) * (x * y) = 1
+  ← rewrite real_mult_assoc sym=false goal=23
+    #[24] (real_inverse x * real_inverse y) * x * y = 1
+  ← rewrite real_mul_rearrange loc=0.1.0.1 goal=24
+    #[25] (real_inverse x * x) * real_inverse y * y = 1
+  ← rewrite real_mult_assoc sym=true goal=25
+    #[26] (real_inverse x * x) * (real_inverse y * y) = 1
+  ← rewrite source=prev goal=26 facts=[22]
+    #[27] (real_inverse x * x) * 1 = 1
+  ← rewrite source=prev goal=27 facts=[21]
+    #[28] 1 * 1 = 1
+  ← rewrite real_mul_lid sym=false goal=28
 qed
 
 theorem real_pow_mul
@@ -4643,6 +4759,48 @@ proof
     #[17] x ^ p = 1 * x ^ p
 qed
 
+theorem real_mul_rearrange_cancel
+  fixes a :: real, b :: real, c :: real
+  prop a * c = 1 --> (a * b) * c = b
+proof
+  ← intro goal=0
+    #[1] a * c = 1
+    #[2] (a * b) * c = b
+  ← trans "(a * c) * b" goal=2
+    #[3] (a * b) * c = (a * c) * b
+    #[4] (a * c) * b = b
+  ← rule real_mul_rearrange goal=3
+  ← rewrite source=prev goal=4 facts=[1]
+    #[5] 1 * b = b
+  ← rewrite real_mul_lid sym=false goal=5
+qed
+
+theorem real_mul_rearrange_cancel_r
+  fixes a :: real, b :: real, c :: real
+  prop b * c = 1 --> (a * b) * c = a
+proof
+  ← intro goal=0
+    #[1] b * c = 1
+    #[2] (a * b) * c = a
+  ← trans "(b * a) * c" goal=2
+    #[3] (a * b) * c = (b * a) * c
+    #[4] (b * a) * c = a
+  ← rewrite real_mult_comm loc=0.1.0.1 goal=3
+  ← rule real_mul_rearrange_cancel goal=4 facts=[1]
+qed
+
+theorem real_eq_imp_le
+  fixes x :: real, y :: real
+  prop x = y --> x <= y
+proof
+  ← intro goal=0
+    #[1] x = y
+    #[2] x ≤ y
+  ← rewrite source=prev goal=2 facts=[1]
+    #[3] y ≤ y
+  ← rule real_le_refl goal=3
+qed
+
 theorem real_le_rcancel_imp
   fixes x :: real, y :: real, z :: real
   prop 0 < z --> x * z <= y * z --> x <= y
@@ -4652,7 +4810,20 @@ proof
     #[1] 0 < z
     #[2] x * z ≤ y * z
     #[3] x ≤ y
-  ← z3 goal=3 facts=[1,2]
+  ← rewrite real_not_lt sym=true goal=3
+    #[4] ¬(y < x)
+  ← rule neg_i goal=4
+    #[5] y < x ⟶ false
+  ← intro goal=5
+    #[6] y < x
+    #[7] false
+  → forward real_lt_lmul param_x=z param_y=y param_z=x goal=7 facts=[1,6]
+    #[8] z * y < z * x
+  → rewrite target=fact real_mult_comm sym=false goal=7 facts=[8]
+    #[9] y * z < x * z
+  → rewrite target=fact real_not_lt sym=true goal=7 facts=[2]
+    #[10] ¬(y * z < x * z)
+  ← rule neg_e goal=7 facts=[10,9]
 qed
 
 theorem real_eq_lcancel
@@ -4674,7 +4845,47 @@ proof
   ← intro goal=0
     #[1] 0 < z
     #[2] x / z ≤ y ⟷ x ≤ y * z
-  ← z3 goal=2 facts=[1]
+  → forward real_lt_imp_le param_x="(0::real)" param_y=z goal=2 facts=[1]
+    #[3] 0 ≤ z
+  → forward real_lt_neq param_x="(0::real)" param_y=z goal=2 facts=[1]
+    #[4] ¬(0 = z)
+  → rewrite target=fact eq_sym_eq sym=false goal=2 facts=[4]
+    #[5] ¬(z = 0)
+  → forward real_mul_linv param_x=z goal=2 facts=[5]
+    #[6] real_inverse z * z = 1
+  → forward real_mul_rearrange_cancel param_a="real_inverse z" param_b=y param_c=z goal=2 facts=[6]
+    #[7] (real_inverse z * y) * z = y
+  → forward real_lt_inv param_x=z goal=2 facts=[1]
+    #[8] 0 < real_inverse z
+  → forward real_lt_imp_le param_x="(0::real)" param_y="real_inverse z" goal=2 facts=[8]
+    #[9] 0 ≤ real_inverse z
+  → forward real_div_rmul param_x=x param_y=z goal=2 facts=[5]
+    #[10] x / z * z = x
+  ← rule iff_i goal=2
+    #[11] x / z ≤ y ⟶ x ≤ y * z
+    #[12] x ≤ y * z ⟶ x / z ≤ y
+  ← intro goal=11
+    #[13] x / z ≤ y
+    #[14] x ≤ y * z
+  → forward real_le_lmul param_x=z param_y="x / z" param_z=y goal=14 facts=[3,13]
+    #[15] z * (x / z) ≤ z * y
+  → rewrite target=fact real_mult_comm sym=false goal=14 facts=[15]
+    #[16] x / z * z ≤ y * z
+  → rewrite target=fact source=prev goal=14 facts=[10,16]
+    #[17] x ≤ y * z
+  ← intro goal=12
+    #[18] x ≤ y * z
+    #[19] x / z ≤ y
+  → forward real_le_lmul param_x="real_inverse z" param_y=x param_z="y * z" goal=19 facts=[9,18]
+    #[20] real_inverse z * x ≤ real_inverse z * (y * z)
+  → rewrite target=fact real_mult_assoc sym=false goal=19 facts=[20]
+    #[21] real_inverse z * x ≤ (real_inverse z * y) * z
+  → rewrite target=fact source=prev goal=19 facts=[7,21]
+    #[22] real_inverse z * x ≤ y
+  → rewrite target=fact real_mult_comm sym=false goal=19 facts=[22]
+    #[23] x * real_inverse z ≤ y
+  → rewrite target=fact real_divide_def sym=true goal=19 facts=[23]
+    #[24] x / z ≤ y
 qed
 
 theorem real_lt_ldiv_eq
@@ -4685,7 +4896,43 @@ proof
   ← intro goal=0
     #[1] 0 < z
     #[2] x / z < y ⟷ x < y * z
-  ← z3 goal=2 facts=[1]
+  → forward real_lt_neq param_x="(0::real)" param_y=z goal=2 facts=[1]
+    #[3] ¬(0 = z)
+  → rewrite target=fact eq_sym_eq sym=false goal=2 facts=[3]
+    #[4] ¬(z = 0)
+  → forward real_mul_linv param_x=z goal=2 facts=[4]
+    #[5] real_inverse z * z = 1
+  → forward real_mul_rearrange_cancel param_a="real_inverse z" param_b=y param_c=z goal=2 facts=[5]
+    #[6] (real_inverse z * y) * z = y
+  → forward real_lt_inv param_x=z goal=2 facts=[1]
+    #[7] 0 < real_inverse z
+  → forward real_div_rmul param_x=x param_y=z goal=2 facts=[4]
+    #[8] x / z * z = x
+  ← rule iff_i goal=2
+    #[9] x / z < y ⟶ x < y * z
+    #[10] x < y * z ⟶ x / z < y
+  ← intro goal=9
+    #[11] x / z < y
+    #[12] x < y * z
+  → forward real_lt_lmul param_x=z param_y="x / z" param_z=y goal=12 facts=[1,11]
+    #[13] z * (x / z) < z * y
+  → rewrite target=fact real_mult_comm sym=false goal=12 facts=[13]
+    #[14] x / z * z < y * z
+  → rewrite target=fact source=prev goal=12 facts=[8,14]
+    #[15] x < y * z
+  ← intro goal=10
+    #[16] x < y * z
+    #[17] x / z < y
+  → forward real_lt_lmul param_x="real_inverse z" param_y=x param_z="y * z" goal=17 facts=[7,16]
+    #[18] real_inverse z * x < real_inverse z * (y * z)
+  → rewrite target=fact real_mult_assoc sym=false goal=17 facts=[18]
+    #[19] real_inverse z * x < (real_inverse z * y) * z
+  → rewrite target=fact source=prev goal=17 facts=[6,19]
+    #[20] real_inverse z * x < y
+  → rewrite target=fact real_mult_comm sym=false goal=17 facts=[20]
+    #[21] x * real_inverse z < y
+  → rewrite target=fact real_divide_def sym=true goal=17 facts=[21]
+    #[22] x / z < y
 qed
 
 theorem real_le_rdiv_eq
@@ -4696,7 +4943,51 @@ proof
   ← intro goal=0
     #[1] 0 < z
     #[2] x ≤ y / z ⟷ x * z ≤ y
-  ← z3 goal=2 facts=[1]
+  → forward real_lt_imp_le param_x="(0::real)" param_y=z goal=2 facts=[1]
+    #[3] 0 ≤ z
+  → forward real_lt_neq param_x="(0::real)" param_y=z goal=2 facts=[1]
+    #[4] ¬(0 = z)
+  → rewrite target=fact eq_sym_eq sym=false goal=2 facts=[4]
+    #[5] ¬(z = 0)
+  → forward real_mul_linv param_x=z goal=2 facts=[5]
+    #[6] real_inverse z * z = 1
+  → forward real_lt_inv param_x=z goal=2 facts=[1]
+    #[7] 0 < real_inverse z
+  → forward real_lt_imp_le param_x="(0::real)" param_y="real_inverse z" goal=2 facts=[7]
+    #[8] 0 ≤ real_inverse z
+  → forward real_div_rmul param_x=y param_y=z goal=2 facts=[5]
+    #[9] y / z * z = y
+  → rewrite target=fact real_mult_comm sym=false goal=2 facts=[6]
+    #[10] z * real_inverse z = 1
+  → forward real_mul_rearrange_cancel param_a="real_inverse z" param_b=x param_c=z goal=2 facts=[6]
+    #[11] (real_inverse z * x) * z = x
+  → forward real_mul_rearrange_cancel_r param_a=x param_b=z param_c="real_inverse z" goal=2 facts=[10]
+    #[12] (x * z) * real_inverse z = x
+  ← rule iff_i goal=2
+    #[13] x ≤ y / z ⟶ x * z ≤ y
+    #[14] x * z ≤ y ⟶ x ≤ y / z
+  ← intro goal=13
+    #[15] x ≤ y / z
+    #[16] x * z ≤ y
+  → forward real_le_lmul param_x=z param_y=x param_z="y / z" goal=16 facts=[3,15]
+    #[17] z * x ≤ z * (y / z)
+  → rewrite target=fact real_mult_comm sym=false goal=16 facts=[17]
+    #[18] x * z ≤ y / z * z
+  → rewrite target=fact source=prev goal=16 facts=[9,18]
+    #[19] x * z ≤ y
+  ← intro goal=14
+    #[20] x * z ≤ y
+    #[21] x ≤ y / z
+  → forward real_le_lmul param_x="real_inverse z" param_y="x * z" param_z=y goal=21 facts=[8,20]
+    #[22] real_inverse z * (x * z) ≤ real_inverse z * y
+  → rewrite target=fact real_mult_assoc sym=false goal=21 facts=[22]
+    #[23] (real_inverse z * x) * z ≤ real_inverse z * y
+  → rewrite target=fact source=prev goal=21 facts=[11,23]
+    #[24] x ≤ real_inverse z * y
+  → rewrite target=fact real_mult_comm sym=false goal=21 facts=[24]
+    #[25] x ≤ y * real_inverse z
+  → rewrite target=fact real_divide_def sym=true goal=21 facts=[25]
+    #[26] x ≤ y / z
 qed
 
 theorem real_lt_rdiv_eq
@@ -4707,7 +4998,47 @@ proof
   ← intro goal=0
     #[1] 0 < z
     #[2] x < y / z ⟷ x * z < y
-  ← z3 goal=2 facts=[1]
+  → forward real_lt_neq param_x="(0::real)" param_y=z goal=2 facts=[1]
+    #[3] ¬(0 = z)
+  → rewrite target=fact eq_sym_eq sym=false goal=2 facts=[3]
+    #[4] ¬(z = 0)
+  → forward real_mul_linv param_x=z goal=2 facts=[4]
+    #[5] real_inverse z * z = 1
+  → rewrite target=fact real_mult_comm sym=false goal=2 facts=[5]
+    #[6] z * real_inverse z = 1
+  → forward real_lt_inv param_x=z goal=2 facts=[1]
+    #[7] 0 < real_inverse z
+  → forward real_div_rmul param_x=y param_y=z goal=2 facts=[4]
+    #[8] y / z * z = y
+  → forward real_mul_rearrange_cancel param_a="real_inverse z" param_b=x param_c=z goal=2 facts=[5]
+    #[9] (real_inverse z * x) * z = x
+  → forward real_mul_rearrange_cancel_r param_a=x param_b=z param_c="real_inverse z" goal=2 facts=[6]
+    #[10] (x * z) * real_inverse z = x
+  ← rule iff_i goal=2
+    #[11] x < y / z ⟶ x * z < y
+    #[12] x * z < y ⟶ x < y / z
+  ← intro goal=11
+    #[13] x < y / z
+    #[14] x * z < y
+  → forward real_lt_lmul param_x=z param_y=x param_z="y / z" goal=14 facts=[1,13]
+    #[15] z * x < z * (y / z)
+  → rewrite target=fact real_mult_comm sym=false goal=14 facts=[15]
+    #[16] x * z < y / z * z
+  → rewrite target=fact source=prev goal=14 facts=[8,16]
+    #[17] x * z < y
+  ← intro goal=12
+    #[18] x * z < y
+    #[19] x < y / z
+  → forward real_lt_lmul param_x="real_inverse z" param_y="x * z" param_z=y goal=19 facts=[7,18]
+    #[20] real_inverse z * (x * z) < real_inverse z * y
+  → rewrite target=fact real_mult_assoc sym=false goal=19 facts=[20]
+    #[21] (real_inverse z * x) * z < real_inverse z * y
+  → rewrite target=fact source=prev goal=19 facts=[9,21]
+    #[22] x < real_inverse z * y
+  → rewrite target=fact real_mult_comm sym=false goal=19 facts=[22]
+    #[23] x < y * real_inverse z
+  → rewrite target=fact real_divide_def sym=true goal=19 facts=[23]
+    #[24] x < y / z
 qed
 
 theorem real_eq_rdiv_eq
@@ -4718,7 +5049,38 @@ proof
   ← intro goal=0
     #[1] 0 < z
     #[2] x = y / z ⟷ x * z = y
-  ← z3 goal=2 facts=[1]
+  → forward real_lt_neq param_x="(0::real)" param_y=z goal=2 facts=[1]
+    #[3] ¬(0 = z)
+  → rewrite target=fact eq_sym_eq sym=false goal=2 facts=[3]
+    #[4] ¬(z = 0)
+  → forward real_div_rmul param_x=y param_y=z goal=2 facts=[4]
+    #[5] y / z * z = y
+  ← rule iff_i goal=2
+    #[6] x = y / z ⟶ x * z = y
+    #[7] x * z = y ⟶ x = y / z
+  ← intro goal=6
+    #[8] x = y / z
+    #[9] x * z = y
+  ← rewrite source=prev goal=9 facts=[8]
+    #[10] y / z * z = y
+  ← intro goal=7
+    #[11] x * z = y
+    #[12] x = y / z
+  → forward real_eq_imp_le param_x="x * z" param_y=y goal=12 facts=[11]
+    #[13] x * z ≤ y
+  → rewrite target=fact eq_sym_eq sym=false goal=12 facts=[11]
+    #[14] y = x * z
+  → forward real_eq_imp_le param_x=y param_y="x * z" goal=12 facts=[14]
+    #[15] y ≤ x * z
+  ← rewrite real_le_antisym sym=true goal=12
+    #[16] x ≤ y / z ∧ y / z ≤ x
+  ← rule conj_i goal=16
+    #[17] x ≤ y / z
+    #[18] y / z ≤ x
+  ← rewrite real_le_rdiv_eq sym=false goal=17 facts=[1]
+    #[19] x * z ≤ y
+  ← rewrite real_le_ldiv_eq sym=false goal=18 facts=[1]
+    #[20] y ≤ x * z
 qed
 
 theorem real_mul_2
@@ -4896,7 +5258,34 @@ theorem real_lt_square
   prop 0 < x * x <--> ~(x = 0)
   [hint_rewrite]
 proof
-  ← z3 goal=0
+  ← rule iff_i goal=0
+    #[1] 0 < x * x ⟶ ¬(x = 0)
+    #[2] ¬(x = 0) ⟶ 0 < x * x
+  ← intro goal=1
+    #[3] 0 < x * x
+    #[4] ¬(x = 0)
+  ← rewrite disj_same_atom sym=true loc=1 goal=4
+    #[5] ¬(x = 0 ∨ x = 0)
+  ← rewrite real_entire sym=true goal=5
+    #[6] ¬(x * x = 0)
+  ← rewrite eq_sym_eq sym=false goal=6
+    #[7] ¬(0 = x * x)
+  ← rule real_lt_neq goal=7 facts=[3]
+  ← intro goal=2
+    #[8] ¬(x = 0)
+    #[9] 0 < x * x
+  ← rewrite real_lt_le sym=false goal=9
+    #[10] 0 ≤ x * x ∧ ¬(0 = x * x)
+  ← rule conj_i goal=10
+    #[11] 0 ≤ x * x
+    #[12] ¬(0 = x * x)
+  ← rule real_le_square goal=11
+  ← rewrite eq_sym_eq sym=false goal=12
+    #[13] ¬(x * x = 0)
+  ← rewrite real_entire sym=false goal=13
+    #[14] ¬(x = 0 ∨ x = 0)
+  ← rewrite disj_same_atom sym=false goal=14
+    #[15] ¬(x = 0)
 qed
 
 theorem real_divide_1
@@ -4965,7 +5354,36 @@ proof
     #[1] 0 < x
     #[2] x < y
     #[3] real_inverse y < real_inverse x
-  ← z3 goal=3 facts=[2,1]
+  → forward real_lt_inv param_x=x goal=3 facts=[1]
+    #[4] 0 < real_inverse x
+  → forward real_lt_trans param_x="(0::real)" param_y=x param_z=y goal=3 facts=[1,2]
+    #[5] 0 < y
+  → forward real_lt_inv param_x=y goal=3 facts=[5]
+    #[6] 0 < real_inverse y
+  → forward real_lt_neq param_x="(0::real)" param_y=x goal=3 facts=[1]
+    #[7] ¬(0 = x)
+  → rewrite target=fact eq_sym_eq sym=false goal=3 facts=[7]
+    #[8] ¬(x = 0)
+  → forward real_mul_linv param_x=x goal=3 facts=[8]
+    #[9] real_inverse x * x = 1
+  → forward real_lt_neq param_x="(0::real)" param_y=y goal=3 facts=[5]
+    #[10] ¬(0 = y)
+  → rewrite target=fact eq_sym_eq sym=false goal=3 facts=[10]
+    #[11] ¬(y = 0)
+  → forward real_mul_linv param_x=y goal=3 facts=[11]
+    #[12] real_inverse y * y = 1
+  → forward real_lt_mul param_x="real_inverse x" param_y="real_inverse y" goal=3 facts=[4,6]
+    #[13] 0 < real_inverse x * real_inverse y
+  → forward real_lt_lmul param_x="real_inverse x * real_inverse y" param_y=x param_z=y goal=3 facts=[13,2]
+    #[14] (real_inverse x * real_inverse y) * x < (real_inverse x * real_inverse y) * y
+  → forward real_mul_rearrange_cancel param_a="real_inverse x" param_b="real_inverse y" param_c=x goal=3 facts=[9]
+    #[15] (real_inverse x * real_inverse y) * x = real_inverse y
+  → forward real_mul_rearrange_cancel_r param_a="real_inverse x" param_b="real_inverse y" param_c=y goal=3 facts=[12]
+    #[16] (real_inverse x * real_inverse y) * y = real_inverse x
+  → rewrite target=fact source=prev goal=3 facts=[15,14]
+    #[17] real_inverse y < (real_inverse x * real_inverse y) * y
+  → rewrite target=fact source=prev goal=3 facts=[16,17]
+    #[18] real_inverse y < real_inverse x
 qed
 
 theorem real_le_inv2
@@ -4977,7 +5395,25 @@ proof
     #[1] 0 < x
     #[2] x ≤ y
     #[3] real_inverse y ≤ real_inverse x
-  ← z3 goal=3 facts=[1,2]
+  ← cases "x = y" goal=3
+    #[4] x = y ⟶ real_inverse y ≤ real_inverse x
+    #[5] ¬(x = y) ⟶ real_inverse y ≤ real_inverse x
+  ← intro goal=4
+    #[6] x = y
+    #[7] real_inverse y ≤ real_inverse x
+  ← rewrite source=prev goal=7 facts=[6]
+    #[8] real_inverse y ≤ real_inverse y
+  ← rule real_le_refl goal=8
+  ← intro goal=5
+    #[9] ¬(x = y)
+    #[10] real_inverse y ≤ real_inverse x
+  ← rule real_lt_imp_le goal=10
+    #[11] real_inverse y < real_inverse x
+  ← rule real_lt_inv2 goal=11 facts=[1]
+    #[12] x < y
+  ← rewrite real_lt_le sym=false goal=12
+    #[13] x ≤ y ∧ ¬(x = y)
+  ← rule conj_i goal=13 facts=[2,9]
 qed
 
 theorem real_inv_le_1
@@ -5004,7 +5440,9 @@ proof
     #[1] 0 < x
     #[2] x ≤ 1
     #[3] 1 ≤ real_inverse x
-  ← z3 goal=3 facts=[1,2]
+  ← rewrite real_inv_1 sym=true goal=3
+    #[4] real_inverse 1 ≤ real_inverse x
+  ← rule real_le_inv2 goal=4 facts=[1,2]
 qed
 
 theorem real_down
@@ -5015,7 +5453,28 @@ proof
   ← intro goal=0
     #[1] 0 < d
     #[2] ∃e. 0 < e ∧ e < d
-  ← z3 goal=2 facts=[1]
+  → forward real_zero_lt_one goal=2
+    #[3] (0::real) < 1
+  → forward real_one_lt_two goal=2
+    #[4] (1::real) < 2
+  → forward real_lt_inv2 param_x="(1::real)" param_y="(2::real)" goal=2 facts=[3,4]
+    #[5] real_inverse 2 < real_inverse 1
+  → rewrite target=fact real_inv_1 sym=false goal=2 facts=[5]
+    #[6] real_inverse 2 < 1
+  → forward real_zero_lt_two goal=2
+    #[7] (0::real) < 2
+  → forward real_lt_inv param_x="(2::real)" goal=2 facts=[7]
+    #[8] 0 < real_inverse 2
+  ← inst "d * real_inverse 2" goal=2
+    #[9] 0 < d * real_inverse 2 ∧ d * real_inverse 2 < d
+  ← rule conj_i goal=9
+    #[10] 0 < d * real_inverse 2
+    #[11] d * real_inverse 2 < d
+  ← rule real_lt_mul goal=10 facts=[1]
+    #[12] 0 < real_inverse 2
+  ← rewrite real_mul_rid sym=true loc=1 goal=11
+    #[13] d * real_inverse 2 < d * 1
+  ← rule real_lt_lmul param_x=d param_y="real_inverse 2" param_z="(1::real)" goal=13 facts=[1,6]
 qed
 
 theorem real_down2
@@ -5027,11 +5486,55 @@ proof
     #[1] 0 < d1
     #[2] 0 < d2
     #[3] ∃e. 0 < e ∧ e < d1 ∧ e < d2
-  → forward real_down goal=3 facts=[1]
-    #[4] ∃e. 0 < e ∧ e < d1
-  → forward real_down goal=4 facts=[2]
-    #[5] ∃e. 0 < e ∧ e < d2
-  ← z3 goal=3 facts=[5,4]
+  → forward real_zero_lt_one goal=3
+    #[4] (0::real) < 1
+  → forward real_one_lt_two goal=3
+    #[5] (1::real) < 2
+  → forward real_lt_inv2 param_x="(1::real)" param_y="(2::real)" goal=3 facts=[4,5]
+    #[6] real_inverse 2 < real_inverse 1
+  → rewrite target=fact real_inv_1 sym=false goal=3 facts=[6]
+    #[7] real_inverse 2 < 1
+  → forward real_zero_lt_two goal=3
+    #[8] (0::real) < 2
+  → forward real_lt_inv param_x="(2::real)" goal=3 facts=[8]
+    #[9] 0 < real_inverse 2
+  ← cases "d1 <= d2" goal=3
+    #[10] d1 ≤ d2 ⟶ ∃e. 0 < e ∧ e < d1 ∧ e < d2
+    #[11] ¬(d1 ≤ d2) ⟶ ∃e. 0 < e ∧ e < d1 ∧ e < d2
+  ← intro goal=10
+    #[12] d1 ≤ d2
+    #[13] ∃e. 0 < e ∧ e < d1 ∧ e < d2
+  → forward real_lt_mul param_x=d1 param_y="real_inverse 2" goal=13 facts=[1,9]
+    #[14] 0 < d1 * real_inverse 2
+  → forward real_lt_lmul param_x=d1 param_y="real_inverse 2" param_z="(1::real)" goal=13 facts=[1,7]
+    #[15] d1 * real_inverse 2 < d1 * 1
+  → rewrite target=fact real_mul_rid sym=false goal=13 facts=[15]
+    #[16] d1 * real_inverse 2 < d1
+  → forward real_lte_trans param_x="d1 * real_inverse 2" param_y=d1 param_z=d2 goal=13 facts=[16,12]
+    #[17] d1 * real_inverse 2 < d2
+  ← inst "d1 * real_inverse 2" goal=13
+    #[18] 0 < d1 * real_inverse 2 ∧ d1 * real_inverse 2 < d1 ∧ d1 * real_inverse 2 < d2
+  ← rule conj_i goal=18 facts=[14]
+    #[19] d1 * real_inverse 2 < d1 ∧ d1 * real_inverse 2 < d2
+  ← rule conj_i goal=19 facts=[16,17]
+  ← intro goal=11
+    #[20] ¬(d1 ≤ d2)
+    #[21] ∃e. 0 < e ∧ e < d1 ∧ e < d2
+  → rewrite target=fact real_less_def sym=true goal=21 facts=[20]
+    #[22] d2 < d1
+  → forward real_lt_mul param_x=d2 param_y="real_inverse 2" goal=21 facts=[2,9]
+    #[23] 0 < d2 * real_inverse 2
+  → forward real_lt_lmul param_x=d2 param_y="real_inverse 2" param_z="(1::real)" goal=21 facts=[2,7]
+    #[24] d2 * real_inverse 2 < d2 * 1
+  → rewrite target=fact real_mul_rid sym=false goal=21 facts=[24]
+    #[25] d2 * real_inverse 2 < d2
+  → forward real_lt_trans param_x="d2 * real_inverse 2" param_y=d2 param_z=d1 goal=21 facts=[25,22]
+    #[26] d2 * real_inverse 2 < d1
+  ← inst "d2 * real_inverse 2" goal=21
+    #[27] 0 < d2 * real_inverse 2 ∧ d2 * real_inverse 2 < d1 ∧ d2 * real_inverse 2 < d2
+  ← rule conj_i goal=27 facts=[23]
+    #[28] d2 * real_inverse 2 < d1 ∧ d2 * real_inverse 2 < d2
+  ← rule conj_i goal=28 facts=[26,25]
 qed
 
 theorem real_pow_le2
