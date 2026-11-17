@@ -1277,7 +1277,52 @@ theorem real_lt_le
   [hint_rewrite]
 proof
   ← rewrite real_less_def sym=false goal=0
-  ← z3 goal=1
+    #[1] ¬(y ≤ x) ⟷ x ≤ y ∧ ¬(x = y)
+  ← rule iff_i goal=1
+    #[2] ¬(y ≤ x) ⟶ x ≤ y ∧ ¬(x = y)
+    #[3] x ≤ y ∧ ¬(x = y) ⟶ ¬(y ≤ x)
+  ← intro goal=2
+    #[4] ¬(y ≤ x)
+    #[5] x ≤ y ∧ ¬(x = y)
+  ← rule conj_i goal=5
+    #[6] x ≤ y
+    #[7] ¬(x = y)
+  → forward real_le_total param_x=x param_y=y goal=6
+    #[8] x ≤ y ∨ y ≤ x
+  ← rule disj_e goal=6 facts=[8]
+    #[9] x ≤ y ⟶ x ≤ y
+    #[10] y ≤ x ⟶ x ≤ y
+  ← intro goal=10
+    #[11] y ≤ x
+    #[12] x ≤ y
+  ← rule neg_e_gen goal=12 facts=[4]
+  ← rule neg_i goal=7
+    #[13] x = y ⟶ false
+  ← intro goal=13
+    #[14] x = y
+    #[15] false
+  ← rewrite source=prev target=fact goal=15 facts=[14,4]
+    #[16] ¬(y ≤ y)
+  → forward real_le_refl param_x=y goal=15
+    #[17] y ≤ y
+  ← rule neg_e goal=15 facts=[16]
+  ← intro goal=3
+    #[18] x ≤ y ∧ ¬(x = y)
+    #[19] ¬(y ≤ x)
+  ← rule neg_i goal=19
+    #[20] y ≤ x ⟶ false
+  ← intro goal=20
+    #[21] false
+  → forward conj_d1 goal=21 facts=[18]
+    #[22] x ≤ y
+  → forward conj_d2 goal=21 facts=[18]
+    #[23] ¬(x = y)
+  cut "x <= y & y <= x" goal=21
+    #[24] x ≤ y ∧ y ≤ x
+  ← rule conj_i goal=24 facts=[22,11]
+  ← rewrite real_le_antisym sym=false target=fact goal=21 facts=[24]
+    #[25] x = y
+  ← rule neg_e goal=21 facts=[23]
 qed
 
 -- The order instances, the way nat has `nat_preorder`/`nat_order`/
@@ -1596,6 +1641,35 @@ proof
   ← rewrite real_mul_rneg goal=1
 qed
 
+theorem real_lt_ladd_imp
+  fixes x :: real, y :: real, z :: real
+  prop y < z --> x + y < x + z
+proof
+  ← intro goal=0
+    #[1] y < z
+    #[2] x + y < x + z
+  ← rewrite real_lt_le sym=false target=fact goal=2 facts=[1]
+    #[3] y ≤ z ∧ ¬(y = z)
+  → forward conj_d1 goal=2 facts=[3]
+    #[4] y ≤ z
+  → forward conj_d2 goal=2 facts=[3]
+    #[5] ¬(y = z)
+  ← rewrite real_lt_le sym=false goal=2
+    #[6] x + y ≤ x + z ∧ ¬(x + y = x + z)
+  ← rule conj_i goal=6
+    #[7] x + y ≤ x + z
+    #[8] ¬(x + y = x + z)
+  ← rule real_le_ladd_imp goal=7 facts=[4]
+  ← rule neg_i goal=8
+    #[9] x + y = x + z ⟶ false
+  ← intro goal=9
+    #[10] x + y = x + z
+    #[11] false
+  ← rewrite real_eq_add_lcancel sym=false target=fact goal=11 facts=[10]
+    #[12] y = z
+  ← rule neg_e goal=11 facts=[5]
+qed
+
 theorem real_lt_add2
   fixes w :: real, x :: real, y :: real, z :: real
   prop w < x --> y < z --> w + y < x + z
@@ -1605,7 +1679,15 @@ proof
     #[1] w < x
     #[2] y < z
     #[3] w + y < x + z
-  ← z3 goal=3 facts=[2,1]
+  → forward real_linorder_lt goal=3
+    #[4] linorder_lt (less::real ⇒ real ⇒ bool)
+  → forward real_lt_ladd_imp param_x=w param_y=y param_z=z goal=3 facts=[2]
+    #[5] w + y < w + z
+  → forward real_lt_ladd_imp param_x=z param_y=w param_z=x goal=3 facts=[1]
+    #[6] z + w < z + x
+  ← rewrite real_add_comm sym=false target=fact goal=3 facts=[6]
+    #[7] w + z < x + z
+  → forward linorder_lt_trans goal=3 facts=[4,5,7]
 qed
 
 theorem real_le_add2
@@ -2430,7 +2512,13 @@ proof
     #[1] w ≤ x
     #[2] y < z
     #[3] w + y < x + z
-  ← z3 goal=3 facts=[1,2]
+  → forward real_lt_ladd_imp param_x=w param_y=y param_z=z goal=3 facts=[2]
+    #[4] w + y < w + z
+  → forward real_le_ladd_imp param_x=z param_y=w param_z=x goal=3 facts=[1]
+    #[5] z + w ≤ z + x
+  ← rewrite real_add_comm sym=false target=fact goal=3 facts=[5]
+    #[6] w + z ≤ x + z
+  → forward real_lte_trans param_x="w + y" param_y="w + z" param_z="x + z" goal=3 facts=[4,6]
 qed
 
 theorem real_lte_add2
@@ -2442,7 +2530,13 @@ proof
     #[1] w < x
     #[2] y ≤ z
     #[3] w + y < x + z
-  ← z3 goal=3 facts=[1,2]
+  → forward real_lt_ladd_imp param_x=y param_y=w param_z=x goal=3 facts=[1]
+    #[4] y + w < y + x
+  ← rewrite real_add_comm sym=false target=fact goal=3 facts=[4]
+    #[5] w + y < x + y
+  → forward real_le_ladd_imp param_x=x param_y=y param_z=z goal=3 facts=[2]
+    #[6] x + y ≤ x + z
+  → forward real_lte_trans param_x="w + y" param_y="x + y" param_z="x + z" goal=3 facts=[5,6]
 qed
 
 theorem real_add_rdistrib
@@ -2483,6 +2577,27 @@ theorem real_lt_neg2
 proof
   ← rewrite real_less_def sym=false goal=0
   ← rewrite real_le_lneg2 sym=false goal=1
+qed
+
+theorem real_lt_neg_lr
+  fixes x :: real, y :: real
+  prop -x < y <--> -y < x
+proof
+  ← rule iff_i goal=0
+    #[1] -x < y ⟶ -y < x
+    #[2] -y < x ⟶ -x < y
+  ← intro goal=1
+    #[3] -x < y
+    #[4] -y < x
+  ← rewrite real_lt_neg2 sym=true goal=4
+    #[5] -x < --y
+  ← rewrite real_neg_neg goal=5
+  ← intro goal=2
+    #[6] -y < x
+    #[7] -x < y
+  ← rewrite real_lt_neg2 sym=true goal=7
+    #[8] -y < --x
+  ← rewrite real_neg_neg goal=8
 qed
 
 theorem real_abs_zero
@@ -2586,6 +2701,44 @@ proof
   ← rewrite real_abs_neg sym=true goal=2
 qed
 
+theorem real_abs_eq_disj
+  fixes x :: real, k :: real
+  prop abs x = k --> x = k | x = -k
+proof
+  ← intro goal=0
+    #[1] abs x = k
+    #[2] x = k ∨ x = -k
+  ← cases "x <= 0" goal=2
+    #[3] x ≤ 0 ⟶ x = k ∨ x = -k
+    #[4] ¬(x ≤ 0) ⟶ x = k ∨ x = -k
+  ← intro goal=3
+    #[5] x ≤ 0
+    #[6] x = k ∨ x = -k
+  → forward real_abs_neg_eq param_x=x goal=6 facts=[5]
+    #[7] abs x = -x
+  ← rewrite source=prev target=fact goal=6 facts=[7,1]
+    #[8] -x = k
+  ← rewrite real_eq_neg2 sym=true target=fact goal=6 facts=[8]
+    #[9] --x = -k
+  ← rewrite real_neg_neg sym=false target=fact goal=6 facts=[9]
+    #[10] x = -k
+  ← rule disj_i2 goal=6 facts=[10]
+  ← intro goal=4
+    #[11] ¬(x ≤ 0)
+    #[12] x = k ∨ x = -k
+  ← rewrite real_less_def sym=true target=fact goal=12 facts=[11]
+    #[13] 0 < x
+  → forward real_lt_imp_le param_x="(0::real)" param_y=x goal=12 facts=[13]
+    #[14] 0 ≤ x
+  ← rewrite greater_eq_def sym=true target=fact goal=12 facts=[14]
+    #[15] x ≥ 0
+  → forward real_abs_pos_eq param_x=x goal=12 facts=[15]
+    #[16] abs x = x
+  ← rewrite source=prev target=fact goal=12 facts=[16,1]
+    #[17] x = k
+  ← rule disj_i1 goal=12 facts=[17]
+qed
+
 theorem real_abs_between
   fixes d :: real, x :: real, y :: real
   prop 0 < d & x - d < y & y < x + d <--> abs (y - x) < d
@@ -2670,7 +2823,160 @@ theorem real_abs_lt
   prop abs x < k <--> -k < x & x < k
   [hint_rewrite]
 proof
-  ← z3 goal=0
+  ← rule iff_i goal=0
+    #[1] abs x < k ⟶ -k < x ∧ x < k
+    #[2] -k < x ∧ x < k ⟶ abs x < k
+  ← intro goal=1
+    #[3] abs x < k
+    #[4] -k < x ∧ x < k
+  ← rewrite real_lt_le sym=false target=fact goal=4 facts=[3]
+    #[5] abs x ≤ k ∧ ¬(abs x = k)
+  → forward conj_d1 goal=4 facts=[5]
+    #[6] abs x ≤ k
+  → forward conj_d2 goal=4 facts=[5]
+    #[7] ¬(abs x = k)
+  ← rewrite real_abs_bounds sym=false target=fact goal=4 facts=[6]
+    #[8] -k ≤ x ∧ x ≤ k
+  → forward conj_d1 goal=4 facts=[8]
+    #[9] -k ≤ x
+  → forward conj_d2 goal=4 facts=[8]
+    #[10] x ≤ k
+  ← rule conj_i goal=4
+    #[11] -k < x
+    #[12] x < k
+  ← rewrite real_lt_le sym=false goal=11
+    #[13] -k ≤ x ∧ ¬(-k = x)
+  ← rule conj_i goal=13
+    #[14] ¬(-k = x)
+  → forward real_abs_pos param_x=x goal=14
+    #[15] 0 ≤ abs x
+  → forward real_le_trans param_x="(0::real)" param_y="abs x" param_z=k goal=14 facts=[15,6]
+    #[16] 0 ≤ k
+  → forward real_le_neg_0 param_x=k goal=14 facts=[16]
+    #[17] -k ≤ 0
+  → forward real_abs_neg_eq param_x=-k goal=14 facts=[17]
+    #[18] abs (-k) = --k
+  ← rewrite real_neg_neg sym=false target=fact goal=14 facts=[18]
+    #[19] abs (-k) = k
+  ← rule neg_i goal=14
+    #[20] -k = x ⟶ false
+  ← intro goal=20
+    #[21] -k = x
+    #[22] false
+  ← rewrite source=prev target=fact goal=22 facts=[21,19]
+    #[23] abs x = k
+  ← rule neg_e goal=22 facts=[7]
+  ← rewrite real_lt_le sym=false goal=12
+    #[24] x ≤ k ∧ ¬(x = k)
+  ← rule conj_i goal=24
+    #[25] ¬(x = k)
+  ← rule neg_i goal=25
+    #[26] x = k ⟶ false
+  ← intro goal=26
+    #[27] x = k
+    #[28] false
+  ← rewrite greater_eq_def sym=true target=fact goal=28 facts=[16]
+    #[29] k ≥ 0
+  → forward real_abs_pos_eq param_x=k goal=28 facts=[29]
+    #[30] abs k = k
+  ← rewrite source=prev target=fact goal=28 facts=[27,7]
+    #[31] ¬(abs k = k)
+  ← rule neg_e goal=28 facts=[31]
+  ← intro goal=2
+    #[32] -k < x ∧ x < k
+    #[33] abs x < k
+  → forward conj_d1 goal=33 facts=[32]
+    #[34] -k < x
+  → forward conj_d2 goal=33 facts=[32]
+    #[35] x < k
+  ← rewrite real_lt_le sym=false goal=33
+    #[36] abs x ≤ k ∧ ¬(abs x = k)
+  ← rule conj_i goal=36
+    #[37] abs x ≤ k
+    #[38] ¬(abs x = k)
+  ← rewrite real_abs_bounds sym=false goal=37
+    #[39] -k ≤ x ∧ x ≤ k
+  ← rule conj_i goal=39
+    #[40] -k ≤ x
+    #[41] x ≤ k
+  → forward real_lt_imp_le param_x=-k param_y=x goal=40 facts=[34]
+  → forward real_lt_imp_le param_x=x param_y=k goal=41 facts=[35]
+  ← rule neg_i goal=38
+    #[42] abs x = k ⟶ false
+  ← intro goal=42
+    #[43] abs x = k
+    #[44] false
+  → forward real_abs_eq_disj param_k=k param_x=x goal=44 facts=[43]
+    #[45] x = k ∨ x = -k
+  ← rule disj_e goal=44 facts=[45]
+    #[46] x = k ⟶ false
+    #[47] x = -k ⟶ false
+  ← intro goal=46
+    #[48] false
+  ← rewrite source=prev target=fact goal=48 facts=[27,35]
+    #[49] k < k
+  → forward real_lt_irrefl param_x=k goal=48
+    #[50] ¬(k < k)
+  ← rule neg_e goal=48 facts=[50]
+  ← intro goal=47
+    #[51] x = -k
+    #[52] false
+  ← rewrite source=prev target=fact goal=52 facts=[51,34]
+    #[53] -k < -k
+  → forward real_lt_irrefl param_x=-k goal=52
+    #[54] ¬(-k < -k)
+  ← rule neg_e goal=52 facts=[54]
+qed
+
+theorem real_mul_nonpos_of_nonneg_nonpos
+  fixes x :: real, y :: real
+  prop 0 <= x --> y <= 0 --> x * y <= 0
+proof
+  ← intro goal=0
+    #[1] 0 ≤ x
+    #[2] y ≤ 0
+    #[3] x * y ≤ 0
+  ← rewrite real_nonneg_neg_iff sym=true target=fact goal=3 facts=[2]
+    #[4] 0 ≤ -y
+  → forward real_le_mul param_x=x param_y=-y goal=3 facts=[1,4]
+    #[5] 0 ≤ x * -y
+  ← rewrite real_mul_rneg sym=false target=fact goal=3 facts=[5]
+    #[6] 0 ≤ -(x * y)
+  ← rewrite real_nonneg_neg_iff sym=false target=fact goal=3 facts=[6]
+qed
+
+theorem real_mul_nonpos_of_nonpos_nonneg
+  fixes x :: real, y :: real
+  prop x <= 0 --> 0 <= y --> x * y <= 0
+proof
+  ← intro goal=0
+    #[1] x ≤ 0
+    #[2] 0 ≤ y
+    #[3] x * y ≤ 0
+  → forward real_mul_nonpos_of_nonneg_nonpos param_x=y param_y=x goal=3 facts=[2,1]
+    #[4] y * x ≤ 0
+  ← rewrite real_mult_comm sym=false goal=3
+qed
+
+theorem real_mul_nonneg_of_nonpos
+  fixes x :: real, y :: real
+  prop x <= 0 --> y <= 0 --> 0 <= x * y
+proof
+  ← intro goal=0
+    #[1] x ≤ 0
+    #[2] y ≤ 0
+    #[3] 0 ≤ x * y
+  ← rewrite real_nonneg_neg_iff sym=true target=fact goal=3 facts=[1]
+    #[4] 0 ≤ -x
+  ← rewrite real_nonneg_neg_iff sym=true target=fact goal=3 facts=[2]
+    #[5] 0 ≤ -y
+  → forward real_le_mul param_x=-x param_y=-y goal=3 facts=[4,5]
+    #[6] 0 ≤ -x * -y
+  ← rewrite real_mul_lneg sym=false target=fact goal=3 facts=[6]
+    #[7] 0 ≤ -(x * -y)
+  ← rewrite real_mul_rneg sym=false target=fact goal=3 facts=[7]
+    #[8] 0 ≤ --(x * y)
+  ← rewrite real_neg_neg sym=false target=fact goal=3 facts=[8]
 qed
 
 theorem real_abs_mul
@@ -2678,17 +2984,110 @@ theorem real_abs_mul
   prop abs (x * y) = abs x * abs y
   [hint_rewrite,hint_rewrite_sym]
 proof
-  ← cases "0 <= x" goal=0
-    #[1] 0 ≤ x ⟶ abs (x * y) = abs x * abs y
-    #[2] ¬(0 ≤ x) ⟶ abs (x * y) = abs x * abs y
+  ← cases "x <= 0" goal=0
+    #[1] x ≤ 0 ⟶ abs (x * y) = abs x * abs y
+    #[2] ¬(x ≤ 0) ⟶ abs (x * y) = abs x * abs y
   ← intro goal=1
-    #[3] 0 ≤ x
+    #[3] x ≤ 0
     #[4] abs (x * y) = abs x * abs y
-  ← rewrite abs_def goal=4
-    #[5] (if 0 ≤ x * y then x * y else -(x * y)) = (if 0 ≤ x then x else -x) * (if 0 ≤ y then y else -y)
-  ← z3 goal=5
-    #[6] (if 0 ≤ x * y then x * y else -(x * y)) = (if 0 ≤ x then x else -x) * (if 0 ≤ y then y else -y)
-  ← z3 goal=2
+  → forward real_abs_neg_eq param_x=x goal=4 facts=[3]
+    #[5] abs x = -x
+  ← cases "y <= 0" goal=4
+    #[6] y ≤ 0 ⟶ abs (x * y) = abs x * abs y
+    #[7] ¬(y ≤ 0) ⟶ abs (x * y) = abs x * abs y
+  ← intro goal=6
+    #[8] y ≤ 0
+    #[9] abs (x * y) = abs x * abs y
+  → forward real_abs_neg_eq param_x=y goal=9 facts=[8]
+    #[10] abs y = -y
+  → forward real_mul_nonneg_of_nonpos param_x=x param_y=y goal=9 facts=[3,8]
+    #[11] 0 ≤ x * y
+  ← rewrite greater_eq_def sym=true target=fact goal=9 facts=[11]
+    #[12] x * y ≥ 0
+  → forward real_abs_pos_eq param_x="x * y" goal=9 facts=[12]
+    #[13] abs (x * y) = x * y
+  ← rewrite source=prev goal=9 facts=[13]
+    #[14] x * y = abs x * abs y
+  ← rewrite source=prev goal=14 facts=[5]
+    #[15] x * y = -x * abs y
+  ← rewrite source=prev goal=15 facts=[10]
+    #[16] x * y = -x * -y
+  ← rewrite real_mul_lneg sym=false goal=16
+    #[17] x * y = -(x * -y)
+  ← rewrite real_mul_rneg sym=false goal=17
+    #[18] x * y = --(x * y)
+  ← rewrite real_neg_neg sym=false goal=18
+    #[19] x * y = --(x * y)
+  ← intro goal=7
+    #[20] ¬(y ≤ 0)
+    #[21] abs (x * y) = abs x * abs y
+  ← rewrite real_less_def sym=true target=fact goal=21 facts=[20]
+    #[22] 0 < y
+  → forward real_lt_imp_le param_x="(0::real)" param_y=y goal=21 facts=[22]
+    #[23] 0 ≤ y
+  ← rewrite greater_eq_def sym=true target=fact goal=21 facts=[23]
+    #[24] y ≥ 0
+  → forward real_abs_pos_eq param_x=y goal=21 facts=[24]
+    #[25] abs y = y
+  → forward real_mul_nonpos_of_nonpos_nonneg param_x=x param_y=y goal=21 facts=[3,23]
+    #[26] x * y ≤ 0
+  → forward real_abs_neg_eq param_x="x * y" goal=21 facts=[26]
+    #[27] abs (x * y) = -(x * y)
+  ← rewrite source=prev goal=21 facts=[27]
+    #[28] -(x * y) = abs x * abs y
+  ← rewrite source=prev goal=28 facts=[5]
+    #[29] -(x * y) = -x * abs y
+  ← rewrite source=prev goal=29 facts=[25]
+    #[30] -(x * y) = -x * y
+  ← rewrite real_mul_lneg sym=true goal=30
+    #[31] -(x * y) = -x * y
+  ← intro goal=2
+    #[32] ¬(x ≤ 0)
+    #[33] abs (x * y) = abs x * abs y
+  ← rewrite real_less_def sym=true target=fact goal=33 facts=[32]
+    #[34] 0 < x
+  → forward real_lt_imp_le param_x="(0::real)" param_y=x goal=33 facts=[34]
+    #[35] 0 ≤ x
+  ← rewrite greater_eq_def sym=true target=fact goal=33 facts=[35]
+    #[36] x ≥ 0
+  → forward real_abs_pos_eq param_x=x goal=33 facts=[36]
+    #[37] abs x = x
+  ← cases "y <= 0" goal=33
+    #[38] y ≤ 0 ⟶ abs (x * y) = abs x * abs y
+    #[39] ¬(y ≤ 0) ⟶ abs (x * y) = abs x * abs y
+  ← intro goal=38
+    #[40] abs (x * y) = abs x * abs y
+  → forward real_abs_neg_eq param_x=y goal=40 facts=[8]
+  → forward real_mul_nonpos_of_nonneg_nonpos param_x=x param_y=y goal=40 facts=[35,8]
+    #[41] x * y ≤ 0
+  → forward real_abs_neg_eq param_x="x * y" goal=40 facts=[41]
+    #[42] abs (x * y) = -(x * y)
+  ← rewrite source=prev goal=40 facts=[42]
+    #[43] -(x * y) = abs x * abs y
+  ← rewrite source=prev goal=43 facts=[37]
+    #[44] -(x * y) = x * abs y
+  ← rewrite source=prev goal=44 facts=[10]
+    #[45] -(x * y) = x * -y
+  ← rewrite real_mul_rneg sym=true goal=45
+    #[46] -(x * y) = x * -y
+  ← intro goal=39
+    #[47] abs (x * y) = abs x * abs y
+  ← rewrite real_less_def sym=true target=fact goal=47 facts=[20]
+  → forward real_lt_imp_le param_x="(0::real)" param_y=y goal=47 facts=[22]
+  ← rewrite greater_eq_def sym=true target=fact goal=47 facts=[23]
+  → forward real_abs_pos_eq param_x=y goal=47 facts=[24]
+  → forward real_le_mul param_x=x param_y=y goal=47 facts=[35,23]
+    #[48] 0 ≤ x * y
+  ← rewrite greater_eq_def sym=true target=fact goal=47 facts=[48]
+    #[49] x * y ≥ 0
+  → forward real_abs_pos_eq param_x="x * y" goal=47 facts=[49]
+    #[50] abs (x * y) = x * y
+  ← rewrite source=prev goal=47 facts=[50]
+    #[51] x * y = abs x * abs y
+  ← rewrite source=prev goal=51 facts=[37]
+    #[52] x * y = x * abs y
+  ← rewrite source=prev goal=52 facts=[25]
+    #[53] x * y = x * abs y
 qed
 
 theorem real_min_max
@@ -3082,15 +3481,17 @@ proof
     #[4] ∀n. 0 ≤ x ^ n ⟶ 0 ≤ x ^ Suc n
   ← rewrite real_nat_power_def_1 sym=false goal=3
     #[5] (0::real) ≤ 1
-  ← z3 goal=5
-    #[6] (0::real) ≤ 1
+  → forward real_le_square param_x="(1::real)" goal=5
+    #[6] (0::real) ≤ 1 * 1
+  ← rewrite real_mul_lid sym=false target=fact goal=5 facts=[6]
+    #[7] (0::real) ≤ 1
   ← intro n goal=4
-    #[7] _VAR n
-    #[8] 0 ≤ x ^ n
-    #[9] 0 ≤ x ^ Suc n
-  ← rewrite real_nat_power_def_2 sym=false goal=9
-    #[10] 0 ≤ x * x ^ n
-  ← rule real_le_mul goal=10
+    #[8] _VAR n
+    #[9] 0 ≤ x ^ n
+    #[10] 0 ≤ x ^ Suc n
+  ← rewrite real_nat_power_def_2 sym=false goal=10
+    #[11] 0 ≤ x * x ^ n
+  ← rule real_le_mul goal=11
 qed
 
 theorem real_pow_lt
