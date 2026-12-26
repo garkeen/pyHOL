@@ -10,7 +10,7 @@
       <button class="btn btn-sm btn-outline-secondary" @click="emit('close-prove')" title="Close">✕</button>
     </div>
 
-    <!-- Trust panel: admit/reject computation oracles (audit §7.1) -->
+    <!-- Trust panel: admit/reject computation oracles -->
     <div v-if="show_trust" class="trust-panel">
       <div class="trust-row">
         <span class="trust-title">Admitted computation oracles</span>
@@ -78,7 +78,7 @@
             <span class="suggest-method">{{ res.theorem || res.method_name }}</span>
             <span v-if="res._thm" class="suggest-thm">{{ res._thm }}</span>
             <span v-if="res._fact" class="suggest-result">⇒ {{ res._fact.join(' ') }}</span>
-            <span v-if="!res._fact && res._needs_params" class="suggest-needs">needs: {{ res._needs_params.map(p => p.replace('param_', '')).join(', ') }}</span>
+            <span v-if="!res._fact && res._needs_params" class="suggest-needs">needs: {{ res._needs_params.map(p => p.replace(/^param_/, '')).join(', ') }}</span>
             <span v-if="!res._fact && !res._needs_params && !res._goal" class="suggest-nopreview">(no preview)</span>
           </div>
         </div>
@@ -98,7 +98,8 @@
             <span class="suggest-method">{{ res.theorem || res.method_name }}</span>
             <span v-if="res._thm" class="suggest-thm">{{ res._thm }}</span>
             <span v-if="res._goal" class="suggest-result">⇒ {{ res._goal.length === 0 ? 'closes' : res._goal.length + ' subgoals' }}</span>
-            <span v-if="!res._fact && !res._goal" class="suggest-nopreview">(no preview)</span>
+            <span v-if="!res._fact && !res._goal && res._needs_params" class="suggest-needs">needs: {{ res._needs_params.map(p => p.replace(/^param_/, '')).join(', ') }}</span>
+            <span v-if="!res._fact && !res._goal && !res._needs_params" class="suggest-nopreview">(no preview)</span>
           </div>
         </div>
         <div v-if="fuzzy_suggestions.length > 0" class="suggest-group">
@@ -114,6 +115,7 @@
                 <span class="fuzzy-facts">[{{ (m._facts || []).join(', ') }}]</span>
                 <span v-if="m._goal" class="suggest-result">⇒ {{ m._goal.length === 0 ? 'closes' : m._goal.length + ' subgoals' }}</span>
                 <span v-else-if="m._fact" class="suggest-result">⇒ {{ m._fact.join(' ') }}</span>
+                <span v-else-if="m._needs_params" class="suggest-needs">needs: {{ m._needs_params.map(p => p.replace(/^param_/, '')).join(', ') }}</span>
               </div>
             </div>
           </details>
@@ -127,7 +129,7 @@
       <div v-if="active_tab === 'manual'" class="manual-tab">
         <div class="manual-row">
           <label>Method:</label>
-          <select v-model="manual_method" class="method-select">
+          <select v-model="manual_method" class="method-select" @change="resetManualParams">
             <option value="">-- select --</option>
             <optgroup v-if="manual_groups.forward.length" label="⟶ Forward (needs facts, no goal)">
               <option v-for="n in manual_groups.forward" :key="'mf'+n" :value="n">{{ n }}</option>
@@ -140,33 +142,43 @@
             </optgroup>
           </select>
         </div>
-        <div v-if="manual_method && method_params.length > 0" class="manual-params">
-          <div v-for="p in method_params" :key="p" class="param-row">
-            <label class="param-label">{{ p }}:</label>
-            <input v-model="manual_params[p]" class="param-input" :placeholder="param_hint(p)"
-                   @input="p === 'theorem' ? search_theorems(manual_params[p]) : null"/>
-            <div v-if="p === 'theorem' && theorem_results.length > 0" class="theorem-dropdown">
-              <div v-for="tr in theorem_results" :key="tr.name" class="theorem-item"
-                   @click="manual_params[p] = tr.name; theorem_results = []">
-                <span class="th-name">{{ tr.name }}</span>
-                <span class="th-prop">{{ tr.prop }}</span>
+        <div v-if="manual_method && manual_param_specs.length > 0" class="manual-params">
+          <div v-for="spec in manual_param_specs" :key="spec.name" class="param-row">
+            <label class="param-label">
+              {{ spec.name }}<span v-if="spec.optional || (spec.optional_with_facts && facts.length > 0)" class="param-opt">?</span>:
+            </label>
+            <template v-if="spec.kind === 'bool'">
+              <input type="checkbox"
+                     :checked="manual_params[spec.name] === 'true'"
+                     @change="manual_params[spec.name] = $event.target.checked ? 'true' : 'false'"/>
+            </template>
+            <template v-else>
+              <input v-model="manual_params[spec.name]" class="param-input"
+                     :placeholder="spec.placeholder || spec.name"
+                     @input="spec.kind === 'theorem' ? search_theorems(manual_params[spec.name]) : null"/>
+              <div v-if="spec.kind === 'theorem' && theorem_results.length > 0" class="theorem-dropdown">
+                <div v-for="tr in theorem_results" :key="tr.name" class="theorem-item"
+                     @click="manual_params[spec.name] = tr.name; theorem_results = []">
+                  <span class="th-name">{{ tr.name }}</span>
+                  <span class="th-prop">{{ tr.prop }}</span>
+                </div>
               </div>
-            </div>
+            </template>
           </div>
         </div>
         <button v-if="manual_method" class="btn btn-sm btn-primary" @click="apply_manual_method"
-                :disabled="goal === -1 && !FORWARD_METHODS.has(manual_method) && manual_method !== 'var'">
+                :disabled="!canApplyManual">
           Apply
         </button>
       </div>
 
-      <!-- Auto tab -->
+      <!-- Auto tab (100% driven by backend method_meta.is_auto) -->
       <div v-if="active_tab === 'auto'" class="auto-tab">
-        <template v-for="[name, desc] in auto_methods" :key="'auto'+name">
+        <div v-for="[name, desc] in auto_methods" :key="'auto'+name" class="auto-row">
           <button class="btn btn-sm btn-outline-primary auto-btn" @click="apply_auto(name)"
                   :disabled="goal === -1">{{ name }}</button>
           <span class="auto-desc">{{ desc }}</span>
-        </template>
+        </div>
         <div v-if="auto_methods.length === 0" class="auto-empty">No automatic methods available.</div>
       </div>
     </div>
@@ -184,7 +196,7 @@ import { ref, computed, onMounted } from 'vue'
 import api from '../../api'
 import ProofLine from './ProofLine.vue'
 import {
-  trustOverride, knownOracles, effectiveTrust,
+  trustOverride, knownOracles,
   setKnownOracles, setEffectiveTrust,
   currentTrust, isAdmitted, toggleOracle, resetTrust, withTrust,
 } from '../../api/trust'
@@ -203,6 +215,7 @@ const emit = defineEmits(['set-message', 'query', 'set-context', 'set-status', '
 const method_sig = ref({})
 const method_list_params = ref({})
 const method_direction = ref({})
+const method_meta = ref({})
 const index = ref(0)
 const history = ref([])
 const steps = ref([])
@@ -218,9 +231,6 @@ const manual_method = ref('')
 const manual_params = ref({})
 const theorem_results = ref([])
 
-// Trust panel (audit §7.1).  `known_oracles`/`effectiveTrust` come from
-// the backend proof state; the session override lives in api/trust.js so
-// it survives switching theorems within the session.
 const show_trust = ref(false)
 const trust_report = ref(null)
 const trust_error = ref('')
@@ -250,63 +260,69 @@ const check_trust = async () => {
   }
 }
 
-// Fields that are comma-separated lists (rendered as +/- dynamic inputs)
-const listFieldsFor = (mn) => new Set(method_list_params.value[mn] || [])
+const listFieldsFor = (mn) => {
+  const m = method_meta.value[mn]
+  if (m && Array.isArray(m.list_params)) return new Set(m.list_params)
+  return new Set(method_list_params.value[mn] || [])
+}
 
-// Methods usable without a selected goal (fact mode). rewrite/inst are
-// dual-mode: with no goal selected they run in fact mode (target='fact'
-// is injected at apply time).
-const FORWARD_METHODS = new Set(['forward', 'rewrite', 'inst'])
-// Methods whose params are instantiations (sent with param_ prefix for Inst).
-// All other methods expect plain keys (cut/cases/induct/var/...).
-const INST_PARAM_METHODS = new Set(['rule', 'forward', 'apply_prev'])
+const paramsFor = (mn) => {
+  const m = method_meta.value[mn]
+  if (m && Array.isArray(m.params)) return m.params
+  const sig = method_sig.value[mn] || []
+  const lp = listFieldsFor(mn)
+  return sig.map(p => ({
+    name: p,
+    kind: p === 'theorem' ? 'theorem' : (lp.has(p) ? 'list' : (p === 'sym' ? 'bool' : 'text')),
+    optional: p === 'sym',
+  }))
+}
 
-// Dual-mode rewrite results carry a target marker from the backend
-// (fact mode: target='fact'); goal mode has no marker.
+const directionsFor = (mn) => {
+  const m = method_meta.value[mn]
+  if (m && Array.isArray(m.directions)) return m.directions
+  return method_direction.value[mn] || ['backward']
+}
+
 const isFactRewrite = (r) => r.method_name === 'rewrite' && r.target === 'fact'
 const isGoalRewrite = (r) => r.method_name === 'rewrite' && r.target !== 'fact'
 
-const method_sig_map = {
-  'rule': ['theorem'], 'resolve': ['theorem'], 'accept': ['theorem'],
-  'apply_prev': [], 'forward': ['theorem'],
-  'rewrite': ['theorem', 'sym'], 'unfold': ['theorem', 'sym'],
-  'intro': [], 'elim': ['names'], 'inst': ['s'], 'trans': ['s'],
-  'induct': ['theorem', 'var'], 'cases': ['case'], 'type_cases': ['case'], 'cut': ['cut_goal'],
-  'var': ['name', 'type'], 'refl': [], 'eq_intro': [], 'assumption': [],
-  'simp': [], 'norm': [],
-}
-
-const method_params = computed(() => {
-  // Prefer the backend-provided signature (stable-ID pipeline); fall back
-  // to the static map below for manual tab.
-  const sig = method_sig.value[manual_method.value]
-  if (sig) return sig
-  return method_sig_map[manual_method.value] || []
+const manual_param_specs = computed(() => {
+  if (!manual_method.value) return []
+  return paramsFor(manual_method.value).filter(spec => {
+    if (spec.mode === 'goal' && goal.value === -1) return false
+    if (spec.mode === 'fact' && goal.value !== -1) return false
+    return true
+  })
 })
 
-// Fallback direction map, used only before the first proof state arrives
-// (method_direction is empty).  Mirrors method/stable_state._method_directions.
-const static_direction = (name) => {
-  if (['cut', 'var', 'elim'].includes(name)) return ['direct']
-  if (name === 'forward') return ['forward']
-  if (['rewrite', 'inst'].includes(name)) return ['backward', 'forward']
-  return ['backward']
+const resetManualParams = () => {
+  theorem_results.value = []
+  const next = {}
+  for (const spec of paramsFor(manual_method.value)) {
+    if (spec.default !== undefined) next[spec.name] = spec.default
+  }
+  manual_params.value = next
 }
 
-// Manual method picker driven by the backend list: method_sig is already
-// limit-filtered to what the current theory offers, so the picker can
-// never present an unavailable method (it grows with domain loading --
-// nat_norm/int_norm/real_norm/vcg appear only when their limit theorem
-// is loaded).  Dual-mode methods show up in both forward and backward.
+const canApplyManual = computed(() => {
+  if (!manual_method.value) return false
+  const dirs = directionsFor(manual_method.value)
+  if (goal.value !== -1) {
+    return dirs.includes('backward') || dirs.includes('direct')
+  }
+  if (facts.value.length > 0 && dirs.includes('forward')) return true
+  if (dirs.includes('direct') && open_goals.value.length > 0) return true
+  return false
+})
+
 const manual_groups = computed(() => {
-  const dirs = method_direction.value
-  const have_backend = Object.keys(method_sig.value).length > 0
-  const names = have_backend
-    ? Object.keys(method_sig.value).sort()
-    : Object.keys(method_sig_map).sort()
+  const names = Object.keys(method_meta.value).length > 0
+    ? Object.keys(method_meta.value).sort()
+    : Object.keys(method_sig.value).sort()
   const groups = { forward: [], backward: [], direct: [] }
   for (const n of names) {
-    const d = have_backend ? (dirs[n] || ['direct']) : static_direction(n)
+    const d = directionsFor(n)
     if (d.includes('forward')) groups.forward.push(n)
     if (d.includes('backward')) groups.backward.push(n)
     if (d.includes('direct')) groups.direct.push(n)
@@ -314,44 +330,32 @@ const manual_groups = computed(() => {
   return groups
 })
 
-// Auto tab: curated set, filtered to what the backend actually offers
-// (vcg only exists once hoare/while_rule is loaded).
-const AUTO_METHODS = [
-  ['simp', 'hint_rewrite auto-rewrite (does not close)'],
-  ['norm', 'domain / numeric normalization'],
-  ['auto', 'close the goal (may use computation oracles)'],
-  ['z3', 'SMT solver (oracle)'],
-  ['vcg', 'Hoare logic VC generation'],
-]
-const auto_methods = computed(
-  () => AUTO_METHODS.filter(([n]) => n in method_sig.value || n in method_sig_map))
-
-const param_hint = (p) => ({
-  'theorem': 'theorem name', 'sym': 'true/false', 'loc': 'position', 'case': 'expression',
-  'var': 'variable', 's': 'term', 'names': 'names', 'name': 'name', 'type': 'HOL type',
-  'goal': 'proposition', 'cut_goal': 'proposition', 'index': 'assumption index',
-}[p] || p)
+const auto_methods = computed(() => {
+  const out = []
+  for (const name of Object.keys(method_meta.value).sort()) {
+    const m = method_meta.value[name]
+    if (m && m.is_auto) out.push([name, m.description || ''])
+  }
+  return out
+})
 
 const derive_suggestions = computed(() => {
-  if (goal.value !== -1) return []  // backward mode: no derive
+  if (goal.value !== -1) return []
   return search_res.value.filter(r => !r.fuzzy && !isFactRewrite(r))
 })
 
 const rewrite_suggestions = computed(() => {
   if (goal.value !== -1) {
-    // Backward mode: only goal-rewrites go here
     return search_res.value.filter(r => !r.fuzzy && isGoalRewrite(r))
   }
   return search_res.value.filter(r => !r.fuzzy && isFactRewrite(r))
 })
 
 const backward_suggestions = computed(() => {
-  if (goal.value === -1) return []  // forward mode: no backward
+  if (goal.value === -1) return []
   return search_res.value.filter(r => !r.fuzzy && !isGoalRewrite(r))
 })
 
-// Fuzzy suggestions: group by (method, theorem), each group lists all
-// successful (fact subset, permutation) matches with their results.
 const fuzzy_suggestions = computed(() => {
   const groups = new Map()
   for (const r of fuzzy_res.value) {
@@ -372,7 +376,7 @@ const formatProp = computed(() => {
     if (typeof item === 'string') return item
     if (item && item.text) return item.text
     return ''
-  }).join('')
+  }).join(' ')
   return String(props.prop)
 })
 
@@ -393,18 +397,16 @@ const formatProofLine = (line) => {
       if (typeof item === 'string') return item
       if (item && item.text) return item.text
       return ''
-    }).join('')
+    }).join(' ')
     return String(line.th)
   }
   return ''
 }
 
 const can_depend_on = (aIdStr, bIdStr) => {
-  // True if line a can depend on line b in the proof tree (ItemID
-  // semantics: same prefix, b strictly earlier at the last level).
   const A = (aIdStr || '').split('.').map(Number)
   const B = (bIdStr || '').split('.').map(Number)
-  if (!A.length || !B.length) return true  // no id available: allow
+  if (!A.length || !B.length) return true
   if (B.length > A.length) return false
   if (A.slice(0, B.length - 1).join('.') !== B.slice(0, B.length - 1).join('.')) return false
   return B[B.length - 1] < A[A.length - 1]
@@ -414,14 +416,11 @@ const can_select = (idx) => {
   if (!proof.value || idx < 0 || idx >= proof.value.length) return false
   const line = proof.value[idx]
   if (!line) return false
-  // Same line cannot be both goal and fact
   if (goal.value === idx) return false
   if (goal.value !== -1) {
-    // Goal mode: anchor is the goal; fact must be usable by it.
     return can_depend_on(proof.value[goal.value].id, line.id)
   }
   if (facts.value.length > 0) {
-    // Forward mode: anchor is the first selected fact
     const anchor = proof.value[facts.value[0]]
     return can_depend_on(line.id, anchor.id)
   }
@@ -432,16 +431,14 @@ const mark_fact = (line_no) => {
   if (!proof.value) return
   const line = proof.value[line_no]
   if (!line) return
-  
-  let i = facts.value.indexOf(line_no)
+
+  const i = facts.value.indexOf(line_no)
   if (i !== -1) {
-    // Deselect: always allowed
     facts.value.splice(i, 1)
   } else {
-    // Select: if this line is the goal, switch to fact
     if (goal.value === line_no) {
       goal.value = -1
-      facts.value = [line_no]  // becomes first fact, determines context
+      facts.value = [line_no]
       match_thm()
       return
     }
@@ -454,17 +451,13 @@ const mark_fact = (line_no) => {
 const mark_goal = (line_no) => {
   if (!proof.value) return
   const line = proof.value[line_no]
-  // Backend marks the open goals; use it rather than re-deriving from rule.
   if (!line || !line.is_goal) return
-  
+
   if (goal.value === line_no) {
-    // Deselect goal
     goal.value = -1
     facts.value = []
   } else {
-    // Switch goal: clear facts (context changed)
-    // Also remove this line from facts if it was a fact
-    let fi = facts.value.indexOf(line_no)
+    const fi = facts.value.indexOf(line_no)
     if (fi !== -1) facts.value.splice(fi, 1)
     goal.value = line_no
     facts.value = []
@@ -472,8 +465,9 @@ const mark_goal = (line_no) => {
   match_thm()
 }
 
-const current_state = () => {
-  if (goal.value === -1 && facts.value.length === 0) return undefined
+const current_state = (allowDirect = false) => {
+  const hasSel = goal.value !== -1 || facts.value.length > 0
+  if (!hasSel && !(allowDirect && open_goals.value.length > 0)) return undefined
   const fact_arr = facts.value.map(i => proof.value[i].sid)
   const goal_val = goal.value !== -1 ? proof.value[goal.value].sid : null
   return withTrust({
@@ -488,23 +482,19 @@ const current_state = () => {
 }
 
 const match_thm = async () => {
-  const input = current_state()
+  const input = current_state(false)
   if (input === undefined) {
     search_res.value = []
     fuzzy_res.value = []
-    emit('set-context', { ctxt: {}, history: history.value, history_idx: -1, open_goals: open_goals.value })
+    emit('set-context', { ctxt: {}, history: history.value, history_idx: index.value, open_goals: open_goals.value })
     return
   }
   try {
-    let endpoint, resultsKey
+    let endpoint
     if (goal.value === -1 && facts.value.length > 0) {
-      // Forward search: no goal, has facts
       endpoint = '/v2/forward-search'
-      resultsKey = 'results'
     } else if (goal.value !== -1) {
-      // Backward search: has goal
       endpoint = '/v2/backward-search'
-      resultsKey = 'results'
     } else {
       search_res.value = []
       fuzzy_res.value = []
@@ -515,7 +505,7 @@ const match_thm = async () => {
       goal: input.step.goal,
       facts: input.step.facts,
     })
-    search_res.value = response.data[resultsKey] || []
+    search_res.value = response.data.results || []
     fuzzy_res.value = response.data.fuzzy || []
     emit('set-context', {
       ctxt: response.data.ctxt || {},
@@ -530,76 +520,90 @@ const match_thm = async () => {
 }
 
 const apply_suggestion = (res) => {
-  // Pass method-specific args; fact_ids (the successful permutation order
-  // found during search) is used instead of the live click order, so that
-  // applying a suggestion always matches.
   const args = {}
   if (res.theorem) args.theorem = res.theorem
   if (res.sym) args.sym = res.sym
   if (res.var) args.var = res.var
   if (res.facts) args.facts = res.facts
-  // Dual-mode markers: required for unambiguous replay of rewrite/inst
-  // (a fact rewrite at a gap position is otherwise inferred as goal mode).
   if (res.target) args.target = res.target
-  if (res.source && res.method_name === 'rewrite') args.source = res.source
-  // Context shown in the parameter query dialog
+  if (res.source) args.source = res.source
   const desc = { thm: res._thm || '', result: '' }
   if (res._goal) desc.result = '⇒ ' + (res._goal.length === 0 ? 'closes' : res._goal.length + ' subgoals')
   else if (res._fact) desc.result = '⇒ ' + (Array.isArray(res._fact) ? res._fact.join(' ') : res._fact)
-  if (res._needs_params) desc.needs = res._needs_params.map(p => p.replace('param_', ''))
+  if (res._needs_params) desc.needs = res._needs_params.map(p => p.replace(/^param_/, ''))
   if (desc.thm || desc.result || desc.needs) args._desc = desc
-  apply_method(res.method_name, args)
+  apply_method(res.method_name, args, { fromSuggestion: true })
 }
 
-const apply_method = async (method_name, args) => {
-  const sigs = method_sig.value[method_name] || []
-  const input = current_state()
+const apply_method = async (method_name, args = {}, opts = {}) => {
+  const dirs = directionsFor(method_name)
+  const allowDirect = dirs.includes('direct')
+  const input = current_state(allowDirect)
   if (!input) {
     emit('set-message', { type: 'error', data: 'No goal or fact selected: click a line first' })
     return
   }
   input.step.method_name = method_name
-  if (args !== undefined) {
-    // Only use search result's goal_id if user explicitly selected a goal
-    // Otherwise keep null so backend inserts after last fact
-    if (goal.value !== -1) {
-      input.step.goal = args.goal || input.step.goal
-    }
-    if (args.facts !== undefined) input.step.facts = args.facts
-  } else { args = {} }
-  const sigList = []
-  for (let i = 0; i < sigs.length; i++) {
-    const sig = sigs[i]
-    if (sig in args) { input.step[sig] = args[sig] }
-    else { sigList.push(sig) }
+  if (goal.value !== -1 && args.goal !== undefined && args.goal !== null) {
+    input.step.goal = args.goal
   }
-  if (sigList.length > 0) {
-    const query_result = await new Promise((resolve, reject) => {
-      emit('query', { title: 'Parameters for ' + method_name, fields: sigList, list_fields: [...listFieldsFor(method_name)], resolve, reject })
-    })
-    if (query_result !== undefined) {
-      for (const k in query_result) {
-        if (k === 'names') { input.step[k] = query_result[k] }
-        else if (INST_PARAM_METHODS.has(method_name)) { input.step['param_' + k] = query_result[k] }
-        else { input.step[k] = query_result[k] }
-      }
-      await apply_method_ajax(input, args._desc)
+  if (args.facts !== undefined) input.step.facts = args.facts
+
+  const specs = paramsFor(method_name)
+  const specNames = new Set(specs.map(s => s.name))
+  // Copy any extra method args (target, source, cases_thm, loc, ...)
+  for (const [k, v] of Object.entries(args)) {
+    if (k === '_desc' || k === 'goal' || k === 'facts') continue
+    if (v !== undefined && v !== '') input.step[k] = v
+  }
+
+  const missingRequired = []
+  for (const spec of specs) {
+    const val = input.step[spec.name]
+    if (val !== undefined && val !== '') continue
+    if (spec.default !== undefined && opts.fromSuggestion) continue
+    const isOptionalNow = spec.optional || (spec.optional_with_facts && input.step.facts && input.step.facts.length > 0)
+    if (!isOptionalNow && !opts.fromSuggestion) {
+      missingRequired.push(spec.name)
+    } else if (spec.default !== undefined && !(spec.name in input.step)) {
+      input.step[spec.name] = spec.default
     }
-  } else { await apply_method_ajax(input, args._desc) }
+  }
+  // Remove empty non-sig strings
+  for (const name of specNames) {
+    if (input.step[name] === '') delete input.step[name]
+  }
+
+  if (missingRequired.length > 0) {
+    const query_result = await new Promise((resolve, reject) => {
+      emit('query', {
+        title: 'Parameters for ' + method_name,
+        fields: missingRequired,
+        list_fields: [...listFieldsFor(method_name)],
+        resolve, reject,
+      })
+    })
+    if (query_result === undefined) return
+    for (const k in query_result) {
+      if (query_result[k] !== '') input.step[k] = query_result[k]
+    }
+  }
+  await apply_method_ajax(input, args._desc)
 }
 
 const apply_manual_method = async () => {
   if (!manual_method.value) return
   const method_name = manual_method.value
-  const params = { ...manual_params.value }
-  const args = { ...params }
-  // Dual-mode methods without a selected goal run in fact mode.
-  if ((method_name === 'rewrite' || method_name === 'inst') && goal.value === -1) {
+  const args = {}
+  for (const [k, v] of Object.entries(manual_params.value)) {
+    if (v !== undefined && v !== '') args[k] = v
+  }
+  const dirs = directionsFor(method_name)
+  if (dirs.includes('backward') && dirs.includes('forward') && goal.value === -1) {
     args.target = 'fact'
   }
   await apply_method(method_name, args)
-  manual_params.value = {}
-  theorem_results.value = []
+  resetManualParams()
 }
 
 const apply_auto = (method_name) => {
@@ -613,28 +617,44 @@ const apply_method_ajax = async (input, desc = null) => {
     if ('query' in result.data) {
       let qTitle = 'Parameters for ' + input.step.method_name
       if (input.step.theorem) qTitle += ': ' + input.step.theorem
+      const rawFields = result.data.query || []
+      const displayToRaw = {}
+      const fields = rawFields.map(raw => {
+        const disp = raw.startsWith('param_') ? raw.slice(6) : raw
+        displayToRaw[disp] = raw
+        return disp
+      })
+      const hints = {}
+      const rawHints = result.data.query_hints || {}
+      for (const [k, v] of Object.entries(rawHints)) {
+        hints[k.startsWith('param_') ? k.slice(6) : k] = v
+      }
       const query_result = await new Promise((resolve, reject) => {
-        emit('query', { title: qTitle, desc: desc, fields: result.data.query.map(s => s === 'names' ? s : s.slice(6)), list_fields: [...listFieldsFor(input.step.method_name)], hints: result.data.query_hints || {}, resolve, reject })
+        emit('query', {
+          title: qTitle,
+          desc: desc,
+          fields,
+          list_fields: [...listFieldsFor(input.step.method_name)],
+          hints,
+          resolve, reject,
+        })
       })
       if (query_result !== undefined) {
-        for (const k in query_result) {
-          if (k === 'names') { input.step[k] = query_result[k] }
-          else if (INST_PARAM_METHODS.has(input.step.method_name)) { input.step['param_' + k] = query_result[k] }
-          else { input.step[k] = query_result[k] }
+        for (const disp in query_result) {
+          const rawKey = displayToRaw[disp] || disp
+          input.step[rawKey] = query_result[disp]
         }
         await apply_method_ajax(input, desc)
       }
     } else if ('error' in result.data) {
       emit('set-message', { type: 'error', data: result.data.error.err_type + ': ' + result.data.error.err_str })
     } else {
-      // Record new_ids and annotated props from backend response
       if (result.data.new_items) {
         const nis = result.data.new_items
         input.step.new_ids = nis.map(ni => ni.sid)
-        input.step.new_items = nis  // [{sid, prop}] kept for #[N] annotation export
+        input.step.new_items = nis
       }
       if (input.step.facts && input.step.facts.length === 0) { delete input.step.facts }
-      // Truncate + push (branch and discard)
       steps.value = steps.value.slice(0, index.value)
       steps.value.push(input.step)
       await gotoStep(index.value + 1, false, true)
@@ -673,11 +693,10 @@ const gotoStep = async (new_index, set_selected, update_history = false) => {
     method_sig.value = state.method_sig || {}
     method_list_params.value = state.method_list_params || {}
     method_direction.value = state.method_direction || {}
+    method_meta.value = state.method_meta || {}
     setKnownOracles(state.known_oracles)
     setEffectiveTrust(state.trust)
     proof.value = state.proof
-    // Open goals come from the backend ({sid, prop}); do not rebuild them
-    // from the proof lines -- the backend's list is the authoritative one.
     open_goals.value = state.open_goals || []
     emit('set-context', {
       ctxt: {},
@@ -763,8 +782,6 @@ defineExpose({ apply_method, gotoStep, step_backward, step_forward, proof, num_g
 .proof-lines { font-family: Consolas, monospace; }
 .proof-line-row { cursor: pointer; padding: 1px 4px; border-radius: 3px; }
 .proof-line-row:hover { background: #f0f0f0; }
-.line-goal { }
-.line-fact { }
 .selection-bar { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-top: 1px solid #e0e0e0; border-bottom: 1px solid #e0e0e0; font-size: 12px; flex-shrink: 0; flex-wrap: wrap; }
 .sel-goal { color: #c0392b; }
 .sel-facts { color: #856404; }
@@ -795,17 +812,19 @@ defineExpose({ apply_method, gotoStep, step_backward, step_forward, proof, num_g
 .manual-row label { font-size: 12px; color: #666; min-width: 50px; }
 .method-select { font-size: 12px; padding: 2px 4px; flex: 1; }
 .manual-params { margin-bottom: 6px; }
-.param-row { position: relative; margin-bottom: 4px; }
-.param-label { font-size: 11px; color: #666; display: inline-block; min-width: 60px; }
-.param-input { font-size: 12px; padding: 2px 6px; border: 1px solid #ccc; border-radius: 3px; width: 200px; }
-.theorem-dropdown { position: absolute; z-index: 100; background: white; border: 1px solid #ccc; border-radius: 3px; max-height: 200px; overflow-y: auto; width: 100%; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+.param-row { position: relative; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+.param-label { font-size: 11px; color: #666; min-width: 72px; }
+.param-opt { color: #999; }
+.param-input { font-size: 12px; padding: 2px 6px; border: 1px solid #ccc; border-radius: 3px; width: 220px; }
+.theorem-dropdown { position: absolute; top: 100%; left: 78px; z-index: 100; background: white; border: 1px solid #ccc; border-radius: 3px; max-height: 200px; overflow-y: auto; width: calc(100% - 78px); box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
 .theorem-item { padding: 3px 8px; cursor: pointer; font-size: 11px; display: flex; gap: 8px; }
 .theorem-item:hover { background: #e8f0fe; }
 .th-name { font-family: Consolas, monospace; color: #1a73e8; flex-shrink: 0; }
 .th-prop { font-family: Consolas, monospace; color: #666; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .auto-tab { display: flex; flex-direction: column; gap: 4px; }
+.auto-row { display: flex; align-items: center; gap: 8px; }
 .auto-btn { width: fit-content; }
-.auto-desc { font-size: 11px; color: #888; margin-left: 8px; }
+.auto-desc { font-size: 11px; color: #888; }
 .auto-empty { color: #999; font-size: 12px; font-style: italic; }
 .proof-footer { display: flex; align-items: center; justify-content: space-between; padding: 4px 10px; border-top: 1px solid #dee2e6; background: #f8f9fa; flex-shrink: 0; }
 .proof-status { font-size: 11px; color: #666; }

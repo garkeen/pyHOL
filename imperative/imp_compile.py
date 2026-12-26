@@ -852,20 +852,30 @@ def compile_programs(imp_file, existing_pyhol_text=None, validate_steps=True):
                 for A in pt.assums:
                     prop = ' '.join(printer.print_term(A).split())
                     smt_ok = z3wrapper.solve(A)
+                    prev_steps = existing.get(prop) or []
+                    has_manual = any(
+                        s.get('method_name') not in (None, 'sorry')
+                        for s in prev_steps
+                    )
                     vc = {
                         'program': prog.name,
                         'index': len(prog_vcs),
                         'name': '%s_vc_%d' % (prog.name, len(prog_vcs)),
                         'prop': prop,
                         'smt': smt_ok,
-                        'proved': smt_ok or (prop in existing),
+                        'proved': smt_ok or has_manual,
                     }
                     prog_vcs.append(vc)
                     all_vcs.append(vc)
 
             for vc in prog_vcs:
-                if vc['prop'] in existing and existing[vc['prop']]:
-                    steps = existing[vc['prop']]
+                prev_steps = existing.get(vc['prop']) or []
+                has_manual = any(
+                    s.get('method_name') not in (None, 'sorry')
+                    for s in prev_steps
+                )
+                if has_manual:
+                    steps = prev_steps
                 elif vc['smt']:
                     steps = [{'method_name': 'z3', 'goal': 0}]
                 else:

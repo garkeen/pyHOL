@@ -651,6 +651,162 @@ class DatatypeFamilyTest(unittest.TestCase):
                                  'fr7_Cn7_2', 'fr7_Cn7_2_rule'])
         self.assertNotIn('tree7_wf_subterm', names)
 
+    def testItemSchemaCoversAllItemTypes(self):
+        schema = items.get_item_schema()
+        spec_tys = [spec['ty'] for spec in schema['items']]
+        self.assertEqual(set(spec_tys), set(items.item_table.keys()))
+        self.assertIn('var_induct', [a['name'] for a in schema['attributes']])
+        self.assertEqual(
+            schema['fun_clauses'],
+            ['measure', 'relation', 'wf', 'descent', 'size_change'])
+        for spec in schema['items']:
+            self.assertIn('label', spec)
+            self.assertIn('keyword', spec)
+            self.assertIn('defaults', spec)
+
+    def testAxTypeNameArgsAndMissingError(self):
+        basic.load_theory('logic_base')
+        ok_item = items.parse_edit({
+            'ty': 'type.ax', 'name': 'pair_ax', 'args': ['a', 'b'],
+        })
+        self.assertIsNone(ok_item.error)
+        self.assertEqual(ok_item.get_display()['name'], 'pair_ax')
+        self.assertEqual(ok_item.get_display()['args'], ['a', 'b'])
+        self.assertEqual(ok_item.export_json()['args'], ['a', 'b'])
+
+        bad_item = items.parse_edit({'ty': 'type.ax', 'name': '', 'args': []})
+        self.assertIsNotNone(bad_item.error)
+        self.assertEqual(bad_item.export_json()['ty'], 'type.ax')
+
+    def testDatatypeStringConstrsAndThreeMemberFamily(self):
+        basic.load_theory('nat')
+        box = items.parse_edit({
+            'ty': 'type.ind',
+            'name': 'box8',
+            'args': ['a'],
+            'constrs': "MkBox8 (x :: 'a) :: 'a box8",
+        })
+        self.assertIsNone(box.error)
+        self.assertEqual(box.args, ['a'])
+        self.assertEqual(len(box.constrs), 1)
+        self.assertEqual(box.constrs[0]['name'], 'MkBox8')
+
+        # N-member mutual family (N = 3) must preserve all groups on export.
+        data = {
+            'ty': 'type.ind',
+            'groups': [
+                {'name': 't8a', 'args': [], 'constrs': [
+                    {'name': 'Leaf8', 'args': [], 'type': 't8a'},
+                    {'name': 'Node8a', 'args': ['x', 'y'], 'type': 't8b => t8c => t8a'}]},
+                {'name': 't8b', 'args': [], 'constrs': [
+                    {'name': 'Mk8b', 'args': ['x'], 'type': 't8a => t8b'}]},
+                {'name': 't8c', 'args': [], 'constrs': [
+                    {'name': 'Mk8c', 'args': ['x'], 'type': 't8b => t8c'}]},
+            ],
+        }
+        fam = items.parse_item(data)
+        self.assertIsNone(fam.error)
+        exported = fam.export_json()
+        self.assertEqual([g['name'] for g in exported['groups']],
+                         ['t8a', 't8b', 't8c'])
+        self.assertEqual([g['name'] for g in fam.get_display()['groups']],
+                         ['t8a', 't8b', 't8c'])
+
+        # Invalid empty constructor list fails cleanly without crashing export.
+        bad = items.parse_edit({'ty': 'type.ind', 'name': 'empty8', 'args': [], 'constrs': []})
+        self.assertIsNotNone(bad.error)
+        self.assertEqual(bad.export_json()['ty'], 'type.ind')
+        self.assertEqual(bad.get_display()['ty'], 'type.ind')
+
+    def testFunAndInductiveEditClausesAndErrors(self):
+        basic.load_theory('nat')
+        # Single function with unquoted edit measure and list-form rules.
+        f1 = items.parse_edit({
+            'ty': 'def.ind',
+            'name': 'down8',
+            'type': 'nat => nat',
+            'measure': '(%n::nat. n)',
+            'rules': [{'prop': 'down8 0 = 0'},
+                      {'prop': 'down8 (Suc n) = down8 n'}],
+        })
+        self.assertIsNone(f1.error)
+        exp1 = f1.export_json()
+        self.assertTrue(exp1['measure'])
+        self.assertEqual(len(exp1['rules']), 2)
+        web1 = f1.export_web()
+        self.assertIn('measure', web1['display'])
+
+        # Multi-function group (2 members) with size_change boolean.
+        mf = items.parse_edit({
+            'ty': 'def.ind',
+            'groups': [
+                {'name': 'ev8', 'type': 'nat => bool',
+                 'size_change': True,
+                 'rules': ['ev8 0 = true', 'ev8 (Suc n) = od8 n']},
+                {'name': 'od8', 'type': 'nat => bool',
+                 'size_change': True,
+                 'rules': ['od8 0 = false', 'od8 (Suc n) = ev8 n']},
+            ],
+        })
+        self.assertIsNotNone(mf.error)  # Fun._parse_groups defers to fungen
+        self.assertTrue(hasattr(mf, 'parsed_groups'))
+        exp_mf = mf.export_json()
+        self.assertEqual([g['name'] for g in exp_mf['groups']], ['ev8', 'od8'])
+        self.assertTrue(exp_mf['groups'][0]['size_change'])
+        web_mf = mf.export_web()
+        self.assertEqual(len(web_mf['edit']['groups']), 2)
+
+        # Invalid fun rule fails cleanly and export_web works with highlight=False.
+        bad_fun = items.parse_edit({
+            'ty': 'def.ind', 'name': 'badf8', 'type': 'nat => nat',
+            'rules': ['badf8 n = Suc (badf8 n)'],
+        })
+        self.assertIsNotNone(bad_fun.error)
+        web_bad = bad_fun.export_web()
+        self.assertIn('error', web_bad)
+        self.assertIsInstance(web_bad['edit']['rules'], str)
+
+        # Inductive predicate supports both string and list rules, rejects invalid.
+        ind_ok = items.parse_edit({
+            'ty': 'def.pred', 'name': 'is_z8', 'type': 'nat => bool',
+            'rules': ['is_z8_0: is_z8 0'],
+        })
+        self.assertIsNone(ind_ok.error)
+        theory.thy.unchecked_extend(ind_ok.get_extension())
+        self.assertEqual(ind_ok.export_json()['rules'],
+                         [{'name': 'is_z8_0', 'prop': 'is_z8 0'}])
+
+        ind_bad = items.parse_edit({
+            'ty': 'def.pred', 'name': 'bad_ind8', 'type': 'nat => bool',
+            'rules': 'missing_colon_rule',
+        })
+        self.assertIsNotNone(ind_bad.error)
+        self.assertIn('error', ind_bad.export_web())
+
+    def testQuotientDomainAndPostParseErrorExport(self):
+        basic.load_theory('logic_base')
+        q = items.parse_item({
+            'ty': 'type.quot', 'name': 'qdom8', 'abs': 'abs8', 'rep': 'rep8',
+            'rel': "(equals :: 'a => 'a => bool)", 'domain': '  ',
+        })
+        self.assertIsNone(q.error)
+        self.assertNotIn('domain', q.export_json())
+
+        # Post-parse extension errors leave parsed Type/Term objects in fields;
+        # display, export_json, and export_web must still serialize cleanly.
+        c = items.parse_item({'ty': 'def.ax', 'name': 'k8', 'type': 'bool', 'overloaded': True})
+        d = items.parse_item({'ty': 'def', 'name': 'd8', 'type': 'bool', 'prop': 'd8 = true'})
+        t = items.parse_item({'ty': 'thm', 'name': 't8', 'vars': {'A': 'bool'}, 'prop': 'A --> A', 'steps': []})
+        ab = items.parse_item({'ty': 'type.abbrev', 'name': 'ab8', 'args': ['a'], 'def': "'a => bool"})
+        for it in (q, c, d, t, ab):
+            self.assertIsNone(it.error)
+            it.error = items.ItemException('simulated duplicate')
+            it.trace = ''
+            self.assertIn('ty', it.export_json())
+            self.assertIn('ty', it.get_display())
+            self.assertIn('error', it.export_web())
+        self.assertTrue(c.export_json().get('overloaded'))
+
 
 if __name__ == "__main__":
     unittest.main()

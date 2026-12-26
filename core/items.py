@@ -70,7 +70,14 @@ class Item:
             res['edit'] = self.get_display()
         if self.error is None:
             with global_setting(highlight=False, unicode=True, line_length=None):
-                res['ext'] = printer.print_extensions(self.get_extension())
+                try:
+                    res['ext'] = printer.print_extensions(self.get_extension())
+                except ItemException:
+                    if isinstance(self, Fun) and (
+                            self.measures or self.relation is not None or self.size_change):
+                        res['ext'] = ''
+                    else:
+                        raise
         else:
             res['error'] = {
                 "err_type": self.error.__class__.__name__,
@@ -78,6 +85,11 @@ class Item:
                 "trace": self.trace
             }
         return res
+
+
+def _safe_repr_term(t):
+    with global_setting(highlight=False):
+        return repr(t)
 
 
 def export_term(t):
@@ -89,8 +101,7 @@ def export_term(t):
             res = res[0]
         return res
     except Exception:
-        # Fallback: return raw repr
-        return repr(t)
+        return _safe_repr_term(t)
 
 def display_raw(s):
     """Display unparsed type or term."""
@@ -101,11 +112,25 @@ def display_raw(s):
 
 def display_term(t):
     """Display parsed term."""
-    res = printer.print_term(t)
-    if not settings.highlight and settings.line_length is not None:
-        return '\n'.join(res)
-    else:
-        return res
+    try:
+        res = printer.print_term(t)
+        if not settings.highlight and settings.line_length is not None:
+            return '\n'.join(res)
+        else:
+            return res
+    except Exception:
+        raw = _safe_repr_term(t)
+        if settings.highlight:
+            return [pprint.N(raw)] if settings.line_length is not None else pprint.N(raw)
+        return raw
+
+
+def _safe_print_term_inline(t):
+    """Print a term with line_length=None, falling back to repr(t) if unregistered."""
+    try:
+        return printer.print_term(t)
+    except Exception:
+        return pprint.N(_safe_repr_term(t))
 
 
 class Constant(Item):
@@ -124,8 +149,7 @@ class Constant(Item):
 
     def parse(self, data):
         self.name = data['name']
-        if 'overloaded' in data and data['overloaded']:
-            self.overloaded = True
+        self.overloaded = bool(data.get('overloaded'))
 
         try:
             self.type = parser.parse_type(data['type'])
@@ -152,7 +176,7 @@ class Constant(Item):
         return {
             'ty': 'def.ax',
             'name': self.name,
-            'type': display_raw(self.type) if self.error else printer.print_type(self.type),
+            'type': display_raw(self.type) if isinstance(self.type, (str, list)) else printer.print_type(self.type),
             'overloaded': self.overloaded
         }
 
@@ -164,7 +188,7 @@ class Constant(Item):
             res = {
                 'ty': 'def.ax',
                 'name': self.name,
-                'type': self.type if self.error else printer.print_type(self.type)
+                'type': self.type if isinstance(self.type, (str, list)) else printer.print_type(self.type)
             }
         if self.overloaded:
             res['overloaded'] = True
@@ -230,12 +254,12 @@ class Axiom(Item):
         return res
 
     def get_display(self):
-        if self.error:
-            disp_vars = [pprint.N(nm + ' :: ' + T) for nm, T in self.vars.items()]
-            disp_prop = display_raw(self.prop)
-        else:
-            disp_vars = [pprint.N(nm + ' :: ') + printer.print_type(T) for nm, T in self.vars.items()]
-            disp_prop = display_term(self.prop)
+        disp_vars = [
+            pprint.N(nm + ' :: ' + T) if isinstance(T, str)
+            else pprint.N(nm + ' :: ') + printer.print_type(T)
+            for nm, T in self.vars.items()
+        ]
+        disp_prop = display_raw(self.prop) if isinstance(self.prop, (str, list)) else display_term(self.prop)
 
         return {
             'ty': 'thm.ax',
@@ -255,7 +279,10 @@ class Axiom(Item):
             vars = dict()
             for var_decl in raw_vars.split('\n'):
                 if var_decl.strip():
-                    nm, T = [s.strip() for s in var_decl.split('::')]
+                    if '::' not in var_decl:
+                        raise ItemException(
+                            "Expected 'var :: type', got %r" % var_decl)
+                    nm, T = [s.strip() for s in var_decl.split('::', 1)]
                     vars[nm] = T
         edit_data['vars'] = vars
         self.parse(edit_data)
@@ -265,9 +292,10 @@ class Axiom(Item):
             res = {
                 'ty': 'thm.ax',
                 'name': self.name,
-                'vars': self.vars if self.error else \
-                    dict((nm, printer.print_type(T)) for nm, T in self.vars.items()),
-                'prop': self.prop if self.error else export_term(self.prop)
+                'vars': dict(
+                    (nm, T if isinstance(T, str) else printer.print_type(T))
+                    for nm, T in self.vars.items()),
+                'prop': self.prop if isinstance(self.prop, (str, list)) else export_term(self.prop)
             }
         if self.attributes:
             res['attributes'] = self.attributes
@@ -382,12 +410,8 @@ class Definition(Item):
         return res
 
     def get_display(self):
-        if self.error:
-            disp_type = display_raw(self.type)
-            disp_prop = display_raw(self.prop)
-        else:
-            disp_type = printer.print_type(self.type)
-            disp_prop = display_term(self.prop)
+        disp_type = display_raw(self.type) if isinstance(self.type, (str, list)) else printer.print_type(self.type)
+        disp_prop = display_raw(self.prop) if isinstance(self.prop, (str, list)) else display_term(self.prop)
         
         return {
             'ty': 'def',
@@ -405,8 +429,8 @@ class Definition(Item):
             res = {
                 'ty': 'def',
                 'name': self.name,
-                'type': self.type if self.error else printer.print_type(self.type),
-                'prop': self.prop if self.error else export_term(self.prop)
+                'type': self.type if isinstance(self.type, (str, list)) else printer.print_type(self.type),
+                'prop': self.prop if isinstance(self.prop, (str, list)) else export_term(self.prop)
             }
         if self.attributes:
             res['attributes'] = self.attributes
@@ -461,6 +485,7 @@ class Fun(Item):
         self.descent = []  # names of the theorems discharging the calls
         self.size_change = False  # use the size/measure search as justification
         self.groups = None  # the parsed groups, when mutually recursive
+        self._raw_clauses = {}
         self.error = None
 
     def __eq__(self, other):
@@ -524,6 +549,10 @@ class Fun(Item):
         except Exception as error:
             self.type = data['type']
             self.rules = data['rules']
+            self._raw_clauses = {
+                k: list(data[k]) for k in ('measure', 'relation', 'wf', 'descent', 'size_change')
+                if data.get(k)
+            }
             self.error = error
             self.trace = traceback.format_exc()
 
@@ -639,18 +668,36 @@ class Fun(Item):
     def get_display(self):
         if self.groups is not None:
             return self._display_groups()
-        if self.error:
-            disp_type = display_raw(self.type)
-            disp_rules = [rule['prop'] for rule in self.rules]
-        else:
-            disp_type = printer.print_type(self.type)
-            with global_setting(line_length=None):
-                disp_rules = [printer.print_term(rule['prop']) for rule in self.rules]
-                disp_measure = [printer.print_term(m) for m in self.measures]
-                disp_relation = (printer.print_term(self.relation)
-                                 if self.relation is not None else None)
-        if self.error:
-            disp_measure, disp_relation = [], None
+        def _rule_display(rule):
+            prop = rule['prop'] if isinstance(rule, dict) else rule
+            if isinstance(prop, (str, list)):
+                s = '\n'.join(str(x) for x in prop) if isinstance(prop, list) else str(prop)
+                return pprint.N(s)
+            return _safe_print_term_inline(prop)
+
+        def _val_display(v):
+            if isinstance(v, (str, list)):
+                s = '\n'.join(str(x) for x in v) if isinstance(v, list) else str(v)
+                return pprint.N(s)
+            return _safe_print_term_inline(v)
+
+        disp_type = display_raw(self.type) if isinstance(self.type, (str, list)) else printer.print_type(self.type)
+        with global_setting(line_length=None):
+            disp_rules = [_rule_display(rule) for rule in self.rules]
+            if self.error and self._raw_clauses:
+                disp_measure = [pprint.N(v.strip('"')) for v in self._raw_clauses.get('measure', [])]
+                rel_vals = self._raw_clauses.get('relation', [])
+                disp_relation = pprint.N(rel_vals[0].strip('"')) if rel_vals else None
+                wf_vals = self._raw_clauses.get('wf', [])
+                disp_wf = [pprint.N(wf_vals[0].strip('"'))] if wf_vals else None
+                disp_descent = [pprint.N(v.strip('"')) for v in self._raw_clauses.get('descent', [])]
+                sc_flag = bool(self._raw_clauses.get('size_change'))
+            else:
+                disp_measure = [_val_display(m) for m in self.measures]
+                disp_relation = (_val_display(self.relation) if self.relation is not None else None)
+                disp_wf = ([pprint.N(self.wf_lemma)] if self.wf_lemma else None)
+                disp_descent = [pprint.N(d) for d in self.descent]
+                sc_flag = self.size_change
 
         def joined(texts):
             if texts is None:
@@ -664,69 +711,123 @@ class Fun(Item):
             'rules': joined(disp_rules),
             'measure': joined(disp_measure),
             'relation': joined([disp_relation] if disp_relation else None),
-            'size_change': self.size_change,
+            'wf': joined(disp_wf),
+            'descent': joined(disp_descent),
+            'size_change': sc_flag,
         }
 
     def _display_groups(self):
-        """Display a mutual block: one entry per function.
-
-        The rules are shown as written -- the block's text is what the
-        file says, and the item carries them per group under `groups` as
-        well, for an editor that knows the block (editing one is not
-        supported yet, `parse_edit`).  Until the encoding lands the item
-        is always an error, so there is no parsed form to print instead.
-
-        """
+        """Display a mutual block: one entry per function."""
         def joined(texts):
+            if texts is None:
+                return None
             return texts if settings.highlight else '\n'.join(texts)
 
         disp_groups = []
-        for group in self.groups:
-            rules = [rule['prop'] for rule in group.get('rules', [])]
-            disp_groups.append({
-                'name': group['name'],
-                'type': group['type'],
-                'rules': joined(rules),
-            })
+        with global_setting(line_length=None):
+            for group in self.groups:
+                rules = []
+                for rule in group.get('rules', []):
+                    prop = rule['prop'] if isinstance(rule, dict) else rule
+                    rules.append(pprint.N(str(prop)) if isinstance(prop, str) else _safe_print_term_inline(prop))
+                g_disp = {
+                    'name': group['name'],
+                    'type': group['type'],
+                    'rules': joined(rules),
+                }
+                for clause in ('measure', 'relation', 'wf', 'descent'):
+                    vals = group.get(clause) or []
+                    if vals:
+                        g_disp[clause] = joined(
+                            [pprint.N(v.strip('"') if isinstance(v, str) else str(v))
+                             for v in vals])
+                g_disp['size_change'] = bool(group.get('size_change'))
+                disp_groups.append(g_disp)
         return {
             'ty': 'def.ind',
             'name': self.name,
             'type': self.groups[0]['type'],
             'rules': disp_groups[0]['rules'],
             'groups': disp_groups,
-            'measure': None,
-            'relation': None,
+            'measure': disp_groups[0].get('measure', []),
+            'relation': disp_groups[0].get('relation'),
+            'wf': disp_groups[0].get('wf'),
+            'descent': disp_groups[0].get('descent', []),
+            'size_change': disp_groups[0].get('size_change', False),
         }
 
     def parse_edit(self, edit_data):
+        def _normalize_rules(raw_rules):
+            if isinstance(raw_rules, list):
+                out = []
+                for r in raw_rules:
+                    prop = r.get('prop', '') if isinstance(r, dict) else str(r)
+                    prop = prop.strip()
+                    if prop.startswith('|'):
+                        prop = prop[1:].strip()
+                    if prop:
+                        out.append({'prop': prop})
+                return out
+            if isinstance(raw_rules, str):
+                out = []
+                for line in raw_rules.split('\n'):
+                    prop = line.strip()
+                    if prop.startswith('|'):
+                        prop = prop[1:].strip()
+                    if prop:
+                        out.append({'prop': prop})
+                return out
+            return []
+
+        def _normalize_clause_item(text):
+            t = str(text).strip()
+            if not t:
+                return None
+            # Preserve lines that already carry quoted values (e.g. '"a", "b"').
+            if t.startswith('"') and t.endswith('"'):
+                return t
+            return '"%s"' % t.replace('"', '\\"')
+
         groups = edit_data.get('groups')
-        if groups is None:
+        is_mutual = groups is not None
+        if not is_mutual:
             groups = [edit_data]
         for group in groups:
-            rules = []
-            for prop in group['rules'].split('\n'):
-                rules.append({'prop': prop})
-            group['rules'] = rules
+            group['rules'] = _normalize_rules(group.get('rules', ''))
             for key in ('measure', 'relation', 'descent'):
                 text = group.get(key)
                 if isinstance(text, str):
-                    texts = [part.strip() for part in text.split('\n')
-                             if part.strip()]
-                    group[key] = ['"%s"' % t.strip('"') for t in texts]
-                elif text:
-                    group[key] = ['"%s"' % t.strip('"') for t in text]
+                    items_list = [
+                        _normalize_clause_item(part)
+                        for part in text.split('\n') if part.strip()]
+                    group[key] = [v for v in items_list if v is not None]
+                elif isinstance(text, list):
+                    items_list = [_normalize_clause_item(part)
+                                  for part in text if str(part).strip()]
+                    group[key] = [v for v in items_list if v is not None]
+                else:
+                    group[key] = []
             wf = group.get('wf')
             if isinstance(wf, str):
                 wf = wf.strip()
-                group['wf'] = ['"%s"' % wf] if wf else []
-            # `get_display` presents `size_change` as a boolean; the parser
-            # and `fun_clauses` store clauses as lists of quoted texts.
+                item_wf = _normalize_clause_item(wf) if wf else None
+                group['wf'] = [item_wf] if item_wf else []
+            elif isinstance(wf, list):
+                items_wf = [_normalize_clause_item(part)
+                            for part in wf if str(part).strip()]
+                group['wf'] = [v for v in items_wf if v is not None]
+            else:
+                group['wf'] = []
             sc = group.get('size_change')
             if isinstance(sc, bool):
                 group['size_change'] = [''] if sc else []
             elif isinstance(sc, str):
                 group['size_change'] = [''] if sc.strip() else []
-        if len(groups) == 1:
+            elif isinstance(sc, list):
+                group['size_change'] = [''] if sc else []
+            else:
+                group['size_change'] = []
+        if not is_mutual:
             self.parse(edit_data)
         else:
             edit_data['groups'] = groups
@@ -734,23 +835,35 @@ class Fun(Item):
 
     def export_json(self):
         if self.groups is not None:
+            exported_groups = []
+            for group in self.groups:
+                eg = {
+                    'name': group['name'],
+                    'type': group['type'],
+                    'rules': [{'prop': rule['prop']}
+                              for rule in group.get('rules', [])],
+                }
+                for clause in ('measure', 'relation', 'wf', 'descent',
+                               'size_change'):
+                    if group.get(clause):
+                        eg[clause] = list(group[clause])
+                exported_groups.append(eg)
             return {
                 'ty': 'def.ind',
                 'name': self.name,
-                'groups': [{'name': group['name'], 'type': group['type'],
-                            'rules': [{'prop': rule['prop']}
-                                      for rule in group.get('rules', [])]}
-                           for group in self.groups],
+                'groups': exported_groups,
             }
         with global_setting(unicode=True):
             res = {
                 'ty': 'def.ind',
                 'name': self.name,
-                'type': self.type if self.error else printer.print_type(self.type),
-                'rules': [{'prop': rule['prop'] if self.error else export_term(rule['prop'])}
+                'type': self.type if isinstance(self.type, (str, list)) else printer.print_type(self.type),
+                'rules': [{'prop': rule['prop'] if isinstance(rule['prop'], (str, list)) else export_term(rule['prop'])}
                           for rule in self.rules]
             }
-            if self.error:
+            if self.error and self._raw_clauses:
+                for clause, vals in self._raw_clauses.items():
+                    res[clause] = list(vals)
                 return res
             for clause, values in (('measure', self.measures),
                                    ('relation', [self.relation]
@@ -759,7 +872,7 @@ class Fun(Item):
                                    ('descent', self.descent)):
                 if values:
                     res[clause] = ['"%s"' % (v if isinstance(v, str)
-                                             else printer.print_term(v))
+                                             else export_term(v))
                                    for v in values]
             if self.size_change:
                 res['size_change'] = ['']
@@ -828,14 +941,14 @@ class Inductive(Item):
         return res
 
     def get_display(self):
-        if self.error:
-            disp_type = display_raw(self.type)
-            disp_rules = [pprint.N(rule['name'] + ": " + rule['prop']) for rule in self.rules]
-        else:
-            disp_type = printer.print_type(self.type)
-            with global_setting(line_length=None):
-                disp_rules = [pprint.N(rule['name'] + ": ") + printer.print_term(rule['prop'])
-                            for rule in self.rules]
+        disp_type = display_raw(self.type) if isinstance(self.type, (str, list)) else printer.print_type(self.type)
+        with global_setting(line_length=None):
+            disp_rules = [
+                pprint.N(rule['name'] + ": " + rule['prop'])
+                if isinstance(rule['prop'], str)
+                else pprint.N(rule['name'] + ": ") + _safe_print_term_inline(rule['prop'])
+                for rule in self.rules
+            ]
         
         return {
             'ty': 'def.pred',
@@ -845,21 +958,59 @@ class Inductive(Item):
         }
 
     def parse_edit(self, edit_data):
-        rules = []
-        for rule in edit_data['rules'].split('\n'):
-            name, prop = [s.strip() for s in rule.split(':', 1)]
-            rules.append({'name': name, 'prop': prop})
-        edit_data['rules'] = rules
-        self.parse(edit_data)
+        try:
+            raw_rules = edit_data.get('rules', '')
+            if isinstance(raw_rules, list):
+                rules = []
+                for r in raw_rules:
+                    if isinstance(r, dict):
+                        nm = str(r.get('name', '')).strip()
+                        prop = str(r.get('prop', '')).strip()
+                        if not nm or not prop:
+                            raise ItemException(
+                                "Inductive rule must have name and prop, got %r" % (r,))
+                        rules.append({'name': nm, 'prop': prop})
+                    else:
+                        s = str(r).strip()
+                        if s.startswith('|'):
+                            s = s[1:].strip()
+                        if not s:
+                            continue
+                        if ':' not in s:
+                            raise ItemException(
+                                "Inductive rule must be 'name: prop', got %r" % s)
+                        name, prop = [p.strip() for p in s.split(':', 1)]
+                        rules.append({'name': name, 'prop': prop})
+            else:
+                rules = []
+                for line in str(raw_rules).split('\n'):
+                    s = line.strip()
+                    if s.startswith('|'):
+                        s = s[1:].strip()
+                    if not s:
+                        continue
+                    if ':' not in s:
+                        raise ItemException(
+                            "Inductive rule must be 'name: prop', got %r" % s)
+                    name, prop = [p.strip() for p in s.split(':', 1)]
+                    rules.append({'name': name, 'prop': prop})
+            edit_data['rules'] = rules
+            self.parse(edit_data)
+        except Exception as error:
+            self.name = edit_data.get('name', '')
+            self.type = edit_data.get('type', '')
+            self.rules = []
+            self.error = error
+            self.trace = traceback.format_exc()
 
     def export_json(self):
         with global_setting(unicode=True):
             return {
                 'ty': 'def.pred',
                 'name': self.name,
-                'type': self.type if self.error else printer.print_type(self.type),
+                'type': self.type if isinstance(self.type, (str, list)) else printer.print_type(self.type),
                 'rules': [{'name': rule['name'],
-                           'prop': rule['prop'] if self.error else export_term(rule['prop'])}
+                           'prop': rule['prop'] if isinstance(rule['prop'], (str, list)) else export_term(rule['prop'])}
                           for rule in self.rules]
             }
 
@@ -876,8 +1027,11 @@ class AxType(Item):
             self.error == other.error
 
     def parse(self, data):
-        self.name = data['name']
-        self.args = data['args']
+        self.name = str(data.get('name', '')).strip()
+        self.args = list(data.get('args', []))
+        if not self.name:
+            self.error = ItemException("AxType: name is required")
+            self.trace = ""
 
     def get_extension(self):
         if self.error is not None:
@@ -889,20 +1043,40 @@ class AxType(Item):
 
     def get_display(self):
         Targs = [TVar(arg) for arg in self.args]
-        T = TConst(self.name, *Targs)
+        T = TConst(self.name or '', *Targs)
         return {
             'ty': 'type.ax',
+            'name': self.name,
+            'args': self.args,
             'type': printer.print_type(T)
         }
 
     def parse_edit(self, edit_data):
-        T = parser.parse_type(edit_data['type'], check_type=False)
-        data = {
-            'ty': 'type.ax',
-            'name': T.name,
-            'args': [argT.name for argT in T.args]
-        }
-        self.parse(data)
+        try:
+            if 'args' in edit_data or 'type' not in edit_data:
+                raw_args = edit_data.get('args', [])
+                if isinstance(raw_args, str):
+                    args = [a.lstrip("'").strip() for a in raw_args.replace(',', ' ').split() if a.strip()]
+                else:
+                    args = [str(a).lstrip("'").strip() for a in raw_args if str(a).strip()]
+                data = {
+                    'ty': 'type.ax',
+                    'name': str(edit_data.get('name', '')).strip(),
+                    'args': args,
+                }
+            else:
+                T = parser.parse_type(edit_data['type'], check_type=False)
+                data = {
+                    'ty': 'type.ax',
+                    'name': T.name,
+                    'args': [argT.name for argT in T.args]
+                }
+            self.parse(data)
+        except Exception as error:
+            self.name = str(edit_data.get('name', '')).strip()
+            self.args = list(edit_data.get('args', [])) if isinstance(edit_data.get('args'), list) else []
+            self.error = error
+            self.trace = traceback.format_exc()
 
     def export_json(self):
         return {
@@ -945,10 +1119,12 @@ class Datatype(Item):
         if data.get('groups') is not None:
             return self._parse_family(data['groups'])
         self.name = data['name']
-        self.args = data['args']
+        self.args = list(data.get('args', []))
         theory.thy.add_type_sig(self.name, len(self.args))
 
         try:
+            if not data.get('constrs'):
+                raise ItemException("Datatype %s: at least one constructor is required" % self.name)
             for constr in data['constrs']:
                 constr_type = parser.parse_type(constr['type'])
                 self.constrs.append({
@@ -1055,52 +1231,179 @@ class Datatype(Item):
         return res
 
     def get_display(self):
-        Targs = [TVar(arg) for arg in self.args]
-        T = TConst(self.name, *Targs)
-        constrs = []
-        for constr in self.constrs:
-            argsT, _ = constr['type'].strip_type()
-            res = pprint.N(constr['name'])
-            for i, arg in enumerate(constr['args']):
-                res += pprint.N(' (' + arg + ' :: ') + printer.print_type(argsT[i]) + pprint.N(')')
-            constrs.append(res)
+        def _fmt_group(g_name, g_args, g_constrs):
+            Targs = [TVar(arg) for arg in g_args]
+            T = TConst(g_name, *Targs)
+            constrs = []
+            for constr in g_constrs:
+                if self.error and isinstance(constr.get('type'), str):
+                    constrs.append(pprint.N(constr['name'] + ': ' + constr['type']))
+                    continue
+                argsT, _ = constr['type'].strip_type()
+                res = pprint.N(constr['name'])
+                for i, arg in enumerate(constr['args']):
+                    res += pprint.N(' (' + arg + ' :: ') + printer.print_type(argsT[i]) + pprint.N(')')
+                constrs.append(res)
+            return {
+                'name': g_name,
+                'args': list(g_args),
+                'type': printer.print_type(T),
+                'constrs': constrs if settings.highlight else '\n'.join(constrs),
+            }
 
-        return {
-            'ty': 'type.ind',
-            'type': printer.print_type(T),
-            'constrs': constrs if settings.highlight else '\n'.join(constrs)
-        }
+        if self.groups is not None:
+            src_groups = self.parsed_groups if self.parsed_groups is not None else self.groups
+            disp_groups = [_fmt_group(g['name'], g['args'], g['constrs'])
+                           for g in src_groups]
+            first = disp_groups[0]
+            return {
+                'ty': 'type.ind',
+                'name': self.name,
+                'args': first['args'],
+                'type': first['type'],
+                'constrs': first['constrs'],
+                'groups': disp_groups,
+            }
 
-    def parse_edit(self, edit_data):
-        T = parser.parse_type(edit_data['type'])
-        constrs = []
-        for constr_decl in edit_data['constrs'].split('\n'):
-            constr = parser.parse_ind_constr(constr_decl)
-            constr['type'] = str(TFun(*(constr['type'] + [T])))
-            constrs.append(constr)
-
-        data = {
-            'ty': 'type.ind',
-            'name': T.name,
-            'args': [argT.name for argT in T.args],
-            'constrs': constrs
-        }
-
-        self.parse(data)
-
-    def export_json(self):
-        constrs = []
-        for constr in self.constrs:
-            constrs.append({
-                'name': constr['name'],
-                'args': constr['args'],
-                'type': constr['type'] if self.error else printer.print_type(constr['type'])
-            })
+        first = _fmt_group(self.name, self.args, self.constrs)
         return {
             'ty': 'type.ind',
             'name': self.name,
             'args': self.args,
-            'constrs': constrs
+            'type': first['type'],
+            'constrs': first['constrs'],
+        }
+
+    def parse_edit(self, edit_data):
+        def _strip_ret_type(line):
+            # Strip trailing `:: ret_type` outside parentheses when written in
+            # `.pyhol` constructor form (`C (x :: T) :: ret`).
+            depth = 0
+            last_cc = -1
+            i = 0
+            while i < len(line):
+                ch = line[i]
+                if ch == '(':
+                    depth += 1
+                elif ch == ')':
+                    depth -= 1
+                elif ch == ':' and i + 1 < len(line) and line[i + 1] == ':' and depth == 0:
+                    last_cc = i
+                    i += 2
+                    continue
+                i += 1
+            if last_cc > 0:
+                return line[:last_cc].strip()
+            return line.strip()
+
+        def _extract_group_header(g):
+            if g.get('type') and str(g['type']).strip():
+                T = parser.parse_type(str(g['type']).strip(), check_type=False)
+                if not T.is_tconst():
+                    raise ItemException("Datatype type must be a type constructor, got %s" % g['type'])
+                return T.name, [argT.name for argT in T.args], T
+            raw_name = str(g.get('name', '')).strip()
+            raw_args = g.get('args', [])
+            if isinstance(raw_args, str):
+                args = [a.lstrip("'").strip() for a in raw_args.replace(',', ' ').split() if a.strip()]
+            else:
+                args = [str(a).lstrip("'").strip() for a in raw_args if str(a).strip()]
+            T = TConst(raw_name, *[TVar(a) for a in args])
+            return raw_name, args, T
+
+        def _parse_group_constrs(raw_constrs, T):
+            constrs = []
+            if isinstance(raw_constrs, list):
+                for c in raw_constrs:
+                    if isinstance(c, str):
+                        s = c.strip()
+                        if s.startswith('|'):
+                            s = s[1:].strip()
+                        if not s:
+                            continue
+                        parsed = parser.parse_ind_constr(_strip_ret_type(s))
+                        parsed['type'] = str(TFun(*(parsed['type'] + [T])))
+                        constrs.append(parsed)
+                    elif isinstance(c, dict):
+                        if c.get('decl'):
+                            s = str(c['decl']).strip()
+                            if s.startswith('|'):
+                                s = s[1:].strip()
+                            parsed = parser.parse_ind_constr(_strip_ret_type(s))
+                            parsed['type'] = str(TFun(*(parsed['type'] + [T])))
+                            constrs.append(parsed)
+                        else:
+                            ctype = str(c.get('type', '')).strip()
+                            if not ctype:
+                                ctype = str(T)
+                            constrs.append({
+                                'name': str(c['name']).strip(),
+                                'args': [str(a).strip() for a in c.get('args', []) if str(a).strip()],
+                                'type': ctype,
+                            })
+                return constrs
+
+            for line in str(raw_constrs or '').split('\n'):
+                s = line.strip()
+                if s.startswith('|'):
+                    s = s[1:].strip()
+                if not s:
+                    continue
+                parsed = parser.parse_ind_constr(_strip_ret_type(s))
+                parsed['type'] = str(TFun(*(parsed['type'] + [T])))
+                constrs.append(parsed)
+            return constrs
+
+        try:
+            raw_groups = edit_data.get('groups')
+            if raw_groups is not None:
+                headers = [_extract_group_header(g) for g in raw_groups]
+                for g_name, g_args, _ in headers:
+                    theory.thy.add_type_sig(g_name, len(g_args))
+                groups = []
+                for g, (g_name, g_args, T) in zip(raw_groups, headers):
+                    constrs = _parse_group_constrs(g.get('constrs', ''), T)
+                    groups.append({'name': g_name, 'args': g_args, 'constrs': constrs})
+                self.parse({'ty': 'type.ind', 'groups': groups})
+            else:
+                g_name, g_args, T = _extract_group_header(edit_data)
+                theory.thy.add_type_sig(g_name, len(g_args))
+                constrs = _parse_group_constrs(edit_data.get('constrs', ''), T)
+                self.parse({'ty': 'type.ind', 'name': g_name, 'args': g_args, 'constrs': constrs})
+        except Exception as error:
+            self.name = str(edit_data.get('name', ''))
+            self.args = []
+            self.constrs = []
+            self.error = error
+            self.trace = traceback.format_exc()
+
+    def export_json(self):
+        def _export_constrs(constrs):
+            out = []
+            for constr in constrs:
+                out.append({
+                    'name': constr['name'],
+                    'args': constr['args'],
+                    'type': constr['type'] if (self.error or isinstance(constr['type'], str)) else printer.print_type(constr['type'])
+                })
+            return out
+
+        if self.groups is not None:
+            src_groups = self.parsed_groups if self.parsed_groups is not None else self.groups
+            return {
+                'ty': 'type.ind',
+                'name': self.name,
+                'groups': [{
+                    'name': g['name'],
+                    'args': list(g['args']),
+                    'constrs': _export_constrs(g['constrs']),
+                } for g in src_groups],
+            }
+        return {
+            'ty': 'type.ind',
+            'name': self.name,
+            'args': self.args,
+            'constrs': _export_constrs(self.constrs)
         }
 
 def _has_schematic_tvar(T):
@@ -1167,7 +1470,11 @@ class Quotient(Item):
             # An optional domain restricts the quotient to the relation's
             # elements satisfying the predicate (a partial quotient).
             domain_str = data.get('domain')
-            if domain_str is not None:
+            if isinstance(domain_str, list):
+                domain_str = ' '.join(str(x) for x in domain_str).strip()
+            elif isinstance(domain_str, str):
+                domain_str = domain_str.strip()
+            if domain_str:
                 self.domain = context.parse_term(domain_str)
                 domain_T = self.domain.get_type()
                 expected_T = TFun(rel_T.domain_type(), BoolType)
@@ -1187,6 +1494,8 @@ class Quotient(Item):
             self.args = sorted(T.name for T in rel_T.get_tvars())
             theory.thy.add_type_sig(self.name, len(self.args))
         except Exception as error:
+            self.rel = data.get('rel')
+            self.domain = data.get('domain') or None
             self.error = error
             self.trace = traceback.format_exc()
 
@@ -1217,25 +1526,30 @@ class Quotient(Item):
             'rep': self.rep_name
         }
         if self.rel is not None:
-            res['rel'] = display_term(self.rel)
+            res['rel'] = display_raw(self.rel) if isinstance(self.rel, (str, list)) else display_term(self.rel)
         if self.domain is not None:
-            res['domain'] = display_term(self.domain)
+            res['domain'] = display_raw(self.domain) if isinstance(self.domain, (str, list)) else display_term(self.domain)
         return res
 
     def parse_edit(self, edit_data):
         self.parse(edit_data)
 
     def export_json(self):
+        def _export_val(val):
+            if val is None or isinstance(val, (str, list)):
+                return val
+            return export_term(val)
+
         res = {
             'ty': 'type.quot',
             'name': self.name,
             'args': self.args,
             'abs': self.abs_name,
             'rep': self.rep_name,
-            'rel': self.rel if self.error else export_term(self.rel)
+            'rel': _export_val(self.rel),
         }
         if self.domain is not None:
-            res['domain'] = self.domain if self.error else export_term(self.domain)
+            res['domain'] = _export_val(self.domain)
         return res
 
 class TypeAbbrev(Item):
@@ -1276,6 +1590,7 @@ class TypeAbbrev(Item):
                     "parameters" % (self.name, ", ".join(sorted(extra))))
             parser.add_type_abbrev(self.name, self.args, self.defn)
         except Exception as error:
+            self.defn = data.get('def')
             self.error = error
             self.trace = traceback.format_exc()
 
@@ -1289,7 +1604,7 @@ class TypeAbbrev(Item):
             'ty': 'type.abbrev',
             'name': self.name,
             'args': self.args,
-            'def': self.defn if self.error else printer.print_type(self.defn)
+            'def': self.defn if isinstance(self.defn, (str, list)) or self.defn is None else printer.print_type(self.defn)
         }
 
     def parse_edit(self, edit_data):
@@ -1300,7 +1615,7 @@ class TypeAbbrev(Item):
             'ty': 'type.abbrev',
             'name': self.name,
             'args': self.args,
-            'def': self.defn if self.error else printer.print_type(self.defn)
+            'def': self.defn if isinstance(self.defn, (str, list)) or self.defn is None else printer.print_type(self.defn)
         }
 
 class Class(Item):
@@ -1330,10 +1645,12 @@ class Class(Item):
             self.body == other.body and self.error == other.error
 
     def parse(self, data):
-        self.name = data['name']
-        self.body = data.get('body', '')
+        self.name = str(data.get('name', '')).strip()
+        self.body = (data.get('body') or '').strip()
 
         try:
+            if not self.name:
+                raise ItemException("Class: name is required")
             self.entries = parser.parse_class_body(self.body)
             for predicate, ops in self.entries:
                 for op_name, op_ty in ops:
@@ -1421,6 +1738,65 @@ item_table = {
     'class': Class,
     'header': Header
 }
+
+VALID_ATTRIBUTES = [
+    {'name': 'hint_backward', 'label': 'Backward', 'targets': ['thm', 'thm.ax'],
+     'title': 'Used as backward rule: conclusion matches goal'},
+    {'name': 'hint_backward1', 'label': 'Backward1', 'targets': ['thm', 'thm.ax'],
+     'title': 'Used as backward rule with priority'},
+    {'name': 'hint_forward', 'label': 'Forward', 'targets': ['thm', 'thm.ax'],
+     'title': 'Used as forward rule: premises match known facts'},
+    {'name': 'hint_rewrite', 'label': 'Rewrite', 'targets': ['thm', 'thm.ax', 'def'],
+     'title': 'Used as rewrite rule: replaces LHS with RHS'},
+    {'name': 'hint_rewrite_sym', 'label': 'Rewrite (sym)', 'targets': ['thm', 'thm.ax', 'def'],
+     'title': 'Used as symmetric rewrite rule: replaces RHS with LHS'},
+    {'name': 'hint_resolve', 'label': 'Resolve', 'targets': ['thm', 'thm.ax'],
+     'title': 'Used for resolution with goal'},
+    {'name': 'var_induct', 'label': 'Induct', 'targets': ['thm', 'thm.ax'],
+     'title': 'Induction principle offered to induct method'},
+]
+
+ITEM_SPECS = [
+    {'ty': 'thm', 'keyword': 'theorem', 'label': 'Theorem', 'divider_before': False,
+     'defaults': {'name': '', 'vars': {}, 'prop': '', 'attributes': []}},
+    {'ty': 'thm.ax', 'keyword': 'axiom', 'label': 'Axiom', 'divider_before': False,
+     'defaults': {'name': '', 'vars': {}, 'prop': '', 'attributes': []}},
+    {'ty': 'def', 'keyword': 'definition', 'label': 'Definition', 'divider_before': False,
+     'defaults': {'name': '', 'type': '', 'prop': '', 'attributes': []}},
+    {'ty': 'def.ax', 'keyword': 'constant', 'label': 'Constant', 'divider_before': False,
+     'defaults': {'name': '', 'type': '', 'overloaded': False}},
+    {'ty': 'type.ax', 'keyword': 'type', 'label': 'Axiom Type', 'divider_before': False,
+     'defaults': {'name': '', 'args': []}},
+    {'ty': 'type.ind', 'keyword': 'datatype', 'label': 'Datatype', 'divider_before': False,
+     'defaults': {'name': '', 'args': [], 'type': '', 'constrs': []}},
+    {'ty': 'type.abbrev', 'keyword': 'typeabbrev', 'label': 'Type Synonym', 'divider_before': False,
+     'defaults': {'name': '', 'args': [], 'def': ''}},
+    {'ty': 'type.quot', 'keyword': 'quotient', 'label': 'Quotient Type', 'divider_before': False,
+     'defaults': {'name': '', 'abs': '', 'rep': '', 'rel': '', 'domain': ''}},
+    {'ty': 'class', 'keyword': 'class', 'label': 'Class', 'divider_before': False,
+     'defaults': {'name': '', 'body': '', 'entries': []}},
+    {'ty': 'def.ind', 'keyword': 'fun', 'label': 'Fun', 'divider_before': False,
+     'defaults': {'name': '', 'type': '', 'rules': [], 'measure': [], 'relation': [], 'wf': [], 'descent': [], 'size_change': []}},
+    {'ty': 'def.pred', 'keyword': 'inductive', 'label': 'Inductive', 'divider_before': False,
+     'defaults': {'name': '', 'type': '', 'rules': []}},
+    {'ty': 'header', 'keyword': 'header', 'label': 'Section Header', 'divider_before': True,
+     'defaults': {'depth': 0, 'name': ''}},
+]
+
+
+def get_item_schema():
+    """Return metadata describing all supported .pyhol item types and attributes."""
+    # Ensure every class in item_table is covered by ITEM_SPECS.
+    spec_tys = [s['ty'] for s in ITEM_SPECS]
+    missing = [ty for ty in item_table if ty not in spec_tys]
+    if missing:
+        raise ItemException("ITEM_SPECS missing types from item_table: %s" % missing)
+    return {
+        'items': ITEM_SPECS,
+        'attributes': VALID_ATTRIBUTES,
+        'fun_clauses': ['measure', 'relation', 'wf', 'descent', 'size_change'],
+    }
+
 
 def parse_item(data):
     obj = item_table[data['ty']]()

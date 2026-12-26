@@ -66,6 +66,44 @@ def get_method_list_params():
                 res[name] = lp
     return res
 
+def _default_param_specs(method):
+    """Synthesize parameter specifications from a Method's sig/list_params."""
+    custom = getattr(method, 'param_specs', None)
+    if custom is not None:
+        return [dict(spec) for spec in custom]
+    list_params = set(getattr(method, 'list_params', set()))
+    specs = []
+    for p in getattr(method, 'sig', ()):
+        if p == 'theorem':
+            specs.append({'name': p, 'kind': 'theorem', 'optional': False})
+        elif p in list_params:
+            specs.append({'name': p, 'kind': 'list', 'optional': False})
+        elif p == 'sym':
+            specs.append({'name': p, 'kind': 'bool', 'optional': True, 'default': 'false'})
+        else:
+            specs.append({'name': p, 'kind': 'text', 'optional': False})
+    return specs
+
+
+def get_method_meta():
+    """Return full interactive metadata for every method available at the current theory limit."""
+    res = dict()
+    for name in global_methods:
+        if not has_method(name):
+            continue
+        m = global_methods[name]
+        res[name] = {
+            'sig': list(getattr(m, 'sig', ())),
+            'list_params': sorted(getattr(m, 'list_params', set())),
+            'directions': list(getattr(m, 'directions', ('backward',))),
+            'params': _default_param_specs(m),
+            'inst_params': bool(getattr(m, 'inst_params', False)),
+            'is_auto': bool(getattr(m, 'is_auto', False)),
+            'description': getattr(m, 'description', '') or '',
+        }
+    return res
+
+
 def register_method(name):
     def decorator(method_cls):
         # Idempotent: skip if already registered (supports reloading theories).
@@ -84,6 +122,10 @@ class Method:
     # reshapes the proof without consuming either is direct.  Dual-mode
     # methods list both, so callers never classify by name.
     directions = ('backward',)
+    inst_params = False
+    is_auto = False
+    description = ''
+    param_specs = None
     def search(self, state, id, prevs):
         """Search for parameters on which the method can be applied
         given the current proof state.
@@ -103,7 +145,7 @@ class Method:
         pass
 
 
-def register_macro_method(name: str, *, limit=None):
+def register_macro_method(name: str, *, limit=None, description: str = ''):
     """Register a method auto-generated from a macro.
 
     The standard channel exposing a domain macro as an interactive
@@ -112,9 +154,12 @@ def register_macro_method(name: str, *, limit=None):
     No hand-written boilerplate is needed per macro.
     """
     class _macro_method(Method):
+        is_auto = True
+
         def __init__(self):
             self.sig = []
             self.limit = limit
+            self.description = description or ('domain macro: %s' % name)
 
         def search(self, state, id, prevs, data=None):
             if data:

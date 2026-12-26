@@ -14,7 +14,12 @@
     </div>
     <div class="qrow">
       <label class="keyword">relation</label>
-      <ExpressionEdit v-model="local.rel" min-width="240" single-line/>
+      <ExpressionEdit v-model="local.rel" min-width="260" single-line/>
+    </div>
+    <div class="qrow">
+      <label class="keyword">domain</label>
+      <ExpressionEdit v-model="local.domain" min-width="260" single-line/>
+      <span class="hint ms-2">(optional predicate <code>A ⇒ bool</code> for partial quotient)</span>
     </div>
     <div class="hint">
       Relation must have type <code>A ⇒ A ⇒ bool</code>; its type variables fix the arity.
@@ -22,6 +27,7 @@
       <code>(equals :: 'a ⇒ 'a ⇒ bool)</code> — the parentheses are required.
     </div>
     <div v-if="props.item.type" class="hint">Type: {{ props.item.type }}</div>
+    <pre class="ext-output" v-if="ext">{{ formatExt(ext) }}</pre>
   </form>
 </template>
 
@@ -29,30 +35,50 @@
 import { reactive } from 'vue'
 import ExpressionEdit from '../util/ExpressionEdit.vue'
 
-const props = defineProps({ item: { type: Object, required: true } })
-
-const local = reactive({
-  name: typeof props.item.name === 'string' ? props.item.name : '',
-  abs: typeof props.item.abs === 'string' ? props.item.abs : '',
-  rep: typeof props.item.rep === 'string' ? props.item.rep : '',
-  rel: typeof props.item.rel === 'string' ? props.item.rel : ''
+const props = defineProps({
+  item: { type: Object, required: true },
+  ext: { type: [String, Array], default: '' }
 })
 
+const toStr = (v) => {
+  if (typeof v === 'string') return v
+  if (Array.isArray(v)) return v.map(item => (item && item.text) ? item.text : String(item)).join(' ')
+  if (v == null) return ''
+  return String(v)
+}
+
+const local = reactive({
+  name: toStr(props.item.name),
+  abs: toStr(props.item.abs),
+  rep: toStr(props.item.rep),
+  rel: toStr(props.item.rel),
+  domain: toStr(props.item.domain)
+})
+
+const formatExt = (v) => Array.isArray(v) ? v.join('\n') : String(v)
+
 defineExpose({
-  getData: () => ({
-    ty: 'type.quot',
-    name: local.name,
-    abs: local.abs,
-    rep: local.rep,
-    rel: local.rel
-  })
+  getData: () => {
+    const out = {
+      ty: 'type.quot',
+      name: local.name,
+      abs: local.abs,
+      rep: local.rep,
+      rel: local.rel
+    }
+    if (local.domain && local.domain.trim()) {
+      out.domain = local.domain.trim()
+    }
+    return out
+  }
 })
 </script>
 
 <style scoped>
 .keyword { font-weight: bold; color: #006000; margin-right: 5px; }
 .form-element { margin: 0 4px; font-family: Consolas, monospace; }
-.qrow { display: flex; align-items: center; gap: 2px; margin-bottom: 6px; }
+.qrow { display: flex; align-items: center; gap: 2px; margin-bottom: 6px; flex-wrap: wrap; }
 .hint { font-size: 11px; color: #888; margin-top: 4px; }
 code { font-family: Consolas, monospace; }
+.ext-output { margin-top: 6px; padding: 6px; background: #f5f5f5; border: 1px solid #ddd; font-size: 12px; font-family: Consolas, monospace; }
 </style>

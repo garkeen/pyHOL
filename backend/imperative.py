@@ -40,6 +40,7 @@ def imp_load():
 
     Returns:
     * theory, imports, programs: [{name, vars, pre, post, body}]
+    * has_pyhol, vcs: existing VCs/statuses if companion .pyhol exists
 
     """
     data = json.loads(request.get_data().decode("utf-8"))
@@ -60,14 +61,84 @@ def imp_load():
                 'post': prog.post or '',
                 'body': prog.body or '',
             })
+
+        pyhol_path = os.path.join(_programs_dir(), name + '.pyhol')
+        has_pyhol = os.path.exists(pyhol_path)
+        existing_vcs = []
+        program_statuses = {}
+        if has_pyhol:
+            from syntax import pyhol as pyhol_mod
+            with open(pyhol_path, 'r', encoding='utf-8') as f:
+                py_data = pyhol_mod.parse_pyhol(f.read())
+            status_cache = basic.load_status_data(name).get('theorems', {})
+            prog_names = {p['name'] for p in programs}
+            for item in py_data.get('content', []):
+                if item.get('ty') != 'thm':
+                    continue
+                tname = item.get('name', '')
+                if tname in prog_names:
+                    st = basic.statuses.get(tname) or status_cache.get(tname)
+                    if st:
+                        program_statuses[tname] = st
+                    continue
+                if '_vc_' in tname:
+                    prog_name, idx_str = tname.rsplit('_vc_', 1)
+                    try:
+                        idx = int(idx_str)
+                    except ValueError:
+                        continue
+                    steps = item.get('steps') or []
+                    smt_ok = (len(steps) == 1 and steps[0].get('method_name') == 'z3')
+                    has_real = any(s.get('method_name') not in (None, 'sorry') for s in steps)
+                    cached_st = basic.statuses.get(tname) or status_cache.get(tname)
+                    proved = (cached_st == 'VALID') if cached_st is not None else (smt_ok or has_real)
+                    prop = item.get('prop', '')
+                    if isinstance(prop, list):
+                        prop = ' '.join(str(x) for x in prop)
+                    existing_vcs.append({
+                        'program': prog_name,
+                        'index': idx,
+                        'name': tname,
+                        'prop': prop,
+                        'smt': smt_ok,
+                        'proved': proved,
+                        'status': cached_st or ('UNPROVED' if not has_real else 'PENDING'),
+                    })
+
         return jsonify({
             'ok': True,
             'theory': imp_file.theory or name,
             'imports': imp_file.imports,
             'programs': programs,
+            'has_pyhol': has_pyhol,
+            'vcs': existing_vcs,
+            'program_statuses': program_statuses,
         })
     except Exception as e:
         return jsonify({'ok': False, 'error': '%s: %s' % (e.__class__.__name__, str(e))})
+
+
+@app.route('/api/imp-save', methods=['POST'])
+def imp_save():
+    """Save an .imp file without running verification compilation."""
+    data = json.loads(request.get_data().decode("utf-8"))
+    name = str(data.get('name', '')).strip()
+    if not name:
+        return jsonify({'ok': False, 'error': 'Program file name is required'})
+    if 'programs' in data:
+        text = _imp_to_text(data.get('theory', name), data.get('imports', ['hoare']), data['programs'])
+    else:
+        text = data.get('text') if data.get('text') is not None else data.get('code')
+    if text is None:
+        return jsonify({'ok': False, 'error': 'No program content provided'})
+    path = os.path.join(_programs_dir(), name + '.imp')
+    try:
+        imp_compiler.parse_imp(text)
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(text)
+    except Exception as e:
+        return jsonify({'ok': False, 'error': '%s: %s' % (e.__class__.__name__, str(e))})
+    return jsonify({'ok': True, 'name': name})
 
 
 def _imp_to_text(theory, imports, programs):
@@ -139,6 +210,8 @@ def imp_compile():
         # Refresh metadata so that the generated file is visible to
         # load-json-file / validate-theory immediately, without
         # polluting the main IDE's library file list.
+        basic.load_metadata()
+        basic.theory_cache.pop(name, None)
         basic.inject_program_metadata(name)
     except Exception as e:
         return jsonify({'ok': False, 'error': '%s: %s' % (e.__class__.__name__, str(e))})

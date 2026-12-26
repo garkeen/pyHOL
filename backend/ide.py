@@ -84,12 +84,163 @@ def _fill_step_annotations(item):
                                          for sid, th in new_items]
 
 
+def _register_parsed_item(item):
+    """Extend `theory.thy` and parser state with an already-parsed item."""
+    if item.error is not None:
+        return
+    ext = item.get_extension()
+    if ext:
+        theory.thy.unchecked_extend(ext)
+    if item.ty == 'type.abbrev':
+        parser.add_type_abbrev(item.name, item.args, item.defn)
+    elif item.ty == 'class':
+        parser.add_class(item.name, *item.entries)
+
+
+def _apply_derived_group(group_dicts, declared, fun_errors):
+    """Apply derived items (recursively expanding nested `fun`) onto theory.thy."""
+    from core import fungen
+    exts_text = []
+    for raw_d in group_dicts:
+        if raw_d.get('ty') == 'def.ind':
+            nested = fungen.expand_item(copy.deepcopy(raw_d), declared, errors=fun_errors)
+            if nested is not None:
+                exts_text.extend(_apply_derived_group(nested, declared, fun_errors))
+                continue
+        item = items.parse_item(copy.deepcopy(raw_d))
+        if item.error is None:
+            try:
+                _register_parsed_item(item)
+                ext_list = item.get_extension()
+                with settings.global_setting(highlight=False, unicode=True, line_length=None):
+                    txt = printer.print_extensions(ext_list)
+                    if txt:
+                        exts_text.append(txt)
+            except TheoryException:
+                pass
+    return exts_text
+
+
+def _prepare_theory_env(filename):
+    """Load theory metadata/domains/imports up to start of `filename`."""
+    basic.load_theory_cache(filename)
+    basic.load_theory(filename, limit='start')
+
+
+def _apply_source_step(raw_item, declared, pending_sizes, raw_content, fun_errors):
+    """Apply one raw `.pyhol` source item (and its generator expansions) to `theory.thy`.
+
+    Returns `(parsed_item, derived_ext_text, gen_error)`.
+    """
+    from core import fungen, datgen
+
+    raw_copy = copy.deepcopy(raw_item)
+    raw_copy.pop('_src', None)
+    ty = raw_copy.get('ty')
+    derived_exts = []
+    gen_error = None
+
+    if ty == 'def.ind':
+        derived = fungen.expand_item(copy.deepcopy(raw_copy), declared, errors=fun_errors)
+        item = items.parse_item(copy.deepcopy(raw_copy))
+        if derived is not None:
+            derived_exts.extend(_apply_derived_group(derived, declared, fun_errors))
+        else:
+            name = raw_copy.get('name') or ' and '.join(g.get('name', '') for g in raw_copy.get('groups', []))
+            if name in fun_errors:
+                gen_error = fun_errors[name]
+            elif raw_copy.get('block_error'):
+                gen_error = raw_copy['block_error']
+            if item.error is None:
+                try:
+                    _register_parsed_item(item)
+                except TheoryException:
+                    pass
+    else:
+        item = items.parse_item(copy.deepcopy(raw_copy))
+        if item.error is None:
+            try:
+                _register_parsed_item(item)
+            except TheoryException:
+                pass
+        if ty == 'type.ind':
+            pending_sizes.append(copy.deepcopy(raw_copy))
+            try:
+                derived_dt = datgen.expand_item(copy.deepcopy(raw_copy), raw_content)
+                if derived_dt is not None:
+                    derived_exts.extend(_apply_derived_group(derived_dt, declared, fun_errors))
+            except Exception:
+                pass
+
+    # Retry pending size families as soon as SIZE_LESS_DEPS are available.
+    if pending_sizes:
+        try:
+            ready = all(theory.get_theorem(n) for n in datgen.SIZE_LESS_DEPS)
+        except Exception:
+            ready = False
+        if ready:
+            still = []
+            for dt in pending_sizes:
+                try:
+                    if not datgen.size_expected(dt):
+                        still.append(dt)
+                        continue
+                    derived_sz = datgen.expand_size(copy.deepcopy(dt))
+                except Exception:
+                    derived_sz = None
+                if derived_sz is None:
+                    still.append(dt)
+                else:
+                    _apply_derived_group(derived_sz, declared, fun_errors)
+            pending_sizes[:] = still
+
+    return item, '\n'.join(derived_exts), gen_error
+
+
+def _safe_export_web(item, line_length, derived_ext=''):
+    """Export an Item to web dict with fallback on malformed items."""
+    try:
+        with settings.global_setting(line_length=line_length):
+            output_item = item.export_web()
+    except Exception:
+        try:
+            output_item = item.export_json()
+        except Exception:
+            output_item = {
+                'ty': item.ty,
+                'name': item.name or '',
+            }
+            if item.ty in ('thm', 'thm.ax'):
+                output_item['vars'] = dict(item.vars) if isinstance(item.vars, dict) else {}
+                output_item['prop'] = str(item.prop) if item.prop else ''
+                output_item['attributes'] = getattr(item, 'attributes', [])
+        output_item['display'] = {'name': item.name or '', 'ty': item.ty}
+        output_item['edit'] = {'name': item.name or '', 'ty': item.ty}
+    if item.error is not None and 'error' not in output_item:
+        output_item['error'] = {
+            'err_type': item.error.__class__.__name__,
+            'err_str': str(item.error),
+            'trace': getattr(item, 'trace', ''),
+        }
+    if derived_ext:
+        existing_ext = output_item.get('ext', '')
+        output_item['ext'] = (existing_ext + '\n' + derived_ext).strip() if existing_ext else derived_ext
+    return output_item
+
+
+@app.route('/api/item-schema', methods=['GET', 'POST'])
+def item_schema():
+    """Return metadata for all supported .pyhol item types and attributes."""
+    return jsonify(items.get_item_schema())
+
+
 @app.route('/api/find-files', methods=['POST'])
 def find_files():
-    """Return list of theory files.
-    
+    """Return list of theory files and supported item schema.
+
     Returns:
     * theories: list of theory names.
+    * item_schema: metadata for all .pyhol item types and attributes.
 
     """
     basic.load_metadata()
@@ -100,20 +251,22 @@ def find_files():
     files.sort()
 
     return jsonify({
-        'theories': tuple(name for _, name in files)
+        'theories': tuple(name for _, name in files),
+        'item_schema': items.get_item_schema(),
     })
 
 
 @app.route('/api/load-json-file', methods=['POST'])
 def load_json_file():
-    """Load content of a json file.
-    
+    """Load editable source content of a .pyhol theory file.
+
     Input:
     * filename: name of the file.
     * line_length: maximum length of printed line.
 
     Returns:
-    * content of the file.
+    * name, imports, domains, description, content (source items only),
+      item_schema, cached_statuses, cached_errors.
 
     """
     data = json.loads(request.get_data().decode("utf-8"))
@@ -126,45 +279,48 @@ def load_json_file():
         pr.enable()
 
     cache = basic.load_theory_cache(filename)
+    raw_data = basic.load_pyhol_data(filename)
+    raw_content = raw_data.get('content', [])
+    declared = {it['name'] for it in raw_content if it.get('ty') in ('thm', 'thm.ax')}
+    pending_sizes = []
+    fun_errors = {}
+
     f_data = {
         'name': filename,
-        'imports': cache['imports'],
-        'domains': cache.get('domains', []),
-        'description': cache['description'],
-        'content': []
+        'imports': raw_data.get('imports', cache['imports']),
+        'domains': raw_data.get('domains', cache.get('domains', [])),
+        'description': raw_data.get('description', cache['description']),
+        'content': [],
+        'item_schema': items.get_item_schema(),
     }
+
     with theory.fresh_theory():
         basic.load_theory(filename, limit='start')
-        from core import context as _context
-        for item in cache['content']:
-            if item.error is None:
-                try:
-                    theory.thy.unchecked_extend(item.get_extension())
-                except TheoryException:
-                    pass
-            try:
-                with settings.global_setting(line_length=line_length):
-                    output_item = item.export_web()
-            except Exception:
-                try:
-                    output_item = item.export_json()
-                except Exception:
-                    output_item = {
-                        'ty': item.ty,
-                        'name': item.name or '',
-                    }
-                    if item.ty in ('thm', 'thm.ax'):
-                        output_item['vars'] = dict(item.vars) if isinstance(item.vars, dict) else {}
-                        output_item['prop'] = str(item.prop) if item.prop else ''
-                        output_item['attributes'] = getattr(item, 'attributes', [])
-                output_item['display'] = {'name': item.name or '', 'ty': item.ty}
-                output_item['edit'] = {'name': item.name or '', 'ty': item.ty}
-            # Remove error field - it's from load_theory_cache parsing, not real errors
+        for raw_item in raw_content:
+            item, derived_ext, gen_error = _apply_source_step(
+                raw_item, declared, pending_sizes, raw_content, fun_errors)
+            output_item = _safe_export_web(item, line_length, derived_ext=derived_ext)
             output_item.pop('error', None)
-            # Backfill #[N] annotations (sid + prop) for steps saved without them
-            if item.ty == 'thm' and output_item.get('steps'):
-                _fill_step_annotations(output_item)
+            if gen_error and not derived_ext and raw_item.get('ty') == 'def.ind':
+                output_item['fun_error'] = gen_error
             f_data['content'].append(output_item)
+
+    disk_cache = basic.load_status_data(filename)
+    cached_statuses = dict(disk_cache.get('theorems', {}))
+    cached_errors = dict(disk_cache.get('errors', {}))
+    for it in f_data['content']:
+        if it.get('ty') in ('thm', 'thm.ax'):
+            nm = it.get('name')
+            if nm in basic.statuses:
+                cached_statuses[nm] = basic.statuses[nm]
+                if basic.statuses[nm] == 'VALID':
+                    cached_errors.pop(nm, None)
+                elif nm in basic.errors and basic.errors[nm]:
+                    cached_errors[nm] = basic.errors[nm]
+            elif nm not in cached_statuses:
+                cached_statuses[nm] = 'AXIOM' if it['ty'] == 'thm.ax' else 'UNPROVED'
+    f_data['cached_statuses'] = cached_statuses
+    f_data['cached_errors'] = cached_errors
 
     if profile:
         p = Stats(pr)
@@ -192,47 +348,94 @@ def save_file():
         f.write(s)
 
     # Invalidate cache for this file
+    basic._source_hash_cache.pop(filename, None)
     if filename in basic.theory_cache:
-        if 'timestamp' in basic.theory_cache[filename]:
-            del basic.theory_cache[filename]['timestamp']
+        basic.theory_cache[filename].pop('timestamp', None)
+        if isinstance(data.get('content'), dict):
+            basic.theory_cache[filename]['imports'] = data['content'].get('imports', [])
+            basic.theory_cache[filename]['domains'] = data['content'].get('domains', [])
+            basic.theory_cache[filename]['description'] = data['content'].get('description', '')
 
     return jsonify({})
 
 
 @app.route('/api/check-modify', methods=['POST'])
 def check_modify():
-    """Check a modified item for validity.
-    
+    """Check a modified or new item for validity at its source position.
+
     Input:
     * filename: name of the file.
-    * limit_ty: type of the limit item.
-    * limit_name: name of the limit item.
+    * limit_index: (optional) index of the item in source content.
+    * limit_ty, limit_name: (optional) fallback limit identifier.
     * line_length: maximum length of printed line.
     * item: item to be checked.
 
     Returns:
-    * checked item.
+    * item: checked item (with display/edit/ext or error).
 
     """
     data = json.loads(request.get_data().decode("utf-8"))
-    edit_item = data['item']
+    edit_item = copy.deepcopy(data['item'])
     line_length = data.get('line_length')
+    filename = data['filename']
+    limit_index = data.get('limit_index')
+    limit_ty = data.get('limit_ty')
+    limit_name = data.get('limit_name')
 
     with theory.fresh_theory():
-        if 'limit_ty' in data:
-            limit = (data['limit_ty'], data['limit_name'])
-        else:
-            limit = None
-        basic.load_theory(data['filename'], limit=limit)
+        _prepare_theory_env(filename)
+        raw_data = basic.load_pyhol_data(filename)
+        raw_content = raw_data.get('content', [])
+        declared = {it['name'] for it in raw_content if it.get('ty') in ('thm', 'thm.ax')}
+        pending_sizes = []
+        fun_errors = {}
 
-        item = items.parse_edit(edit_item)
-        if item.error is None:
+        for idx, raw_item in enumerate(raw_content):
+            if limit_index is not None and idx == limit_index:
+                break
+            if limit_index is None and limit_ty is not None and \
+                    raw_item.get('ty') == limit_ty and raw_item.get('name') == limit_name:
+                break
+            _apply_source_step(raw_item, declared, pending_sizes, raw_content, fun_errors)
+
+        item = items.parse_edit(copy.deepcopy(edit_item))
+        derived_ext = ''
+
+        if item.ty == 'def.ind':
+            from core import fungen
+            # Mutual blocks always raise the 'sum encoding' marker in
+            # Fun._parse_groups even after syntax parsing succeeds; check
+            # whether fungen can actually emit the block or clauses.
+            has_mutual = item.groups is not None and hasattr(item, 'parsed_groups')
+            has_clauses = bool(item.measures or item.relation is not None or item.size_change)
+            if (item.error is None and has_clauses) or has_mutual:
+                raw_dict = item.export_json()
+                local_errors = {}
+                try:
+                    derived = fungen.expand_item(
+                        copy.deepcopy(raw_dict), declared=declared, errors=local_errors)
+                except Exception as err:
+                    item.error = err
+                    item.trace = traceback.format_exc()
+                    derived = None
+                if derived is not None:
+                    derived_ext = '\n'.join(_apply_derived_group(derived, declared, local_errors))
+                    item.error = None
+                elif item.error is None or has_mutual:
+                    err_msg = local_errors.get(item.name) or raw_dict.get('block_error')
+                    if err_msg:
+                        item.error = items.ItemException(err_msg)
+                        item.trace = ''
+
+        if item.error is None and not derived_ext:
             try:
-                theory.thy.unchecked_extend(item.get_extension())
-            except TheoryException:
-                pass
+                _register_parsed_item(item)
+            except TheoryException as err:
+                item.error = err
+                item.trace = traceback.format_exc()
+
         with settings.global_setting(line_length=line_length):
-            output_item = item.export_web()
+            output_item = _safe_export_web(item, line_length, derived_ext=derived_ext)
 
     return jsonify({
         'item': output_item
@@ -243,7 +446,7 @@ def _resolve_file_path(filename, require_exists=True):
     """Resolve a filename to an absolute path, dispatching on its extension.
 
     Names may or may not carry an extension:
-    * .pyhol / .json (or bare): theory files managed by logic.basic.
+    * .pyhol / .json (or bare): theory files managed by core.basic.
     * .imp (or bare): imperative program files under imperative/programs.
 
     With require_exists=False, returns the first plausible path even if
@@ -251,16 +454,16 @@ def _resolve_file_path(filename, require_exists=True):
     rename). Returns None if no candidate matches.
 
     """
-    base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    prog_dir = basic.program_dir()
     candidates = []
     if filename.endswith(('.pyhol', '.json')):
         candidates.append(basic.user_file(filename))
     elif filename.endswith('.imp'):
-        candidates.append(os.path.join(base_dir, 'imperative', 'programs', filename))
+        candidates.append(os.path.join(prog_dir, filename))
     else:
         # Bare name: could be a theory or an .imp program.
         candidates.append(basic.user_file(filename))
-        candidates.append(os.path.join(base_dir, 'imperative', 'programs', filename + '.imp'))
+        candidates.append(os.path.join(prog_dir, filename + '.imp'))
     for candidate in candidates:
         if require_exists and not os.path.exists(candidate):
             continue
@@ -273,7 +476,8 @@ def remove_file():
     """Remove file with the given name.
 
     Input:
-    * filename: name of the file.
+    * filename: name of the file (append .imp for imperative programs to also
+      clean up their compiled .pyhol companion).
 
     """
     data = json.loads(request.get_data().decode("utf-8"))
@@ -282,8 +486,18 @@ def remove_file():
     filepath = _resolve_file_path(filename)
     if filepath and os.path.exists(filepath):
         os.remove(filepath)
+        if filepath.endswith('.imp'):
+            companion = filepath[:-4] + '.pyhol'
+            if os.path.exists(companion):
+                os.remove(companion)
+            base_name = os.path.basename(filepath)[:-4]
+            basic.theory_cache.pop(base_name, None)
+            cache_file = basic.status_cache_file(base_name)
+            if os.path.exists(cache_file):
+                os.remove(cache_file)
 
     # Invalidate cache for theory files
+    basic._source_hash_cache.pop(filename, None)
     if filename in basic.theory_cache:
         del basic.theory_cache[filename]
 
@@ -317,8 +531,16 @@ def rename_file():
         return jsonify({'ok': False, 'error': 'file already exists: %s' % new})
 
     os.rename(old_path, new_path)
+    if old_path.endswith('.imp') and new_path.endswith('.imp'):
+        old_pyhol = old_path[:-4] + '.pyhol'
+        new_pyhol = new_path[:-4] + '.pyhol'
+        if os.path.exists(old_pyhol):
+            os.rename(old_pyhol, new_pyhol)
+        old_base = os.path.basename(old_path)[:-4]
+        basic.theory_cache.pop(old_base, None)
 
     # Invalidate theory cache for the old name
+    basic._source_hash_cache.pop(old, None)
     if old in basic.theory_cache:
         del basic.theory_cache[old]
 

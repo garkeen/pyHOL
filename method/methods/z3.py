@@ -10,6 +10,8 @@ from syntax import pprint
 @register_method('z3')
 class Z3Method(Method):
     """Method invoking SMT solver Z3."""
+    is_auto = True
+    description = 'SMT solver (oracle)'
     def __init__(self):
         self.sig = []
         self.limit = None

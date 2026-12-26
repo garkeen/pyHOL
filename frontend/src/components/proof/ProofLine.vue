@@ -16,7 +16,7 @@
     <span v-else-if="line.rule === 'variable'">
       <span class="item-text keyword2">fix </span>
       <span class="sid-inline">[{{line.sid}}]</span>
-      <Expression v-if="argDisplay" :line="argDisplay"/>
+      <Expression v-if="varDisplay" :line="varDisplay"/>
     </span>
     <span v-else-if="line.rule === 'subproof'">
       <span v-if="line.case" class="item-text keyword3">case {{line.case}}: </span>
@@ -115,6 +115,15 @@ const argDisplay = computed(() => {
   if (line.args === undefined || line.args === null) return ''
   if (Array.isArray(line.args)) return line.args.join(', ')
   return String(line.args)
+})
+
+const varDisplay = computed(() => {
+  const line = props.line
+  if (!line) return ''
+  if (Array.isArray(line.args) && line.args.length === 2) {
+    return `${line.args[0]} :: ${line.args[1]}`
+  }
+  return argDisplay.value
 })
 
 const styleObject = computed(() => {

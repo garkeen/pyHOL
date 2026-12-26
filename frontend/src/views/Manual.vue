@@ -13,6 +13,10 @@
       <FileSidebar title="Manual" :files="file_names" :active="current" :show-actions="false" @open="load_file"/>
 
       <div class="manual-body">
+        <div v-if="notice" class="alert alert-info py-2 px-3 d-flex justify-content-between align-items-center">
+          <span>{{ notice }}</span>
+          <button type="button" class="btn-close btn-sm" @click="notice = ''"></button>
+        </div>
         <div v-if="loading" class="loading-state"><div class="spinner"></div><p>Loading...</p></div>
         <div v-else-if="html" class="manual-content" @click="on_click" v-html="html"></div>
         <div v-else class="empty-state"><h4>Select a file</h4></div>
@@ -30,11 +34,13 @@ const files = ref([])
 const current = ref('')
 const html = ref('')
 const loading = ref(false)
+const notice = ref('')
 
 const file_names = computed(() => files.value.map(f => f.name))
 
 const load_file = async (name) => {
   current.value = name
+  notice.value = ''
   loading.value = true
   try {
     const res = await api.post('/manual-load', { name })
@@ -50,9 +56,13 @@ const on_click = (e) => {
   const a = e.target.closest('a')
   if (!a) return
   const href = a.getAttribute('href') || ''
-  if (href.endsWith('.md')) {
+  const pathPart = href.split('#')[0]
+  if (pathPart.endsWith('.md')) {
     e.preventDefault()
-    load_file(href.slice(0, -3))
+    load_file(pathPart.slice(0, -3))
+  } else if (!/^https?:\/\//i.test(href) && !href.startsWith('#')) {
+    e.preventDefault()
+    notice.value = `Workspace file reference: ${href}`
   }
 }
 
@@ -71,7 +81,10 @@ const inline = (s) => {
   out = out.replace(/`([^`]+)`/g, (m, c) => `<code>${c}</code>`)
   out = out.replace(/\*\*([^*]+)\*\*/g, (m, c) => `<strong>${c}</strong>`)
   out = out.replace(/\*([^*]+)\*/g, (m, c) => `<em>${c}</em>`)
-  out = out.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, t, u) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`)
+  out = out.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, t, u) => {
+    const ext = /^https?:\/\//i.test(u) ? ' target="_blank" rel="noopener"' : ''
+    return `<a href="${u}"${ext}>${t}</a>`
+  })
   return out
 }
 

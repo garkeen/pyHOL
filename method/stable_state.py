@@ -20,7 +20,7 @@ from kernel import theory
 from syntax import parser, printer
 from syntax.settings import global_setting
 from method.methods.core import ProofState, apply_method
-from core.method import get_method_sig, get_method_list_params
+from core.method import get_method_sig, get_method_list_params, get_method_meta
 from core.method import global_methods
 from core import method as core_method
 from tactic import steps as tactic
@@ -461,6 +461,7 @@ class StableProofState:
             self.state.verify(compute_only=True)
 
         sig = get_method_sig()
+        meta = get_method_meta()
         from core.verify import COMPUTATION_ORACLES
         return {
             'vars': vars,
@@ -469,6 +470,7 @@ class StableProofState:
             'method_sig': sig,
             'method_list_params': get_method_list_params(),
             'method_direction': _method_directions(sig),
+            'method_meta': meta,
             'open_goals': open_goals,
             # Trust set in effect for this session, and the canonical set
             # of computation oracles the UI offers.  Which oracles the

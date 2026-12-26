@@ -20,17 +20,24 @@ import ExpressionEdit from '../util/ExpressionEdit.vue'
 
 const props = defineProps({ item: { type: Object, required: true } })
 
+const toStr = (v) => {
+  if (typeof v === 'string') return v
+  if (Array.isArray(v)) return v.map(item => (item && item.text) ? item.text : String(item)).join(' ')
+  if (v == null) return ''
+  return String(v)
+}
+
 const local = reactive({
-  name: typeof props.item.name === 'string' ? props.item.name : '',
+  name: toStr(props.item.name),
   args_str: Array.isArray(props.item.args) ? props.item.args.join(', ') : '',
-  def: typeof props.item.def === 'string' ? props.item.def : ''
+  def: toStr(props.item.def)
 })
 
 defineExpose({
   getData: () => ({
     ty: 'type.abbrev',
     name: local.name,
-    args: local.args_str.split(',').map(s => s.trim()).filter(Boolean),
+    args: local.args_str.replace(/,/g, ' ').split(/\s+/).map(s => s.replace(/^'+/, '').trim()).filter(Boolean),
     def: local.def
   })
 })

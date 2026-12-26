@@ -423,3 +423,220 @@ def test_manual_list_and_load(client):
 def test_manual_load_missing(client):
     res = post(client, '/api/manual-load', {'name': '__nope__'})
     assert res.get_json()['ok'] is False
+
+
+# ── schema, lossless fun/datatype round-trip, check-modify, class ────────
+
+def test_item_schema_endpoint_and_find_files(client, sandbox):
+    res = post(client, '/api/item-schema', {})
+    assert res.status_code == 200
+    schema = res.get_json()
+    spec_tys = [spec['ty'] for spec in schema['items']]
+    assert 'def.ind' in spec_tys
+    assert 'class' in spec_tys
+    assert 'var_induct' in [a['name'] for a in schema['attributes']]
+    assert 'size_change' in schema['fun_clauses']
+
+    ff = post(client, '/api/find-files', {}).get_json()
+    assert 'item_schema' in ff
+    assert [s['ty'] for s in ff['item_schema']['items']] == spec_tys
+
+
+def test_load_and_save_preserves_fun_and_datatype_source(client, sandbox):
+    src = (
+        "theory fdt_demo\n"
+        "imports nat\n\n"
+        "datatype box =\n"
+        "  | Mk (n :: nat) :: box\n\n"
+        "fun add_one :: nat \u21d2 nat where\n"
+        "  \"add_one n = Suc n\"\n"
+    )
+    (sandbox / 'library' / 'fdt_demo.pyhol').write_text(src, encoding='utf-8')
+    loaded = post(client, '/api/load-json-file', {'filename': 'fdt_demo'}).get_json()
+    assert 'item_schema' in loaded
+    assert 'cached_statuses' in loaded
+    tys = [it['ty'] for it in loaded['content']]
+    assert tys == ['type.ind', 'def.ind']
+    assert loaded['content'][1]['name'] == 'add_one'
+
+    # Saving back must keep source items instead of expanding fungen/datgen theorems.
+    saved = post(client, '/api/save-file', {
+        'filename': 'fdt_demo',
+        'content': {
+            'name': 'fdt_demo',
+            'imports': loaded['imports'],
+            'domains': loaded.get('domains', []),
+            'description': loaded.get('description', ''),
+            'content': strip_display(loaded['content']),
+        },
+    })
+    assert saved.status_code == 200
+    reloaded = post(client, '/api/load-json-file', {'filename': 'fdt_demo'}).get_json()
+    assert [it['ty'] for it in reloaded['content']] == ['type.ind', 'def.ind']
+
+
+def test_check_modify_all_new_types_and_limit_index(client, sandbox):
+    src = (
+        "theory cm_demo\n"
+        "imports nat\n\n"
+        "definition foo :: nat \u21d2 nat where\n"
+        "  \"foo n = n\"\n\n"
+        "fun idn :: nat \u21d2 nat where\n"
+        "  \"idn n = n\"\n"
+    )
+    (sandbox / 'library' / 'cm_demo.pyhol').write_text(src, encoding='utf-8')
+
+    # Update fun at limit_index=1 (must work even though load_theory expands fun).
+    r_fun = post(client, '/api/check-modify', {
+        'filename': 'cm_demo',
+        'limit_index': 1,
+        'item': {
+            'ty': 'def.ind',
+            'name': 'idn',
+            'type': 'nat => nat',
+            'rules': [{'prop': 'idn 0 = 0'}, {'prop': 'idn (Suc n) = Suc (idn n)'}],
+        },
+    }).get_json()['item']
+    assert 'error' not in r_fun, r_fun
+
+    # Invalid clause must attach an error on fun.
+    r_bad_fun = post(client, '/api/check-modify', {
+        'filename': 'cm_demo',
+        'limit_index': 2,
+        'item': {
+            'ty': 'def.ind',
+            'name': 'bad_loop',
+            'type': 'nat => nat',
+            'rules': [{'prop': 'bad_loop n = Suc (bad_loop n)'}],
+        },
+    }).get_json()['item']
+    assert 'error' in r_bad_fun
+
+    # Check type.ax, overloaded def.ax, class, def.pred, mutual datatype.
+    r_axty = post(client, '/api/check-modify', {
+        'filename': 'cm_demo', 'limit_index': 2,
+        'item': {'ty': 'type.ax', 'name': 'myty', 'args': ['a']},
+    }).get_json()['item']
+    assert 'error' not in r_axty and r_axty['name'] == 'myty'
+
+    r_const = post(client, '/api/check-modify', {
+        'filename': 'cm_demo', 'limit_index': 2,
+        'item': {'ty': 'def.ax', 'name': 'op_x', 'type': "'a => 'a", 'overloaded': True},
+    }).get_json()['item']
+    assert 'error' not in r_const and r_const.get('overloaded') is True
+
+    r_cls = post(client, '/api/check-modify', {
+        'filename': 'cm_demo', 'limit_index': 2,
+        'item': {'ty': 'class', 'name': 'mycls', 'arg': 'a',
+                 'consts': [{'name': 'tag', 'type': "'a => bool"}],
+                 'body': ''},
+    }).get_json()['item']
+    assert 'error' not in r_cls
+
+    r_ind = post(client, '/api/check-modify', {
+        'filename': 'cm_demo', 'limit_index': 2,
+        'item': {'ty': 'def.pred', 'name': 'even_p', 'type': 'nat => bool',
+                 'rules': [
+                     {'name': 'even_0', 'prop': 'even_p 0'},
+                     {'name': 'even_step', 'prop': 'even_p n --> even_p (Suc (Suc n))'},
+                 ]},
+    }).get_json()['item']
+    assert 'error' not in r_ind, r_ind
+
+    r_dt = post(client, '/api/check-modify', {
+        'filename': 'cm_demo', 'limit_index': 2,
+        'item': {
+            'ty': 'type.ind',
+            'groups': [
+                {'name': 'ma', 'args': [], 'constrs': [
+                    {'name': 'Ma0', 'type': 'ma'},
+                    {'name': 'Ma1', 'type': 'mb => ma'}]},
+                {'name': 'mb', 'args': [], 'constrs': [
+                    {'name': 'Mb0', 'type': 'mb'},
+                    {'name': 'Mb1', 'type': 'ma => mb'}]},
+            ],
+        },
+    }).get_json()['item']
+    assert 'error' not in r_dt
+    assert [g['name'] for g in r_dt['groups']] == ['ma', 'mb']
+
+
+def test_v2_method_meta_and_accept_params(client, sandbox):
+    write_demo(sandbox)
+    state = _init(client).get_json()['state']
+    meta = state['method_meta']
+    assert meta['eq_apply']['directions'] == ['forward']
+    assert meta['eq_abs']['directions'] == ['forward']
+    assert meta['accept']['inst_params'] is True
+    assert meta['auto']['is_auto'] is True
+
+    # Apply accept with explicit schematic parameter on whole proposition.
+    ok_res = post(client, '/api/v2/apply-method', {
+        'theory_name': 'logic_base', 'thm_name': '',
+        'vars': {'A': 'bool', 'B': 'bool'},
+        'prop': '(A & B) \u27f6 A', 'steps': [], 'index': 0,
+        'step': {'method_name': 'accept', 'theorem': 'conj_d1',
+                 'goal': 0, 'param_A': 'A', 'param_B': 'B'},
+    }).get_json()
+    assert 'error' not in ok_res
+    assert ok_res['num_gaps'] == 0
+
+    bad_res = post(client, '/api/v2/apply-method', {
+        'theory_name': 'logic_base', 'thm_name': '',
+        'vars': {'A': 'bool', 'B': 'bool'},
+        'prop': '(A & B) \u27f6 A', 'steps': [], 'index': 0,
+        'step': {'method_name': 'accept', 'theorem': 'conj_d1',
+                 'goal': 0, 'param_A': 'A', 'param_B': 'A'},
+    }).get_json()
+    assert 'error' in bad_res
+
+
+def test_imp_save_load_vcs_and_cleanup(client, sandbox):
+    code = (
+        "theory inc_prog\n"
+        "imports hoare\n\n"
+        "program inc\n"
+        "  vars: x: nat\n"
+        "  pre: true\n"
+        "  post: x == 1\n"
+        "  body:\n"
+        "    x := 1\n"
+    )
+    saved = post(client, '/api/imp-save', {'name': 'inc_prog', 'text': code}).get_json()
+    assert saved['ok'] is True, saved
+    assert (sandbox / 'imperative' / 'programs' / 'inc_prog.imp').exists()
+
+    # Load before compile: no pyhol yet, empty vcs.
+    loaded0 = post(client, '/api/imp-load', {'name': 'inc_prog'}).get_json()
+    assert loaded0['ok'] is True
+    assert loaded0['has_pyhol'] is False
+    assert loaded0['vcs'] == []
+
+    # Save structured programs payload as ProgramIDE does.
+    saved2 = post(client, '/api/imp-save', {
+        'name': 'inc_prog',
+        'theory': 'inc_prog',
+        'imports': ['hoare'],
+        'programs': loaded0['programs'],
+    }).get_json()
+    assert saved2['ok'] is True, saved2
+
+    # Invalid file path handling on imp-save.
+    bad_save = post(client, '/api/imp-save', {'name': '', 'code': code}).get_json()
+    assert bad_save['ok'] is False
+
+    # Create a fake companion .pyhol and verify rename & remove clean both files.
+    (sandbox / 'imperative' / 'programs' / 'inc_prog.pyhol').write_text(
+        'theory inc_prog\nimports hoare\n', encoding='utf-8')
+    ren = post(client, '/api/rename-file',
+               {'old': 'inc_prog.imp', 'new': 'inc_prog2.imp'}).get_json()
+    assert ren['ok'] is True
+    assert not (sandbox / 'imperative' / 'programs' / 'inc_prog.imp').exists()
+    assert (sandbox / 'imperative' / 'programs' / 'inc_prog2.imp').exists()
+    assert (sandbox / 'imperative' / 'programs' / 'inc_prog2.pyhol').exists()
+
+    rem_res = put(client, '/api/remove-file', {'filename': 'inc_prog2.imp'})
+    assert rem_res.status_code == 200
+    assert not (sandbox / 'imperative' / 'programs' / 'inc_prog2.imp').exists()
+    assert not (sandbox / 'imperative' / 'programs' / 'inc_prog2.pyhol').exists()
+

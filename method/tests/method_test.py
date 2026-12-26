@@ -1212,6 +1212,92 @@ class AutoCloseAndSearchTest(unittest.TestCase):
         self.assertTrue(lengths[1:])
         self.assertTrue(all(n <= 1 for n in lengths[1:]), lengths)
 
+    def testMethodMetaAndAutoFlags(self):
+        from core.method import get_method_meta
+        meta = get_method_meta()
+        self.assertEqual(meta['eq_apply']['directions'], ['forward'])
+        self.assertEqual(meta['eq_abs']['directions'], ['forward'])
+        self.assertTrue(meta['rule']['inst_params'])
+        self.assertTrue(meta['accept']['inst_params'])
+        self.assertTrue(meta['auto']['is_auto'])
+        self.assertTrue(meta['simp']['is_auto'])
+        self.assertTrue(meta['z3']['is_auto'])
+        self.assertIn('params', meta['eq_apply'])
+
+    def _sps(self, prop, vars_, steps=()):
+        from method.stable_state import StableProofState
+        sps = StableProofState.create(prop, vars_)
+        for s in steps:
+            self.assertTrue(sps.apply_method_dict(s), s)
+        return sps
+
+    def _rules(self, sps):
+        return [l['rule'] for l in sps._export_proof_lines()]
+
+    def testEqApplyAndEqAbsForwardOnly(self):
+        context.set_context('logic')
+        # eq_abs abstracts `!x. f x = g x` into `(%x. f x) = (%x. g x)`.
+        sps = self._sps(
+            '(!x::bool. f x = g x) --> P',
+            {'f': 'bool => bool', 'g': 'bool => bool', 'P': 'bool'},
+            [{'method_name': 'intro', 'goal': 0}])
+        goal = sps.get_open_goals()[0][0]
+        fact_ids = self._facts(sps)
+        bwd = sps.search_backward(goal, fact_ids)
+        bwd_names = [r['method_name'] for r in bwd['results'] + bwd['fuzzy']]
+        self.assertNotIn('eq_abs', bwd_names)
+        self.assertNotIn('eq_apply', bwd_names)
+
+        fwd_abs = sps.search_forward(fact_ids)
+        self.assertIn('eq_abs', [r['method_name'] for r in fwd_abs['results']])
+        self.assertTrue(sps.apply_method_dict({
+            'method_name': 'eq_abs', 'facts': fact_ids}))
+        self.assertIn('eq_abs', self._rules(sps))
+
+        # New equality fact can now be applied via eq_apply to argument `a` -> f a = g a.
+        sps2 = self._sps(
+            '(f = g) --> a --> P',
+            {'f': 'bool => bool', 'g': 'bool => bool', 'a': 'bool', 'P': 'bool'},
+            [{'method_name': 'intro', 'goal': 0}])
+        goal2 = sps2.get_open_goals()[0][0]
+        eq_fact = self._facts(sps2)[0]
+        fwd_app = sps2.search_forward([eq_fact])
+        self.assertIn('eq_apply', [r['method_name'] for r in fwd_app['results']])
+        self.assertTrue(sps2.apply_method_dict({
+            'method_name': 'eq_apply', 's': 'a', 'facts': [eq_fact]}))
+        self.assertIn('eq_apply', self._rules(sps2))
+
+        # Reject invalid argument type / non-function equality cleanly.
+        self.assertFalse(sps2.apply_method_dict(
+            {'method_name': 'eq_apply', 's': '(%x::bool. x)', 'facts': [eq_fact]}))
+        self.assertRaises(
+            AssertionError, sps2.apply_method_dict,
+            {'method_name': 'eq_apply', 's': '(%x::bool. x)', 'facts': [eq_fact]},
+            strict=True)
+
+    def testAcceptWithParamInst(self):
+        context.set_context('logic_base')
+        sps = self._sps('(A & B) --> A', {'A': 'bool', 'B': 'bool'}, [])
+        # Whole-proposition match accepts explicit schematic parameters.
+        self.assertTrue(sps.apply_method_dict({
+            'method_name': 'accept', 'theorem': 'conj_d1',
+            'goal': 0, 'param_A': 'A', 'param_B': 'B',
+        }))
+        self.assertEqual(sps.num_gaps, 0)
+
+        # Mismatched schematic parameter must fail cleanly without closing goal.
+        sps_bad = self._sps('(A & B) --> A', {'A': 'bool', 'B': 'bool'}, [])
+        from kernel.proofterm import TacticException
+        self.assertFalse(sps_bad.apply_method_dict({
+            'method_name': 'accept', 'theorem': 'conj_d1',
+            'goal': 0, 'param_A': 'A', 'param_B': 'A'}))
+        self.assertEqual(sps_bad.num_gaps, 1)
+        self.assertRaises(
+            TacticException, sps_bad.apply_method_dict,
+            {'method_name': 'accept', 'theorem': 'conj_d1',
+             'goal': 0, 'param_A': 'A', 'param_B': 'A'},
+            strict=True)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -39,7 +39,7 @@ class Tactic:
         raise NotImplementedError
 
 
-def _whole_prop_match(th_name: str, goal: Thm):
+def _whole_prop_match(th_name: str, goal: Thm, inst=None):
     """Try to match the whole proposition of the theorem against the
     goal proposition (MATCH_ACCEPT_TAC semantics). This handles goals
     with an object-level implication head, which the stripped-conclusion
@@ -51,8 +51,9 @@ def _whole_prop_match(th_name: str, goal: Thm):
 
     """
     th = theory.get_theorem(th_name)
+    base_inst = Inst() if inst is None else copy(inst)
     try:
-        inst = matcher.first_order_match(th.prop, goal.prop, Inst())
+        inst = matcher.first_order_match(th.prop, goal.prop, base_inst)
     except matcher.MatchException:
         return None
 
@@ -669,26 +670,29 @@ class accept(Tactic):
     def get_proof_term(self, *, args=None, prevs=None):
         goal = prevs[0].th
         prevs = prevs[1:]
-        if not (isinstance(args, str)):
+        if isinstance(args, tuple):
+            th_name, inst = args
+        else:
+            th_name, inst = args, None
+        if not (isinstance(th_name, str)):
             raise AssertionError('accept: theorem name must be a string')
-        th_name = args
         try:
-            return self._stripped_accept(th_name, goal)
+            return self._stripped_accept(th_name, goal, inst=inst)
         except (TacticException, matcher.MatchException):
             if len(prevs) == 0:
-                pt = _whole_prop_match(th_name, goal)
+                pt = _whole_prop_match(th_name, goal, inst=inst)
                 if pt is not None:
                     return pt
             raise
 
-    def _stripped_accept(self, th_name, goal):
+    def _stripped_accept(self, th_name, goal, inst=None):
         th = theory.get_theorem(th_name)
         As, C = th.assums, th.concl
 
         # First-order match the conclusion against the goal. Schematic
         # variables of the conclusion that remain unbound are
         # parameters: the goal is not an instance of the theorem.
-        inst = Inst()
+        inst = Inst() if inst is None else copy(inst)
         try:
             inst = matcher.first_order_match(C, goal.prop, inst)
         except matcher.MatchException as e:

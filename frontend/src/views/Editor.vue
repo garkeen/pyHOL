@@ -40,17 +40,12 @@
                         title="Add a new item to this theory">+ Add Item</button>
                 <ul class="dropdown-menu dropdown-menu-end">
                   <li><h6 class="dropdown-header">New item</h6></li>
-                  <li><a class="dropdown-item" href="#" @click.prevent="add_item('thm')">Theorem</a></li>
-                  <li><a class="dropdown-item" href="#" @click.prevent="add_item('thm.ax')">Axiom</a></li>
-                  <li><a class="dropdown-item" href="#" @click.prevent="add_item('def')">Definition</a></li>
-                  <li><a class="dropdown-item" href="#" @click.prevent="add_item('def.ax')">Constant</a></li>
-                  <li><a class="dropdown-item" href="#" @click.prevent="add_item('type.ind')">Datatype</a></li>
-                  <li><a class="dropdown-item" href="#" @click.prevent="add_item('type.abbrev')">Type Synonym</a></li>
-                  <li><a class="dropdown-item" href="#" @click.prevent="add_item('type.quot')">Quotient Type</a></li>
-                  <li><a class="dropdown-item" href="#" @click.prevent="add_item('def.ind')">Fun</a></li>
-                  <li><a class="dropdown-item" href="#" @click.prevent="add_item('def.pred')">Inductive</a></li>
-                  <li><hr class="dropdown-divider"/></li>
-                  <li><a class="dropdown-item" href="#" @click.prevent="add_item('header')">Section Header</a></li>
+                  <template v-for="spec in schemaItems" :key="spec.ty">
+                    <li v-if="spec.divider_before"><hr class="dropdown-divider"/></li>
+                    <li>
+                      <a class="dropdown-item" href="#" @click.prevent="add_item(spec.ty)">{{ spec.label }}</a>
+                    </li>
+                  </template>
                 </ul>
               </div>
             </div>
@@ -79,12 +74,14 @@
                 </div>
               </div>
               <!-- Regular item: name on line 1, content on line 2 -->
-              <div v-else class="item-block" :class="{'item-selected': selected === index, 'item-error': item._error}"
+              <div v-else class="item-block" :class="{'item-selected': selected === index, 'item-error': item._error || item.fun_error}"
                    @click="selected = index">
                 <div class="item-row">
                   <span class="item-idx">{{ index }}</span>
                   <span class="item-type">{{ typeLabel(item.ty) }}</span>
                   <span class="item-name">{{ item.name || '' }}</span>
+                  <span v-if="item.ty === 'def.ax' && item.overloaded" class="item-badge">overloaded</span>
+                  <span v-if="item.fun_error" class="item-badge item-badge-warn" :title="item.fun_error">axiom fallback</span>
                   <span v-if="thm_status[item.name]" class="item-status" :class="'status-' + thm_status[item.name].toLowerCase()"
                         :title="thm_errors[item.name] || ''">
                     {{ statusIcon(thm_status[item.name]) }}
@@ -101,11 +98,12 @@
                     <button class="btn btn-sm btn-outline-danger" @click.stop="remove_item(index)" title="Delete">✕</button>
                   </div>
                 </div>
-                <!-- Content preview: fixes on one line, prop on next -->
+                <!-- Content preview -->
                 <div v-if="item.display" class="item-content">
                   <template v-if="item.ty === 'thm' || item.ty === 'thm.ax'">
                     <div v-if="formatDisplay(item.display.vars)" class="item-fixes">fixes {{ formatDisplay(item.display.vars) }}</div>
                     <div class="item-prop-text">{{ formatDisplay(item.display.prop) }}</div>
+                    <div v-if="item.attributes && item.attributes.length" class="item-attrs">[{{ item.attributes.join(', ') }}]</div>
                   </template>
                   <template v-else-if="item.ty === 'def.ax'">
                     <div class="item-type-sig">:: {{ formatDisplay(item.display.type) }}</div>
@@ -113,31 +111,81 @@
                   <template v-else-if="item.ty === 'def'">
                     <div class="item-type-sig">:: {{ formatDisplay(item.display.type) }}</div>
                     <div class="item-prop-text">= {{ formatDisplay(item.display.prop) }}</div>
+                    <div v-if="item.attributes && item.attributes.length" class="item-attrs">[{{ item.attributes.join(', ') }}]</div>
                   </template>
-                  <template v-else-if="item.ty === 'def.ind' || item.ty === 'def.pred'">
+                  <template v-else-if="item.ty === 'def.ind'">
+                    <template v-if="item.display.groups && item.display.groups.length">
+                      <div v-for="(grp, gi) in item.display.groups" :key="gi" class="item-subblock">
+                        <div class="item-type-sig"><b>{{ gi === 0 ? 'fun' : 'and' }}</b> {{ grp.name }} :: {{ formatDisplay(grp.type) }}</div>
+                        <div v-if="grp.measure" class="item-clause">measure {{ formatDisplay(grp.measure) }}</div>
+                        <div v-if="grp.relation" class="item-clause">relation {{ formatDisplay(grp.relation) }}</div>
+                        <div v-if="grp.wf" class="item-clause">wf {{ formatDisplay(grp.wf) }}</div>
+                        <div v-if="grp.descent" class="item-clause">descent {{ formatDisplay(grp.descent) }}</div>
+                        <div v-if="grp.size_change" class="item-clause">size_change</div>
+                        <div v-for="(r, ri) in asLines(grp.rules)" :key="ri" class="item-rule">| {{ r }}</div>
+                      </div>
+                    </template>
+                    <template v-else>
+                      <div class="item-type-sig">:: {{ formatDisplay(item.display.type) }}</div>
+                      <div v-if="hasClauseVal(item.display.measure)" class="item-clause">measure {{ formatLines(item.display.measure) }}</div>
+                      <div v-if="hasClauseVal(item.display.relation)" class="item-clause">relation {{ formatLines(item.display.relation) }}</div>
+                      <div v-if="hasClauseVal(item.display.wf)" class="item-clause">wf {{ formatLines(item.display.wf) }}</div>
+                      <div v-if="hasClauseVal(item.display.descent)" class="item-clause">descent {{ formatLines(item.display.descent) }}</div>
+                      <div v-if="item.display.size_change" class="item-clause">size_change</div>
+                      <div v-for="(r, ri) in asLines(item.display.rules)" :key="ri" class="item-rule">| {{ r }}</div>
+                    </template>
+                  </template>
+                  <template v-else-if="item.ty === 'def.pred'">
                     <div class="item-type-sig">:: {{ formatDisplay(item.display.type) }}</div>
+                    <div v-for="(r, ri) in asLines(item.display.rules)" :key="ri" class="item-rule">| {{ r }}</div>
+                  </template>
+                  <template v-else-if="item.ty === 'type.ind'">
+                    <template v-if="item.display.groups && item.display.groups.length">
+                      <div v-for="(grp, gi) in item.display.groups" :key="gi" class="item-subblock">
+                        <div class="item-type-sig"><b>{{ gi === 0 ? 'datatype' : 'and' }}</b> {{ formatDisplay(grp.type) }}</div>
+                        <div v-for="(c, ci) in asLines(grp.constrs)" :key="ci" class="item-rule">| {{ c }}</div>
+                      </div>
+                    </template>
+                    <template v-else>
+                      <div class="item-type-sig">{{ formatDisplay(item.display.type) }}</div>
+                      <div v-for="(c, ci) in asLines(item.display.constrs)" :key="ci" class="item-rule">| {{ c }}</div>
+                    </template>
+                  </template>
+                  <template v-else-if="item.ty === 'type.ax'">
+                    <div class="item-type-sig">{{ formatDisplay(item.display.type) }}</div>
                   </template>
                   <template v-else-if="item.ty === 'type.abbrev'">
-                    <div class="item-type-sig">= {{ formatDisplay(item.display.def) }}</div>
+                    <div class="item-type-sig">
+                      <span v-if="item.args && item.args.length">{{ item.args.map(a => "'" + a).join(' ') }} </span>
+                      = {{ formatDisplay(item.display.def) }}
+                    </div>
                   </template>
                   <template v-else-if="item.ty === 'type.quot'">
                     <div class="item-prop-text">
                       ({{ item.abs }}, {{ item.rep }}) {{ formatDisplay(item.display.rel) }}
                     </div>
+                    <div v-if="item.display.domain" class="item-clause">
+                      domain={{ formatDisplay(item.display.domain) }}
+                    </div>
+                  </template>
+                  <template v-else-if="item.ty === 'class'">
+                    <div class="item-prop-text">= {{ item.display.body || '(marker class)' }}</div>
                   </template>
                 </div>
               </div>
               <!-- Edit form (inline) -->
               <div v-if="editing === index" class="edit-section">
                 <HeaderEdit v-if="item.ty === 'header'" :item="item" :ref="el => { if (el) edit_ref = el }"/>
-                <ConstantEdit v-else-if="item.ty === 'def.ax'" :item="item" :ref="el => { if (el) edit_ref = el }"/>
-                <DefinitionEdit v-else-if="item.ty === 'def'" :item="item" :ref="el => { if (el) edit_ref = el }"/>
-                <DatatypeEdit v-else-if="item.ty === 'type.ind'" :item="item" :ref="el => { if (el) edit_ref = el }"/>
+                <ConstantEdit v-else-if="item.ty === 'def.ax'" :item="item" :ext="item.ext" :ref="el => { if (el) edit_ref = el }"/>
+                <DefinitionEdit v-else-if="item.ty === 'def'" :item="item" :ext="item.ext" :attribute-options="attributesFor('def')" :ref="el => { if (el) edit_ref = el }"/>
+                <DatatypeEdit v-else-if="item.ty === 'type.ind'" :item="item" :ext="item.ext" :ref="el => { if (el) edit_ref = el }"/>
                 <TypeAbbrevEdit v-else-if="item.ty === 'type.abbrev'" :item="item" :ref="el => { if (el) edit_ref = el }"/>
-                <QuotientEdit v-else-if="item.ty === 'type.quot'" :item="item" :ref="el => { if (el) edit_ref = el }"/>
-                <InductiveEdit v-else-if="item.ty === 'def.ind' || item.ty === 'def.pred'" :item="item" :ref="el => { if (el) edit_ref = el }"/>
-                <TheoremEdit v-else-if="item.ty === 'thm' || item.ty === 'thm.ax'" :item="item" :ref="el => { if (el) edit_ref = el }"/>
-                <AxTypeEdit v-else-if="item.ty === 'type.ax'" :item="item" :ref="el => { if (el) edit_ref = el }"/>
+                <QuotientEdit v-else-if="item.ty === 'type.quot'" :item="item" :ext="item.ext" :ref="el => { if (el) edit_ref = el }"/>
+                <ClassEdit v-else-if="item.ty === 'class'" :item="item" :ext="item.ext" :ref="el => { if (el) edit_ref = el }"/>
+                <FunEdit v-else-if="item.ty === 'def.ind'" :item="item" :ext="item.ext" :fun-clauses="item_schema.fun_clauses" :ref="el => { if (el) edit_ref = el }"/>
+                <InductiveEdit v-else-if="item.ty === 'def.pred'" :item="item" :ext="item.ext" :ref="el => { if (el) edit_ref = el }"/>
+                <TheoremEdit v-else-if="item.ty === 'thm' || item.ty === 'thm.ax'" :item="item" :ext="item.ext" :attribute-options="attributesFor(item.ty)" :ref="el => { if (el) edit_ref = el }"/>
+                <AxTypeEdit v-else-if="item.ty === 'type.ax'" :item="item" :ext="item.ext" :ref="el => { if (el) edit_ref = el }"/>
                 <div class="edit-actions">
                   <button class="btn btn-sm btn-primary" @click="check_item(index)">Check</button>
                   <button class="btn btn-sm btn-success" @click="save_item(index)">Save</button>
@@ -226,14 +274,17 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import api from '../api'
+import { withTrust } from '../api/trust'
 import TheoremEdit from '../components/items/TheoremEdit.vue'
 import ConstantEdit from '../components/items/ConstantEdit.vue'
 import DefinitionEdit from '../components/items/DefinitionEdit.vue'
 import DatatypeEdit from '../components/items/DatatypeEdit.vue'
 import TypeAbbrevEdit from '../components/items/TypeAbbrevEdit.vue'
 import QuotientEdit from '../components/items/QuotientEdit.vue'
+import ClassEdit from '../components/items/ClassEdit.vue'
+import FunEdit from '../components/items/FunEdit.vue'
 import InductiveEdit from '../components/items/InductiveEdit.vue'
 import HeaderEdit from '../components/items/HeaderEdit.vue'
 import AxTypeEdit from '../components/items/AxTypeEdit.vue'
@@ -243,6 +294,7 @@ import FileSidebar from '../components/FileSidebar.vue'
 
 // ==================== State ====================
 const filelist = ref([])
+const item_schema = ref({ items: [], attributes: [], fun_clauses: [] })
 const filename = ref(null)
 const theory = ref(null)
 const loading = ref(false)
@@ -254,6 +306,9 @@ const editing = ref(-1)
 const proving = ref(-1)
 const proving_item = ref(null)
 const open_goals = ref([])
+
+const schemaItems = computed(() => item_schema.value.items || [])
+const attributesFor = (ty) => (item_schema.value.attributes || []).filter(a => (a.targets || []).includes(ty))
 
 const handle_set_context = (data) => {
   proof_history.value = data.history || []
@@ -278,6 +333,7 @@ const handle_query_cancel = () => {
   }
   query.value = undefined
 }
+
 const thm_status = ref({})
 const thm_errors = ref({})
 const validating = ref(false)
@@ -288,11 +344,11 @@ const meta_domains = ref('')
 const meta_description = ref('')
 
 // Proof context (right panel)
-const proof_ctxt = ref({})
 const proof_history = ref([])
 const proof_history_idx = ref(-1)
 
-let edit_ref = null  // set by function ref in template
+let edit_ref = null
+let proof_area_ref = null
 let toastTimer = null
 
 const toast = (msg) => {
@@ -303,11 +359,27 @@ const toast = (msg) => {
   }
 }
 
+const applyLoadedTheory = (data) => {
+  if (data.item_schema) item_schema.value = data.item_schema
+  ;(data.content || []).forEach(item => { item._from_disk = true })
+  theory.value = data
+  meta_imports.value = (data.imports || []).join('\n')
+  meta_domains.value = (data.domains || []).join(', ')
+  meta_description.value = data.description || ''
+  if (data.cached_statuses) {
+    thm_status.value = { ...data.cached_statuses }
+    thm_errors.value = { ...(data.cached_errors || {}) }
+  } else {
+    compute_thm_status()
+  }
+}
+
 // ==================== File operations ====================
 const load_files = async () => {
   try {
     const res = await api.post('/find-files')
     filelist.value = res.data.theories
+    if (res.data.item_schema) item_schema.value = res.data.item_schema
   } catch (e) {
     toast({ type: 'error', data: 'Failed to load file list' })
   }
@@ -323,12 +395,7 @@ const open_file = async (name) => {
   selected.value = -1
   try {
     const res = await api.post('/load-json-file', { filename: name, line_length: 80 })
-    res.data.content.forEach(item => { item._from_disk = true })
-    theory.value = res.data
-    meta_imports.value = (res.data.imports || []).join('\n')
-    meta_domains.value = (res.data.domains || []).join(', ')
-    meta_description.value = res.data.description || ''
-    compute_thm_status()
+    applyLoadedTheory(res.data)
   } catch (e) {
     toast({ type: 'error', data: 'Failed to load ' + name })
   } finally {
@@ -342,12 +409,7 @@ const reload_file = async () => {
   loading.value = true
   try {
     const res = await api.post('/load-json-file', { filename: name, line_length: 80 })
-    res.data.content.forEach(item => { item._from_disk = true })
-    theory.value = res.data
-    meta_imports.value = (res.data.imports || []).join('\n')
-    meta_domains.value = (res.data.domains || []).join(', ')
-    meta_description.value = res.data.description || ''
-    compute_thm_status()
+    applyLoadedTheory(res.data)
   } catch (e) {
     toast({ type: 'error', data: 'Failed to reload' })
   } finally {
@@ -412,21 +474,21 @@ const delete_file = async (name = null) => {
 }
 
 // ==================== Persist to disk ====================
+const TRANSIENT_KEYS = [
+  '_error', '_from_disk', 'display', 'edit', 'ext', 'error', 'fun_error', 'derived_count'
+]
+
+const stripTransient = (item) => {
+  const copy = { ...item }
+  for (const k of TRANSIENT_KEYS) delete copy[k]
+  return copy
+}
+
 const persist = async () => {
   if (!theory.value) return false
   saving.value = true
   try {
-    // Clean items: remove internal fields
-    const content = theory.value.content.map(item => {
-      const copy = { ...item }
-      delete copy._error
-      delete copy._from_disk
-      delete copy.display
-      delete copy.edit
-      delete copy.ext
-      delete copy.error
-      return copy
-    })
+    const content = theory.value.content.map(stripTransient)
     await api.post('/save-file', {
       filename: filename.value,
       content: {
@@ -462,16 +524,9 @@ const save_metadata = async () => {
 // ==================== Item operations ====================
 const add_item = (ty) => {
   if (!theory.value) return
-  const item = { ty, name: '' }
-  if (ty === 'thm' || ty === 'thm.ax') { item.vars = ''; item.prop = ''; item.attributes = [] }
-  else if (ty === 'def') { item.type = ''; item.prop = ''; item.attributes = [] }
-  else if (ty === 'def.ax') { item.type = '' }
-  else if (ty === 'type.ax') { item.args = [] }
-  else if (ty === 'type.ind') { item.type = ''; item.args = []; item.constrs = '' }
-  else if (ty === 'type.abbrev') { item.args = []; item.def = '' }
-  else if (ty === 'type.quot') { item.args = []; item.abs = ''; item.rep = ''; item.rel = '' }
-  else if (ty === 'def.ind' || ty === 'def.pred') { item.type = ''; item.rules = '' }
-  else if (ty === 'header') { item.depth = 0 }
+  const spec = schemaItems.value.find(s => s.ty === ty)
+  const defaults = spec && spec.defaults ? JSON.parse(JSON.stringify(spec.defaults)) : { name: '' }
+  const item = { ty, ...defaults }
 
   theory.value.content.push(item)
   const idx = theory.value.content.length - 1
@@ -526,6 +581,7 @@ const check_item = async (index) => {
   try {
     const req = { filename: filename.value, line_length: 80, item: data }
     if (is_existing) {
+      req.limit_index = index
       req.limit_ty = old_item.ty
       req.limit_name = old_item.name
     }
@@ -534,6 +590,7 @@ const check_item = async (index) => {
     if (result.error) {
       toast({ type: 'error', data: `${result.error.err_type}: ${result.error.err_str}` })
     } else {
+      if (result.ext !== undefined) old_item.ext = result.ext
       toast({ type: 'OK', data: 'Check passed' })
     }
   } catch (e) {
@@ -555,9 +612,9 @@ const save_item = async (index) => {
 
   saving.value = true
   try {
-    // 1. Validate via check-modify
     const req = { filename: filename.value, line_length: 80, item: data }
     if (is_existing) {
+      req.limit_index = index
       req.limit_ty = old_item.ty
       req.limit_name = old_item.name
     }
@@ -568,31 +625,14 @@ const save_item = async (index) => {
       return
     }
 
-    // 2. Update item in memory (keep steps for theorems)
     const steps = old_item.steps
-    // Only take core fields from check-modify result
-    const updated = { ty: result.ty, name: result.name }
-    if (result.vars !== undefined) updated.vars = result.vars
-    if (result.prop !== undefined) updated.prop = result.prop
-    if (result.type !== undefined) updated.type = result.type
-    if (result.attributes !== undefined) updated.attributes = result.attributes
-    if (result.args !== undefined) updated.args = result.args
-    if (result.constrs !== undefined) updated.constrs = result.constrs
-    if (result.rules !== undefined) updated.rules = result.rules
-    if (result.depth !== undefined) updated.depth = result.depth
-    if (result.overloaded !== undefined) updated.overloaded = result.overloaded
-    if (result.def !== undefined) updated.def = result.def
-    if (result.abs !== undefined) updated.abs = result.abs
-    if (result.rep !== undefined) updated.rep = result.rep
-    if (result.rel !== undefined) updated.rel = result.rel
-    if (steps) updated.steps = steps
+    const updated = stripTransient(result)
+    if (steps && !updated.steps) updated.steps = steps
     updated._from_disk = true
     theory.value.content[index] = updated
 
-    // 3. Persist to disk
     const ok = await persist()
     if (ok) {
-      // 4. Reload from disk to confirm
       await reload_file()
       editing.value = -1
       toast({ type: 'OK', data: `Saved "${updated.name}"` })
@@ -621,14 +661,14 @@ const toggle_prove = (index) => {
 
 const save_proof = async (index, steps) => {
   theory.value.content[index].steps = steps
-  console.log('[SAVE] save_proof called, index =', index, 'steps.length =', steps.length, 'content exists =', !!theory.value.content[index])
   const ok = await persist()
-  console.log('[SAVE] persist returned', ok)
   if (ok) {
     await reload_file()
-    // Re-validate so the theorem list status refreshes immediately
+    if (theory.value && theory.value.content[index]) {
+      proving_item.value = theory.value.content[index]
+    }
     try {
-      const resp = await api.post('/validate-theory', { filename: filename.value, force: false })
+      const resp = await api.post('/validate-theory', withTrust({ filename: filename.value, force: false }))
       thm_status.value = resp.data.statuses
       thm_errors.value = resp.data.errors || {}
     } catch (e) {
@@ -637,15 +677,16 @@ const save_proof = async (index, steps) => {
     toast({ type: 'OK', data: 'Proof saved' })
   }
 }
+
 const validate_all = async (force = false) => {
   if (!filename.value) return
   validating.value = true
   try {
-    const resp = await api.post('/validate-theory', { filename: filename.value, force })
+    const resp = await api.post('/validate-theory', withTrust({ filename: filename.value, force }))
     thm_status.value = resp.data.statuses
     thm_errors.value = resp.data.errors || {}
     const d = resp.data
-    let msg = `Valid: ${d.valid} | Axiom: ${d.axiom} | Unproved: ${d.unproved} | Failed: ${d.failed} | Total: ${d.total}`
+    const msg = `Valid: ${d.valid} | Axiom: ${d.axiom} | Unproved: ${d.unproved} | Failed: ${d.failed} | Total: ${d.total}`
     toast({ type: d.failed ? 'error' : 'OK', data: msg })
   } catch (e) {
     toast({ type: 'error', data: 'Validation failed' })
@@ -656,14 +697,12 @@ const validate_all = async (force = false) => {
 
 // ==================== Helpers ====================
 const compute_thm_status = async () => {
-  // Try to load cached status from backend
   try {
     const resp = await fetch('/api/theory-status')
     if (resp.ok) {
       const cached = await resp.json()
       if (Object.keys(cached).length > 0) {
         thm_status.value = cached
-        // Fill in missing items
         for (const item of theory.value.content) {
           if (!(item.name in thm_status.value)) {
             thm_status.value[item.name] = item.ty === 'thm.ax' ? 'AXIOM' : 'UNPROVED'
@@ -674,7 +713,6 @@ const compute_thm_status = async () => {
     }
   } catch (e) {}
 
-  // No cache, show defaults
   thm_status.value = {}
   if (!theory.value) return
   for (const item of theory.value.content) {
@@ -682,12 +720,10 @@ const compute_thm_status = async () => {
   }
 }
 
-const typeLabel = (ty) => ({
-  'header': 'header', 'type.ax': 'type', 'type.ind': 'datatype',
-  'type.abbrev': 'typeabbrev', 'type.quot': 'quotient',
-  'def.ax': 'constant', 'def': 'definition', 'def.ind': 'fun',
-  'def.pred': 'inductive', 'thm.ax': 'axiom', 'thm': 'theorem'
-}[ty] || ty)
+const typeLabel = (ty) => {
+  const spec = schemaItems.value.find(s => s.ty === ty)
+  return spec ? spec.keyword : ty
+}
 
 const statusIcon = (s) => ({
   'VALID': '✓', 'STEP_FAILED': '✗', 'DEP_FAILED': '⚠',
@@ -696,9 +732,6 @@ const statusIcon = (s) => ({
 
 const formatHistory = (h) => {
   if (h === undefined || h === null) return ''
-  // Stable-ID pipeline: the backend builds a display summary
-  // (method + args, e.g. 'rule conjI', 'cut A & B'); append the
-  // fact/goal references, e.g. 'rule conjI from #1 #2 goal=3'.
   if (h.display) {
     let s = h.display
     if (h.facts && h.facts.length) s += ' from #' + h.facts.join(' #')
@@ -711,17 +744,10 @@ const formatHistory = (h) => {
     }
     return String(h.step_output)
   }
-  // New stable-ID pipeline: history entries carry method_name/goal/facts.
   let s = h.method_name || ''
   if (h.goal !== undefined && h.goal !== null) s += ' goal=' + h.goal
   if (h.facts && h.facts.length) s += ' facts=[' + h.facts.join(',') + ']'
   return s
-}
-
-const formatType = (T) => {
-  if (typeof T === 'string') return T
-  if (Array.isArray(T)) return T.map(item => item.text || String(item)).join('')
-  return String(T)
 }
 
 const formatDisplay = (d) => {
@@ -732,8 +758,41 @@ const formatDisplay = (d) => {
   return ''
 }
 
-// Reference to ProofArea for navigating history
-let proof_area_ref = null
+const asLines = (d) => {
+  if (!d) return []
+  if (typeof d === 'string') return d.split('\n').filter(Boolean)
+  if (Array.isArray(d)) {
+    const out = []
+    let cur = ''
+    for (const node of d) {
+      if (Array.isArray(node)) {
+        out.push(formatDisplay(node))
+      } else if (typeof node === 'string') {
+        for (const line of node.split('\n')) {
+          if (line.trim()) out.push(line)
+        }
+      } else if (node && node.text !== undefined) {
+        if (node.text === '\n') {
+          if (cur.trim()) out.push(cur)
+          cur = ''
+        } else {
+          cur += node.text
+        }
+      }
+    }
+    if (cur.trim()) out.push(cur)
+    return out
+  }
+  return []
+}
+
+const hasClauseVal = (v) => {
+  if (!v) return false
+  if (Array.isArray(v)) return v.length > 0 && asLines(v).length > 0
+  return String(v).trim().length > 0
+}
+
+const formatLines = (v) => asLines(v).join(', ')
 
 const proof_goto_step = (step_idx) => {
   if (proof_area_ref && typeof proof_area_ref.gotoStep === 'function') {
@@ -741,7 +800,6 @@ const proof_goto_step = (step_idx) => {
   }
 }
 
-// ==================== Init ====================
 onMounted(() => { load_files() })
 </script>
 
@@ -762,10 +820,6 @@ onMounted(() => { load_files() })
 .open-goal-item { font-family: Consolas, monospace; font-size: 12px; color: #333; padding: 1px 0; }
 .open-goal-sid { color: #c0392b; font-weight: 600; margin-right: 4px; }
 .open-goal-prop { color: #444; }
-.file-select { width: auto; min-width: 120px; cursor: pointer; }
-.file-item { padding: 6px 10px; cursor: pointer; border-radius: 4px; margin-bottom: 2px; font-size: 14px; }
-.file-item:hover { background: #e9ecef; }
-.file-item.active { background: #007bff; color: white; }
 .empty-state, .loading-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: #6c757d; }
 .spinner { width: 36px; height: 36px; border: 4px solid #f3f3f3; border-top: 4px solid #007bff; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 10px; }
 @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
@@ -789,6 +843,8 @@ onMounted(() => { load_files() })
 .item-idx { color: #aaa; font-size: 11px; width: 20px; text-align: right; flex-shrink: 0; }
 .item-type { font-size: 11px; color: #006000; min-width: 65px; flex-shrink: 0; text-transform: uppercase; letter-spacing: 0.3px; }
 .item-name { font-family: Consolas, monospace; font-size: 13px; font-weight: 600; color: #1a1a1a; flex-shrink: 0; }
+.item-badge { font-size: 10px; background: #e9ecef; color: #495057; padding: 1px 6px; border-radius: 3px; font-family: Consolas, monospace; }
+.item-badge-warn { background: #fff3cd; color: #856404; }
 .item-status { font-size: 14px; flex-shrink: 0; }
 .item-actions { display: flex; gap: 3px; margin-left: auto; flex-shrink: 0; }
 .item-actions .btn { padding: 1px 7px; font-size: 11px; }
@@ -796,6 +852,10 @@ onMounted(() => { load_files() })
 .item-content .item-fixes { color: #888; font-size: 12px; }
 .item-content .item-prop-text { color: #333; }
 .item-content .item-type-sig { color: #555; }
+.item-content .item-attrs { color: #6c757d; font-size: 11px; }
+.item-content .item-clause { color: #0c5460; font-size: 12px; margin-left: 8px; }
+.item-content .item-rule { color: #333; font-size: 12px; margin-left: 8px; }
+.item-subblock { margin-top: 2px; }
 .item-header-row { background: #f5f0ff; border-left: 3px solid #6610f2; padding: 8px 10px !important; }
 .item-header-text { font-weight: 700; font-size: 14px; color: #333; flex: 1; }
 
@@ -811,9 +871,6 @@ onMounted(() => { load_files() })
 .edit-section { margin: 8px 0; padding: 12px; background: #f9f9f9; border: 1px solid #ddd; border-radius: 4px; }
 .edit-actions { margin-top: 8px; display: flex; gap: 6px; }
 
-/* Proof section */
-.proof-section { margin: 8px 0; padding: 12px; background: #fff; border: 1px solid #28a745; border-radius: 4px; }
-
 /* Toast */
 .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 2000; display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.2); font-size: 14px; max-width: 600px; min-width: 280px; }
 .toast-ok { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
@@ -826,13 +883,6 @@ onMounted(() => { load_files() })
 @keyframes toast-in { from { opacity: 0; transform: translateX(-50%) translateY(-20px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
 @keyframes toast-out { from { opacity: 1; } to { opacity: 0; transform: translateX(-50%) translateY(-20px); } }
 
-/* Right panel */
-
-.panel-section { margin-bottom: 15px; }
-.ctxt-var { padding: 2px 0; font-size: 13px; }
-.ctxt-name { font-family: Consolas, monospace; font-weight: bold; }
-.ctxt-type { font-family: Consolas, monospace; color: #555; }
-.ctxt-empty { color: #999; font-size: 13px; font-style: italic; }
 .history-item { padding: 3px 6px; font-size: 12px; cursor: pointer; border-radius: 3px; display: flex; gap: 6px; }
 .history-item:hover { background: #e9ecef; }
 .history-selected { background: #cce5ff !important; }
@@ -842,6 +892,5 @@ onMounted(() => { load_files() })
 .modal-content { background: #fff; border-radius: 8px; padding: 16px; min-width: 360px; max-width: 560px; box-shadow: 0 4px 16px rgba(0,0,0,0.3); }
 .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .modal-title { margin: 0; font-size: 15px; }
-.modal-body { font-size: 14px; }
 .btn-close { background: none; border: none; font-size: 16px; cursor: pointer; }
 </style>

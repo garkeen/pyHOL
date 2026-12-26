@@ -432,7 +432,7 @@ _BACKWARD_METHODS = {
     'vcg',
 }
 _FORWARD_METHODS = {
-    'forward', 'rewrite', 'inst',
+    'forward', 'rewrite', 'inst', 'eq_apply', 'eq_abs',
 }
 
 

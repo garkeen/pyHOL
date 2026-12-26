@@ -82,6 +82,8 @@ def inject_program_metadata(filename):
     while still allowing the program IDE to load and prove them
     through the regular theory-cache APIs.
     """
+    if not theory_cache:
+        load_metadata()
     path = os.path.join(program_dir(), filename + '.pyhol')
     if os.path.exists(path) and filename not in theory_cache:
         data = load_pyhol_header(filename)

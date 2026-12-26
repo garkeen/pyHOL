@@ -6,12 +6,14 @@
         @input="handle_input($event)"
         @keydown="replace_unicode($event)"
         :value="displayValue"
+        :placeholder="placeholder"
         ref="input"/>
     <textarea v-else
         spellcheck="false" class="form-element form-textarea"
         @input="handle_input($event)"
         @keydown="replace_unicode($event)"
         :value="displayValue"
+        :placeholder="placeholder"
         :rows="rows"
         ref="input"/>
   </span>
@@ -32,6 +34,10 @@ const props = defineProps({
   modelValue: {
     default: '',
     type: [String, Array]
+  },
+  placeholder: {
+    default: '',
+    type: String
   }
 })
 

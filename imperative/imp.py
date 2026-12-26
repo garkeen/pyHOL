@@ -262,6 +262,8 @@ from syntax import pprint as _pprint
 @register_method('vcg')
 class vcg_method(Method):
     """VCG method: applies vcg_tactic to decompose a Valid goal into VCs."""
+    is_auto = True
+    description = 'Hoare logic VC generation'
     def __init__(self):
         self.sig = []
         self.limit = 'while_rule'

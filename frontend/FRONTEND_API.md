@@ -12,12 +12,13 @@
 
 | API 路由 | 方法 | 功能 | 前端调用位置 |
 |----------|------|------|-------------|
-| `/api/find-files` | POST | 理论文件列表（依赖拓扑序） | `Editor.load_files()` |
-| `/api/load-json-file` | POST | 加载理论内容（`export_web` 条目） | `Editor.open_file()/reload_file()`、`ProgramIDE.prove_vc()/save_proof()` |
+| `/api/item-schema` | GET/POST | 返回全部 `.pyhol` 条目元数据、属性与 `fun` 子句声明 | `Editor.load_files()` / fallback |
+| `/api/find-files` | POST | 理论文件列表（依赖拓扑序）与 `item_schema` | `Editor.load_files()` |
+| `/api/load-json-file` | POST | 加载理论源码条目（`export_web`）+ `item_schema` + 缓存状态 | `Editor.open_file()/reload_file()`、`ProgramIDE.prove_vc()/save_proof()` |
 | `/api/save-file` | POST | 导出 `.pyhol` 并写盘 | `Editor.persist()`、`ProgramIDE.save_proof()` |
-| `/api/rename-file` | POST | 重命名理论/程序文件 | `Editor.rename_file()`、`ProgramIDE.rename_file()` |
-| `/api/remove-file` | PUT | 删除文件 | `Editor.delete_file()`、`ProgramIDE.delete_file()` |
-| `/api/check-modify` | POST | 校验单个条目 | `Editor.check_item()/save_item()` |
+| `/api/rename-file` | POST | 重命名理论/程序文件（`.imp` 连带 `.pyhol`/`.cache`） | `Editor.rename_file()`、`ProgramIDE.rename_file()` |
+| `/api/remove-file` | PUT | 删除文件（`.imp` 连带 `.pyhol`/`.cache`） | `Editor.delete_file()`、`ProgramIDE.delete_file()` |
+| `/api/check-modify` | POST | 按源码位置校验单个条目（支持 `fun` 终结性/`groups`） | `Editor.check_item()/save_item()` |
 | `/api/validate-theory` | POST | 验证文件内全部定理 | `Editor.validate_all()`、`ProgramIDE.save_proof()` |
 | `/api/theorem-search` | POST | 按名称子串搜索定理（≤30 条） | `ProofArea.search_theorems()` |
 | `/api/theory-status` | GET | 全部定理状态缓存 | `Editor.compute_thm_status()` |
@@ -39,8 +40,9 @@
 | API 路由 | 方法 | 功能 |
 |----------|------|------|
 | `/api/imp-list` | POST | 列出 `imperative/programs/*.imp` |
-| `/api/imp-load` | POST | 解析 `.imp` 为结构化 `programs` |
-| `/api/imp-compile` | POST | 保存并编译，生成 ``<name>.pyhol`` 与 VC 列表 |
+| `/api/imp-load` | POST | 解析 `.imp` 为结构化 `programs`，若存在 `<name>.pyhol` 并返回 `vcs` 与状态 |
+| `/api/imp-save` | POST | 校验并保存 `.imp` 源码（不触发编译验证） |
+| `/api/imp-compile` | POST | 保存并编译，生成 `<name>.pyhol` 与 VC 列表，刷新元数据缓存 |
 
 > `.imp` 程序与自动生成的 `.pyhol` 都住在 `imperative/programs/`，**不**进 `library/`、不进主 IDE 文件列表。
 
@@ -55,13 +57,23 @@
 
 ## API 详细规范
 
-### 1. `/api/find-files` (POST)
+### 1. `/api/find-files` (POST) 与 `/api/item-schema` (GET/POST)
 
 **输入**：`{}`
 
-**返回**：`{ "theories": ["logic_base", "logic", "set", "nat", ...] }`
+**`/api/find-files` 返回**：
+```json
+{
+    "theories": ["logic_base", "logic", "set", "nat", "..."],
+    "item_schema": {
+        "items": [ { "ty": "thm", "keyword": "theorem", "label": "Theorem", "divider_before": false, "defaults": {} } ],
+        "attributes": [ { "name": "hint_backward", "label": "Backward", "targets": ["thm", "thm.ax"], "title": "..." } ],
+        "fun_clauses": ["measure", "relation", "wf", "descent", "size_change"]
+    }
+}
+```
 
-`basic.load_metadata()` 扫描 `library/` 全部 `.pyhol` 后按 `order` 排序；只含手写理论库。
+`/api/item-schema` 直接返回同一 `item_schema` 对象；`basic.load_metadata()` 扫描 `library/` 全部 `.pyhol` 后按 `order` 排序；只含手写理论库。
 
 ---
 
@@ -76,6 +88,9 @@
     "imports": ["logic"],
     "domains": [],
     "description": "...",
+    "item_schema": { "items": [...], "attributes": [...], "fun_clauses": [...] },
+    "cached_statuses": { "conj_comm": "VALID" },
+    "cached_errors": {},
     "content": [
         {
             "ty": "type.abbrev", "name": "set", "args": ["a"], "def": "'a => bool",
@@ -93,8 +108,11 @@
 }
 ```
 
+- 读取 `basic.load_pyhol_data(filename)` 的**原始源码条目**（不把 `fun`/`datatype` 的 `fungen`/`datgen` 展开物混入 `content`，
+  以免写回破坏 `.pyhol` 源文件），同时把派生定理/公理的渲染附在对应源条目的 `ext` 中。
 - 每个条目的 `export_web()` 形状（`core/items.py::Item.export_web`）= `export_json()` + `display` + `edit` + `ext`
-  （`ext` 为 `printer.print_extensions(get_extension())`）。
+  （`ext` 为 `printer.print_extensions(get_extension())`，或经 `_safe_export_web` 容错与派生合并）。
+- `cached_statuses` / `cached_errors` 来自 `.cache/<name>.json` 与内存态 `basic.statuses`，加载即显示状态图标而不阻塞全量重放。
 - 条目 JSON 形状由条目类决定，前端必须按 `ty` 分发（见下方「条目类型」）。
 - `display`/`edit` 里的 `prop`/`def` 等字段在超出行宽时是**字符串列表**（`[pprint.N(...)]`），
   不是可回灌的证明输入。后端 `ide_v2._load_theory` 会优先从理论缓存取解析后的 `prop`，避免把显示文本当输入。
@@ -130,15 +148,15 @@
 
 ### 6. `/api/check-modify` (POST)
 
-**输入**：`{ filename, line_length?, limit_ty?, limit_name?, item }`。
-已有条目传 `limit_ty`/`limit_name` 以在正确上下文里检查；新条目省略。
+**输入**：`{ filename, line_length?, limit_index?, limit_ty?, limit_name?, item }`。
+已有条目优先传 `limit_index`（源码下标，兼容同名/展开后的 `fun` 与 `datatype`），兼容 `limit_ty`/`limit_name`；新条目省略。
 
 **返回**：`{ "item": { ... } }`；`item.error` 存在即失败：
 ```json
 { "error": { "err_type": "ItemException", "err_str": "...", "trace": "..." } }
 ```
 
-`core/items.py::parse_edit(item)` 按 `item.ty` 建条目并 `parse`；前端新增条目必须先给出该 `ty` 需要的字段。
+`core/items.py::parse_edit(item)` 按 `item.ty` 建条目并 `parse`，对带终止性子句或互递归块的 `def.ind` 会继续运行 `fungen.expand_item` 校验；前端新增条目必须先给出该 `ty` 需要的字段。
 
 ---
 
@@ -194,6 +212,13 @@
         "method_sig": { "rule": ["theorem"], "cut": ["cut_goal"] },
         "method_list_params": { "intro": ["names"], "elim": ["names"] },
         "method_direction": { "rule": "backward", "forward": "forward", "cut": "direct" },
+        "method_meta": {
+            "rule": { "sig": ["theorem"], "list_params": [], "directions": ["backward"],
+                      "params": [{ "name": "theorem", "kind": "theorem", "optional": false, "placeholder": "..." }],
+                      "inst_params": true, "is_auto": false, "description": "..." }
+        },
+        "trust": ["nat_eval", "..."],
+        "known_oracles": ["nat_eval", "..."],
         "open_goals": [ { "sid": 0, "prop": "A ⟶ A" } ]
     },
     "history": [ { "method_name": "rule", "goal": 0, "facts": [], "display": "rule conjI" } ],
@@ -278,23 +303,31 @@
 
 **输入**：`{ name }`
 
-**返回**：`{ ok, theory, imports, programs: [ { name, vars: [[nm, ty]], pre, post, body } ] }`；
-失败 `{ "ok": false, "error": "..." }`。
+**返回**：`{ ok, theory, imports, programs: [ { name, vars: [[nm, ty]], pre, post, body } ], has_pyhol, vcs, program_statuses }`；
+若磁盘已有编译后的 `<name>.pyhol`，`vcs` 返回其中现存的 `_vc_*` 状态与 `proved` 标记；失败 `{ "ok": false, "error": "..." }`。
 
 ---
 
-### 16. `/api/imp-compile` (POST)
+### 16. `/api/imp-save` (POST)
+
+**输入**：`{ name, theory?, imports?, programs: [...] }`（结构化）或 `{ name, text }`（原文，兼容 `code`）。
+
+先经 `imp_compiler.parse_imp` 语法校验再写入 `<name>.imp`，不运行 VCG / SMT 编译。返回 `{ ok: true, name }` 或 `{ ok: false, error }`。
+
+---
+
+### 17. `/api/imp-compile` (POST)
 
 **输入**：`{ name, theory?, imports?, programs: [...] }`（结构化）或 `{ name, text }`（原文）。
 
 **返回**：`{ ok, name, num_vcs, vcs: [ { program, index, name, prop, smt, proved } ] }`；
 失败 `{ "ok": false, "error": "..." }`。
 
-生成 ``<name>.pyhol`` 到 `imperative/programs/`；`proved = smt or 已有手工证明`。
+生成 `<name>.pyhol` 到 `imperative/programs/` 并刷新 `basic.load_metadata()` 缓存；`proved = smt or 已有非 sorry 手工证明`（仅含 `sorry` 占位的 VC 视为未证，并在后续编译 `smt` 通过时被替换）。
 
 ---
 
-### 17. `/api/manual-list` (POST) / `/api/manual-load` (POST)
+### 18. `/api/manual-list` (POST) / `/api/manual-load` (POST)
 
 `manual-list` → `{ "files": [ { "name": "README", "title": "README" }, ... ] }`。
 `manual-load` 输入 `{ name }` → `{ ok, name, text }`。
@@ -365,13 +398,15 @@
 **选择模型**：`goal`（选中的缺口行下标，-1 表示无）+ `facts`（事实行下标数组）。
 - 双击 sorry 行 → 选为目标；双击普通行命题 → 选为事实。
 - 无目标 + 有事实 → 正向搜索；有目标 → 反向搜索。
-- **方法列表不再硬编码**：Manual 下拉与 Auto 按钮按 `state.method_direction` 分组，
-  候选来自 `state.method_sig`（后端已按 `limit` 过滤掉当前理论不可用的方法）。
+- **方法列表与参数表单均由 `state.method_meta` 驱动（无前端方法硬编码）**：
+  Manual 下拉按 `method_meta[name].directions` 分组，参数控件按 `method_meta[name].params`
+  渲染（`theorem` 自动补全、`list`、布尔、`text`、以及 `inst_params` 触发的 `param_*` 实例化输入框）；
+  Auto 按钮来自 `method_meta[name].is_auto`，`directions` 含 `'direct'` 的方法不依赖已选目标。
 
 ### components/proof/ProofLine.vue（证明行）
 
 - 双击命题 → 选事实；双击 sorry → 选目标。
-- 动词渲染：`assume` / `fix` / `have` / `show` / `cut` / `obtain` / `apply_prev` / `auto_close` / 方法名。
+- 动词渲染：`assume` / `fix`（渲染 `name :: type`）/ `have` / `show` / `cut` / `obtain` / `apply_prev` / `auto_close` / 方法名。
 - `rule: "intros"` 的机械框架行不渲染。
 
 ### components/proof/ProofQuery.vue（参数查询弹窗）
@@ -380,35 +415,38 @@
 
 ### items/*Edit.vue（条目编辑表单）
 
-| `item.ty` | 组件 | `getData()` 字段 |
+| `item.ty` | 组件 | `getData()` 核心字段 |
 |---|---|---|
 | `header` | `HeaderEdit.vue` | `depth`, `name` |
 | `type.ax` | `AxTypeEdit.vue` | `name`, `args` |
 | `type.abbrev` | `TypeAbbrevEdit.vue` | `name`, `args`, `def` |
-| `type.quot` | `QuotientEdit.vue` | `name`, `abs`, `rep`, `rel` |
-| `type.ind` | `DatatypeEdit.vue` | `name`, `args`, `constrs` |
-| `def.ax` | `ConstantEdit.vue` | `name`, `type` |
-| `def` | `DefinitionEdit.vue` | `name`, `type`, `prop` |
-| `def.ind` / `def.pred` | `InductiveEdit.vue` | `name`, `type`, `rules` |
-| `thm` / `thm.ax` | `TheoremEdit.vue` | `name`, `vars`, `prop`, `attributes` |
+| `type.quot` | `QuotientEdit.vue` | `name`, `abs`, `rep`, `rel`, `domain?` |
+| `type.ind` | `DatatypeEdit.vue` | 单型 `name`, `args`, `constrs` 或互递归 N 元组 `groups` |
+| `def.ax` | `ConstantEdit.vue` | `name`, `type`, `overloaded` |
+| `def` | `DefinitionEdit.vue` | `name`, `type`, `prop`, `attributes` |
+| `def.ind` | `FunEdit.vue` | 单函数 `name`, `type`, `rules`, `measure`, `relation`, `wf`, `descent`, `size_change` 或互递归 N 元组 `groups` |
+| `def.pred` | `InductiveEdit.vue` | `name`, `type`, `rules` |
+| `class` | `ClassEdit.vue` | `name`, `body` |
+| `thm` / `thm.ax` | `TheoremEdit.vue` | `name`, `vars`, `prop`, `attributes`（由 `item_schema.attributes` 过滤） |
 
 ---
 
 ## 项目类型 (item.ty)
 
-以 `core/items.py::item_table` 为准（11 种）：
+以 `core/items.py::item_table` 为准（12 种，经 `/api/item-schema` 统一下发）：
 
 | ty | `.pyhol` 关键字 | 说明 |
 |----|--------|------|
 | `header` | — | 章节标题 |
 | `type.ax` | `type` | 公理类型 |
 | `type.abbrev` | `typeabbrev` | 类型同义词（如 `typeabbrev set 'a = 'a => bool`） |
-| `type.quot` | `quotient` | 商类型（如 `quotient real (mk_real, dest_real) treal_eq`） |
-| `type.ind` | `datatype` | 归纳数据类型 |
-| `def.ax` | `constant` | 常量声明 |
-| `def` | `definition` | 定义 |
-| `def.ind` | `fun` | 归纳定义（递归函数） |
+| `type.quot` | `quotient` | 商类型（如 `quotient real (mk_real, dest_real) treal_eq [domain=...]`） |
+| `type.ind` | `datatype` | 归纳数据类型（含 `datatype ... and ...` 互递归族） |
+| `def.ax` | `constant` | 常量声明（支持 `overloaded`） |
+| `def` | `definition` | 定义（支持 `attributes`） |
+| `def.ind` | `fun` | 归纳定义（递归函数，含 `and` 互递归与 `measure`/`relation`/`wf`/`descent`/`size_change`） |
 | `def.pred` | `inductive` | 归纳谓词 |
+| `class` | `class` | 类型类（如 `class preorder = ...`） |
 | `thm` | `theorem` | 定理 |
 | `thm.ax` | `axiom` | 公理 |
 
