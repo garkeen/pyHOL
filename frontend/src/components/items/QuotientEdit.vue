@@ -1,51 +1,49 @@
 <template>
-  <form>
-    <div class="qrow">
-      <label class="keyword">quotient</label>
-      <input class="form-control form-control-sm d-inline-block ms-2" style="width:140px"
-             v-model="local.name" placeholder="new type name"/>
-      <span class="form-element">(</span>
-      <input class="form-control form-control-sm d-inline-block" style="width:120px"
-             v-model="local.abs" placeholder="abs"/>
-      <span class="form-element">,</span>
-      <input class="form-control form-control-sm d-inline-block" style="width:120px"
-             v-model="local.rep" placeholder="rep"/>
-      <span class="form-element">)</span>
+  <form class="ph-edit-form" @submit.prevent>
+    <div class="ph-edit-grid-3">
+      <div class="ph-field">
+        <label class="ph-field-label"><span class="ph-kw-tag">quotient</span> Name</label>
+        <input class="ph-input" v-model="local.name" placeholder="new type name" spellcheck="false" />
+      </div>
+      <div class="ph-field">
+        <label class="ph-field-label"><code>abs</code></label>
+        <input class="ph-input" v-model="local.abs" placeholder="abs" spellcheck="false" />
+      </div>
+      <div class="ph-field">
+        <label class="ph-field-label"><code>rep</code></label>
+        <input class="ph-input" v-model="local.rep" placeholder="rep" spellcheck="false" />
+      </div>
     </div>
-    <div class="qrow">
-      <label class="keyword">relation</label>
-      <ExpressionEdit v-model="local.rel" min-width="260" single-line/>
+
+    <div class="ph-field">
+      <label class="ph-field-label"><span class="ph-kw-tag">relation</span> Equivalence Relation</label>
+      <ExpressionEdit v-model="local.rel" block single-line />
     </div>
-    <div class="qrow">
-      <label class="keyword">domain</label>
-      <ExpressionEdit v-model="local.domain" min-width="260" single-line/>
-      <span class="hint ms-2">(optional predicate <code>A ⇒ bool</code> for partial quotient)</span>
+
+    <div class="ph-field">
+      <label class="ph-field-label"><span class="ph-kw-tag">domain</span> Optional Partial Predicate</label>
+      <ExpressionEdit v-model="local.domain" block single-line />
     </div>
-    <div class="hint">
-      Relation must have type <code>A ⇒ A ⇒ bool</code>; its type variables fix the arity.
-      Annotate it when the type is not inferable, e.g.
-      <code>(equals :: 'a ⇒ 'a ⇒ bool)</code> — the parentheses are required.
+
+    <div class="ph-hint-box">
+      Relation must have type <code>A ⇒ A ⇒ bool</code>; annotate when needed, e.g. <code>(equals :: 'a ⇒ 'a ⇒ bool)</code>.
+      <span v-if="props.item.type"> Type: <code>{{ props.item.type }}</code></span>
     </div>
-    <div v-if="props.item.type" class="hint">Type: {{ props.item.type }}</div>
-    <pre class="ext-output" v-if="ext">{{ formatExt(ext) }}</pre>
+
+    <ExtPreview :ext="ext" />
   </form>
 </template>
 
 <script setup>
 import { reactive } from 'vue'
+import { toStr } from '../../utils/itemEdit'
 import ExpressionEdit from '../util/ExpressionEdit.vue'
+import ExtPreview from './ExtPreview.vue'
 
 const props = defineProps({
   item: { type: Object, required: true },
   ext: { type: [String, Array], default: '' }
 })
-
-const toStr = (v) => {
-  if (typeof v === 'string') return v
-  if (Array.isArray(v)) return v.map(item => (item && item.text) ? item.text : String(item)).join(' ')
-  if (v == null) return ''
-  return String(v)
-}
 
 const local = reactive({
   name: toStr(props.item.name),
@@ -55,30 +53,11 @@ const local = reactive({
   domain: toStr(props.item.domain)
 })
 
-const formatExt = (v) => Array.isArray(v) ? v.join('\n') : String(v)
-
 defineExpose({
   getData: () => {
-    const out = {
-      ty: 'type.quot',
-      name: local.name,
-      abs: local.abs,
-      rep: local.rep,
-      rel: local.rel
-    }
-    if (local.domain && local.domain.trim()) {
-      out.domain = local.domain.trim()
-    }
+    const out = { ty: 'type.quot', name: local.name, abs: local.abs, rep: local.rep, rel: local.rel }
+    if (local.domain && local.domain.trim()) out.domain = local.domain.trim()
     return out
   }
 })
 </script>
-
-<style scoped>
-.keyword { font-weight: bold; color: #006000; margin-right: 5px; }
-.form-element { margin: 0 4px; font-family: Consolas, monospace; }
-.qrow { display: flex; align-items: center; gap: 2px; margin-bottom: 6px; flex-wrap: wrap; }
-.hint { font-size: 11px; color: #888; margin-top: 4px; }
-code { font-family: Consolas, monospace; }
-.ext-output { margin-top: 6px; padding: 6px; background: #f5f5f5; border: 1px solid #ddd; font-size: 12px; font-family: Consolas, monospace; }
-</style>
