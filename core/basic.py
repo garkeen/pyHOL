@@ -268,6 +268,8 @@ def source_hash(filename):
 
 def load_metadata():
     """Load metadata for all theory files across all library directories."""
+    global _load_marker
+    _load_marker = None
     theory_cache.clear()
     for d in _lib_dirs():
         if not os.path.isdir(d):
@@ -495,9 +497,7 @@ def load_theory_cache(filename):
             from core import datgen
             from kernel import theory
             for name in datgen.SIZE_LESS_DEPS:
-                try:
-                    theory.get_theorem(name)
-                except Exception:
+                if not theory.thy.has_theorem(name):
                     return False
             return True
 
@@ -643,7 +643,8 @@ def load_theory(filename: str, *, limit=None):
     key = (filename, limit)
     if (_load_marker is not None and _load_marker[1] == key
             and _load_marker[0] is theory.thy
-            and _load_marker[2] == theory.thy.version):
+            and _load_marker[2] == theory.thy.version
+            and 'content' in theory_cache.get(filename, {})):
         return None
 
     load_theory_cache(filename)

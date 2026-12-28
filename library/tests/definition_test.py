@@ -63,7 +63,7 @@ class DefinitionFirstTest(unittest.TestCase):
         basic.load_theory('nat')
         self.assertIsNotNone(theory.get_theorem('nat_divide_def'))
         self.assertIsNotNone(theory.get_theorem('nat_modulus_def'))
-        self.assertIsNone(_item('nat', 'division_0').steps)
+        self.assertTrue(_item('nat', 'division_0').steps)
 
     def testSetCardinalityDefined(self):
         basic.load_theory('set')

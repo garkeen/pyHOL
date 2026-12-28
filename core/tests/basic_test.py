@@ -91,6 +91,15 @@ class BasicTest(unittest.TestCase):
     def testLoadTheoryWithLimitFail(self):
         self.assertRaises(TheoryException, basic.load_theory, 'logic_base', limit=('thm.ax', 'conj'))
 
+    def testLoadMetadataResetsLoadMarker(self):
+        """Calling load_metadata after load_theory must reload content on next load_theory."""
+        basic.load_theory('logic_base')
+        self.assertIn('content', basic.theory_cache['logic_base'])
+        basic.load_metadata()
+        self.assertNotIn('content', basic.theory_cache['logic_base'])
+        basic.load_theory('logic_base')
+        self.assertIn('content', basic.theory_cache['logic_base'])
+
     def testDuplicateDeclarationRejected(self):
         basic.load_theory('logic_base')
         const_item = next(i for i in basic.theory_cache['logic_base']['content']

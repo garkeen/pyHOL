@@ -740,16 +740,31 @@ class FunGenTest(unittest.TestCase):
         self.assertEqual(measures[0].kind, 'nat')
 
 
-    def test_calls_under_closed_binder(self):
-        """A call under a binder is found when its arguments are closed."""
+    def test_calls_under_binder(self):
+        """Calls under binders record bound variables and mark direct calls."""
         ty = TFun(NatType, NatType)
         with context.fresh_context(defs={'g': ty}):
             closed = context.parse_term('%u::nat. g 0')
             open_ = context.parse_term('%u::nat. g u')
-        calls = fungen._calls(closed, Const('g', ty), 1)
-        self.assertEqual(len(calls), 1)
-        with self.assertRaises(fungen.FunGenError):
-            fungen._calls(open_, Const('g', ty), 1)
+        calls_closed = fungen._calls(closed, Const('g', ty), 1)
+        self.assertEqual(len(calls_closed), 1)
+        self.assertEqual(calls_closed[0].binders, ())
+        self.assertFalse(calls_closed[0].direct)
+        calls_open = fungen._calls(open_, Const('g', ty), 1)
+        self.assertEqual(len(calls_open), 1)
+        self.assertEqual(calls_open[0].binders, (('u', NatType),))
+        self.assertTrue(calls_open[0].direct)
+        # Expanding a recursive call under a binder without a measure clause
+        # is rejected explicitly.
+        with self.assertRaisesRegex(fungen.FunGenError, 'measure path'):
+            fungen._expand({
+                'name': 'gbind',
+                'type': 'nat => nat',
+                'rules': [
+                    {'prop': 'gbind 0 = 0'},
+                    {'prop': 'gbind (Suc n) = (if !u::nat. gbind u = 0 then 0 else 1)'},
+                ],
+            })
 
     def test_nonrecursive_no_pattern_fun_becomes_def(self):
         # A `fun` with no constructor pattern and no recursive call is just

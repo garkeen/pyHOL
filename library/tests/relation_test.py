@@ -17,7 +17,7 @@ from core.verify import validate_theory, COMPUTATION_ORACLES
 # The ported API: everything auto2's Partial_Equiv_Rel.thy uses, plus
 # per_union_iff, the set-membership characterisation the port builds on.
 API = (
-    ['sym_def', 'trans_def', 'part_equiv_def',
+    ['sym_def', 'trans_rel_def', 'part_equiv_def',
      'part_equiv_i', 'part_equiv_d1', 'part_equiv_d2',
      'per_union_def', 'per_union_iff',
      'per_union_mem_i1', 'per_union_mem_i2', 'per_union_mem_i3', 'per_union_mem_d',
