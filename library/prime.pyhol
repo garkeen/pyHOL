@@ -534,50 +534,50 @@ proof
     #[11] coprime m 1
   ← rule coprime_1 goal=11
     #[12] coprime m 1
-  ← intro n goal=2
-    #[13] _VAR n
-    #[14] coprime m (n ^ n) ⟷ coprime m n ∨ n = 0
-    #[15] coprime m (n ^ Suc n) ⟷ coprime m n ∨ Suc n = 0
+  ← intro n1 goal=2
+    #[13] _VAR n1
+    #[14] coprime m (n ^ n1) ⟷ coprime m n ∨ n1 = 0
+    #[15] coprime m (n ^ Suc n1) ⟷ coprime m n ∨ Suc n1 = 0
   ← rewrite nat_nat_power_def_2 sym=false goal=15
-    #[16] coprime m (n * n ^ n) ⟷ coprime m n ∨ Suc n = 0
+    #[16] coprime m (n * n ^ n1) ⟷ coprime m n ∨ Suc n1 = 0
   ← rewrite coprime_rmul sym=false goal=16
-    #[17] coprime m n ∧ coprime m (n ^ n) ⟷ coprime m n ∨ Suc n = 0
+    #[17] coprime m n ∧ coprime m (n ^ n1) ⟷ coprime m n ∨ Suc n1 = 0
   ← rewrite source=prev goal=17 facts=[14]
-    #[18] coprime m n ∧ (coprime m n ∨ n = 0) ⟷ coprime m n ∨ Suc n = 0
+    #[18] coprime m n ∧ (coprime m n ∨ n1 = 0) ⟷ coprime m n ∨ Suc n1 = 0
   ← rule iff_i goal=18
-    #[19] coprime m n ∧ (coprime m n ∨ n = 0) ⟶ coprime m n ∨ Suc n = 0
-    #[20] coprime m n ∨ Suc n = 0 ⟶ coprime m n ∧ (coprime m n ∨ n = 0)
+    #[19] coprime m n ∧ (coprime m n ∨ n1 = 0) ⟶ coprime m n ∨ Suc n1 = 0
+    #[20] coprime m n ∨ Suc n1 = 0 ⟶ coprime m n ∧ (coprime m n ∨ n1 = 0)
   ← intro goal=19
-    #[21] coprime m n ∧ (coprime m n ∨ n = 0)
-    #[22] coprime m n ∨ Suc n = 0
+    #[21] coprime m n ∧ (coprime m n ∨ n1 = 0)
+    #[22] coprime m n ∨ Suc n1 = 0
   ← rule disj_i1 goal=22
     #[23] coprime m n
   ← rule conj_d1 goal=23 facts=[21]
     #[24] coprime m n
   ← intro goal=20
-    #[25] coprime m n ∨ Suc n = 0
-    #[26] coprime m n ∧ (coprime m n ∨ n = 0)
+    #[25] coprime m n ∨ Suc n1 = 0
+    #[26] coprime m n ∧ (coprime m n ∨ n1 = 0)
   ← rule disj_e goal=26 facts=[25]
-    #[27] coprime m n ⟶ coprime m n ∧ (coprime m n ∨ n = 0)
-    #[28] Suc n = 0 ⟶ coprime m n ∧ (coprime m n ∨ n = 0)
+    #[27] coprime m n ⟶ coprime m n ∧ (coprime m n ∨ n1 = 0)
+    #[28] Suc n1 = 0 ⟶ coprime m n ∧ (coprime m n ∨ n1 = 0)
   ← intro goal=27
     #[29] coprime m n
-    #[30] coprime m n ∧ (coprime m n ∨ n = 0)
+    #[30] coprime m n ∧ (coprime m n ∨ n1 = 0)
   ← rule conj_i goal=30
-    #[31] coprime m n ∨ n = 0
+    #[31] coprime m n ∨ n1 = 0
   ← rule disj_i1 goal=31
   ← intro goal=28
-    #[32] Suc n = 0
-    #[33] coprime m n ∧ (coprime m n ∨ n = 0)
+    #[32] Suc n1 = 0
+    #[33] coprime m n ∧ (coprime m n ∨ n1 = 0)
   ← rule contrapositive goal=33 facts=[32]
-    #[34] ¬(coprime m n ∧ (coprime m n ∨ n = 0)) ⟶ ¬(Suc n = 0)
+    #[34] ¬(coprime m n ∧ (coprime m n ∨ n1 = 0)) ⟶ ¬(Suc n1 = 0)
   ← intro goal=34
-    #[35] ¬(coprime m n ∧ (coprime m n ∨ n = 0))
-    #[36] ¬(Suc n = 0)
+    #[35] ¬(coprime m n ∧ (coprime m n ∨ n1 = 0))
+    #[36] ¬(Suc n1 = 0)
   ← rule ineq_sym goal=36
-    #[37] ¬(0 = Suc n)
+    #[37] ¬(0 = Suc n1)
   ← rule nat_zero_Suc_neq goal=37
-    #[38] ¬(0 = Suc n)
+    #[38] ¬(0 = Suc n1)
 qed
 
 theorem coprime_lexp
@@ -3101,18 +3101,28 @@ proof
   → forward goal=21 facts=[22,15]
     #[23] d = 1 ∨ d = q
   ← rule disj_e goal=21 facts=[23]
+    #[24] d = q ⟶ d = 1
+  ← intro goal=24
+    #[25] d = q
+    #[26] d = 1
+  → rewrite source=prev target=fact goal=26 facts=[20,25]
+    #[27] p = q
+  → forward neg_e goal=26 facts=[3,27]
+    #[28] false
+  ← rule false_e goal=26 facts=[28]
+    #[29] d = 1
   ← intro goal=11
-    #[24] d = 1
-    #[25] divides d p ∧ divides d q
-  ← rewrite source=prev goal=25 facts=[24]
-    #[26] divides 1 p ∧ divides 1 q
-  ← rule conj_i goal=26
-    #[27] divides 1 p
-    #[28] divides 1 q
-  ← rule divides_1 goal=27
-    #[29] divides 1 p
-  ← rule divides_1 goal=28
-    #[30] divides 1 q
+    #[30] d = 1
+    #[31] divides d p ∧ divides d q
+  ← rewrite source=prev goal=31 facts=[30]
+    #[32] divides 1 p ∧ divides 1 q
+  ← rule conj_i goal=32
+    #[33] divides 1 p
+    #[34] divides 1 q
+  ← rule divides_1 goal=33
+    #[35] divides 1 p
+  ← rule divides_1 goal=34
+    #[36] divides 1 q
 qed
 
 theorem prime_coprime_lt

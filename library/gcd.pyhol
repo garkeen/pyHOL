@@ -2690,51 +2690,46 @@ proof
     #[6] _VAR y
     #[7] m * x - n * y = gcd m n ∨ n * x - m * y = gcd m n
     #[8] ∃x. ∃y. k * m * x - k * n * y = k * gcd m n ∨ k * n * x - k * m * y = k * gcd m n
-    #[9] divides (gcd (k * m) (k * n)) (k * gcd m n)
-    #[10] divides (k * gcd m n) (gcd (k * m) (k * n))
-    #[11] gcd (k * m) (k * n) = k * gcd m n
   ← inst x goal=8
-    #[12] ∃y. k * m * x - k * n * y = k * gcd m n ∨ k * n * x - k * m * y = k * gcd m n
-  ← inst y goal=12
-    #[13] k * m * x - k * n * y = k * gcd m n ∨ k * n * x - k * m * y = k * gcd m n
-  ← rule disj_e goal=13 facts=[7]
-    #[14] m * x - n * y = gcd m n ⟶ k * m * x - k * n * y = k * gcd m n ∨ k * n * x - k * m * y = k * gcd m n
-    #[15] n * x - m * y = gcd m n ⟶ k * m * x - k * n * y = k * gcd m n ∨ k * n * x - k * m * y = k * gcd m n
-  ← intro goal=14
-    #[16] m * x - n * y = gcd m n
-    #[17] k * m * x - k * n * y = k * gcd m n ∨ k * n * x - k * m * y = k * gcd m n
-  ← rule disj_i1 goal=17
-    #[18] k * m * x - k * n * y = k * gcd m n
-  ← rewrite mult_assoc sym=false goal=18
-    #[19] k * (m * x) - k * (n * y) = k * gcd m n
-  ← rewrite left_sub_distrib sym=true goal=19
-    #[20] k * (m * x - n * y) = k * gcd m n
-  ← rewrite eq_mult_lcancel sym=false goal=20
-    #[21] k = 0 ∨ m * x - n * y = gcd m n
-  ← rule disj_i2 goal=21
-  ← intro goal=15
-    #[22] n * x - m * y = gcd m n
-    #[23] k * m * x - k * n * y = k * gcd m n ∨ k * n * x - k * m * y = k * gcd m n
-  ← rule disj_i2 goal=23
-    #[24] k * n * x - k * m * y = k * gcd m n
-  ← rewrite mult_assoc sym=false goal=24
-    #[25] k * (n * x) - k * (m * y) = k * gcd m n
-  ← rewrite left_sub_distrib sym=true goal=25
-    #[26] k * (n * x - m * y) = k * gcd m n
-  ← rewrite eq_mult_lcancel sym=false goal=26
-    #[27] k = 0 ∨ n * x - m * y = gcd m n
-  ← rule disj_i2 goal=27
-  ← rule gcd_is_max goal=10
-    #[28] divides (k * gcd m n) (k * m)
-    #[29] divides (k * gcd m n) (k * n)
-  ← rule divides_mult_left goal=28
-    #[30] divides (gcd m n) m
-  ← rule gcd_divide1 goal=30
-    #[31] divides (gcd m n) m
-  ← rule divides_mult_left goal=29
-    #[32] divides (gcd m n) n
-  ← rule gcd_divides2 goal=32
-    #[33] divides (gcd m n) n
+    #[9] ∃y. k * m * x - k * n * y = k * gcd m n ∨ k * n * x - k * m * y = k * gcd m n
+  ← inst y goal=9
+    #[10] k * m * x - k * n * y = k * gcd m n ∨ k * n * x - k * m * y = k * gcd m n
+  ← rule disj_e goal=10 facts=[7]
+    #[11] m * x - n * y = gcd m n ⟶ k * m * x - k * n * y = k * gcd m n ∨ k * n * x - k * m * y = k * gcd m n
+    #[12] n * x - m * y = gcd m n ⟶ k * m * x - k * n * y = k * gcd m n ∨ k * n * x - k * m * y = k * gcd m n
+  ← intro goal=11
+    #[13] m * x - n * y = gcd m n
+    #[14] k * m * x - k * n * y = k * gcd m n ∨ k * n * x - k * m * y = k * gcd m n
+  ← rule disj_i1 goal=14
+    #[15] k * m * x - k * n * y = k * gcd m n
+  ← rewrite mult_assoc sym=false goal=15
+    #[16] k * (m * x) - k * (n * y) = k * gcd m n
+  ← rewrite left_sub_distrib sym=true goal=16
+    #[17] k * (m * x - n * y) = k * gcd m n
+  ← rewrite eq_mult_lcancel sym=false goal=17
+    #[18] k = 0 ∨ m * x - n * y = gcd m n
+  ← rule disj_i2 goal=18
+  ← intro goal=12
+    #[19] n * x - m * y = gcd m n
+    #[20] k * m * x - k * n * y = k * gcd m n ∨ k * n * x - k * m * y = k * gcd m n
+  ← rule disj_i2 goal=20
+    #[21] k * n * x - k * m * y = k * gcd m n
+  ← rewrite mult_assoc sym=false goal=21
+    #[22] k * (n * x) - k * (m * y) = k * gcd m n
+  ← rewrite left_sub_distrib sym=true goal=22
+    #[23] k * (n * x - m * y) = k * gcd m n
+  ← rewrite eq_mult_lcancel sym=false goal=23
+    #[24] k = 0 ∨ n * x - m * y = gcd m n
+  ← rule disj_i2 goal=24
+  ← rule gcd_is_max goal=2
+    #[25] divides (k * gcd m n) (k * m)
+    #[26] divides (k * gcd m n) (k * n)
+  ← rule divides_mult_left goal=25
+    #[27] divides (gcd m n) m
+  ← rule gcd_divide1 goal=27
+  ← rule divides_mult_left goal=26
+    #[28] divides (gcd m n) n
+  ← rule gcd_divides2 goal=28
 qed
 
 theorem gcd_mult_right

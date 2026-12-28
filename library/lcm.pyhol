@@ -490,7 +490,7 @@ proof
     #[46] divides (p ^ k * gcd (p ^ a * q) n) (p ^ a * q * n)
   → rewrite target=fact source=prev goal=44 facts=[43,46]
     #[47] divides (p ^ k * gcd (p ^ a * q) (p ^ b * r)) (p ^ a * q * (p ^ b * r))
-  cut "gcd (p ^ a * q) (p ^ b * r) =\n    p ^ (min a b) * (gcd (p ^ (a - min a b) * q) (p ^ (b - min a b) * r))" goal=44
+  cut "gcd (p ^ a * q) (p ^ b * r) = p ^ (min a b) * (gcd (p ^ (a - min a b) * q) (p ^ (b - min a b) * r))" goal=44
     #[48] gcd (p ^ a * q) (p ^ b * r) = p ^ min a b * gcd (p ^ (a - min a b) * q) (p ^ (b - min a b) * r)
   ← rewrite gcd_mult_left sym=true goal=48
     #[49] gcd (p ^ a * q) (p ^ b * r) = gcd (p ^ min a b * (p ^ (a - min a b) * q)) (p ^ min a b * (p ^ (b - min a b) * r))
