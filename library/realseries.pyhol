@@ -478,7 +478,7 @@ proof
     #[35] trivial_limit net ∨ (∃l. has_inf ({b. eventually (λx. f x ≤ b) net}) l)
   ← rule disj_i2 goal=35
     #[36] ∃l. has_inf ({b. eventually (λx. f x ≤ b) net}) l
-  ← rewrite inf_exists sym=false goal=36
+  ← rewrite real_inf_exists sym=false goal=36
     #[37] ¬({b. eventually (λx. f x ≤ b) net} = ∅) ∧ (∃b. ∀x. x ∈ {b1. eventually (λx1. f x1 ≤ b1) net} ⟶ b ≤ x)
   ← rule conj_i goal=37
     #[38] ¬({b. eventually (λx. f x ≤ b) net} = ∅)
@@ -1702,7 +1702,7 @@ proof
     #[40] trivial_limit net ∨ (∃l. has_sup ({b. eventually (λx. b ≤ f x) net}) l)
   ← rule disj_i2 goal=40
     #[41] ∃l. has_sup ({b. eventually (λx. b ≤ f x) net}) l
-  ← rewrite sup_exists sym=false goal=41
+  ← rewrite real_sup_exists sym=false goal=41
     #[42] ¬({b. eventually (λx. b ≤ f x) net} = ∅) ∧ (∃b. ∀x. x ∈ {b1. eventually (λx1. b1 ≤ f x1) net} ⟶ x ≤ b)
   ← rule disj_e goal=42 facts=[32]
     #[43] trivial_limit net ⟶ ¬({b. eventually (λx. b ≤ f x) net} = ∅) ∧ (∃b. ∀x. x ∈ {b1. eventually (λx1. b1 ≤ f x1) net} ⟶ x ≤ b)
@@ -2227,15 +2227,18 @@ proof
     #[26] real_closed_interval (of_nat m) (of_nat n + 1) ⊆ real_closed_interval (of_nat m - 1) (of_nat n + 1)
   ← apply_prev goal=25 facts=[2]
     #[27] x ∈ real_closed_interval (of_nat m - 1) (of_nat n + 1)
-  cut "real_closed_interval (of_nat m) (of_nat n + 1) ⊆ real_closed_interval (of_nat m - 1) (of_nat n + 1)" goal=27
+  ← rewrite real_closed_interval_def sym=false goal=27
+    #[28] x Mem {p. of_nat m - 1 <= p & p <= of_nat n + 1}
+  → rewrite real_closed_interval_def sym=false target=fact goal=28 facts=[23]
+    #[29] x Mem {p. of_nat m <= p & p <= of_nat n + 1}
+  ← z3 goal=28 facts=[29]
+    #[30] x Mem {p. of_nat m - 1 <= p & p <= of_nat n + 1}
   ← rewrite real_closed_interval_def sym=false goal=26
-    #[28] {p::real. of_nat m ≤ p ∧ p ≤ of_nat n + 1} ⊆ {p. of_nat m - 1 ≤ p ∧ p ≤ of_nat n + 1}
-  ← z3 goal=28
-    #[29] {p::real. of_nat m ≤ p ∧ p ≤ of_nat n + 1} ⊆ {p. of_nat m - 1 ≤ p ∧ p ≤ of_nat n + 1}
-  ← rule subset_e goal=27 facts=[26]
-  ← rewrite real_closed_interval_def sym=false goal=26
+    #[31] {p::real. of_nat m <= p & p <= of_nat n + 1} Sub {p. of_nat m - 1 <= p & p <= of_nat n + 1}
+  ← z3 goal=31
+    #[32] {p::real. of_nat m <= p & p <= of_nat n + 1} Sub {p. of_nat m - 1 <= p & p <= of_nat n + 1}
   ← z3 goal=22 facts=[3]
-    #[30] ∀x. ∀y. of_nat m ≤ x ⟶ x ≤ y ⟶ y ≤ of_nat n + 1 ⟶ f x ≤ f y
+    #[33] !x. !y. of_nat m <= x --> x <= y --> y <= of_nat n + 1 --> f x <= f y
 qed
 
 theorem real_sum_integral_bounds_decreasing

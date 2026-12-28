@@ -4390,7 +4390,7 @@ proof
     #[56] ¬(-((1::real) ^ m) = 1)
   ← rewrite real_pow_one sym=false goal=56
     #[57] ¬(-(1::real) = 1)
-  nat_const_ineq goal=57
+  ← rule real_neg_one_ne_one goal=57
     #[58] ¬(-(1::real) = 1)
   ← intro goal=21
     #[59] ∃n1. n = -(of_nat n1)
@@ -4449,7 +4449,7 @@ proof
     #[86] ¬(-((1::real) ^ m) = 1)
   ← rewrite real_pow_one sym=false goal=86
     #[87] ¬(-(1::real) = 1)
-  nat_const_ineq goal=87
+  ← rule real_neg_one_ne_one goal=87
   ← intro goal=2
     #[88] ∃n. integer n ∧ x = 2 * n * pi
     #[89] cos x = 1
@@ -4609,7 +4609,7 @@ proof
     #[59] ¬(-((1::real) ^ n) = 1)
   ← rewrite real_pow_one sym=false goal=59
     #[60] ¬(-(1::real) = 1)
-  nat_const_ineq goal=60
+  ← rule real_neg_one_ne_one goal=60
     #[61] ¬(-(1::real) = 1)
   ← intro goal=14
     #[62] ∃n. x = -((of_nat n + 1 / 2) * pi)
@@ -4658,7 +4658,7 @@ proof
     #[84] ¬(-((1::real) ^ n) = 1)
   ← rewrite real_pow_one sym=false goal=84
     #[85] ¬(-(1::real) = 1)
-  nat_const_ineq goal=85
+  ← rule real_neg_one_ne_one goal=85
   ← intro goal=67
     #[86] ∃n. integer n ∧ x = (2 * n + 1 / 2) * pi
   → rewrite target=fact odd_exists sym=false goal=86 facts=[40]
@@ -5627,12 +5627,18 @@ proof
     #[9] ¬(sqrt 2 = 0 ∨ (2::real) = 0)
   ← rewrite de_morgan_thm2 sym=false goal=9
     #[10] ¬(sqrt 2 = 0) ∧ ¬((2::real) = 0)
+  cut "~((2::real) = 0)" goal=10
+    #[11] ¬((2::real) = 0)
+  ← rewrite real_zero_def sym=false goal=11
+    #[12] ¬((2::real) = of_nat 0)
+  ← rewrite real_of_nat_eq sym=false goal=12
+    #[13] ¬(bit0 1 = 0)
+  ← rule bit0_nonzero goal=13
+    #[14] ¬((1::nat) = 0)
+  ← rule one_nonzero goal=14
   ← rule conj_i goal=10
-    #[11] ¬(sqrt 2 = 0)
-    #[12] ¬((2::real) = 0)
-  ← rewrite sqrt_eq_0 sym=false goal=11
-  nat_const_ineq goal=12
-  nat_const_ineq goal=12
+    #[15] ¬(sqrt 2 = 0)
+  ← rewrite sqrt_eq_0 sym=false goal=15
 qed
 
 theorem tan_pos_pi2
@@ -6774,23 +6780,21 @@ proof
   ← rewrite tan_0 sym=false goal=1
   ← rewrite source=prev goal=0 facts=[1]
     #[2] atn (tan 0) = 0
+  cut "0 < pi / 2" goal=2
+    #[3] 0 < pi / 2
+  ← rewrite real_divide_def sym=false goal=3
+    #[4] 0 < pi * real_inverse 2
+  ← rule real_lt_mul goal=4
+    #[5] 0 < pi
+    #[6] 0 < real_inverse 2
+  ← rule pi_pos goal=5
+  ← z3 goal=6
   ← rule tan_atn goal=2
-    #[3] -(pi / 2) < 0
-    #[4] 0 < pi / 2
-  cut "!x::real. -x < 0 <--> 0 < x" goal=3
-    #[5] ∀x::real. -x < 0 ⟷ 0 < x
-  ← z3 goal=5
-  ← rewrite source=prev goal=3 facts=[5]
-  ← rewrite real_divide_def sym=false goal=4
-    #[6] 0 < pi * real_inverse 2
-  ← rule real_lt_mul goal=6
-    #[7] 0 < pi
-    #[8] 0 < real_inverse 2
-  ← rule pi_pos goal=7
+    #[7] -(pi / 2) < 0
+  cut "!x::real. -x < 0 <--> 0 < x" goal=7
+    #[8] ∀x::real. -x < 0 ⟷ 0 < x
   ← z3 goal=8
-  ← rule real_lte_trans goal=4 facts=[4]
-    #[9] pi / 2 ≤ pi / 2
-  ← rule real_le_refl goal=9
+  ← rewrite source=prev goal=7 facts=[8]
 qed
 
 theorem atn_1
@@ -7858,8 +7862,8 @@ proof
   ← rewrite real_nat_power_def_1 sym=false goal=1
     #[3] root n 1 = 1
   ← rewrite root_1 sym=false goal=3
-  ← intro n goal=2
-    #[4] _VAR n
+  ← intro n1 goal=2
+    #[4] _VAR n1
     #[5] root n (x ^ n) = root n x ^ n
     #[6] root n (x ^ Suc n) = root n x ^ Suc n
   ← rewrite real_nat_power_def_2 sym=false goal=6

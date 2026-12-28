@@ -1242,8 +1242,10 @@ proof
     #[9] f x = g x
   ← apply_prev goal=9 facts=[1]
     #[10] x ∈ s
-  ← z3 goal=10 facts=[7]
-    #[11] x ∈ s
+  → rewrite member_diff sym=false target=fact goal=10 facts=[7]
+    #[11] x Mem s & ~(x Mem {})
+  ← rule conj_d1 goal=10 facts=[11]
+    #[12] x Mem s
 qed
 
 theorem real_integral_eq_closed_interval
@@ -1616,12 +1618,21 @@ proof
     #[9] has_real_derivative f (f1 x) (atreal x)
   ← apply_prev goal=9 facts=[4]
     #[10] x ∈ diff (real_closed_interval a b) s
-  ← rewrite real_closed_interval_def sym=false goal=10
-    #[11] x ∈ diff ({p. a ≤ p ∧ p ≤ b}) s
-  → rewrite target=fact real_open_interval_def sym=false goal=11 facts=[8]
-    #[12] x ∈ diff ({p. a < p ∧ p < b}) s
-  ← z3 goal=11 facts=[12]
-    #[13] x ∈ diff ({p. a ≤ p ∧ p ≤ b}) s
+  → rewrite member_diff sym=false target=fact goal=10 facts=[8]
+    #[11] x Mem real_open_interval a b & ~(x Mem s)
+  ← rewrite member_diff sym=false goal=10
+    #[12] x Mem real_closed_interval a b & ~(x Mem s)
+  ← rule conj_i goal=12
+    #[13] x Mem real_closed_interval a b
+    #[14] ~(x Mem s)
+  → forward conj_d1 goal=13 facts=[11]
+    #[15] x Mem real_open_interval a b
+  → forward real_interval_open_subset_closed param_a=a param_b=b goal=13
+    #[16] real_open_interval a b Sub real_closed_interval a b
+  ← rule subset_e goal=13 facts=[16,15]
+    #[17] x Mem real_closed_interval a b
+  ← rule conj_d2 goal=14 facts=[11]
+    #[18] ~(x Mem s)
 qed
 
 theorem real_integral_id_evalat
@@ -3122,8 +3133,19 @@ proof
     #[3] has_real_measure t m
   ← rule has_real_measure_almost goal=3 facts=[1,2]
     #[4] s ∪ (diff s t ∪ diff t s) = t ∪ (diff s t ∪ diff t s)
-  ← z3 goal=4
-    #[5] s ∪ (diff s t ∪ diff t s) = t ∪ (diff s t ∪ diff t s)
+  ← rewrite set_equal_iff sym=false goal=4
+    #[5] !x. x Mem s Un (diff s t Un diff t s) <--> x Mem t Un (diff s t Un diff t s)
+  ← intro x goal=5
+    #[6] _VAR x
+    #[7] x Mem s Un (diff s t Un diff t s) <--> x Mem t Un (diff s t Un diff t s)
+  ← rewrite member_union_iff sym=false goal=7
+    #[8] x Mem s | x Mem diff s t Un diff t s <--> x Mem t | x Mem diff s t Un diff t s
+  ← rewrite member_union_iff sym=false goal=8
+    #[9] x Mem s | x Mem diff s t | x Mem diff t s <--> x Mem t | x Mem diff s t | x Mem diff t s
+  ← rewrite member_diff sym=false goal=9
+    #[10] x Mem s | x Mem s & ~(x Mem t) | x Mem t & ~(x Mem s) <--> x Mem t | x Mem s & ~(x Mem t) | x Mem t & ~(x Mem s)
+  ← z3 goal=10
+    #[11] x Mem s | x Mem s & ~(x Mem t) | x Mem t & ~(x Mem s) <--> x Mem t | x Mem s & ~(x Mem t) | x Mem t & ~(x Mem s)
 qed
 
 theorem real_measurable_real_negligible_symdiff

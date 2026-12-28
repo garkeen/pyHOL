@@ -6429,7 +6429,7 @@ proof
     #[17] x ^ n = 1 ⟷ abs x = 1 ∧ (x < 0 ⟶ even n) ∨ n = 0
   cut "abs x = 1 --> x = 1 | x = -1" goal=17
     #[18] abs x = 1 ⟶ x = 1 ∨ x = -1
-  ← rule real_abs_eq_disj param_k="(1::real)" goal=18
+  ← accept real_abs_eq_disj param_k="(1::real)" goal=18
     #[19] abs x = 1 ⟶ x = 1 ∨ x = -1
   ← rule iff_i goal=17
     #[20] x ^ n = 1 ⟶ abs x = 1 ∧ (x < 0 ⟶ even n) ∨ n = 0
@@ -8017,16 +8017,12 @@ proof
     #[32] 0 ≤ -y ⟶ -y < -x ⟶ sqrt (-y) < sqrt (-x)
   → rewrite target=fact sqrt_neg sym=false goal=30 facts=[32]
     #[33] 0 ≤ -y ⟶ -y < -x ⟶ -(sqrt y) < -(sqrt x)
-  cut "!x::real. !y. -y < -x <--> x < y" goal=30
-    #[34] ∀x::real. ∀y. -y < -x ⟷ x < y
-  ← rule real_lt_neg2 goal=34
-    #[35] ∀x::real. ∀y. -y < -x ⟷ x < y
-  → rewrite target=fact source=prev goal=30 facts=[35,33]
-    #[36] 0 ≤ -y ⟶ x < y ⟶ sqrt x < sqrt y
-  ← apply_prev goal=30 facts=[36]
-    #[37] 0 ≤ -y
-  ← z3 goal=37 facts=[29]
-    #[38] 0 ≤ -y
+  → rewrite target=fact real_lt_neg2 sym=false goal=30 facts=[33]
+    #[34] 0 <= -y --> x < y --> sqrt x < sqrt y
+  ← apply_prev goal=30 facts=[34]
+    #[35] 0 <= -y
+  ← z3 goal=35 facts=[29]
+    #[36] 0 <= -y
 qed
 
 theorem sqrt_mono_le
@@ -8183,17 +8179,13 @@ theorem real_le_rsqrt
   [hint_backward]
 proof
   ← intro goal=0
-    #[1] x ^ (2::nat) ≤ y
-    #[2] x ≤ sqrt y
+    #[1] x ^ (2::nat) <= y
+    #[2] x <= sqrt y
   → forward sqrt_mono_le goal=2 facts=[1]
-    #[3] sqrt (x ^ (2::nat)) ≤ sqrt y
-  cut "!a::real. !b. abs a <= b --> a <= b" goal=2
-    #[4] ∀a::real. ∀b. abs a ≤ b ⟶ a ≤ b
-  ← rule real_abs_le_imp goal=4
-    #[5] ∀a::real. ∀b. abs a ≤ b ⟶ a ≤ b
-  ← apply_prev goal=2 facts=[5]
-    #[6] abs x ≤ sqrt y
-  → rewrite target=fact pow_2_sqrt_abs sym=false goal=6 facts=[3]
+    #[3] sqrt (x ^ (2::nat)) <= sqrt y
+  ← rule real_abs_le_imp goal=2
+    #[4] abs x <= sqrt y
+  → rewrite pow_2_sqrt_abs sym=false target=fact goal=4 facts=[3]
 qed
 
 theorem real_lt_lsqrt
@@ -8222,13 +8214,9 @@ proof
     #[2] x < sqrt y
   → forward sqrt_mono_lt goal=2 facts=[1]
     #[3] sqrt (x ^ (2::nat)) < sqrt y
-  cut "!x::real. !a. abs x < a --> x < a" goal=2
-    #[4] ∀x::real. ∀a. abs x < a ⟶ x < a
-  ← rule real_abs_lt_imp goal=4
-    #[5] ∀x::real. ∀a. abs x < a ⟶ x < a
-  ← apply_prev goal=2 facts=[5]
-    #[6] abs x < sqrt y
-  → rewrite target=fact pow_2_sqrt_abs sym=false goal=6 facts=[3]
+  ← rule real_abs_lt_imp goal=2
+    #[4] abs x < sqrt y
+  → rewrite pow_2_sqrt_abs sym=false target=fact goal=4 facts=[3]
 qed
 
 theorem real_geq_comp1

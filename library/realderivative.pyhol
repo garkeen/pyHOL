@@ -2828,10 +2828,10 @@ proof
     #[21] real_open_interval a b ⊆ real_closed_interval a b
   ← apply_prev goal=20 facts=[2]
     #[22] x ∈ real_closed_interval a b
-  cut "real_open_interval a b ⊆ real_closed_interval a b" goal=22
-  ← rule real_interval_open_subset_closed goal=21
-    #[23] real_open_interval a b ⊆ real_closed_interval a b
-  ← rule subset_e goal=22 facts=[23]
+  → forward real_interval_open_subset_closed param_a=a param_b=b goal=22
+    #[23] real_open_interval a b Sub real_closed_interval a b
+  ← rule subset_e goal=22 facts=[23,13]
+    #[24] x Mem real_closed_interval a b
   ← rule real_interval_open_subset_closed goal=21
 qed
 
