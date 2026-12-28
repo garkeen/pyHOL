@@ -417,6 +417,54 @@ class VerifyMemoTest(unittest.TestCase):
             CheckProofException, "self-check",
             core_verify.verify, prf, compute_only=True, memo=memo)
 
+    def testOracleMacroMemoReusedAndChecked(self):
+        """Level-0 oracle macros reuse memo hits while still gating trust
+        and rejecting tampered cached/stated outputs."""
+        from kernel.macro import Macro
+        from kernel.thm import oracle_thm
+
+        calls = []
+
+        class DummyOracle(Macro):
+            def __init__(self):
+                self.name = '_test_oracle_memo'
+                self.level = 0
+                self.sig = Term
+                self.limit = None
+
+            def eval(self, args, prevs):
+                calls.append(args)
+                return oracle_thm(self.name, args, *(th.hyps for th in prevs))
+
+        from kernel.term import Term
+        theory.global_macros['_test_oracle_memo'] = DummyOracle()
+        self.addCleanup(theory.global_macros.pop, '_test_oracle_memo', None)
+
+        prf = Proof()
+        prf.add_item(0, '_test_oracle_memo', args=Eq(A, A))
+        memo = {}
+        trust = {'_test_oracle_memo'}
+        first = core_verify.verify(
+            prf, compute_only=True, memo=memo, trust=trust)
+        self.assertEqual(len(calls), 1)
+        for _ in range(3):
+            self.assertEqual(
+                core_verify.verify(prf, compute_only=True, memo=memo, trust=trust),
+                first)
+        self.assertEqual(len(calls), 1)
+
+        # Untrusted session must still reject even with a populated memo.
+        self.assertRaisesRegex(
+            CheckProofException, "not trusted",
+            core_verify.verify, prf, compute_only=True, memo=memo, trust=set())
+
+        # Changed stated output misses and fails check.
+        C = Var("C", BoolType)
+        prf.items[0].th = Thm(C)
+        self.assertRaisesRegex(
+            CheckProofException, "output does not match",
+            core_verify.verify, prf, compute_only=True, memo=memo, trust=trust)
+
 
 if __name__ == "__main__":
     unittest.main()

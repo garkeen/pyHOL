@@ -166,7 +166,7 @@ class IncrementalTest(unittest.TestCase):
                 basic, 'load_theory', side_effect=real_load) as load:
             statuses, errors = verify.validate_theory(
                 F, force=True, trust=frozenset())
-        self.assertLessEqual(load.call_count, 2)
+        self.assertLessEqual(load.call_count, 1)
         self.assertEqual(set(statuses.values()), {'VALID', 'AXIOM'})
         self.assertTrue(all(error is None for error in errors.values()))
 
@@ -185,6 +185,7 @@ class IncrementalTest(unittest.TestCase):
         cache['item_hashes'] = hashes[:cut] + ['changed'] + hashes[cut + 1:]
         cache['source_hash'] = 'mutated'
         real_hash = basic.source_hash
+        basic.statuses.clear()
         with mock.patch.object(
                 basic, 'source_hash',
                 side_effect=lambda name: ('mutated' if name == F
@@ -194,6 +195,8 @@ class IncrementalTest(unittest.TestCase):
         self.assertFalse(info['reused'])
         self.assertEqual(info['start'], cut)
         self.assertEqual(statuses, expected_statuses)
+        for name, st in expected_statuses.items():
+            self.assertEqual(basic.statuses.get(name), st)
         # Seed errors also cover theorem entries with no error slot in a
         # full run (axioms and unproved entries), so only the values that
         # the full run records are compared.

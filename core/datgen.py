@@ -598,9 +598,7 @@ def _wf_in_scope():
     """The lemma is stated with `wf` and proved from these."""
     for th_name in ('wf_def', 'wf_induct', 'disj_e', 'eq_sym_eq',
                     'conj_d1', 'conj_d2'):
-        try:
-            theory.get_theorem(th_name)
-        except Exception:
+        if not theory.thy.has_theorem(th_name):
             return False
     return True
 
@@ -719,11 +717,7 @@ def _closing_theorems(closing):
 
 def _in_scope(name):
     from kernel import theory
-    try:
-        theory.get_theorem(name)
-        return True
-    except Exception:
-        return False
+    return theory.thy.has_theorem(name)
 
 
 def _apply_closing(prover, closing, g):

@@ -39,10 +39,9 @@ def simp_sweep(C, *, max_rounds=100, pts=None):
     for nm, a in attrs.items():
         if 'hint_rewrite' not in a:
             continue
-        try:
-            th = theory.thy.get_theorem(nm)
-        except theory.TheoryException:
+        if not theory.thy.has_theorem(nm):
             continue
+        th = theory.thy.get_theorem(nm)
         As, concl = th.prop.strip_implies()
         if not concl.is_equals():
             continue

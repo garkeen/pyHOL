@@ -166,8 +166,7 @@ def _memo_key(rule, args, prev_ths, stated, thy):
         ak = args
     except TypeError:
         ak = _freeze_key(args)
-    return (rule, ak, tuple(id(th) for th in prev_ths),
-            None if stated is None else id(stated), id(thy))
+    return (rule, ak, tuple(prev_ths), stated, id(thy))
 
 
 # Audit switch for the incremental-verify cache.  When True, a memo hit
@@ -188,6 +187,18 @@ def _thm_confirmed(fresh, cached):
     "every line re-derived on every pass" property.
     """
     return fresh is cached or fresh.can_prove(cached)
+
+
+def _memo_lookup(memo, mkey, prev_ths, stated, thy):
+    """Return cached macro entry if inputs match by identity or value."""
+    cached = memo.get(mkey)
+    if cached is not None \
+            and (cached[1] is stated or cached[1] == stated) \
+            and cached[2] is thy \
+            and len(cached[0]) == len(prev_ths) \
+            and all(a is b or a == b for a, b in zip(cached[0], prev_ths)):
+        return cached
+    return None
 
 
 def verify(prf, rpt=None, *, no_gaps=False, trust=frozenset(), axioms=None,
@@ -225,6 +236,28 @@ def verify(prf, rpt=None, *, no_gaps=False, trust=frozenset(), axioms=None,
     ths = {}
     # The flattened primitive stream handed to the kernel replay.
     flat = []
+
+    def _accept_macro_result(seq, res_th, checked):
+        if checked is not None and not _thm_confirmed(res_th, checked):
+            raise CheckProofException(
+                "incremental verify self-check: cached theorem is not "
+                "confirmed by a fresh derivation\n%s\n vs.\n%s"
+                % (checked, res_th))
+        if seq.th is None:
+            seq.th = res_th
+        elif not res_th.can_prove(seq.th):
+            raise CheckProofException(
+                "output does not match\n%s\n vs.\n%s" % (seq.th, res_th))
+        ths[seq.id] = seq.th
+
+    def _apply_memo_hit(seq, cached, stated):
+        res_th = cached[3]
+        if stated is None:
+            seq.th = res_th
+        elif seq.th is not res_th and not res_th.can_prove(seq.th):
+            raise CheckProofException(
+                "output does not match\n%s\n vs.\n%s" % (seq.th, res_th))
+        ths[seq.id] = seq.th
 
     def emit(seq):
         """Resolve seq's theorem and append its primitive/data/oracle
@@ -370,16 +403,25 @@ def verify(prf, rpt=None, *, no_gaps=False, trust=frozenset(), axioms=None,
                     raise CheckProofException(
                         "oracle macro '%s' is not trusted (add it to the "
                         "trust set)" % rule)
+                mkey = None
+                checked = None
+                if compute_only and memo is not None:
+                    stated = seq.th
+                    thy = theory.thy
+                    mkey = _memo_key(rule, seq.args, prev_ths, stated, thy)
+                    cached = _memo_lookup(memo, mkey, prev_ths, stated, thy)
+                    if cached is not None:
+                        if not memo_selfcheck:
+                            _apply_memo_hit(seq, cached, stated)
+                            return
+                        checked = cached[3]
                 res_th = macro.eval(seq.args, prev_ths)
                 if rpt is not None:
                     rpt.eval_macro(rule)
-                if seq.th is None:
-                    seq.th = res_th
-                elif not res_th.can_prove(seq.th):
-                    raise CheckProofException(
-                        "output does not match\n%s\n vs.\n%s"
-                        % (seq.th, res_th))
-                ths[seq.id] = seq.th
+                _accept_macro_result(seq, res_th, checked)
+                if mkey is not None and seq.th is not None:
+                    memo[_memo_key(rule, seq.args, prev_ths, seq.th, thy)] = (
+                        tuple(prev_ths), seq.th, thy, seq.th)
                 flat.append(ProofItem(seq.id, "oracle", args=rule,
                                       prevs=[], th=res_th))
                 return
@@ -407,36 +449,19 @@ def verify(prf, rpt=None, *, no_gaps=False, trust=frozenset(), axioms=None,
             checked = None
             if compute_only and memo is not None:
                 # Incremental reuse: identical inputs (rule, args, the
-                # very same premise theorems, and the same line
-                # statement) means an identical derivation, so the
-                # previous expansion result stands.  flat is unused in
-                # compute_only, so skipping the expansion's emitted
-                # lines is safe here; a changed line or premise changes
-                # the key and misses.
+                # premise theorems, the line statement, and the theory)
+                # means an identical derivation, so the previous result
+                # stands.  flat is unused in compute_only, so skipping
+                # the expansion's emitted lines is safe here; a changed
+                # line or premise changes the key and misses.
                 stated = seq.th
                 thy = theory.thy
                 mkey = _memo_key(rule, args, prev_ths, stated, thy)
-                cached = memo.get(mkey)
-                if cached is not None and cached[1] is stated \
-                        and cached[2] is thy \
-                        and len(cached[0]) == len(prev_ths) \
-                        and all(a is b for a, b in zip(cached[0], prev_ths)):
+                cached = _memo_lookup(memo, mkey, prev_ths, stated, thy)
+                if cached is not None:
                     if not memo_selfcheck:
-                        # Same write-back/consistency as the miss path
-                        # below, minus the (expensive) re-expansion: a
-                        # fresh line that matches an earlier derivation
-                        # still needs its own theorem cached onto it.
-                        res_th = cached[3]
-                        if stated is None:
-                            seq.th = res_th
-                        elif seq.th is not res_th and not res_th.can_prove(seq.th):
-                            raise CheckProofException(
-                                "output does not match\n%s\n vs.\n%s"
-                                % (seq.th, res_th))
-                        ths[seq.id] = seq.th
+                        _apply_memo_hit(seq, cached, stated)
                         return
-                    # Audit mode: fall through and confirm the cached
-                    # result against a fresh derivation (below).
                     checked = cached[3]
             expanded = macro.expand(
                 seq.id, args, list(zip(seq.prevs, prev_ths)))
@@ -445,17 +470,7 @@ def verify(prf, rpt=None, *, no_gaps=False, trust=frozenset(), axioms=None,
             for s in expanded.items:
                 emit(s)
             res_th = expanded.items[-1].th
-            if checked is not None and not _thm_confirmed(res_th, checked):
-                raise CheckProofException(
-                    "incremental verify self-check: cached theorem is not "
-                    "confirmed by a fresh derivation\n%s\n vs.\n%s"
-                    % (checked, res_th))
-            if seq.th is None:
-                seq.th = res_th
-            elif not res_th.can_prove(seq.th):
-                raise CheckProofException(
-                    "output does not match\n%s\n vs.\n%s" % (seq.th, res_th))
-            ths[seq.id] = seq.th
+            _accept_macro_result(seq, res_th, checked)
             if mkey is not None and seq.th is not None:
                 # Store under the statement as it now stands.  A line
                 # whose statement was not yet known re-derives once
@@ -709,7 +724,9 @@ def validate_theory_info(filename, *, force=False, trust=frozenset()):
                 {'reused': True,
                  'start': len(meta.get('item_hashes', []))})
 
-    basic.load_theory(filename)
+    basic.load_theory_cache(filename)
+    _restore_cached_imports(filename, trust=trust,
+                            checker_epoch=checker_epoch)
     cache = basic.theory_cache[filename]
     content = cache['content']
     names_now = _theorem_names(content)
@@ -791,6 +808,9 @@ def _validate_items(filename, *, trust=frozenset(), start=0,
     content = basic.theory_cache[filename]['content']
     statuses = dict(seed_statuses) if seed_statuses else {}
     errors = dict(seed_errors) if seed_errors else {}
+    for name, st in statuses.items():
+        basic.set_status(name, st)
+        basic.set_error(name, errors.get(name))
     imported, imported_errors = _import_statuses(filename)
 
     def record(name, status, error=None, *, in_errors=True):

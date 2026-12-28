@@ -786,11 +786,8 @@ def _size_rule(sz, T, k):
     except Exception:
         pass
     for name in names:
-        try:
-            theory.get_theorem(name)
+        if theory.thy.has_theorem(name):
             return name
-        except Exception:
-            continue
     return None
 
 
@@ -1373,10 +1370,8 @@ def _distinct_neq(tyname, c1, c2):
     from kernel import theory
     for th_name in ("%s_%s_%s_neq" % (tyname, c1, c2),
                     "%s_%s_%s_neq" % (tyname, c2, c1)):
-        try:
+        if theory.thy.has_theorem(th_name):
             return th_name, theory.get_theorem(th_name)
-        except Exception:
-            continue
     return None, None
 
 
@@ -1691,12 +1686,11 @@ def _check_lemma(lemma, prop, what, name):
     instead of an item that fails its replay.
     """
     from kernel import theory
-    try:
-        th = theory.get_theorem(lemma)
-    except Exception:
+    if not theory.thy.has_theorem(lemma):
         raise FunGenError(
             'fun %s: the %s lemma %s is not in the theory yet; it has to be '
             'stated before the definition' % (name, what, lemma))
+    th = theory.get_theorem(lemma)
     if not _lemma_states(lemma, prop):
         raise FunGenError(
             'fun %s: the %s lemma %s states %s, which is not the obligation '
@@ -2325,11 +2319,7 @@ def _proj_const(arg_types, r):
 def _has_theorem(name):
     """Whether a theorem is in the theory yet (generated names may not be)."""
     from kernel import theory
-    try:
-        theory.get_theorem(name)
-        return True
-    except Exception:
-        return False
+    return theory.thy.has_theorem(name)
 
 
 def _destructor_map(T):
@@ -3725,11 +3715,7 @@ def _name_taken(name):
     hand-written rule in the file instead of colliding with it.
     """
     from kernel import theory
-    try:
-        theory.get_theorem(name)
-        return True
-    except Exception:
-        return False
+    return theory.thy.has_theorem(name)
 
 
 def _def_entry(name, cname, arg_types, res_type, eqs, positions, i, conds,
@@ -4133,9 +4119,7 @@ def _expand(data, declared=None, extra_measures=(), extra_sizes=None,
         # at all (`expand_item` lets the error out, since the structural
         # check that makes an axiom safe is not being asked).
         for lemma in descent + [wf_lemma]:
-            try:
-                theory.get_theorem(lemma)
-            except Exception:
+            if not theory.thy.has_theorem(lemma):
                 raise FunGenError(
                     'fun %s: %s is not in the theory yet; the lemmas a '
                     'relation is discharged with have to be stated before '
@@ -4500,9 +4484,7 @@ def _sum_destructor(side, t, T):
     dname, rule = datgen.destructor_names(_SUM_TY, side, 0)
     if not _has_theorem(rule):
         dname, rule = datgen.generated_destructor_names(_SUM_TY, side, 0)
-    try:
-        theory.get_theorem(rule)
-    except Exception:
+    if not _has_theorem(rule):
         raise FunGenError(
             'the sum %s has no destructor rule for %s, so a function is '
             'not read back out of it' % (printer.print_type(t.get_type()),
@@ -4602,9 +4584,7 @@ def _sum_case_rule():
     table = {}
     for j, side in enumerate(_SUM_CONSTRS):
         rule = '%s_def_%d' % (_SUM_CASE, j + 1)
-        try:
-            theory.get_theorem(rule)
-        except Exception:
+        if not theory.thy.has_theorem(rule):
             raise FunGenError(
                 'a mutual definition is encoded through the sum datatype, '
                 'which needs the case combinator %s and its equations; %s '
