@@ -19,6 +19,36 @@ from util import name
 from core.logic import apply_theorem, get_forall_names, strip_all_implies
 
 
+def _elim_exists_step(exists_pt, pt):
+    """Apply ex_e repeatedly for an N-variable exists elimination."""
+    cur_pt = pt
+    vars_ = []
+    while cur_pt.prop.is_forall():
+        v = Var(cur_pt.prop.arg.var_name, cur_pt.prop.arg.var_T)
+        vars_.append(v)
+        cur_pt = cur_pt.forall_elim(v)
+    if not vars_ or not cur_pt.prop.is_implies():
+        raise AssertionError("intros_macro: invalid exists elimination shape")
+
+    ex_props = [exists_pt.prop]
+    for v in vars_[:-1]:
+        if not is_exists(ex_props[-1]):
+            raise AssertionError("intros_macro: too many eliminated variables")
+        ex_props.append(ex_props[-1].arg.subst_bound(v))
+    if not is_exists(ex_props[-1]):
+        raise AssertionError("intros_macro: too many eliminated variables")
+    expected_body = ex_props[-1].arg.subst_bound(vars_[-1])
+    if cur_pt.prop.arg1 != expected_body:
+        raise AssertionError("intros_macro: exists body mismatch")
+
+    step_pt = cur_pt
+    for i in range(len(vars_) - 1, 0, -1):
+        step_pt = apply_theorem(
+            'ex_e', ProofTerm.assume(ex_props[i]), step_pt.forall_intr(vars_[i]))
+        step_pt = step_pt.implies_intr(ex_props[i])
+    return apply_theorem('ex_e', exists_pt, step_pt.forall_intr(vars_[0]))
+
+
 class intros_macro(Macro):
     """Introduce assumptions and variables."""
     def __init__(self):
@@ -41,7 +71,7 @@ class intros_macro(Macro):
             elif len(args) > 0 and intro.th.prop == args[0]:  # exists case
                 if not is_exists(intro.prop):
                     raise AssertionError("intros_macro")
-                pt = apply_theorem('ex_e', intro, pt)
+                pt = _elim_exists_step(intro, pt)
                 args = args[1:]
             else:  # assume case
                 if not (len(intro.th.hyps) == 1 and

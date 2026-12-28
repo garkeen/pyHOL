@@ -1168,70 +1168,94 @@ class elim(Method):
             raise AssertionError("elim")
 
         vars, body = logic.strip_exists(exists_prop, names)
+        if len(vars) != len(names):
+            raise AssertionError(
+                "elim: expected at most %d variable name(s), got %d"
+                % (len(vars), len(names)))
 
         # Gap theorem BEFORE its hyps are extended (needed by the
         # elim_exists tactic).
         gap_th = state.get_proof_item(id).th
 
-        # Visible structure: one line per fresh variable plus the
-        # assumption of the exists body, inserted before the gap.
-        # The whole wiring is one atomic edit: intermediate states
-        # (gap with extended hyps before the intros line is rewired)
-        # are not self-consistent, so per-line verify is suppressed
-        # and the result is verified once below.
-        with state.bulk_edit():
-            state.add_line_before(id, len(vars) + 1)
-            for i, var in enumerate(vars):
-                state.set_line(id.incr_id(i), 'variable',
-                               args=(var.name, var.T), prevs=[])
-            state.assume_line(id.incr_id(len(vars)), body)
+        # Prefer extending an enclosing `intros` frame when one exists after `id`
+        # so existing proofs keep their exact step-wise theorem/SID layout;
+        # wrap locally in a self-contained `intros` frame only at top level.
+        has_enclosing_intros = False
+        offset = 1
+        while True:
+            try:
+                nxt = state.get_proof_item(id.incr_id(offset))
+            except ProofStateException:
+                break
+            if nxt.rule == 'intros':
+                has_enclosing_intros = True
+                break
+            offset += 1
 
-            # Locate the enclosing intros line; the lines in between
-            # (including the gap) get their hyps extended with the body.
-            intros_item = None
-            i = len(vars) + 1
-            while intros_item is None:
-                try:
+        n_vars = len(vars)
+        if has_enclosing_intros:
+            with state.bulk_edit():
+                state.add_line_before(id, n_vars + 1)
+                for i, var in enumerate(vars):
+                    state.set_line(id.incr_id(i), 'variable',
+                                   args=(var.name, var.T), prevs=[])
+                state.assume_line(id.incr_id(n_vars), body)
+
+                intros_item = None
+                i = n_vars + 1
+                while intros_item is None:
                     item = state.get_proof_item(id.incr_id(i))
-                except ProofStateException:
-                    raise AssertionError("elim: cannot find intros at the end")
-                if item.rule == 'intros':
-                    intros_item = item
-                else:
-                    state.set_line(id.incr_id(i), item.rule, args=item.args,
-                                   prevs=item.prevs,
-                                   th=Goal(item.th.prop, item.th.hyps, body).th)
-                    i += 1
+                    if item.rule == 'intros':
+                        intros_item = item
+                    else:
+                        state.set_line(
+                            id.incr_id(i), item.rule, args=item.args,
+                            prevs=item.prevs,
+                            th=Goal(item.th.prop, item.th.hyps, body).th)
+                        i += 1
 
-            # Rewire the enclosing intros line: the exists fact, fresh
-            # variables and the body assumption are inserted before the
-            # continuation; the exists prop is prepended to the args.
-            new_intros_ids = [prevs[0]] + [id.incr_id(k)
-                                           for k in range(len(vars) + 1)]
-            intros_item.args = [exists_prop] + \
-                (list(intros_item.args) if intros_item.args else [])
-            intros_item.prevs = intros_item.prevs[:-1] + new_intros_ids + \
-                [intros_item.prevs[-1]]
-            # The rewiring changes the derivation; drop the stale theorem
-            # so the verify below re-derives it from the rewired prevs.
-            intros_item.th = None
-            state._invalidate_verify()
+                new_intros_ids = [prevs[0]] + [id.incr_id(k)
+                                               for k in range(n_vars + 1)]
+                intros_item.args = [exists_prop] + \
+                    (list(intros_item.args) if intros_item.args else [])
+                intros_item.prevs = (intros_item.prevs[:-1] + new_intros_ids
+                                     + [intros_item.prevs[-1]])
+                intros_item.th = None
+                state._invalidate_verify()
+            derive_gap_id = id
+        else:
+            with state.bulk_edit():
+                state.add_line_before(id, n_vars + 2)
+                for i, var in enumerate(vars):
+                    state.set_line(id.incr_id(i), 'variable',
+                                   args=(var.name, var.T), prevs=[])
+                state.assume_line(id.incr_id(n_vars), body)
+                derive_gap_id = id.incr_id(n_vars + 1)
+                state.set_line(derive_gap_id, 'sorry', args=None, prevs=[],
+                               th=Goal(gap_th.prop, gap_th.hyps, body).th)
+                intros_id = id.incr_id(n_vars + 2)
+                wired_prevs = [prevs[0]] + [id.incr_id(k)
+                                            for k in range(n_vars + 2)]
+                intros_item = state.get_proof_item(intros_id)
+                intros_item.rule = 'intros'
+                intros_item.args = [exists_prop]
+                intros_item.prevs = wired_prevs
+                intros_item.th = None
+                state._invalidate_verify()
         state.verify(compute_only=True)
 
-        # Derive the rewired intros line as a CHECKED proof term and
-        # assert the committed line matches it. The wiring above is the
-        # only state-level part; its correctness is kernel-verified
-        # here against the tactic-derived proof term.
+        # Derive the intros line as a CHECKED proof term and assert the
+        # committed line matches it.
         exists_pt = ProofTerm.atom(prevs[0], exists_item.th)
         wired_prev_pts = [ProofTerm.atom(p, state.get_proof_item(p).th)
                           for p in intros_item.prevs]
         pt = tactic.elim_exists().get_proof_term(
             args=(names, exists_pt, wired_prev_pts, intros_item.args),
-            prevs=[ProofTerm.atom(id, gap_th)])
+            prevs=[ProofTerm.atom(derive_gap_id, gap_th)])
         if not (intros_item.th.prop == pt.th.prop and
                 set(intros_item.th.hyps) == set(pt.th.hyps)):
             raise AssertionError(
-                "elim: rewired intros line does not match derived proof term")
+                "elim: intros line does not match derived proof term")
 
 
 class inst_forall_impl(Method):

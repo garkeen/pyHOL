@@ -1037,6 +1037,48 @@ class LineModelTest(unittest.TestCase):
         self.assertEqual(obtain[0]['args'], 'n where n + 1 = 2')
         self.assertEqual(len(obtain[0]['prevs']), 1)
 
+    def testMultiVarElimAndVerify(self):
+        """Multi-variable elim peels N nested existentials and passes full verify."""
+        context.set_context('nat')
+        sps = self._sps(
+            '(?a::nat. ?b::nat. ?c::nat. a + b = c) --> (?s::nat. ?t::nat. s = t)',
+            {},
+            [{'method_name': 'intro', 'goal': 0}])
+        inner = sps.get_open_goals()[0][0]
+        self.assertTrue(sps.apply_method_dict(
+            {'method_name': 'elim', 'names': 'x, y, z', 'goal': inner, 'facts': [1]}))
+        g = sps.get_open_goals()[0][0]
+        self.assertTrue(sps.apply_method_dict({'method_name': 'inst', 's': 'x + y', 'goal': g}))
+        g = sps.get_open_goals()[0][0]
+        self.assertTrue(sps.apply_method_dict({'method_name': 'inst', 's': 'z', 'goal': g}))
+        self.assertEqual(sps.num_gaps, 0)
+        sps.verify(no_gaps=True)
+
+        # Too many variable names must fail cleanly with AssertionError.
+        sps_bad = self._sps('(?a::nat. a = 0) --> false', {}, [{'method_name': 'intro', 'goal': 0}])
+        bad_g = sps_bad.get_open_goals()[0][0]
+        self.assertFalse(sps_bad.apply_method_dict(
+            {'method_name': 'elim', 'names': 'x, y', 'goal': bad_g, 'facts': [1]}))
+
+    def testRewriteBackToRepeatedGoalPrefersOpenGoal(self):
+        """Rewriting P -> Q -> P collides sid; subsequent backward step still hits open goal."""
+        context.set_context('nat')
+        sps = self._sps(
+            '(!x::nat. !y::nat. P x y <--> P y x) --> P b (a + c) --> P (a + c) b',
+            {'P': 'nat => nat => bool', 'a': 'nat', 'b': 'nat', 'c': 'nat'},
+            [{'method_name': 'intro', 'goal': 0}])
+        g = sps.get_open_goals()[0][0]
+        self.assertTrue(sps.apply_method_dict(
+            {'method_name': 'rewrite', 'theorem': 'add_comm', 'sym': 'false', 'goal': g}))
+        g_mid = sps.get_open_goals()[0][0]
+        self.assertTrue(sps.apply_method_dict(
+            {'method_name': 'rewrite', 'theorem': 'add_comm', 'sym': 'false', 'goal': g_mid}))
+        self.assertEqual(sps.get_open_goals()[0][0], g)
+        self.assertTrue(sps.apply_method_dict(
+            {'method_name': 'rewrite', 'source': 'prev', 'facts': [1], 'goal': g}))
+        self.assertEqual(sps.num_gaps, 0)
+        sps.verify(no_gaps=True)
+
 
 class NewIdsAlignmentTest(unittest.TestCase):
     """The `new_ids` annotation is aligned by creation order, not by count.
@@ -1297,6 +1339,27 @@ class AutoCloseAndSearchTest(unittest.TestCase):
             {'method_name': 'accept', 'theorem': 'conj_d1',
              'goal': 0, 'param_A': 'A', 'param_B': 'A'},
             strict=True)
+
+    def testEnclosingIntrosElimPreservesLaterSids(self):
+        """elim inside an enclosing intros extends intervening closed lines."""
+        context.set_context('logic')
+        sps = self._sps(
+            '(?x::bool. x) --> ((A & B) & C)',
+            {'A': 'bool', 'B': 'bool', 'C': 'bool'},
+            [
+                {'method_name': 'intro', 'goal': 0},
+                {'method_name': 'rule', 'theorem': 'conj_i', 'goal': 2},
+            ])
+        open_sids = [sid for sid, _ in sps.get_open_goals()]
+        # open_sids[0] is `(A & B)` inside `intros`, followed by another
+        # open branch and closed `conj_i` before the outer `intros`.
+        self.assertTrue(sps.apply_method_dict({
+            'method_name': 'elim', 'names': 'w',
+            'goal': open_sids[0], 'facts': [1]}))
+        # The extended lines (assume body, shifted gap, conj_i, ...) must
+        # each have received their extended-hyp SIDs.
+        self.assertGreater(sps.next_sid, open_sids[-1] + 2)
+        self.assertIsNotNone(sps.state.verify(compute_only=True))
 
 
 if __name__ == "__main__":

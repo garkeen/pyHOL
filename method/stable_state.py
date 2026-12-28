@@ -131,20 +131,45 @@ class StableProofState:
         self.state.trust = self.trust
         self.state._invalidate_verify()
 
+    def _build_sid_maps(self) -> Tuple[Dict[str, int], Dict[int, str], Dict[int, str]]:
+        """Build positional<->stable maps.
+
+        When an open sorry goal and a closed line share the same Thm
+        (e.g. rewriting a goal away and back), goal lookups must resolve
+        to an open goal while fact lookups resolve to a non-sorry line.
+        """
+        pos2sid = {}
+        goal_sid2pos = {}
+        fact_sid2pos = {}
+        for item in _traverse(self.state.prf):
+            if not _trackable(item):
+                continue
+            pos = str(item.id)
+            sid = self._ensure_sid(item.th)
+            pos2sid[pos] = sid
+            if item.rule == 'sorry':
+                goal_sid2pos[sid] = pos
+            else:
+                fact_sid2pos[sid] = pos
+        fallback = {v: k for k, v in pos2sid.items()}
+        for sid, pos in fallback.items():
+            goal_sid2pos.setdefault(sid, pos)
+            fact_sid2pos.setdefault(sid, pos)
+        return pos2sid, goal_sid2pos, fact_sid2pos
+
     def _build_pos2sid(self) -> Dict[str, int]:
         """Build positional-ID -> stable-ID mapping by traversing proof tree."""
-        pos2sid = {}
-        for item in _traverse(self.state.prf):
-            if _trackable(item):
-                pos2sid[str(item.id)] = self._ensure_sid(item.th)
-        return pos2sid
+        return self._build_sid_maps()[0]
 
-    def _find_new_items(self, old_ths: set) -> List[Tuple[int, Thm]]:
-        """Find items whose th is not in old_ths. Assign stable IDs."""
+    def _find_new_items(self, old_ths: set = None) -> List[Tuple[int, Thm]]:
+        """Find items whose th is not yet registered (or not in old_ths)."""
         new_items = []
         seen = set()
         for item in _traverse(self.state.prf):
-            if _trackable(item) and item.th not in old_ths:
+            if not _trackable(item):
+                continue
+            already = item.th in old_ths if old_ths is not None else item.th in self.th2sid
+            if not already:
                 sid = self._ensure_sid(item.th)
                 if sid not in seen:
                     seen.add(sid)
@@ -187,10 +212,9 @@ class StableProofState:
         """
         for step in steps:
             try:
-                old_ths = set(self.th2sid.keys())
                 apply_method(self.state, step)
                 self.state.verify(compute_only=True)
-                self._find_new_items(old_ths)
+                self._find_new_items()
             except Exception as error:
                 return self._failed(step, error)
         return True
@@ -254,9 +278,8 @@ class StableProofState:
         ns has: method_name, args (dict), goal (int), facts (list of int), new_ids (list of int)
         Returns True on success.
         """
-        # Build pos -> sid map
-        pos2sid = self._build_pos2sid()
-        sid2pos = {v: k for k, v in pos2sid.items()}
+        # Build pos <-> sid maps
+        _, goal_sid2pos, fact_sid2pos = self._build_sid_maps()
 
         # Translate stable IDs to positional
         goal = ns.goal
@@ -266,19 +289,19 @@ class StableProofState:
             if goal is None:
                 return self._failed_message(
                     ns, 'no insertion point for facts %s' % ns.facts)
-        goal_pos = sid2pos.get(goal)
+        goal_pos = goal_sid2pos.get(goal)
         if goal_pos is None:
             return self._failed_message(
                 ns, 'goal sid %r not found; live sids=%s'
-                % (goal, sorted(sid2pos)))
+                % (goal, sorted(goal_sid2pos)))
 
         fact_pos = []
         for f in ns.facts:
-            fp = sid2pos.get(f)
+            fp = fact_sid2pos.get(f)
             if fp is None:
                 return self._failed_message(
                     ns, 'fact sid %r not found; live sids=%s'
-                    % (f, sorted(sid2pos)))
+                    % (f, sorted(fact_sid2pos)))
             fact_pos.append(fp)
 
         # Build step dict for apply_method
@@ -287,7 +310,6 @@ class StableProofState:
             step_dict['fact_ids'] = fact_pos
         step_dict.update(ns.args)
 
-        old_ths = set(self.th2sid.keys())
         try:
             apply_method(self.state, step_dict)
             self.state.verify(compute_only=True)
@@ -295,7 +317,7 @@ class StableProofState:
             return self._failed(ns, error)
 
         # Assign stable IDs to new items
-        new_items = self._find_new_items(old_ths)
+        new_items = self._find_new_items()
 
         # If new_ids provided, override auto-assigned IDs
         self._apply_new_ids(new_items, ns.new_ids)
@@ -312,8 +334,7 @@ class StableProofState:
                   report a terse "replay failed"; the REPL passes True so
                   the caller sees which step failed and why.
         """
-        pos2sid = self._build_pos2sid()
-        sid2pos = {v: k for k, v in pos2sid.items()}
+        _, goal_sid2pos, fact_sid2pos = self._build_sid_maps()
 
         goal = step.get('goal')
         if goal is None:
@@ -326,27 +347,27 @@ class StableProofState:
                         'no insertion point for facts %s' % step.get('facts'))
                 return self._failed_message(
                     step, 'no insertion point for facts %s' % step.get('facts'))
-        goal_pos = sid2pos.get(goal)
+        goal_pos = goal_sid2pos.get(goal)
         if goal_pos is None:
             if strict:
                 raise ProofStateException(
                     'goal sid %r not found; live sids=%s'
-                    % (goal, sorted(sid2pos)))
+                    % (goal, sorted(goal_sid2pos)))
             return self._failed_message(
                 step, 'goal sid %r not found; live sids=%s'
-                % (goal, sorted(sid2pos)))
+                % (goal, sorted(goal_sid2pos)))
 
         fact_pos = []
         for f in step.get('facts', []):
-            fp = sid2pos.get(f)
+            fp = fact_sid2pos.get(f)
             if fp is None:
                 if strict:
                     raise ProofStateException(
                         'fact sid %r not found; live sids=%s'
-                        % (f, sorted(sid2pos)))
+                        % (f, sorted(fact_sid2pos)))
                 return self._failed_message(
                     step, 'fact sid %r not found; live sids=%s'
-                    % (f, sorted(sid2pos)))
+                    % (f, sorted(fact_sid2pos)))
             fact_pos.append(fp)
 
         step_dict = {'method_name': step['method_name'], 'goal_id': goal_pos}
@@ -360,7 +381,6 @@ class StableProofState:
         for k, v in args.items():
             step_dict[k] = v
 
-        old_ths = set(self.th2sid.keys())
         try:
             apply_method(self.state, step_dict)
             self.state.verify(compute_only=True)
@@ -369,7 +389,7 @@ class StableProofState:
                 raise
             return self._failed(step, error)
 
-        new_items = self._find_new_items(old_ths)
+        new_items = self._find_new_items()
 
         # Override IDs if new_ids provided
         self._apply_new_ids(new_items, step.get('new_ids', []))
@@ -377,13 +397,12 @@ class StableProofState:
 
     def _find_insertion_point(self, fact_sids: list) -> Optional[int]:
         """Find the stable ID of the first sorry after the last fact."""
-        pos2sid = self._build_pos2sid()
-        sid2pos = {v: k for k, v in pos2sid.items()}
+        _, _, fact_sid2pos = self._build_sid_maps()
 
         # Find positional IDs of facts
         fact_positions = []
         for fsid in fact_sids:
-            pos = sid2pos.get(fsid)
+            pos = fact_sid2pos.get(fsid)
             if pos is not None:
                 fact_positions.append(ItemID(pos))
 
@@ -630,14 +649,13 @@ class StableProofState:
         other permutations and subsets (largest first).
         Returns {'results': [...], 'fuzzy': [...]}.
         """
-        pos2sid = self._build_pos2sid()
-        sid2pos = {v: k for k, v in pos2sid.items()}
+        pos2sid, goal_sid2pos, fact_sid2pos = self._build_sid_maps()
 
-        goal_pos = sid2pos.get(goal_sid)
+        goal_pos = goal_sid2pos.get(goal_sid)
         if goal_pos is None:
             return {'results': [], 'fuzzy': []}
 
-        fact_pos = [sid2pos.get(f) for f in fact_sids]
+        fact_pos = [fact_sid2pos.get(f) for f in fact_sids]
         if any(f is None for f in fact_pos):
             return {'results': [], 'fuzzy': []}
 
@@ -715,10 +733,9 @@ class StableProofState:
         other permutations and subsets (largest first).
         Returns {'results': [...], 'fuzzy': [...]}.
         """
-        pos2sid = self._build_pos2sid()
-        sid2pos = {v: k for k, v in pos2sid.items()}
+        pos2sid, _, fact_sid2pos = self._build_sid_maps()
 
-        fact_pos = [sid2pos.get(f) for f in fact_sids]
+        fact_pos = [fact_sid2pos.get(f) for f in fact_sids]
         if any(f is None for f in fact_pos):
             return {'results': [], 'fuzzy': []}
 
