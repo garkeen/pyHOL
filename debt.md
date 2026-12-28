@@ -41,33 +41,20 @@ F 和 D 不是第三、第四条债务轴：F 是"能不能写"的机制前提�
 
 ## 1. 当前状态看板
 
-> 数据日期：2026-11-16。静态统计来自当前工作区；全库 `VALID/UNPROVED`
-> 快照仍未生成，A5/A6 的定向重放状态见 §3.2 与下方验证状态。
+> 数据日期：2026-12-27。静态统计来自当前工作区；全库 `VALID/UNPROVED`
+> 快照仍未生成，定向重放状态见下方与 §8。
 
 | 轨道 | 机制 | 内容覆盖 | 验证 |
 |---|---|---|---|
-| **L** | 基础逻辑/集合/序/数系/列表/良基可用；`int`/`rat`/`real` 已用 quotient，`int_rep`/`rat_rep` 已改为取类成员，`topology`/`net` 已 typeabbrev | 98 个 `.pyhol`；5,067 条 theorem；4 条显式 axiom；874 个 z3 步分布在 21 个文件；int 228/228、rat 177/177 全部有 proof；手写 snake_case 已由 `naming_test` 约束，`_imp` 歧义已清，并列 API 的 canonical 归属与 `_fun`/`_assn` 规则见 §10.3、§10.4 与 `manual/08_naming_structure.md`；合并/迁移未做 | 新理论可加载；全库独立重放快照仍缺；nat/order/int/rat 定向重放已全绿；下游重放发现 gcd/prime 的既有 STEP_FAILED 见 §1 |
-| **A** | A5/A6 的模块和声明名已铺开；堆模型、分离逻辑、各实例已有定义 | A5 14 个文件、398 条源 theorem；A6 16 个目标文件、254 条 theorem；`heap`/`mem`/`hoare` 基础设施另有 27 条（20 条 proof） | relation 20 条与 lists_ex 18 条已重放；lists_ex 另有 15 条 `UNPROVED` 账本；其余 A5 文件与 A6 目标文件 0 条 proof；A5/A6 合计 652 条源 theorem，当前干净重放 38 条 |
-| **F** | F7 部分；F8/F9 为长期项 | 单函数 `size_change` 已接入搜索；`fun_cases`、完整 scnp、`partial_function` 不在当前范围 | 样本需按 §8 重放复核 |
-| **D** | §5.1 的静默失败清单 | 见 §5 | 修复后每项需回归测试 |
+| **L** | 基础逻辑/集合/序/数系/列表/良基可用；仍缺 HOL Light `new_basic_type_definition` | 98 个 `.pyhol`；5,209 条 theorem（3,007 有 proof，2,202 无 proof）；4 条显式 axiom；776 个 z3 步分布在 21 个文件；并发分支 `integral`/`realintegral`、`filter`/`metric`、`topology`/`metric` 的合并/迁移未做 | 定向基础库与数论库均 `0 STEP_FAILED`；分析层等其余理论尚未全量独立重放，全库快照仍缺 |
+| **A** | 堆模型、分离逻辑基座与 12 个实例声明已铺开；`partial_function` 未实现（用显式 fuel） | A5：9 个专用文件 268 条 theorem 0 条 proof（前置 5 文件共 42/134 有 proof，`lists_ex` 剩 15、`arrays_ex` 19、`mapping_str` 40、`interval` 18 无 proof）；A6 基础设施 6 文件 31/124 有 proof（`hoare` 含 2 z3），13 个 `*_impl` 文件 168 条 theorem 0 条 proof | 仅前置 `relation`（20）、`lists_ex`（18）、`arrays_ex`（4）、`heap`/`mem`/`hoare`（31）有重放结果；A5 专用与 A6 实现 436 条目标 theorem 仍未证明 |
+| **F** | 家族 datatype 递归 `fun`（跨成员下降/家族 size）与 ≥3 层嵌套 binder 调用未实现；F7 缺命令层/布尔特化；F8/F9 为长期项 | `mutual_*` 与单函数样本已覆大部分结构模式 | 单项样本重放通过，剩余缺口见 §4.1 |
+| **D** | §5.1 的剩余可信度缺口 | 见 §5 | 全量 `python -O` 套件未跑 |
 
-**一句话读法**：机制层面已经能覆盖大部分基础数学和 auto2 的地基；内容层面
-HOL 库还有大量未证/公理/z3 步，A5/A6 的证明债仍未清。
-“有模块/有声明名”不等于“移植完成”。
+**当前仍未清验证债**：
 
-**当前验证状态**：
-
-- `relation` 的 20 条 theorem 已全部重放；`relation_test` 绿。旧名 `trans_def` 的引用已统一改为 `trans_rel_def`。
-- `lists_ex` 的 33 条 theorem 中 18 条 `VALID`，15 条 `UNPROVED`；没有 `STEP_FAILED`/`DEP_FAILED`。`lists_ex_test` 用显式 `UNPROVED` 账本锁定这 15 条，新增坏 proof 仍会失败。
-- `mset_list_swap` 与 `set_list_swap` 已补并重放；`arrays_ex` 新增 `multiset` 依赖，`list_swap_test` 绿。
-- `set` 的 `card_empty`/`card_insert` 已证明并重放；`less_than_card` 等 8 条基数引理随之变绿。`set_test` 与 `definition_test` 已改为断言 `VALID`。
-- `heap` 的 6 条 `heap_encode` 实例律已证明并重放；pair 编码的辅助引理也全部 `VALID`，`heap_encode_test` 绿。
-- `nat` 已全绿：342 VALID / 0 DEP_FAILED / 0 UNPROVED / 0 STEP_FAILED；`order_test` 5 passed。
-- `int` 已全绿：228/228 条 theorem 有 proof，0 UNPROVED、0 STEP_FAILED、0 z3；`int_gcd` 改为手写证明，不可证的 `int_power_1`（int 指数幂没有实例/定义）已删除，z3rec 测试目标改为 `int_pow_1_r`。
-- `rat` 已全绿：177/177 条 theorem 有 proof，0 UNPROVED、0 STEP_FAILED、0 z3；abs/dense/archimedean/of_int/integer 均已补齐。
-- list/multiset 基础引理已补：list 260/260、multiset 67/67 可重放；`nth_list_update_diff` 的后置声明依赖已修。
-- 全库仍有 **874 个显式 z3 步，分布在 21 个文件**；5,067 条 theorem 中 479 条使用 z3，2,765 条有 proof 的 theorem 里真正无 z3 的 proof 为 2,286 条。`z3_audit.py --check` 当前仍为红灯。
-- 下游定向重放发现既有失败（在 `3dc9aa1` 上同样失败，不是本轮改动引入）：`gcd.ind_euclid`、`gcd.bezout_lemma`、`prime.distinct_prime_coprime`；`function`、`cardinal`、`hoare`、`wfrec_example` 的旧 STEP_FAILED 已修好。`realanalysis` 等分析理论尚未全量重放。
+- 全库仍有 **776 个显式 z3 步，分布在 21 个文件**（5,209 条 theorem 中 391 条使用 z3，2,202 条无 proof）；`z3_audit.py --check` 当前仍为红灯。
+- 定向验证现状：`nat`（342 VALID）、`int`（235 VALID）、`rat`（226 VALID）、`list`（260 VALID）、`multiset`（67 VALID）全绿；`gcd`（84 VALID / 6 UNPROVED）、`lcm`（31 VALID / 3 DEP_FAILED）、`prime`（94 VALID / 13 UNPROVED / 35 DEP_FAILED）、`real`（397 VALID / 23 UNPROVED / 39 DEP_FAILED）均为 0 `STEP_FAILED`；`realanalysis`、分析层与 A5/A6 其余理论尚未全量重放。
 
 ## 2. 债务 L：相对参考 HOL 库
 
@@ -82,30 +69,28 @@ HOL 库还有大量未证/公理/z3 步，A5/A6 的证明债仍未清。
 
 ### 2.2 类型定义机制
 
-`int`/`rat`/`real` 已用 quotient 构造，`topology`/`net` 已改成 `typeabbrev`；
-不再有“公理式声明类型 + 断言”的条目。仍缺 HOL Light
-`new_basic_type_definition` 的对应机制，`quotient` 只覆盖商类型。
+仍缺 HOL Light `new_basic_type_definition` 的对应机制，`quotient` 只覆盖商类型。
 
 ### 2.3 未证内容：z3 步
 
-全库当前 **874 个显式 z3 步，分布在 21 个文件**。这些是"当年找不到的引理"
+全库当前 **776 个显式 z3 步，分布在 21 个文件**。这些是"当年找不到的引理"
 的直接证据；基础库禁用 `simp`/`auto`/`norm`/`z3`，每一步都要换成手写证明。
 `nat.pyhol` 已经是 0，可作为替换范式。
 
 | 文件 | 步数 | 文件 | 步数 |
 |---|---:|---|---:|
-| `transcendentals` | 193 | `real` | 149 |
-| `trig_series` | 76 | `realseries` | 59 |
-| `prime` | 54 | `realderivative` | 53 |
+| `transcendentals` | 193 | `trig_series` | 76 |
+| `realseries` | 59 | `prime` | 54 |
+| `realderivative` | 53 | `real` | 52 |
 | `trig_atn` | 42 | `sums` | 37 |
 | `trig_exp_log` | 37 | `realintegral` | 34 |
 | `metric` | 25 | `gcd` | 20 |
-| `realanalysis` | 19 | `lcm` | 18 |
+| `lcm` | 18 | `realanalysis` | 18 |
 | `products` | 14 | `iterate` | 12 |
 | `misc` | 12 | `trig_sin_cos` | 11 |
 | `realset` | 6 | `hoare` | 2 |
 | `floor` | 1 | | |
-| | | **合计** | **874** |
+| | | **合计** | **776** |
 
 替换时用仓库根目录的 `z3_audit.py` 做静态审计：它不注入 z3 后端，只扫描
 `library/*.pyhol` 中的显式 `← z3` 步并按文件计数；`python z3_audit.py --check`
@@ -116,14 +101,10 @@ HOL 库还有大量未证/公理/z3 步，A5/A6 的证明债仍未清。
 
 ### 2.4 当前剩余缺口
 
-- `list`/`multiset`：基础律矩阵已补（map/filter/fold/take/drop/rev/remdups/nth、
-  count/set/finite/filter/remove_one/remdups/list_update）；仍缺 `mset_map`
-  的完整等式（需要 `sum over set`）、`mset_take/drop` 的逐项形式，以及
-  `foldr_map`/`concat_rev`/`zip_append` 等可选 list 引理。
-- `rat`：已全绿（177/177 有 proof，0 z3）；剩余的是分析层实数构造和
-  `real` 中的有理数嵌入引理，不在 rat 文件内。
-- `int`：已全绿（228/228 有 proof，0 z3）；`int_power_1` 已删除，
-  int 指数幂仍无定义（z3rec 中保持 XFAIL）。
+- `list`/`multiset`：仍缺 `mset_map` 的完整等式（需要 `sum over set`）、
+  `mset_take/drop` 的逐项形式，以及 `foldr_map`/`concat_rev`/`zip_append` 等可选 list 引理。
+- `int`：`int_power_1` 已删除，int 指数幂仍无定义（z3rec 中保持 XFAIL）。
+- `real`：仍缺实数层算术/序手写证明、有理数嵌入引理与 52 个 `z3` 步、23 条 `UNPROVED`（含 `real_rel_*` 等下游 `DEP_FAILED` 根因）。
 - `filter` / `metric` / `topology`：`metric` 是 canonical 的网/滤子/拓扑分析 API；
   `filter`/`topology` 是 standalone prototype（当前无 importer），合并/迁移未做。
 - `integral` / `realintegral`：`integral` 是 canonical 的紧区间/Riemann 积分；
@@ -133,10 +114,10 @@ HOL 库还有大量未证/公理/z3 步，A5/A6 的证明债仍未清。
 
 | 编号 | 内容 | 验收 |
 |---|---|---|
-| **L-P0** | 落实 `integral`/`realintegral`、`filter`/`metric`、`topology`/`metric`、`prod`/`record` 的 canonical 归属（已决定，见 §10.3） | companion 不再新增 canonical 引理；重复引理完成迁移/去重 |
+| **L-P0** | 落实 `integral`/`realintegral`、`filter`/`metric`、`topology`/`metric` 的 canonical 归属（§10.3） | companion 不再新增 canonical 引理；重复引理完成迁移/去重 |
 | **L-P1** | 补 `list`/`multiset` 的剩余可选引理（`mset_map` 完整等式、`mset_take/drop` 逐项、`concat`/`zip` 组合律） | 定义 + 基本引理 + 测试 |
-| **L-P2** | 剩余代数/欧氏环律与 `real` 的算术/序引理（rat/int 已全绿） | 类实例可被泛型定理使用 |
-| **L-P3** | 生成名与后缀规则统一（§10.4、§10.5） | 无跨理论同名冲突，无未定义类实例 |
+| **L-P2** | 剩余代数/欧氏环律与 `real` 的算术/序引理（`real` 去 z3/补 unproved；`binomial`/`algebra`/`cardinal`/`floor` 补证） | 类实例可被泛型定理使用；无 `UNPROVED` |
+| **L-P3** | 跨理论命名冲突与并列连续/导数规范收口（§10.3–§10.5） | 无跨理论同名冲突，无未定义类实例 |
 
 **L 的总验收**：基础理论（逻辑、集合、序、数系、列表）不再有"因为缺引理"
 而留下的 z3 步；所有公理要么消掉，要么在文档里写清为什么必须保留；每次
@@ -163,11 +144,10 @@ auto2 的 `HOL/Program_Verification/` 共 **30 个 `.thy`、941 个声明**：
 
 | 阶段 | 内容 | 状态 |
 |---|---|---|
-| **A5** | Functional 领域库：`Mapping_Str`、`Union_Find`、`Interval`、`Arrays_Ex`、`Indexed_PQueue`、Quicksort… | 14 个文件、398 条源 theorem：`relation` 20 条全部 `VALID`、`lists_ex` 33 条中 18 条 `VALID` + 15 条 `UNPROVED`，其余 12 个文件 0 条 proof；声明名已铺开，语义/重名见 §10 |
-| **A6** | Imperative：堆模型 + 分离逻辑基座 + 12 个实例 | **语义占位已全部修完**：红黑树插入/旋转/平衡/删除（含 `combine`/`bal_l`/`bal_r`）、区间树 tmax/搜索/删除、优先队列 update、Dijkstra、矩形 DEL 均为指针级实现。16 个目标文件、254 条 theorem、0 条 proof；`heap`/`mem`/`hoare` 基础设施另有 27 条 theorem、20 条 proof |
+| **A5** | Functional 领域库：`Mapping_Str`、`Interval`、`Arrays_Ex`、`Lists_Ex`、`Union_Find`、`Indexed_PQueue`、Quicksort、BST/RBTree/Interval_Tree/Dijkstra/Connectivity… | 专用 9 个文件共 268 条 theorem、0 条 proof；前置 5 个数据/关系文件共 134 条 theorem 中 42 条已有 proof（`relation` 20/20、`lists_ex` 18/33、`arrays_ex` 4/23，`mapping_str` 0/40、`interval` 0/18） |
+| **A6** | Imperative：堆模型 + 分离逻辑基座 + 12 个实例 | 13 个实现文件（`arrays_impl`…`gcd_impl`）共 168 条 theorem、0 条 proof；`heap`/`mem`/`hoare`/`sep_logic`/`sep_logic_base`/`sep_examples` 6 文件共 124 条 theorem、31 条 proof（`sep_logic` 0/84、`sep_logic_base` 0/2、`mem` 3/4、`hoare` 11/17 含 2 z3） |
 
-A5/A6 合计 652 条源 theorem（398 + 254），当前干净重放 38 条
-（`lists_ex` 18 条 + `relation` 20 条）；A6 的 254 条目标 theorem 全部 0 条 proof。
+A5 专用与 A6 实现文件合计 **436 条目标 theorem，当前 0 条 proof**；加上前置 A5 未证与 A6 基础设施未证，A5/A6 当前尚余 **621 条未证 theorem**。
 
 
 ### 3.3 已知实现差异
@@ -233,20 +213,11 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 这些是审计登记的问题，不是"库内容债"，但会直接影响 L/A 的验收可信度。
 原则：**先修可信度，再谈覆盖率**。
 
-### 5.1 静默失败
+### 5.1 静默失败与可信度债
 
-- `core/basic.py` 的 size 族生成失败原因记录在 `cache['size_errors']`，
-  未生成列表在 `cache['size_pending']`；`size_expected` 过滤后只剩 `prod`
-  （已有独立 `prod_size`）和 `option`（已补 `option_size`，并由 `heap`/
-  `mapping_str` 导入）；无 size 需求的类型不再记为错误，家族 size 仍按
-  §4.1 未实现；
-- `core/datgen.py` 内部部分失败仍 `return False/None`；析构子生成时跳过的
-  位置和原因现在写入 `cache['datatype_errors']`（当前为 0）；
-- 当前 `fun_errors` 0 条、`datatype_errors` 0 条；`size_errors` 现在只记录
-  “本来应有 size 但生成失败”的类型（当前 0），之前的 12 条 Unknown type
-  重试已按 `size_expected` 清零；
-- 生产代码 `assert` 已全部改为显式检查（2026-11-16）；`-O` 定向回归测试已通过，
-  全量 `python -O` 套件尚未跑（见 §8）。
+- `core/basic.py` 的 size 族未生成项记录在 `cache['size_pending']`（`size_expected` 过滤家族后尚无失败）；家族 size 仍按 §4.1 未实现；
+- `core/datgen.py` 内部部分失败仍 `return False/None`（跳过位置与原因记入 `cache['datatype_errors']`）；
+- 全量 `python -O` 套件尚未跑（仅跑过 `-O` 定向回归，见 §8）。
 
 ### 5.2 D 的验收
 
@@ -258,16 +229,13 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 
 ## 6. 路线图
 
-1. **补机制**：`THE`/`SOME` 的下游前提（`netlimit`/`itset` 已补条件 spec，
-   还需清理 metric/realanalysis 中无前提的使用）；int/rat 算术层已完成。
+1. **补机制**：`THE`/`SOME` 的下游前提（清理 `metric`/`realanalysis` 中无前提的使用）；HOL Light `new_basic_type_definition`。
 2. **落实并列分支归属决定**：`integral`/`realintegral`、`filter`/`metric`、
-   `topology`/`metric`、`prod`/`record` 的归属已决定，canonical/companion 已登记
-   （§10.3、`manual/08_naming_structure.md`）；剩余工作是把 companion 的重复引理
-   合并/迁移，合并债仍在。
-3. **F7 可用部分完成**：`<c>_cases`/`<c>_elims` 已发射；`fun_cases` 命令和布尔特化登记为超出范围；F8/F9 为长期项。
-4. **清 874 个 z3 步**：基础库的 z3 步逐条换成手写证明；用根目录
+   `topology`/`metric` 的重复引理合并/迁移（§10.3、`manual/08_naming_structure.md`）。
+3. **F 剩余缺口**：家族 `datatype` 上的递归 `fun`（跨成员下降与家族 size）、≥3 层嵌套 binder 调用、F7 命令层与布尔特化；F8/F9 保持长期项。
+4. **清 776 个 z3 步**：基础库与分析层的 z3 步逐条换成手写证明；用根目录
    `z3_audit.py --check` 做可重复 gate。
-5. **最后处理 2,302 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
+5. **最后处理 2,202 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
 
 ## 7. 总验收
 
@@ -277,8 +245,7 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 
 - 基础理论（逻辑、集合、序、数系、列表）不再有"因为缺引理"留下的 z3 步；
 - 剩余公理只有 4 条 TCB（`classical`/`eta_conversion`/`some_ax`/`set_equal_iff`）；
-- `card_empty`/`card_insert` 已补上证明并重放为 `VALID`；
-- `int`/`rat` 算术/序引理已补齐并重放；剩余 `real` 的算术/序引理补齐并重放；
+- `real` 的算术/序引理与全库剩余 `UNPROVED` 补齐并重放 `VALID`；
 - 每次改动有 `.cache` 快照与零退化对比。
 
 ### A
@@ -286,16 +253,12 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 - 30 个文件、941 条声明全部写出；
 - 每条证明独立重放 `VALID`；
 - 不新增 auto2 本身没有的公理/oracle；
-- `Lists_Ex` 33 条 theorem 全部重放 `VALID`（当前 18 条 `VALID`、15 条 `UNPROVED`，无 `STEP_FAILED`/`DEP_FAILED`），A5/A6 各有可运行样本。
+- `Lists_Ex` 等前置与 A5/A6 全部 621 条未证 theorem 重放 `VALID`（当前 `lists_ex` 剩 15、`arrays_ex` 19、`mapping_str` 40、`interval` 18、A5 专用 268、A6 基础设施 93、A6 实现 168）。
 
 ### F
 
-- F7 完成；F8/F9 已明确登记为长期项/不做并说明影响；
-- F 的剩余机制缺口是家族递归，关闭后家族上的递归 `fun` 不再抛 `FunGenError`；
-  嵌套模式与参数化 size 归纳已有回归覆盖
-  （`core/tests/fungen_test.py` 的 `test_coverage_descends_into_nested_patterns`、
-  `test_a_size_with_its_parameters_filled_in`），不再单列为缺口；
-- 互递归样本与单函数样本全量重放 `VALID`。
+- 家族上的递归 `fun` 闭合（不再抛 `FunGenError`），≥3 层嵌套 binder 调用不再受限；
+- F7/F8/F9 与互递归/单函数样本全量重放 `VALID`。
 
 ### D
 
@@ -327,11 +290,7 @@ python -m repl.client --port 8854 "<command>" "<command>"
   `validate_library.py`（或进程内 `validate_theory`）复核。
 - 单条命令/单个测试/单次验证 ≤ 1 分钟；超时算错。
 - `.cache` 命中即跳过重放；实验后清理被污染的 JSON。
-- 2026-11-16 下游定向重放：`function`/`cardinal`/`hoare`/`wfrec_example` 的旧
-  `STEP_FAILED` 已修好；`gcd.ind_euclid`、`gcd.bezout_lemma`、
-  `prime.distinct_prime_coprime` 为既有失败（在 `3dc9aa1` 上同样失败）。
-  `realanalysis` 等分析理论尚未全量重放，也没有全库 `VALID/UNPROVED` 快照。
-- 生产 `assert` 已显式化；`-O` 只跑了定向回归测试，全量 `python -O` 套件尚未跑。
+- 2026-12-27 仍缺：全库 `VALID/UNPROVED` 整库快照、`realanalysis` 等分析层全量重放，以及全量 `python -O` 套件。
 
 ## 9. 附录：已知移植坑（节选）
 
@@ -378,7 +337,7 @@ python -m repl.client --port 8854 "<command>" "<command>"
 24. **`intro` 的多个变量用逗号分隔**；空格写会被当成一个名字。
 25. **链式 `=` 是右结合**；`a = b = c` 解析成 `(a = b) = c`，要写括号。
 
-## 10. 库结构审计（2026-11-06）
+## 10. 库结构审计（基线快照）
 
 本节是“先定义、后证明”阶段的库级审计基线。方法：逐文件抽取 `def`/`fun`/
 `datatype`/`typeabbrev`/`quotient`/`class`/`inductive`/`axiom`，计算 import
@@ -386,23 +345,23 @@ python -m repl.client --port 8854 "<command>" "<command>"
 
 ### 10.1 规模与分层
 
-当前 `library/` 共 **98 个 `.pyhol`**，静态抽取到约 **6,104 条声明**：
+当前 `library/` 共 **98 个 `.pyhol`**，静态抽取到 **6,249 条项**（不含 143 条 `header`）：
 
 | 类别 | 数量 |
 |---|---:|
-| `theorem` | 5,067 |
-| `def` | 667 |
-| `fun` | 276 |
-| `datatype` | 44 |
-| `typeabbrev` | 12 |
+| `theorem` | 5,209 |
+| `def` | 675 |
+| `fun` | 271 |
+| `datatype` | 43 |
+| `typeabbrev` | 13 |
 | `const` | 14 |
 | `inductive` | 12 |
 | `axiom` | 4 |
 | `class` | 5 |
 | `quotient` | 3 |
 
-其中 `theorem` 里 **2,765 条有 `proof`，2,302 条没有**；另有 **874 个
-`← z3` 步**。这说明当前“定义层完成”不等于“内容可验证”，证明债仍然是主体。
+其中 `theorem` 里 **3,007 条有 `proof`（2,616 条无 z3，391 条含 z3），2,202 条没有**；
+另有 **776 个 `← z3` 步**。这说明“定义层完成”不等于“内容可验证”，证明债仍然是主体。
 
 按职责可分成八组（每组文件数相加为 98）：
 
@@ -428,7 +387,7 @@ python -m repl.client --port 8854 "<command>" "<command>"
 | 连续/导数 | `integral.continuous(_on)` / `realanalysis.real_continuous(_on)` / `realderivative.has_real_derivative` | 本轮明确留待，不在 `manual/08_naming_structure.md` §3 的 canonical 表；登记前不得新增第三套 | 命名重叠仍在；`integral.has_v_derivative` 与 `has_real_derivative` 也重叠 |
 | 滤子/网 | `filter` / `metric` | `metric` = canonical 网/滤子/拓扑分析 API；`filter` = standalone prototype（无 importer），不作 canonical | 合并/迁移未做；`filter` 在获得 importer 前保持冻结 |
 | 拓扑 | `topology` / `metric` | `metric` = canonical 网/滤子/拓扑分析 API；`topology` = standalone prototype（无 importer），不作 canonical | `metric` 的 `real_open`/`real_closed`/`real_compact` 尚未由一般拓扑接管 |
-| 记录/积 | `prod` / `record` | `prod` = canonical 积；`record` = 建立在 `prod` 上的 convenience layer | 合并/迁移未做；`record` 继续保持派生便捷层 |
+| 记录/积 | `prod` / `record` | `prod` = canonical 积；`record` = 建立在 `prod` 上的 convenience layer | convenience layer `record`（14/14 有 proof）继续保留在 `prod` 之上 |
 
 数据结构/命令式层不是并列分支：`list`/`multiset` 是 canonical 数据结构，
 `heap`/`sep_logic` 是 canonical 命令式/分离逻辑层；A5 规格与 A6 实现按
@@ -475,10 +434,8 @@ python -m repl.client --port 8854 "<command>" "<command>"
 
 ### 10.7 清理顺序
 
-1. **补机制**：`THE`/`SOME` 的存在唯一性前置条件；`netlimit`/`itset` 的条件
-   spec 已补，剩余 metric/realanalysis 中无前提的用法；int/rat 算术层已完成。
+1. **补机制**：`THE`/`SOME` 的存在唯一性前置条件（清理 `metric`/`realanalysis` 中无前提的用法）；HOL Light `new_basic_type_definition`。
 2. **落实并列分支的归属决定**：`integral`/`realintegral`、`filter`/`metric`、
-   `topology`/`metric`、`prod`/`record` 的归属已决定，canonical/companion 已登记
-   （§10.3、`manual/08_naming_structure.md`）；剩余合并/迁移工作未做，合并债仍在。
-3. **清 874 个 z3 步**：基础库的 z3 步逐条换成手写证明。
-4. **最后处理 2,302 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
+   `topology`/`metric` 的重复引理合并/迁移（§10.3、`manual/08_naming_structure.md`）。
+3. **清 776 个 z3 步**：基础库与分析层的 z3 步逐条换成手写证明。
+4. **最后处理 2,202 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
