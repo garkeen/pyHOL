@@ -261,6 +261,22 @@ class ConvTest(unittest.TestCase):
             t = context.parse_term(t)
             self.assertEqual(has_rewrite(th_name, t, sym=True), res)
 
+    def testTopConvCombToAbs(self):
+        """top_conv must descend into pt.rhs when a rewrite turns a non-abs into an abs."""
+        from kernel.type import TFun
+        from kernel.term import Const, Lambda
+        Ta = BoolType
+        f = Const('f', TFun(Ta, Ta))
+        y = Const('y', Ta)
+        z = Const('z', Ta)
+        x = Var('x', Ta)
+        theory.thy = theory.EmptyTheory()
+        theory.thy.add_theorem('f_to_abs', Thm(Eq(f, Lambda(x, y))))
+        theory.thy.add_theorem('y_to_z', Thm(Eq(y, z)))
+        cv = top_conv(rewr_conv('f_to_abs'), rewr_conv('y_to_z'))
+        pt = cv.get_proof_term(f)
+        self.assertEqual(pt.prop.rhs, Lambda(x, z))
+
 
 if __name__ == "__main__":
     unittest.main()
