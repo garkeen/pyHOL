@@ -82,6 +82,8 @@ def Binary(n):
 
     """
     typecheck.checkinstance('Binary', n, int)
+    if n < 0:
+        raise AssertionError("Binary: expected non-negative int, got %d" % n)
     if n == 0:
         return nat_zero
     elif n == 1:

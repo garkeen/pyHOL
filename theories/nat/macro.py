@@ -140,12 +140,14 @@ def ineq_proof_term(m, n):
 
 def is_nat_const_ineq(goal):
     """Shape check for nat_const_ineq_macro: goal is ~(m = n) with
-    distinct number literals m, n."""
+    distinct nat number literals m, n."""
     if not (is_not(goal) and goal.arg.is_equals()):
         return False
 
     m, n = goal.arg.args
-    return m.is_number() and n.is_number() and m.dest_number() != n.dest_number()
+    return (m.get_type() == NatType and n.get_type() == NatType
+            and m.is_number() and n.is_number()
+            and m.dest_number() != n.dest_number())
 
 def nat_const_ineq_proof(goal, pts):
     """Proof logic of nat_const_ineq_macro."""
@@ -178,12 +180,14 @@ def nat_const_ineq(a, b):
 
 def is_nat_const_less_eq(goal):
     """Shape check for nat_const_less_eq_macro: goal is m <= n with
-    number literals m <= n."""
+    nat number literals m <= n."""
     if not goal.is_less_eq():
         return False
 
     m, n = goal.args
-    return m.is_number() and n.is_number() and m.dest_number() <= n.dest_number()
+    return (m.get_type() == NatType and n.get_type() == NatType
+            and m.is_number() and n.is_number()
+            and m.dest_number() <= n.dest_number())
 
 def nat_const_less_eq_proof(goal, pts):
     """Proof logic of nat_const_less_eq_macro."""
@@ -226,8 +230,10 @@ def nat_const_less_proof(goal, pts):
     if not (len(pts) == 0):
         raise AssertionError("nat_const_less_macro")
     m, n = goal.args
-    if not (m.dest_number() < n.dest_number()):
-        raise AssertionError("nat_const_less_proof: expected %s < %s" % (m.dest_number(), n.dest_number()))
+    if not (m.get_type() == NatType and n.get_type() == NatType
+            and m.is_number() and n.is_number()
+            and m.dest_number() < n.dest_number()):
+        raise AssertionError("nat_const_less_proof: expected nat literals m < n")
     less_eq_pt = nat_const_less_eq_proof(m <= n, [])
     ineq_pt = nat_const_ineq_proof(Not(Eq(m, n)), [])
     return apply_theorem("less_lesseq_i", less_eq_pt, ineq_pt)

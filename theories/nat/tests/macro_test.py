@@ -26,6 +26,16 @@ class NatMacroTest(unittest.TestCase):
         # m = n: out of scope, must fail.
         test_macro(self, 'nat', 'nat_const_ineq', args='~((2::nat) = 2)',
                    res='~((2::nat) = 2)', failed=AssertionError)
+        # Non-nat constant literals must be rejected cleanly without Binary recursion.
+        from kernel.term import Eq
+        from kernel.theory import get_macro
+        from syntax.logicops import Not
+        from syntax.numeral import RealType, Number, Binary
+        macro = get_macro('nat_const_ineq')
+        neg_real_eq = Not(Eq(Number(RealType, -1), Number(RealType, 1)))
+        self.assertFalse(macro.can_eval(neg_real_eq))
+        self.assertRaises(AssertionError, macro.eval, neg_real_eq, [])
+        self.assertRaises(AssertionError, Binary, -1)
 
     def testNatConstLessEq(self):
         test_macro(self, 'nat', 'nat_const_less_eq', args='(2::nat) <= 5',
