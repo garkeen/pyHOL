@@ -209,6 +209,16 @@ class MatcherTest(unittest.TestCase):
         for pat, t, tyinst, inst in test_data:
             self.run_test('nat', pat, t, vars=vars, svars=svars, tyinst=tyinst, inst=inst)
 
+    def testMultiArgHeuristicHeadMatch(self):
+        """A curried binary operator SVar head matches multi-arg applications."""
+        svars = {'op': "?'a => ?'a => ?'a", 'f': "?'b => ?'a", 'x': "?'b", 'y': "?'a"}
+        vars = {'g': "nat => nat", 'a': "nat", 'b': "nat"}
+        self.run_test(
+            'nat', '?op (?f ?x) ?y', 'g a + b',
+            vars=vars, svars=svars,
+            tyinst={'a': 'nat', 'b': 'nat'},
+            inst={'op': '(plus::nat => nat => nat)', 'f': 'g', 'x': 'a', 'y': 'b'})
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -191,14 +191,19 @@ def _first_order_match(pat, t, inst):
                     return
 
                 if heuristic_match:
-                    # Heuristic matching: just assign pat.fun to t.fun.
+                    # Heuristic matching: peel extra curried arguments until
+                    # pat.fun reaches pat.head, then bind pat.head to t.fun.
                     if t.is_comb():
-                        try:
-                            pat.head.T.match_incr(t.fun.get_type(), inst.tyinst)
-                        except TypeMatchException:
-                            raise MatchException(trace)
-                        inst[pat.head.name] = t.fun
-                        match(pat.arg, t.arg)
+                        if not pat.fun.is_svar():
+                            match(pat.fun, t.fun)
+                            match(pat.arg, t.arg)
+                        else:
+                            try:
+                                pat.head.T.match_incr(t.fun.get_type(), inst.tyinst)
+                            except TypeMatchException:
+                                raise MatchException(trace)
+                            inst[pat.head.name] = t.fun
+                            match(pat.arg, t.arg)
                     else:
                         raise MatchException(trace)
                 else:
