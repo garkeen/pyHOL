@@ -41,20 +41,20 @@ F 和 D 不是第三、第四条债务轴：F 是"能不能写"的机制前提�
 
 ## 1. 当前状态看板
 
-> 数据日期：2026-12-27。静态统计来自当前工作区；全库 `VALID/UNPROVED`
-> 快照仍未生成，定向重放状态见下方与 §8。
+> 数据日期：2026-12-28。静态统计来自当前工作区；全库 `VALID/UNPROVED`
+> 整库快照仍缺，定向重放状态见下方与 §8。
 
 | 轨道 | 机制 | 内容覆盖 | 验证 |
 |---|---|---|---|
-| **L** | 基础逻辑/集合/序/数系/列表/良基可用；仍缺 HOL Light `new_basic_type_definition` | 98 个 `.pyhol`；5,209 条 theorem（3,007 有 proof，2,202 无 proof）；4 条显式 axiom；776 个 z3 步分布在 21 个文件；并发分支 `integral`/`realintegral`、`filter`/`metric`、`topology`/`metric` 的合并/迁移未做 | 定向基础库与数论库均 `0 STEP_FAILED`；分析层等其余理论尚未全量独立重放，全库快照仍缺 |
+| **L** | 基础逻辑/集合/序/数系/列表/良基可用；仍缺 HOL Light `new_basic_type_definition` | 98 个 `.pyhol`；5,209 条 theorem（3,007 有 proof，2,202 无 proof）；4 条显式 axiom；775 个 z3 步分布在 21 个文件；并发分支 `integral`/`realintegral`、`filter`/`metric`、`topology`/`metric` 的合并/迁移未做 | 基础/数论与核心实数/分析 13 文件（`real`..`transcendentals`、`trig_*`）均 `0 STEP_FAILED`；实数/分析 `DEP_FAILED` 下尚余 7 条隐藏未过证明（见 §2.4）；全库整库快照仍缺 |
 | **A** | 堆模型、分离逻辑基座与 12 个实例声明已铺开；`partial_function` 未实现（用显式 fuel） | A5：9 个专用文件 268 条 theorem 0 条 proof（前置 5 文件共 42/134 有 proof，`lists_ex` 剩 15、`arrays_ex` 19、`mapping_str` 40、`interval` 18 无 proof）；A6 基础设施 6 文件 31/124 有 proof（`hoare` 含 2 z3），13 个 `*_impl` 文件 168 条 theorem 0 条 proof | 仅前置 `relation`（20）、`lists_ex`（18）、`arrays_ex`（4）、`heap`/`mem`/`hoare`（31）有重放结果；A5 专用与 A6 实现 436 条目标 theorem 仍未证明 |
 | **F** | 家族 datatype 递归 `fun`（跨成员下降/家族 size）与 ≥3 层嵌套 binder 调用未实现；F7 缺命令层/布尔特化；F8/F9 为长期项 | `mutual_*` 与单函数样本已覆大部分结构模式 | 单项样本重放通过，剩余缺口见 §4.1 |
 | **D** | §5.1 的剩余可信度缺口 | 见 §5 | 全量 `python -O` 套件未跑 |
 
 **当前仍未清验证债**：
 
-- 全库仍有 **776 个显式 z3 步，分布在 21 个文件**（5,209 条 theorem 中 391 条使用 z3，2,202 条无 proof）；`z3_audit.py --check` 当前仍为红灯。
-- 定向验证现状：`nat`（342 VALID）、`int`（235 VALID）、`rat`（226 VALID）、`list`（260 VALID）、`multiset`（67 VALID）全绿；`gcd`（84 VALID / 6 UNPROVED）、`lcm`（31 VALID / 3 DEP_FAILED）、`prime`（94 VALID / 13 UNPROVED / 35 DEP_FAILED）、`real`（397 VALID / 23 UNPROVED / 39 DEP_FAILED）均为 0 `STEP_FAILED`；`realanalysis`、分析层与 A5/A6 其余理论尚未全量重放。
+- 全库仍有 **775 个显式 z3 步，分布在 21 个文件**（5,209 条 theorem 中 389 条使用 z3，2,202 条无 proof）；`z3_audit.py --check` 当前仍为红灯。
+- 定向验证现状：`nat`（342 VALID）、`int`（235 VALID）、`rat`（226 VALID）、`list`（260 VALID）、`multiset`（67 VALID）全绿；`gcd`（84 VALID / 6 UNPROVED）、`lcm`（31 VALID / 3 DEP_FAILED）、`prime`（94 VALID / 13 UNPROVED / 35 DEP_FAILED）均为 0 `STEP_FAILED`；实数与分析 13 文件（`real` 397 VALID / 23 UNPROVED / 39 DEP_FAILED、`realset`、`sums`、`products`、`realanalysis`、`realderivative`、`realseries`、`realintegral`、`transcendentals`、`trig_*`）合计 450 `VALID` / 868 `UNPROVED` / 881 `DEP_FAILED` / 0 `STEP_FAILED`，其中 `DEP_FAILED` 掩盖层尚余 7 条未完/坏命题证明（见 §2.4）；其余下游理论与 A5/A6 尚未在最新改动后整库重放。
 
 ## 2. 债务 L：相对参考 HOL 库
 
@@ -73,24 +73,24 @@ F 和 D 不是第三、第四条债务轴：F 是"能不能写"的机制前提�
 
 ### 2.3 未证内容：z3 步
 
-全库当前 **776 个显式 z3 步，分布在 21 个文件**。这些是"当年找不到的引理"
+全库当前 **775 个显式 z3 步，分布在 21 个文件**。这些是"当年找不到的引理"
 的直接证据；基础库禁用 `simp`/`auto`/`norm`/`z3`，每一步都要换成手写证明。
 `nat.pyhol` 已经是 0，可作为替换范式。
 
 | 文件 | 步数 | 文件 | 步数 |
 |---|---:|---|---:|
 | `transcendentals` | 193 | `trig_series` | 76 |
-| `realseries` | 59 | `prime` | 54 |
+| `realseries` | 60 | `prime` | 54 |
 | `realderivative` | 53 | `real` | 52 |
 | `trig_atn` | 42 | `sums` | 37 |
-| `trig_exp_log` | 37 | `realintegral` | 34 |
+| `trig_exp_log` | 37 | `realintegral` | 32 |
 | `metric` | 25 | `gcd` | 20 |
 | `lcm` | 18 | `realanalysis` | 18 |
 | `products` | 14 | `iterate` | 12 |
 | `misc` | 12 | `trig_sin_cos` | 11 |
 | `realset` | 6 | `hoare` | 2 |
 | `floor` | 1 | | |
-| | | **合计** | **776** |
+| | | **合计** | **775** |
 
 替换时用仓库根目录的 `z3_audit.py` 做静态审计：它不注入 z3 后端，只扫描
 `library/*.pyhol` 中的显式 `← z3` 步并按文件计数；`python z3_audit.py --check`
@@ -105,6 +105,14 @@ F 和 D 不是第三、第四条债务轴：F 是"能不能写"的机制前提�
   `mset_take/drop` 的逐项形式，以及 `foldr_map`/`concat_rev`/`zip_append` 等可选 list 引理。
 - `int`：`int_power_1` 已删除，int 指数幂仍无定义（z3rec 中保持 XFAIL）。
 - `real`：仍缺实数层算术/序手写证明、有理数嵌入引理与 52 个 `z3` 步、23 条 `UNPROVED`（含 `real_rel_*` 等下游 `DEP_FAILED` 根因）。
+- 实数与分析层中被 `DEP_FAILED` 掩盖、穿透重放仍失败的 7 条未完/坏命题证明：
+  - `realset.real_inf_exists`（1 open goal：`real_inf s = b`；只假设任意下界 `b` 就试图直接关闭 `real_inf s = b`，缺下确界完备性/存在引理）；
+  - `sums.sum_pos_lt`（1 open goal：`∃x. x ∈ s ∧ 0 < f x`；命题前提错写为 `∃x. x ∈ s ⟶ 0 < f x`，空真蕴含无法推出存在交集元素，需改命题陈述或补充存在性）；
+  - `realanalysis.reallim_unique`（1 open goal：`trivial_limit net`；停在 `disj_e` 分支，需改用 `eventually_and` 与 `abs (l1 - l2) / 2` 完成矛盾证明）；
+  - `realintegral.real_integral_restrict`（1 open goal：`has_real_integral f (THE y. has_real_integral f y s) s`；命题未带 `real_integrable_on f s` 前提却使用 `real_integral_unique`，需改为展开 `real_integral_def` 后在 `THE` 下重写）；
+  - `transcendentals.real_exp_le_x`（1 open goal：停在 `exp_def` 展开后的 `1 + x ≤ real_infsum (from 0) (λn. x ^ n / of_nat (fact n))`）；
+  - `transcendentals.log_ge_zero`（3 open goals：半截草稿，停在 `x ≤ 0`、`log 1 ≤ log x` 及 `1 ≤ x ⟶ 0 ≤ log x`）；
+  - `transcendentals.sin_eq_0`（2 open goals：半截草稿，停在 `iff_i` 拆出的双向子目标）。
 - `filter` / `metric` / `topology`：`metric` 是 canonical 的网/滤子/拓扑分析 API；
   `filter`/`topology` 是 standalone prototype（当前无 importer），合并/迁移未做。
 - `integral` / `realintegral`：`integral` 是 canonical 的紧区间/Riemann 积分；
@@ -233,7 +241,7 @@ F6 的库样本（每个都要求整文件重放 `VALID`）：
 2. **落实并列分支归属决定**：`integral`/`realintegral`、`filter`/`metric`、
    `topology`/`metric` 的重复引理合并/迁移（§10.3、`manual/08_naming_structure.md`）。
 3. **F 剩余缺口**：家族 `datatype` 上的递归 `fun`（跨成员下降与家族 size）、≥3 层嵌套 binder 调用、F7 命令层与布尔特化；F8/F9 保持长期项。
-4. **清 776 个 z3 步**：基础库与分析层的 z3 步逐条换成手写证明；用根目录
+4. **清 775 个 z3 步**：基础库与分析层的 z3 步逐条换成手写证明；用根目录
    `z3_audit.py --check` 做可重复 gate。
 5. **最后处理 2,202 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
 
@@ -290,7 +298,7 @@ python -m repl.client --port 8854 "<command>" "<command>"
   `validate_library.py`（或进程内 `validate_theory`）复核。
 - 单条命令/单个测试/单次验证 ≤ 1 分钟；超时算错。
 - `.cache` 命中即跳过重放；实验后清理被污染的 JSON。
-- 2026-12-27 仍缺：全库 `VALID/UNPROVED` 整库快照、`realanalysis` 等分析层全量重放，以及全量 `python -O` 套件。
+- 2026-12-28 仍缺：最新改动后的全库 `VALID/UNPROVED` 整库快照、其余下游分析理论与 A5/A6 的复检，以及全量 `python -O` 套件。
 
 ## 9. 附录：已知移植坑（节选）
 
@@ -360,8 +368,8 @@ python -m repl.client --port 8854 "<command>" "<command>"
 | `class` | 5 |
 | `quotient` | 3 |
 
-其中 `theorem` 里 **3,007 条有 `proof`（2,616 条无 z3，391 条含 z3），2,202 条没有**；
-另有 **776 个 `← z3` 步**。这说明“定义层完成”不等于“内容可验证”，证明债仍然是主体。
+其中 `theorem` 里 **3,007 条有 `proof`（2,618 条无 z3，389 条含 z3），2,202 条没有**；
+另有 **775 个 `← z3` 步**。这说明“定义层完成”不等于“内容可验证”，证明债仍然是主体。
 
 按职责可分成八组（每组文件数相加为 98）：
 
@@ -437,5 +445,5 @@ python -m repl.client --port 8854 "<command>" "<command>"
 1. **补机制**：`THE`/`SOME` 的存在唯一性前置条件（清理 `metric`/`realanalysis` 中无前提的用法）；HOL Light `new_basic_type_definition`。
 2. **落实并列分支的归属决定**：`integral`/`realintegral`、`filter`/`metric`、
    `topology`/`metric` 的重复引理合并/迁移（§10.3、`manual/08_naming_structure.md`）。
-3. **清 776 个 z3 步**：基础库与分析层的 z3 步逐条换成手写证明。
+3. **清 775 个 z3 步**：基础库与分析层的 z3 步逐条换成手写证明。
 4. **最后处理 2,202 条无 proof 语句**：按理论/依赖顺序逐条补证明并重放。
