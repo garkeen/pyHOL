@@ -196,5 +196,22 @@ class PyholQuotientTest(unittest.TestCase):
         self.assertNotIn('domain=', text)
 
 
+class PyholStepEscapeTest(unittest.TestCase):
+    """Multiline / escaped step arguments round-trip cleanly."""
+
+    def testCutNewlineAndQuotesRoundTrip(self):
+        from syntax import pyhol
+        step = {
+            'method_name': 'cut',
+            'cut_goal': 'a = b\n& "c" = d',
+            'goal': 2,
+        }
+        line = pyhol._export_step(step)
+        self.assertEqual(line, 'cut "a = b\\n& \\"c\\" = d" goal=2')
+        parsed = pyhol._parse_step_line(line)
+        self.assertEqual(parsed['cut_goal'], step['cut_goal'])
+        self.assertEqual(parsed['goal'], 2)
+
+
 if __name__ == "__main__":
     unittest.main()

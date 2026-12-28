@@ -526,11 +526,14 @@ def _quote_if_needed(s):
     s = str(s)
     if not s:
         return '""'
-    # Quote if contains space, =, newline, or parens, and isn't already quoted
-    needs_quote = any(c in s for c in (' ', '=', '\n', '(', ')')) and not (s.startswith('"') and s.endswith('"'))
+    # Quote if contains space, =, whitespace, or parens, and isn't already quoted
+    needs_quote = any(c in s for c in (' ', '=', '\n', '\t', '(', ')')) and not (s.startswith('"') and s.endswith('"'))
     if needs_quote:
-        # Escape newlines and quotes
-        s = s.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n')
+        # Escape backslashes, newlines, tabs, and quotes
+        s = (s.replace('\\', '\\\\')
+              .replace('"', '\\"')
+              .replace('\n', '\\n')
+              .replace('\t', '\\t'))
         return '"%s"' % s
     return s
 
@@ -1287,14 +1290,9 @@ def _parse_step_line(line):
     for tok in remaining:
         if '=' in tok and not tok.startswith('"'):
             k, v = tok.split('=', 1)
-            if v.startswith('"') and v.endswith('"'):
-                v = v[1:-1]
-            step[k] = v
+            step[k] = _unquote_step_value(v)
         elif pos_idx < len(pos_keys):
-            val = tok
-            if val.startswith('"') and val.endswith('"'):
-                val = val[1:-1]
-            step[pos_keys[pos_idx]] = val
+            step[pos_keys[pos_idx]] = _unquote_step_value(tok)
             pos_idx += 1
         else:
             # Extra positional arg
@@ -1303,9 +1301,37 @@ def _parse_step_line(line):
     return step
 
 
+def _unquote_step_value(val):
+    """Strip outer quotes and unescape \\, \", \\n, \\t from step tokens."""
+    if len(val) >= 2 and val.startswith('"') and val.endswith('"'):
+        inner = val[1:-1]
+        out = []
+        i = 0
+        while i < len(inner):
+            ch = inner[i]
+            if ch == '\\' and i + 1 < len(inner):
+                nxt = inner[i + 1]
+                if nxt == 'n':
+                    out.append('\n')
+                    i += 2
+                    continue
+                if nxt == 't':
+                    out.append('\t')
+                    i += 2
+                    continue
+                if nxt in ('\\', '"'):
+                    out.append(nxt)
+                    i += 2
+                    continue
+            out.append(ch)
+            i += 1
+        return ''.join(out)
+    return val
+
+
 def _tokenize_step(s):
-    """Tokenize a step line, handling quoted strings.
-    
+    """Tokenize a step line, handling quoted strings and backslash escapes.
+
     Handles key="value with spaces" as a single token.
     """
     tokens = []
@@ -1314,6 +1340,10 @@ def _tokenize_step(s):
     i = 0
     while i < len(s):
         ch = s[i]
+        if ch == '\\' and in_quote and i + 1 < len(s):
+            current += s[i:i + 2]
+            i += 2
+            continue
         if ch == '"':
             if in_quote:
                 current += ch
