@@ -26,7 +26,7 @@ export function useLongPressDrag({
   let suppressClick = false
   let suppressTimer = null
 
-  const IGNORE = 'button, a, input, textarea, select, option, label, .edit-section, [data-no-drag]'
+  const IGNORE = 'button, a, input, textarea, select, option, label, .edit-section, .prove-section, [data-no-drag]'
 
   const clearTimers = () => {
     clearTimeout(warmTimer)

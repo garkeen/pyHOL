@@ -251,8 +251,8 @@
 `step = { method_name, goal?, facts?, ...方法参数 }`；`goal`/`facts` 是稳定 ID。
 无 goal 的正向步骤由后端 `_find_insertion_point` 自动定位。
 
-**返回（成功）**：`{ state, new_items: [{sid, prop}], num_gaps, apply_time }`。
-前端把 `new_items` 的 sid 写回 `step.new_ids` 以便重放。
+**返回（成功）**：`{ state, new_items: [{sid, prop}], num_gaps, apply_time, history_entry }`。
+前端把 `new_items` 的 sid 写回 `step.new_ids` 以便重放，并直接用返回的 `state` + `history_entry` 更新界面（避免二次 `init-saved-proof` 全量重放）。
 
 **返回（需要参数）**：`{ "query": ["param_x"], "query_hints": {...} }`。
 前端弹查询框，填入后以 `param_` 前缀重发（`rule`/`forward`/`apply_prev` 走 Inst；`names` 走列表）。
@@ -362,22 +362,22 @@
 
 ## 组件功能清单
 
-### views/Editor.vue（主视图，三栏布局）
+### views/Editor.vue（主视图，单栏向下展开三态）
 
 | 功能 | 方法 |
 |------|------|
-| 加载文件列表 / 打开 / 重载 | `load_files()` / `open_file(name)` / `reload_file()` |
+| 加载文件列表 / 打开 / 重载 | `load_files()` / `open_file(name)` / `reload_file({ silent, preserveUids })` |
 | 新建 / 重命名 / 删除 | `create_file()` / `rename_file(old)` / `delete_file(name)` |
 | 保存到磁盘 / 保存元数据 | `persist()` / `save_metadata()` |
 | 验证全部 | `validate_all(force)` |
 | 查询状态缓存 | `compute_thm_status()` |
-| 条目增删移 | `add_item(ty)` / `remove_item(index)` / `move_item(index, dir)` |
+| 条目增删排 | `handleAddItem(ty)` / `remove_item(index)` / `reorder_item(from, dest)`（长按拖拽） |
+| 互斥三态（普通 / Edit / Prove） | `expanded`（`null` \| `{ index, mode }`）、`toggle_edit(index)`、`toggle_prove(index)`、`close_expanded()` |
 | 编辑（检查/保存） | `check_item(index)` / `save_item(index)` |
-| 证明切换 / 保存证明 | `toggle_prove(index)` / `save_proof(index, steps)` |
-| 历史跳转 | `proof_goto_step(idx)` → `proof_area_ref.gotoStep` |
+| 保存证明（免整表重载） | `save_proof(index, steps)` |
 
-- 条目渲染按 `item.ty` 分发内容预览，编辑表单分发到 `components/items/*Edit.vue`。
-- 证明模式下布局：Theory 30% / Proof 50% / History 20%。
+- 条目列表全宽展示（无 `max-width` 限制），每条严格互斥处于三种状态之一：**普通折叠** / **向下展开 Edit**（单头、`max-height: 78vh`、吸底 `Check/Cancel/Save`）/ **向下展开 Prove**（全宽限高 `clamp(460px, 78vh, 860px)`、可垂直拖拽调高、内置 `ProofArea` + 可折叠 `History` 侧栏）。
+- 性能：`buildItemView` 预计算展示文本、`v-memo` 按行跳过未变更节点 diff、`content-visibility: auto` 跳过屏外折叠条目布局绘制；`save_proof` 不再触发全表 `reload_file()` 卸载。
 
 ### components/proof/ProofArea.vue（证明面板）
 
@@ -396,7 +396,7 @@
 | 暴露 | `defineExpose({ apply_method, gotoStep, step_backward, step_forward, proof, num_gaps, steps, init_proof })` |
 
 **选择模型**：`goal`（选中的缺口行下标，-1 表示无）+ `facts`（事实行下标数组）。
-- 双击 sorry 行 → 选为目标；双击普通行命题 → 选为事实。
+- 单击 sorry/cut 标记 → 选为目标；单击普通行命题 → 选为事实。
 - 无目标 + 有事实 → 正向搜索；有目标 → 反向搜索。
 - **方法列表与参数表单均由 `state.method_meta` 驱动（无前端方法硬编码）**：
   Manual 下拉按 `method_meta[name].directions` 分组，参数控件按 `method_meta[name].params`
@@ -405,7 +405,7 @@
 
 ### components/proof/ProofLine.vue（证明行）
 
-- 双击命题 → 选事实；双击 sorry → 选目标。
+- 单击已闭合行命题 → 选为事实；单击 `sorry`/`cut` 行的命题文本或徽标 → 选为目标（开放目标不可作事实）。
 - 动词渲染：`assume` / `fix`（渲染 `name :: type`）/ `have` / `show` / `cut` / `obtain` / `apply_prev` / `auto_close` / 方法名。
 - `rule: "intros"` 的机械框架行不渲染。
 
@@ -464,16 +464,24 @@
 
 ---
 
-## 布局结构（证明模式）
+## 布局结构（证明模式：单栏向下展开互斥三态）
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
-│ pyHOL  [file ▼] [New] [Items ▼]                    logic | Saving..│
-├───────────────────────┬────────────────────────────┬───────────────┤
-│  Theory Panel (30%)   │  Proof Panel (50%)         │ History (20%) │
-│  文件操作 / 元数据      │  标题行（thm/gaps）          │ Open goals    │
-│  item 列表 + 状态图标   │  选择栏（goal/facts）        │ （含命题）     │
-│                       │  Suggest/Manual/Auto tabs   │ History       │
-│                       │  证明行（双击选 goal/fact）   │ ← / n/m / →   │
-└───────────────────────┴────────────────────────────┴───────────────┘
+│ [☰] pyHOL  Theories  Program IDE  Manual     <name>.pyhol Saving.│
+├──────────────────────────────────────────────────────────────────┤
+│ 工具栏 / 可折叠 Metadata / 状态统计 / N items / [+ Add Item ▾]     │
+├──────────────────────────────────────────────────────────────────┤
+│ [折叠行]  0  THEOREM  conj_comm   ✓ valid                        │
+│ ┌──────────────────────────────────────────────────────────────┐ │
+│ │ [展开 Prove 态]  1 THEOREM foo  prop  0 gaps [Oracles][Hist][✕]│ │
+│ ├───────────────────────────────────────────┬──────────────────┤ │
+│ │ 证明行（单击选 goal/fact，限高内滚）         │ History / Goals  │ │
+│ │ 选择栏（goal / facts）                      │ （Open Goals可点）│ │
+│ │ Suggest / Manual / Auto tabs              │  ←   n/m   →     │ │
+│ ├───────────────────────────────────────────┴──────────────────┤ │
+│ │ Step n/m (X ms)                                 [Save Proof] │ │
+│ └──────────────────────────────────────────────────────────────┘ │
+│ [折叠行]  2  THEOREM  bar         ○ unproved                     │
+└──────────────────────────────────────────────────────────────────┘
 ```

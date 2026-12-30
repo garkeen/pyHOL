@@ -212,6 +212,12 @@ def v2_apply_method():
             'new_items': new_items_out,
             'num_gaps': sps.num_gaps,
             'apply_time': time.perf_counter() - start,
+            'history_entry': {
+                'method_name': step.get('method_name', ''),
+                'goal': step.get('goal', 0),
+                'facts': step.get('facts', []),
+                'display': _step_display(step),
+            },
         })
 
 
