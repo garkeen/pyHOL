@@ -2,6 +2,22 @@ theory logic_base
 imports
 description "Foundation of higher-order logic"
 
+-- Display-only mirror of the symbols predefined by kernel/theory.py::EmptyTheory().
+-- Prefixed with '_' to avoid colliding with the real builtins (bool, fun,
+-- equals, implies, all) already registered before any .pyhol file loads.
+-- These items are for display only and are never referenced.
+header "Kernel predefined symbols (display only; real bindings in EmptyTheory())"
+
+type _bool
+
+type _fun 'a 'b
+
+const _equals :: 'a ⇒ 'a ⇒ _bool
+
+const _implies :: _bool ⇒ _bool ⇒ _bool
+
+const _all :: ('a ⇒ _bool) ⇒ _bool
+
 header "Basic operators in logic"
 
 def true :: bool = true = ((λp::bool. p) = (λp::bool. p))

@@ -30,7 +30,12 @@ DECL = re.compile(
     r"\s+([A-Za-z_][\w']*)([^\n]*)", re.M)
 RULE = re.compile(r"^\s*\|\s*([A-Za-z_][\w']*)\s*:", re.M)
 SNAKE = re.compile(r'^[a-z][a-z0-9_]*$')
-EXEMPT = {'The', 'IF', 'Let', 'Some', '_VAR', 'undefined', 'Pre', 'Sigma', 'S'}
+# Display-only mirrors of EmptyTheory() builtins live in logic_base.pyhol
+# with a leading '_' to avoid colliding with the real symbols.
+EXEMPT = {
+    'The', 'IF', 'Let', 'Some', '_VAR', 'undefined', 'Pre', 'Sigma', 'S',
+    '_bool', '_fun', '_equals', '_implies', '_all',
+}
 ASSN_EXEMPT = {'in_range_assn'}
 
 

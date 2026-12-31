@@ -87,6 +87,8 @@
 
 打印时按运算符优先级与结合性显示为中缀形式。逻辑运算符 `∧`/`∨` 向右结合，`⟶` 向右结合，`∧` 优先于 `∨`，`∨` 优先于 `⟶`。
 
+> 在 pyHOL 实现中，内核 `EmptyTheory()` 只预置 2 个类型（`bool`、`fun`）与 3 个常量（`equals`、`implies`、`all`），不包含 `true`/`false`/`neg`/`conj`/`disj`/`exists`；后六者均在 [`logic_base.pyhol`](../library/logic_base.pyhol) 中由这 3 个常量与 λ 定义出来。详见 [`02_kernel.md`](02_kernel.md) §6.2。
+
 ## 3. 量词
 
 谓词逻辑在命题逻辑之上引入两个量词。

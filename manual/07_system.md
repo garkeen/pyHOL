@@ -136,7 +136,8 @@ method/ + backend/ + frontend/ + repl/
 | `operator.py` | 运算符优先级与结合性表 |
 | `settings.py` | 全局设置（`unicode`、`highlight`、`line_length`） |
 | `pyhol.py` | `.pyhol` 格式解析与导出（仅稳定 `#[N]` ID 格式） |
-| `numeral.py` / `logicops.py` | 数字与逻辑常量语法糖 |
+| `logicops.py` | 逻辑常量（`true`/`false`/`neg`/`conj`/`disj`/`exists`）的 Python 侧构造函数与普通识别函数（引用 `logic_base.pyhol` 中的定义，不属于内核） |
+| `numeral.py` | `NatType`/`IntType`/`RealType`、二进制数字、算术常量构造器与 `Term` 运算符重载糖（不属于内核） |
 | `function_tools.py` / `list_tools.py` / `set_tools.py` / `string_tools.py` | 集合、列表、字符串、函数记号工具 |
 
 ## 6. 应用层
@@ -194,6 +195,8 @@ Vue 3 + Vite 单页应用，路由（`src/router.js`）：
 ### 8.1 理论加载
 
 ```
+kernel/theory.py::EmptyTheory()（预置 bool / fun / equals / implies / all）
+  ↓
 .pyhol 文件
   ↓ syntax/pyhol.py::parse_pyhol
 dict

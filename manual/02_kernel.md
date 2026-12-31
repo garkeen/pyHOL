@@ -17,14 +17,14 @@ Type
 
 ### 1.2 预定义类型
 
+`kernel/type.py` 只定义布尔类型与函数类型构造器：
+
 | 名字 | 含义 |
 |---|---|
 | `BoolType` | `TConst("bool")` |
-| `NatType` | `TConst("nat")` |
-| `IntType` | `TConst("int")` |
-| `RealType` | `TConst("real")` |
+| `TFun(*args)` | 构造函数类型 `arg₁ ⇒ arg₂ ⇒ … ⇒ argₙ`（右结合，底层为 `TConst("fun", ...)`） |
 
-`TFun(*args)`：构造函数类型 `arg₁ ⇒ arg₂ ⇒ … ⇒ argₙ`（右结合）。
+`NatType`、`IntType`、`RealType` 定义在 `syntax/numeral.py`（对应库中声明的 `nat`/`int`/`real` 类型），不属于 `kernel/`。
 
 ### 1.3 常用方法
 
@@ -58,8 +58,8 @@ Type
 ### 2.2 相等与哈希
 
 - `__eq__` 按 α-等价比较（忽略 `var_name`，比较 `var_T` 与 `body`）。
-- `__hash__` 对 `CONJ`/`DISJ`/`LET` 链有专门优化，避免重复计算。
-- `__copy__` 深拷贝（类型共享）。
+- `__hash__` 按构造器结构元组（`SVAR`/`VAR`/`CONST`/`COMB`/`ABS`/`BOUND`）计算并缓存在 `self._hash_val`。
+- `__copy__` 递归复制项节点（类型对象共享）。
 
 ### 2.3 类型获取
 
@@ -78,23 +78,24 @@ Type
 | `head` | 取 `f` |
 | `args` | 取 `[t₁,…,tₙ]` |
 | `arg1` | 二元运算的左参数（`f a b` 中的 `a`） |
-| `arg` | 二元运算的右参数（`f a b` 中的 `b`） |
+| `arg` | `Comb` 的参数字段（二元运算 `f a b` 中的右参数 `b`） |
 | `lhs` / `rhs` | 等式的左/右（要求 `is_equals()`） |
 
-### 2.5 逻辑连接词识别
+### 2.5 内核谓词与外置语法谓词
 
-| 方法 | 识别的常量 |
+`kernel/term.py` 只认识内核预置的三个常量，提供的识别方法与剥离方法如下：
+
+| 方法 | 识别内容 |
 |---|---|
-| `is_implies()` | `implies`（2 参数） |
-| `is_conj()` / `is_disj()` | `conj` / `disj`（2 参数） |
-| `is_not()` | `neg`（1 参数） |
-| `is_forall()` / `is_exists()` | `all` / `exists`（1 参数） |
-| `is_equals()` | `equals`（2 参数） |
-| `is_less()` / `is_less_eq()` / `is_greater()` / `is_greater_eq()` | 比较运算 |
-| `is_let()` | `Let`（2 参数） |
+| `is_implies()` / `strip_implies()` | `implies`（2 参数）；剥离 `s₁ ⟶ … ⟶ sₙ ⟶ t` 为 `([s₁,…,sₙ], t)` |
+| `is_forall()` / `strip_forall()` | `all`（1 参数）；剥离全称量词 |
+| `is_equals()` / `is_reflexive()` | `equals`（2 参数）；是否 `t = t` |
+| `is_binop()` | 二元函数应用结构 |
+| `is_VAR()` | 内部变量声明标记 `_VAR` |
 
-`strip_implies()`：`s₁ ⟶ … ⟶ sₙ ⟶ t` 返回 `([s₁,…,sₙ], t)`。
-`strip_forall()` / `strip_exists()` / `strip_quant()`：剥离量词。
+其余连接词与比较运算符的识别函数不在 `kernel/` 内：
+- `syntax/logicops.py` 提供普通函数 `is_not()`、`is_conj()`、`strip_conj()`、`is_disj()`、`strip_disj()`、`is_exists()`、`strip_exists()`（对应 `library/logic_base.pyhol` 中定义的常量）。
+- `syntax/numeral.py` 提供算术比较谓词（如 `is_less()` 等）。
 
 ### 2.6 替换与 β-变换
 
@@ -111,17 +112,23 @@ Type
 
 `Inst` 含三层：`tyinst`（类型）、`var_inst`（普通变量）、`abs_name_inst`（绑定变量改名）。
 
-### 2.7 数字与算术
+### 2.7 数字与算术（位于 `syntax/numeral.py`）
 
-二进制表示：`zero`、`one`、`bit0`、`bit1` 四个常量。`Binary(n)` 把 Python 整数转为二进制项（不套 `of_nat`）。`Number(T, x)` 按类型 `T` 构造数字项（套 `of_nat`、处理分数与负数）。
+`kernel/term.py` 不包含数字或算术定义。二进制表示（`zero`、`one`、`bit0`、`bit1`）、`Binary(n)`、`Number(T, x)`、`Nat(n)`/`Int(n)`/`Real(r)` 以及 `Term` 上的算术运算符重载均由 `syntax/numeral.py` 作为语法糖提供，所引用的常量声明在 `nat`/`int`/`real` 理论中。
 
-`Nat(n)` / `Int(n)` / `Real(r)` 是 `Number` 的类型特化。
+### 2.8 内核预定义常量与辅助构造器
 
-运算符重载：`__add__` / `__sub__` / `__mul__` / `__truediv__` / `__neg__` / `__pow__` / `__le__` / `__lt__` 等，按 `get_type()` 选择常量类型，Python 数字自动提升为项。
+`kernel/term.py` 只定义内核三个基础常量的构造器与组合辅助函数：
 
-### 2.8 预定义常量
+- `implies`（`Const("implies", bool ⇒ bool ⇒ bool)`）、`Implies(*args)`
+- `equals(T)`（`Const("equals", T ⇒ T ⇒ bool)`，具体类型走 LRU 缓存）、`Eq(s, t)`
+- `forall(T)`（`Const("all", (T ⇒ bool) ⇒ bool)`，具体类型走 LRU 缓存）、`Forall(*args)`
+- `Lambda(*args)`（构造嵌套 `Abs`，不依赖额外常量）
 
-`true`、`false`、`neg`、`conj`、`disj`、`implies`、`equals(T)`、`forall(T)`、`exists(T)`、`plus(T)`、`minus(T)`、`times(T)`、`less(T)` 等，以及辅助构造函数 `Eq`、`Not`、`And`、`Or`、`Implies`、`Lambda`、`Forall`、`Exists`、`Let`。
+`kernel/` 全目录不引用 `true`、`false`、`neg`、`conj`、`disj`、`exists`：
+- 这些基础逻辑常量的**唯一逻辑定义**在 [`library/logic_base.pyhol`](../library/logic_base.pyhol)（完全由 `equals`、`implies`、`all` 和 `λ` 定义）。
+- Python 侧的 `true`、`false`、`neg`、`conj`、`disj`、`exists`、`Not`、`And`、`Or`、`Exists` 只是 `syntax/logicops.py` 提供的语法糖句柄，按名字引用 `logic_base.pyhol` 中的常量。
+- `plus(T)`、`minus(T)`、`times(T)`、`less_eq(T)` 等算术常量构造器位于 `syntax/numeral.py`。
 
 ## 3. 定理（`kernel/thm.py`）
 
@@ -276,11 +283,23 @@ class Theory:
 | `overload` | `{name: True}` | 重载常量 |
 | `datatype_constrs` | `{name: constrs}` | 归纳类型构造子表（供 `defcheck`/`datgen` 等使用） |
 
-定理验证状态（`statuses` / `errors`）属于验证流水线输出，不在内核中；它保存在 `core/basic.py`。
+定理验证状态（`statuses` / `errors`）属于验证流水线输出，不在内核中；它保存在 `core/basic.py`。`EmptyTheory()` 启动时先创建前 6 张表；`datatype_constrs` 在首次调用 `add_datatype_constrs` 时懒创建（`kernel/theory.py:161`）。
 
-### 6.2 全局单例
+### 6.2 `EmptyTheory()` 预置符号与 `logic_base.pyhol` 的关系
 
-`thy` 是全局 `Theory` 单例。`EmptyTheory()` 创建含 `bool`/`fun` 类型与 `equals`/`implies`/`all` 常量的最小理论。`fresh_theory()` 是上下文管理器，保存并恢复 `thy`。
+`thy` 是全局 `Theory` 单例。`EmptyTheory()` 是加载任何 `.pyhol` 文件前的最小理论，**只预置 2 个类型、3 个常量、0 条公理**：
+
+| 种类 | 名称 | 签名 | 依赖它的原语 |
+|---|---|---|---|
+| 类型 | `bool` | arity `0` | 命题与 Sequent 类型检查 |
+| 类型 | `fun` | arity `2` | 函数类型、应用与 λ 抽象 |
+| 常量 | `equals` | `'a ⇒ 'a ⇒ bool` | `reflexive`、`symmetric`、`transitive`、`combination`、`equal_intr`、`equal_elim`、`beta_conv`、`abstraction` |
+| 常量 | `implies` | `bool ⇒ bool ⇒ bool` | `implies_intr`、`implies_elim` |
+| 常量 | `all` | `('a ⇒ bool) ⇒ bool` | `forall_intr`、`forall_elim` |
+
+因为上述 5 个符号在加载任何 `.pyhol` 之前就已在 `type_sig`/`term_sig` 中存在，[`library/logic_base.pyhol`](../library/logic_base.pyhol) 直接用它们定义 `true`、`false`、`neg`、`conj`、`disj`、`exists` 等常量。为了在查阅理论库和 IDE 中也能看到这 5 个内核预置符号，`logic_base.pyhol` 顶部放置了带 `_` 前缀的展示用镜像项（`_bool`、`_fun`、`_equals`、`_implies`、`_all`，常量签名中用 `_bool`），避免与内核真实符号重名；**它们仅用于展示说明，不会被任何代码或定理引用**（并在 `library/tests/naming_test.py` 中列为豁免名）。
+
+`fresh_theory()` 是上下文管理器，保存并恢复全局 `thy`。
 
 ### 6.3 关键方法
 
@@ -291,6 +310,7 @@ class Theory:
 | `checked_extend(exts)` | 带检查地扩展（测试用） |
 | `get_theorem(name, svar=True)` | 取定理（默认返回 `SVar` 版） |
 | `get_overload_const_name(name, T)` | 重载常量的展开名 |
+| `verify(prf, axioms=frozenset())` | 内核侧校验封装（转发到 `kernel/replay.py`） |
 
 ### 6.4 证明校验已拆分为两半
 
