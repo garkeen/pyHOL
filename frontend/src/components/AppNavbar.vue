@@ -2,7 +2,10 @@
   <header class="ph-navbar">
     <div class="ph-nav-left">
       <slot name="left" />
-      <router-link :to="{ name: 'main' }" class="ph-brand">pyHOL</router-link>
+      <router-link :to="{ name: 'main' }" class="ph-brand">
+        <img src="/logo.svg" alt="" width="20" height="20" class="ph-brand-logo" />
+        <span>pyHOL</span>
+      </router-link>
       <nav class="ph-nav-links" aria-label="Workspace views">
         <router-link :to="{ name: 'editor' }" class="ph-nav-link" active-class="active">Theories</router-link>
         <router-link :to="{ name: 'program' }" class="ph-nav-link" active-class="active">Program IDE</router-link>
@@ -37,12 +40,16 @@
 }
 
 .ph-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   color: #fff;
   text-decoration: none;
   font-weight: 700;
   font-size: 15px;
   letter-spacing: -0.01em;
 }
+.ph-brand-logo { display: block; flex-shrink: 0; border-radius: 5px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16); }
 
 .ph-nav-links {
   display: flex;

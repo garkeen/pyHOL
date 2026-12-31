@@ -4,7 +4,10 @@
 
     <main class="home-main">
       <header class="home-hero">
-        <h1 class="hero-title">pyHOL</h1>
+        <div class="hero-brand">
+          <img src="/logo.svg" alt="pyHOL" width="44" height="44" class="hero-logo" />
+          <h1 class="hero-title">pyHOL</h1>
+        </div>
         <p class="hero-subtitle">
           Interactive Higher-Order Logic theorem proving, theory editing, and Hoare program verification in the browser.
         </p>
@@ -41,7 +44,9 @@ import AppNavbar from '../components/AppNavbar.vue'
 .home-shell { min-height: 100vh; display: flex; flex-direction: column; background: var(--ph-bg); }
 .home-main { max-width: 960px; width: 100%; margin: 0 auto; padding: 64px 24px; }
 .home-hero { text-align: center; max-width: 600px; margin: 0 auto 44px; }
-.hero-title { font-size: 40px; font-weight: 700; letter-spacing: -0.02em; color: var(--ph-ink); margin: 0 0 10px; }
+.hero-brand { display: inline-flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 10px; }
+.hero-logo { display: block; border-radius: 10px; }
+.hero-title { font-size: 40px; font-weight: 700; letter-spacing: -0.02em; color: var(--ph-ink); margin: 0; }
 .hero-subtitle { font-size: 15.5px; color: var(--ph-ink-2); margin: 0; line-height: 1.6; }
 
 .cards-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }

@@ -1,4 +1,4 @@
-# pyHOL
+# <img src="frontend/public/logo.svg" alt="pyHOL" width="28" height="28" align="absmiddle" /> pyHOL
 
 pyHOL 是基于 [holpy](https://github.com/bzhan/holpy)（Bohua Zhan 用 Python 实现的高阶逻辑（HOL）定理证明器）二次开发的项目，在原作基础上经过大规模重构而来。用户不用写结构化证明语言，通过点击式方法完成证明；底层是 LCF 风格内核，每一步都可独立校验。
 
