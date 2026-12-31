@@ -99,6 +99,7 @@ def get_method_meta():
             'params': _default_param_specs(m),
             'inst_params': bool(getattr(m, 'inst_params', False)),
             'is_auto': bool(getattr(m, 'is_auto', False)),
+            'priority': int(getattr(m, 'priority', 100)),
             'description': getattr(m, 'description', '') or '',
         }
     return res
@@ -124,6 +125,7 @@ class Method:
     directions = ('backward',)
     inst_params = False
     is_auto = False
+    priority = 100
     description = ''
     param_specs = None
     def search(self, state, id, prevs):
@@ -145,7 +147,7 @@ class Method:
         pass
 
 
-def register_macro_method(name: str, *, limit=None, description: str = ''):
+def register_macro_method(name: str, *, limit=None, description: str = '', priority: int = 80):
     """Register a method auto-generated from a macro.
 
     The standard channel exposing a domain macro as an interactive
@@ -153,8 +155,11 @@ def register_macro_method(name: str, *, limit=None, description: str = ''):
     and apply goes through the checked state.apply_macro entry point.
     No hand-written boilerplate is needed per macro.
     """
+    _priority = priority
+
     class _macro_method(Method):
         is_auto = True
+        priority = _priority
 
         def __init__(self):
             self.sig = []

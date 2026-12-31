@@ -11,6 +11,7 @@ from syntax import pprint
 class Z3Method(Method):
     """Method invoking SMT solver Z3."""
     is_auto = True
+    priority = 30
     description = 'SMT solver (oracle)'
     def __init__(self):
         self.sig = []

@@ -1265,6 +1265,10 @@ class AutoCloseAndSearchTest(unittest.TestCase):
         self.assertTrue(meta['simp']['is_auto'])
         self.assertTrue(meta['z3']['is_auto'])
         self.assertIn('params', meta['eq_apply'])
+        self.assertLess(meta['rewrite']['priority'], meta['rule']['priority'])
+        self.assertLess(meta['rule']['priority'], meta['intro']['priority'])
+        self.assertLess(meta['cut']['priority'], meta['elim']['priority'])
+        self.assertLess(meta['auto']['priority'], meta['beta']['priority'])
 
     def _sps(self, prop, vars_, steps=()):
         from method.stable_state import StableProofState

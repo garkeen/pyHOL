@@ -524,6 +524,7 @@ class ProofState():
 @register_method('cut')
 class cut_method(Method):
     directions = ('direct',)
+    priority = 10
     param_specs = [
         {'name': 'cut_goal', 'kind': 'text', 'optional': False,
          'placeholder': 'intermediate proposition'},
@@ -564,6 +565,7 @@ class cut_method(Method):
 
 @register_method('cases')
 class cases_method(Method):
+    priority = 60
     """Case analysis."""
     param_specs = [
         {'name': 'case', 'kind': 'text', 'optional': False,
@@ -595,6 +597,7 @@ class cases_method(Method):
 
 @register_method('type_cases')
 class type_cases_method(Method):
+    priority = 80
     param_specs = [
         {'name': 'case', 'kind': 'text', 'optional': False,
          'placeholder': 'datatype expression'},
@@ -641,6 +644,7 @@ class type_cases_method(Method):
 class apply_prev(Method):
     """Apply previous fact."""
     inst_params = True
+    priority = 50
     def __init__(self):
         self.sig = []
         self.limit = None
@@ -899,6 +903,7 @@ class forward_thm_impl(Method):
 class rule(Method):
     """Apply theorem in the backward direction."""
     inst_params = True
+    priority = 20
     param_specs = [
         {'name': 'theorem', 'kind': 'theorem', 'optional': False,
          'placeholder': 'theorem name'},
@@ -952,6 +957,7 @@ class rule(Method):
 
 @register_method('resolve')
 class resolve(Method):
+    priority = 90
     """Resolve using a theorem ~A and a fact A."""
     param_specs = [
         {'name': 'theorem', 'kind': 'theorem', 'optional': False,
@@ -990,6 +996,7 @@ class resolve(Method):
 
 @register_method('accept')
 class accept_method(Method):
+    priority = 105
     """Directly close the goal by referencing a theorem of the theory:
     conclusion unified with the goal, premises matched with the goal's
     assumptions, no subgoal produced. The closure is recorded as an
@@ -1055,6 +1062,7 @@ class accept_method(Method):
 
 @register_method('intro')
 class intro(Method):
+    priority = 30
     """Introducing variables and assumptions."""
     list_params = {'names'}
     param_specs = [
@@ -1129,6 +1137,7 @@ class intro(Method):
 @register_method('elim')
 class elim(Method):
     directions = ('direct',)
+    priority = 20
     """Make use of an exists fact."""
     list_params = {'names'}
     param_specs = [
@@ -1325,6 +1334,7 @@ class inst_exists_impl(Method):
 
 @register_method('induct')
 class induct(Method):
+    priority = 70
     """Apply induction."""
     param_specs = [
         {'name': 'theorem', 'kind': 'theorem', 'optional': False,
@@ -1374,6 +1384,7 @@ class induct(Method):
 @register_method('var')
 class var(Method):
     directions = ('direct',)
+    priority = 30
     param_specs = [
         {'name': 'name', 'kind': 'text', 'optional': False,
          'placeholder': 'variable name'},
@@ -1455,6 +1466,7 @@ _forall_elim = inst_forall_impl()
 @register_method('rewrite')
 class rewrite(Method):
     directions = ('backward', 'forward')
+    priority = 10
     param_specs = [
         {'name': 'theorem', 'kind': 'theorem', 'optional': False,
          'optional_with_facts': True,
@@ -1536,6 +1548,7 @@ class rewrite(Method):
 class forward(Method):
     directions = ('forward',)
     inst_params = True
+    priority = 15
     param_specs = [
         {'name': 'theorem', 'kind': 'theorem', 'optional': False,
          'optional_with_facts': True,
@@ -1577,6 +1590,7 @@ class forward(Method):
 @register_method('inst')
 class inst(Method):
     directions = ('backward', 'forward')
+    priority = 40
     param_specs = [
         {'name': 's', 'kind': 'text', 'optional': False,
          'placeholder': 'witness or instantiation term'},
@@ -1620,6 +1634,7 @@ class inst(Method):
 @register_method('eq_apply')
 class eq_apply(Method):
     directions = ('forward',)
+    priority = 50
     param_specs = [
         {'name': 's', 'kind': 'text', 'optional': False,
          'placeholder': 'argument term'},
@@ -1674,6 +1689,7 @@ class eq_apply(Method):
 @register_method('eq_abs')
 class eq_abs(Method):
     directions = ('forward',)
+    priority = 60
     """Abstract a forall fact whose body is an equality.
 
     From `!x. A x = B x` derive `(%x. A x) = (%x. B x)`.
@@ -1710,6 +1726,7 @@ class eq_abs(Method):
 
 @register_method('assumption')
 class assumption(Method):
+    priority = 130
     """Close a goal whose proposition is one of its own assumptions."""
     def __init__(self):
         self.sig = []
@@ -1733,6 +1750,7 @@ class assumption(Method):
 
 @register_method('refl')
 class refl(Method):
+    priority = 100
     """Prove an equality goal t = t by reflexivity."""
     def __init__(self):
         self.sig = []
@@ -1757,6 +1775,7 @@ class refl(Method):
 
 @register_method('eq_intro')
 class eq_intro(Method):
+    priority = 120
     """Prove an equality goal A = B by proving A --> B and B --> A."""
     def __init__(self):
         self.sig = []
@@ -1781,6 +1800,7 @@ class eq_intro(Method):
 
 @register_method('trans')
 class trans_method(Method):
+    priority = 95
     param_specs = [
         {'name': 's', 'kind': 'text', 'optional': False,
          'placeholder': 'middle term'},
@@ -1815,6 +1835,7 @@ class trans_method(Method):
 
 @register_method('unfold')
 class unfold(Method):
+    priority = 110
     param_specs = [
         {'name': 'theorem', 'kind': 'theorem', 'optional': False,
          'placeholder': 'definition theorem'},
@@ -1851,6 +1872,7 @@ lookup through the checked apply_macro entry."""
 @register_method('norm')
 class norm(Method):
     is_auto = True
+    priority = 40
     description = 'domain / numeric normalization'
     """Normalize an equality goal using the domain normalizer
     registered for its type."""
@@ -1891,6 +1913,7 @@ class norm(Method):
 @register_method('beta')
 class beta(Method):
     is_auto = True
+    priority = 50
     description = 'beta-normalize the goal'
     """Beta-normalize the goal in place.
 
@@ -1930,6 +1953,7 @@ class beta(Method):
 @register_method('simp')
 class simp(Method):
     is_auto = True
+    priority = 20
     description = 'hint_rewrite auto-rewrite (does not close)'
     """Simplify the goal by rewriting with all hint_rewrite theorems
     of the current theory, iterating to a fixed point (bounded).
@@ -1966,6 +1990,7 @@ class simp(Method):
 @register_method('auto')
 class auto_method(Method):
     is_auto = True
+    priority = 10
     description = 'close the goal (may use computation oracles)'
     """Close the goal with the generic automation engine.
 

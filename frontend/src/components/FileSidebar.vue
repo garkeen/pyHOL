@@ -7,7 +7,9 @@
     <aside v-if="open" class="fs-drawer">
       <div class="fs-header">
         <span class="fs-title">{{ title }} ({{ files.length }})</span>
-        <button class="fs-close" @click="open = false" title="Close">✕</button>
+        <button class="fs-close" @click="open = false" title="Back" aria-label="Back">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+        </button>
       </div>
 
       <div class="fs-controls">
@@ -111,7 +113,7 @@ const filteredFiles = computed(() => {
   color: #fff;
 }
 .fs-title { font-weight: 600; font-size: 13px; letter-spacing: 0.03em; text-transform: uppercase; }
-.fs-close { border: none; background: transparent; color: #cbd5e1; font-size: 15px; cursor: pointer; padding: 2px 6px; border-radius: 4px; }
+.fs-close { display: inline-flex; align-items: center; justify-content: center; border: none; background: transparent; color: #cbd5e1; font-size: 15px; cursor: pointer; padding: 4px; border-radius: 4px; }
 .fs-close:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
 
 .fs-controls {

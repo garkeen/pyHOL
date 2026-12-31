@@ -215,7 +215,7 @@
         "method_meta": {
             "rule": { "sig": ["theorem"], "list_params": [], "directions": ["backward"],
                       "params": [{ "name": "theorem", "kind": "theorem", "optional": false, "placeholder": "..." }],
-                      "inst_params": true, "is_auto": false, "description": "..." }
+                      "inst_params": true, "is_auto": false, "priority": 20, "description": "..." }
         },
         "trust": ["nat_eval", "..."],
         "known_oracles": ["nat_eval", "..."],
@@ -376,7 +376,8 @@
 | 编辑（检查/保存） | `check_item(index)` / `save_item(index)` |
 | 保存证明（免整表重载） | `save_proof(index, steps)` |
 
-- 条目列表全宽展示（无 `max-width` 限制），每条严格互斥处于三种状态之一：**普通折叠** / **向下展开 Edit**（单头、`max-height: 78vh`、吸底 `Check/Cancel/Save`）/ **向下展开 Prove**（全宽限高 `clamp(460px, 78vh, 860px)`、可垂直拖拽调高、内置 `ProofArea` + 可折叠 `History` 侧栏）。
+- 条目列表全宽展示（无 `max-width` 限制），每条严格互斥处于三种状态之一：**普通折叠** / **向下展开 Edit**（单头、`max-height: 78vh`、吸底 `Check/Cancel/Save`）/ **向下展开 Prove**（全宽限高 `clamp(540px, calc(100vh - 76px), 1080px)`、可垂直拖拽调高、内置 `ProofArea` + 可折叠 `History` 侧栏）。
+- 图标语义统一：列表/文件/变量行的 `✕` 严格表示删除/移除；Edit 展开头、Prove 展开头与文件抽屉收起按钮使用回旋箭头（`Back`）。
 - 性能：`buildItemView` 预计算展示文本、`v-memo` 按行跳过未变更节点 diff、`content-visibility: auto` 跳过屏外折叠条目布局绘制；`save_proof` 不再触发全表 `reload_file()` 卸载。
 
 ### components/proof/ProofArea.vue（证明面板）
@@ -398,10 +399,9 @@
 **选择模型**：`goal`（选中的缺口行下标，-1 表示无）+ `facts`（事实行下标数组）。
 - 单击 sorry/cut 标记 → 选为目标；单击普通行命题 → 选为事实。
 - 无目标 + 有事实 → 正向搜索；有目标 → 反向搜索。
-- **方法列表与参数表单均由 `state.method_meta` 驱动（无前端方法硬编码）**：
-  Manual 下拉按 `method_meta[name].directions` 分组，参数控件按 `method_meta[name].params`
-  渲染（`theorem` 自动补全、`list`、布尔、`text`、以及 `inst_params` 触发的 `param_*` 实例化输入框）；
-  Auto 按钮来自 `method_meta[name].is_auto`，`directions` 含 `'direct'` 的方法不依赖已选目标。
+- **方法面板与参数表单均由 `state.method_meta` 驱动（无前端方法硬编码）**：
+  合并原 `Manual`/`Auto` 为单个平铺 **`Methods`** 按钮面板（无 `<select>` 下拉），按 `Backward / Forward / Direct / Auto` 四行平铺全部方法，行内按后端 `method_meta[name].priority` 将高频方法排在前面，顶部展示 `Recent` 最近使用条（`localStorage` 持久化）。
+  无必填参数的方法（如 `intro`/`apply_prev`/`refl`/`auto`/`simp`/`z3` 等）单击直接执行；需要参数的方法展开紧凑内联参数条并自动聚焦（回车提交、`Esc` 收起，定理输入框带补全，`loc` 等低频可选参数收进 `+ opt` 开关）。`Suggest` tab 显示自动匹配建议与数量徽标。
 
 ### components/proof/ProofLine.vue（证明行）
 
@@ -478,7 +478,7 @@
 │ ├───────────────────────────────────────────┬──────────────────┤ │
 │ │ 证明行（单击选 goal/fact，限高内滚）         │ History / Goals  │ │
 │ │ 选择栏（goal / facts）                      │ （Open Goals可点）│ │
-│ │ Suggest / Manual / Auto tabs              │  ←   n/m   →     │ │
+│ │ Methods / Suggest tabs（平铺高频前置 + 内联参数） │  ←   n/m   →     │ │
 │ ├───────────────────────────────────────────┴──────────────────┤ │
 │ │ Step n/m (X ms)                                 [Save Proof] │ │
 │ └──────────────────────────────────────────────────────────────┘ │

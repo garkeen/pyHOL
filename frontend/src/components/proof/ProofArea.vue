@@ -9,7 +9,7 @@
       <span class="proof-gaps" :class="num_gaps === 0 ? 'ok' : 'open'">{{ num_gaps }} gaps</span>
 
       <div ref="trustWrapRef" class="trust-wrap">
-        <button class="ph-btn ph-btn-xs" :class="{ active: show_trust }" @click.stop="show_trust = !show_trust" title="Computation oracles admitted this session">
+        <button class="ph-btn ph-btn-xs" :class="{ 'ph-btn-active': show_trust }" @click.stop="show_trust = !show_trust" title="Computation oracles admitted this session">
           Oracles {{ trust_summary }}
         </button>
         <div v-if="show_trust" class="trust-panel" @click.stop>
@@ -44,7 +44,9 @@
         title="Toggle History & Open Goals rail"
       >History {{ history.length ? `(${history.length})` : '' }}</button>
       <button v-if="showEditSwitch" class="ph-btn ph-btn-xs" @click="emit('switch-edit')" title="Switch to Edit">Edit</button>
-      <button class="ph-btn ph-btn-xs ph-btn-ghost" @click="emit('close-prove')" title="Close">✕</button>
+      <button class="ph-btn ph-btn-xs ph-btn-ghost ph-btn-icon" @click="emit('close-prove')" title="Back" aria-label="Back">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+      </button>
     </div>
 
     <div class="proof-body-split">
@@ -88,14 +90,147 @@
         </div>
 
         <div class="tab-bar">
+          <button class="tab-btn" :class="{ active: active_tab === 'methods' }" @click="active_tab = 'methods'">
+            Methods
+          </button>
           <button class="tab-btn" :class="{ active: active_tab === 'suggest' }" @click="active_tab = 'suggest'">
             Suggest<span v-if="suggestCount > 0" class="tab-count">{{ suggestCount }}</span>
           </button>
-          <button class="tab-btn" :class="{ active: active_tab === 'manual' }" @click="active_tab = 'manual'">Manual</button>
-          <button class="tab-btn" :class="{ active: active_tab === 'auto' }" @click="active_tab = 'auto'">Auto</button>
         </div>
 
-        <div class="tab-content" :class="{ 'tab-compact': active_tab === 'suggest' && goal === -1 && facts.length === 0 && !suggestCount && !searching }">
+        <div ref="tabContentRef" class="tab-content" :class="{ 'tab-compact': isDockCompact }">
+          <!-- Unified flat chip palette (ordered by backend method_meta.priority) -->
+          <div v-if="active_tab === 'methods'" class="palette-tab">
+            <div v-if="isDockCompact" class="suggest-empty">
+              Proof complete (0 open goals) — click a line to derive facts, or step back in History.
+            </div>
+            <template v-else>
+              <div v-if="recent_visible.length > 0" class="palette-row palette-recent">
+                <span class="palette-lbl">Recent</span>
+                <div class="palette-chips">
+                  <button
+                    v-for="name in recent_visible"
+                    :key="'rec-' + name"
+                    type="button"
+                    class="method-chip"
+                    :class="{
+                      'chip-auto': isAutoMethod(name),
+                      'chip-active': active_method === name,
+                    }"
+                    :disabled="!isAnyDirEnabled(name)"
+                    :title="chipTitle(name)"
+                    @click="clickMethodChip(name, preferredDirFor(name))"
+                  >{{ name }}<span v-if="hasPrimaryParams(name, preferredDirFor(name))" class="chip-dots">…</span></button>
+                </div>
+              </div>
+
+              <div v-for="grp in palette_groups" :key="grp.key" class="palette-row">
+                <span class="palette-lbl" :class="{ 'palette-lbl-dim': !isGroupContextActive(grp.key) }">{{ grp.label }}</span>
+                <div class="palette-chips">
+                  <button
+                    v-for="name in grp.names"
+                    :key="grp.key + '-' + name"
+                    type="button"
+                    class="method-chip"
+                    :class="{
+                      'chip-auto': grp.key === 'auto',
+                      'chip-active': active_method === name && active_dir === grp.key,
+                    }"
+                    :disabled="!isMethodEnabled(name, grp.key)"
+                    :title="chipTitle(name)"
+                    @click="clickMethodChip(name, grp.key)"
+                  >{{ name }}<span v-if="hasPrimaryParams(name, grp.key)" class="chip-dots">…</span></button>
+                </div>
+              </div>
+
+              <!-- Inline parameter bar (replaces dropdown + Apply and modal for common steps) -->
+              <div v-if="active_method" ref="inlineBarRef" class="inline-bar" @keydown.esc.stop="closeInlineBar">
+                <div class="inline-bar-row">
+                  <span class="inline-method">{{ active_method }}</span>
+
+                  <template v-for="spec in active_primary_specs" :key="spec.name">
+                    <label v-if="spec.kind === 'bool'" class="inline-bool">
+                      <input
+                        type="checkbox"
+                        :checked="inline_params[spec.name] === 'true'"
+                        @change="inline_params[spec.name] = $event.target.checked ? 'true' : 'false'"
+                      />
+                      <span>{{ spec.name }}</span>
+                    </label>
+                    <div v-else class="param-input-wrap">
+                      <input
+                        :ref="el => setInlineInputRef(spec.name, el)"
+                        v-model="inline_params[spec.name]"
+                        class="ph-input param-input"
+                        :placeholder="specPlaceholder(spec)"
+                        @input="spec.kind === 'theorem' ? search_theorems(inline_params[spec.name]) : null"
+                        @keydown.enter.prevent="submitInlineMethod"
+                      />
+                      <div v-if="spec.kind === 'theorem' && theorem_results.length > 0" class="theorem-dropdown">
+                        <div
+                          v-for="tr in theorem_results"
+                          :key="tr.name"
+                          class="theorem-item"
+                          @mousedown.prevent="pickTheorem(spec.name, tr.name)"
+                        >
+                          <span class="th-name">{{ tr.name }}</span>
+                          <span class="th-prop">{{ tr.prop }}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </template>
+
+                  <button
+                    v-if="active_adv_specs.length > 0"
+                    type="button"
+                    class="ph-btn ph-btn-xs"
+                    :class="{ 'ph-btn-active': show_adv_params }"
+                    @click="show_adv_params = !show_adv_params"
+                  >{{ show_adv_params ? '− opt' : '+ ' + active_adv_specs.map(s => s.name).join('/') }}</button>
+
+                  <button
+                    type="button"
+                    class="ph-btn ph-btn-xs ph-btn-primary"
+                    :disabled="!canSubmitInline"
+                    @click="submitInlineMethod"
+                  >{{ inlineSubmitLabel }}</button>
+                  <button
+                    type="button"
+                    class="ph-btn ph-btn-xs ph-btn-ghost"
+                    title="Cancel (Esc)"
+                    @click="closeInlineBar"
+                  >Esc</button>
+                </div>
+
+                <div v-if="show_adv_params && active_adv_specs.length > 0" class="inline-adv-row">
+                  <div v-for="spec in active_adv_specs" :key="'adv-' + spec.name" class="param-row">
+                    <label class="param-label">{{ spec.name }}<span class="param-opt">?</span>:</label>
+                    <div class="param-input-wrap">
+                      <input
+                        v-model="inline_params[spec.name]"
+                        class="ph-input param-input"
+                        :placeholder="specPlaceholder(spec)"
+                        @input="spec.kind === 'theorem' ? search_theorems(inline_params[spec.name]) : null"
+                        @keydown.enter.prevent="submitInlineMethod"
+                      />
+                      <div v-if="spec.kind === 'theorem' && theorem_results.length > 0" class="theorem-dropdown">
+                        <div
+                          v-for="tr in theorem_results"
+                          :key="tr.name"
+                          class="theorem-item"
+                          @mousedown.prevent="pickTheorem(spec.name, tr.name)"
+                        >
+                          <span class="th-name">{{ tr.name }}</span>
+                          <span class="th-prop">{{ tr.prop }}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+
           <div v-if="active_tab === 'suggest'" class="suggest-tab">
             <div v-if="derive_suggestions.length > 0" class="suggest-group">
               <div class="suggest-group-title">→ Derive</div>
@@ -151,65 +286,6 @@
               {{ goal !== -1 || facts.length ? 'No matching suggestions for current selection.' : 'Select a goal or fact to see suggestions' }}
             </div>
           </div>
-
-          <div v-if="active_tab === 'manual'" class="manual-tab">
-            <div class="manual-row">
-              <label class="manual-lbl">Method:</label>
-              <select v-model="manual_method" class="ph-input method-select" @change="resetManualParams">
-                <option value="">-- select --</option>
-                <optgroup v-if="manual_groups.forward.length" label="⟶ Forward (needs facts, no goal)">
-                  <option v-for="n in manual_groups.forward" :key="'mf' + n" :value="n">{{ n }}</option>
-                </optgroup>
-                <optgroup v-if="manual_groups.backward.length" label="← Backward (needs goal)">
-                  <option v-for="n in manual_groups.backward" :key="'mb' + n" :value="n">{{ n }}</option>
-                </optgroup>
-                <optgroup v-if="manual_groups.direct.length" label="Structural">
-                  <option v-for="n in manual_groups.direct" :key="'md' + n" :value="n">{{ n }}</option>
-                </optgroup>
-              </select>
-              <button v-if="manual_method && manual_param_specs.length === 0" class="ph-btn ph-btn-sm ph-btn-primary" @click="apply_manual_method" :disabled="!canApplyManual">
-                Apply
-              </button>
-            </div>
-            <div v-if="manual_method && manual_param_specs.length > 0" class="manual-params">
-              <div v-for="spec in manual_param_specs" :key="spec.name" class="param-row">
-                <label class="param-label">
-                  {{ spec.name }}<span v-if="spec.optional || (spec.optional_with_facts && facts.length > 0)" class="param-opt">?</span>:
-                </label>
-                <input
-                  v-if="spec.kind === 'bool'"
-                  type="checkbox"
-                  :checked="manual_params[spec.name] === 'true'"
-                  @change="manual_params[spec.name] = $event.target.checked ? 'true' : 'false'"
-                />
-                <div v-else class="param-input-wrap">
-                  <input
-                    v-model="manual_params[spec.name]"
-                    class="ph-input param-input"
-                    :placeholder="spec.placeholder || spec.name"
-                    @input="spec.kind === 'theorem' ? search_theorems(manual_params[spec.name]) : null"
-                  />
-                  <div v-if="spec.kind === 'theorem' && theorem_results.length > 0" class="theorem-dropdown">
-                    <div v-for="tr in theorem_results" :key="tr.name" class="theorem-item" @click="manual_params[spec.name] = tr.name; theorem_results = []">
-                      <span class="th-name">{{ tr.name }}</span>
-                      <span class="th-prop">{{ tr.prop }}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="manual-apply-row">
-                <button class="ph-btn ph-btn-sm ph-btn-primary" @click="apply_manual_method" :disabled="!canApplyManual">Apply</button>
-              </div>
-            </div>
-          </div>
-
-          <div v-if="active_tab === 'auto'" class="auto-tab">
-            <div v-for="[name, desc] in auto_methods" :key="'auto' + name" class="auto-row">
-              <button class="ph-btn ph-btn-xs auto-btn" @click="apply_auto(name)" :disabled="goal === -1">{{ name }}</button>
-              <span class="auto-desc">{{ desc }}</span>
-            </div>
-            <div v-if="auto_methods.length === 0" class="suggest-empty">No automatic methods available.</div>
-          </div>
         </div>
       </div>
 
@@ -233,7 +309,7 @@
 </template>
 
 <script setup>
-import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import api from '../../api'
 import ProofLine from './ProofLine.vue'
 import ProofHistory from './ProofHistory.vue'
@@ -242,6 +318,19 @@ import {
   setKnownOracles, setEffectiveTrust,
   currentTrust, isAdmitted, toggleOracle, resetTrust, withTrust,
 } from '../../api/trust'
+
+const RECENT_KEY = 'pyhol_recent_methods'
+const MAX_RECENT = 6
+
+const loadRecent = () => {
+  try {
+    const raw = localStorage.getItem(RECENT_KEY)
+    const arr = raw ? JSON.parse(raw) : []
+    return Array.isArray(arr) ? arr.filter(x => typeof x === 'string').slice(0, MAX_RECENT) : []
+  } catch (e) {
+    return []
+  }
+}
 
 const props = defineProps({
   theory_name: String,
@@ -273,9 +362,12 @@ const num_gaps = ref(0)
 const search_res = ref([])
 const fuzzy_res = ref([])
 const searching = ref(false)
-const active_tab = ref('suggest')
-const manual_method = ref('')
-const manual_params = ref({})
+const active_tab = ref('methods')
+const recent_methods = ref(loadRecent())
+const active_method = ref('')
+const active_dir = ref('')
+const inline_params = ref({})
+const show_adv_params = ref(false)
 const theorem_results = ref([])
 const show_trust = ref(false)
 const trust_report = ref(null)
@@ -285,6 +377,14 @@ const historyOpen = ref(true)
 
 const trustWrapRef = ref(null)
 const proofLinesScrollRef = ref(null)
+const inlineBarRef = ref(null)
+const tabContentRef = ref(null)
+const inlineInputEls = new Map()
+
+const setInlineInputRef = (name, el) => {
+  if (el) inlineInputEls.set(name, el)
+  else inlineInputEls.delete(name)
+}
 
 let gotoSeq = 0
 let searchSeq = 0
@@ -296,6 +396,12 @@ const statusIcon = (s) => ({ VALID: '✓', STEP_FAILED: '✗', DEP_FAILED: '⚠'
 
 const factsSet = computed(() => new Set(facts.value))
 const selected_goal_sid = computed(() => (goal.value !== -1 && proof.value?.[goal.value]) ? proof.value[goal.value].sid : null)
+
+const recordRecent = (name) => {
+  if (!name) return
+  recent_methods.value = [name, ...recent_methods.value.filter(n => n !== name)].slice(0, MAX_RECENT)
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify(recent_methods.value)) } catch (e) {}
+}
 
 const check_trust = async () => {
   trust_error.value = ''
@@ -325,45 +431,197 @@ const paramsFor = (mn) => {
   }))
 }
 const directionsFor = (mn) => method_meta.value[mn]?.directions || method_direction.value[mn] || ['backward']
+const priorityFor = (mn) => {
+  const p = method_meta.value[mn]?.priority
+  return typeof p === 'number' ? p : 100
+}
+const isAutoMethod = (mn) => Boolean(method_meta.value[mn]?.is_auto)
 const isFactRewrite = (r) => r.method_name === 'rewrite' && r.target === 'fact'
 const isGoalRewrite = (r) => r.method_name === 'rewrite' && r.target !== 'fact'
 
-const manual_param_specs = computed(() => !manual_method.value ? [] : paramsFor(manual_method.value).filter(spec =>
-  !((spec.mode === 'goal' && goal.value === -1) || (spec.mode === 'fact' && goal.value !== -1))
-))
+const compareMethods = (a, b) => (priorityFor(a) - priorityFor(b)) || a.localeCompare(b)
 
-const resetManualParams = () => {
-  theorem_results.value = []
-  const next = {}
-  for (const spec of paramsFor(manual_method.value)) {
-    if (spec.default !== undefined) next[spec.name] = spec.default
+const allMethodNames = computed(() =>
+  Object.keys(method_meta.value).length ? Object.keys(method_meta.value) : Object.keys(method_sig.value)
+)
+
+const palette_groups = computed(() => {
+  const names = allMethodNames.value
+  const bwd = []
+  const fwd = []
+  const dir = []
+  const auto = []
+  for (const n of names) {
+    if (isAutoMethod(n)) {
+      auto.push(n)
+      continue
+    }
+    const d = directionsFor(n)
+    if (d.includes('backward')) bwd.push(n)
+    if (d.includes('forward')) fwd.push(n)
+    if (d.includes('direct')) dir.push(n)
   }
-  manual_params.value = next
+  bwd.sort(compareMethods)
+  fwd.sort(compareMethods)
+  dir.sort(compareMethods)
+  auto.sort(compareMethods)
+  return [
+    { key: 'backward', label: '← Backward', names: bwd },
+    { key: 'forward', label: '→ Forward', names: fwd },
+    { key: 'direct', label: '◇ Direct', names: dir },
+    { key: 'auto', label: '⚡ Auto', names: auto },
+  ].filter(g => g.names.length > 0)
+})
+
+const isGroupContextActive = (groupKey) => {
+  if (groupKey === 'backward' || groupKey === 'auto') return goal.value !== -1
+  if (groupKey === 'forward') return goal.value === -1 && facts.value.length > 0
+  return goal.value !== -1 || open_goals.value.length > 0
 }
 
-const canApplyManual = computed(() => {
-  if (!manual_method.value) return false
-  const dirs = directionsFor(manual_method.value)
-  if (goal.value !== -1) return dirs.includes('backward') || dirs.includes('direct')
-  if (facts.value.length > 0 && dirs.includes('forward')) return true
-  return dirs.includes('direct') && open_goals.value.length > 0
+const isMethodEnabled = (name, groupKey) => {
+  if (!name) return false
+  return isGroupContextActive(groupKey)
+}
+
+const preferredDirFor = (name) => {
+  if (isAutoMethod(name)) return 'auto'
+  const d = directionsFor(name)
+  if (goal.value === -1 && facts.value.length > 0 && d.includes('forward')) return 'forward'
+  if (goal.value !== -1 && d.includes('backward')) return 'backward'
+  if (d.includes('direct')) return 'direct'
+  return d[0] || 'backward'
+}
+
+const isAnyDirEnabled = (name) => {
+  if (isAutoMethod(name)) return isGroupContextActive('auto')
+  return directionsFor(name).some(d => isGroupContextActive(d))
+}
+
+const recent_visible = computed(() => {
+  const avail = new Set(allMethodNames.value)
+  return recent_methods.value.filter(n => avail.has(n))
 })
 
-const manual_groups = computed(() => {
-  const names = (Object.keys(method_meta.value).length ? Object.keys(method_meta.value) : Object.keys(method_sig.value)).sort()
-  const groups = { forward: [], backward: [], direct: [] }
-  for (const n of names) {
-    const d = directionsFor(n)
-    if (d.includes('forward')) groups.forward.push(n)
-    if (d.includes('backward')) groups.backward.push(n)
-    if (d.includes('direct')) groups.direct.push(n)
+const specsForMode = (mn, groupKey) => paramsFor(mn).filter(spec => {
+  if (groupKey === 'forward' && spec.mode === 'goal') return false
+  if ((groupKey === 'backward' || groupKey === 'auto') && spec.mode === 'fact') return false
+  return true
+})
+
+const primarySpecsFor = (mn, groupKey) =>
+  specsForMode(mn, groupKey).filter(spec => !spec.optional || spec.kind === 'bool')
+
+const advSpecsFor = (mn, groupKey) =>
+  specsForMode(mn, groupKey).filter(spec => spec.optional && spec.kind !== 'bool')
+
+const hasPrimaryParams = (mn, groupKey) => primarySpecsFor(mn, groupKey).length > 0
+
+const active_primary_specs = computed(() => active_method.value ? primarySpecsFor(active_method.value, active_dir.value) : [])
+const active_adv_specs = computed(() => active_method.value ? advSpecsFor(active_method.value, active_dir.value) : [])
+
+const specPlaceholder = (spec) => {
+  if (spec.kind === 'list') return spec.placeholder ? spec.placeholder + ' (comma-separated)' : spec.name + ' (comma-separated)'
+  if (spec.optional_with_facts && facts.value.length > 0) return spec.placeholder || (spec.name + ' (optional with facts)')
+  return spec.placeholder || spec.name
+}
+
+const chipTitle = (name) => {
+  const desc = method_meta.value[name]?.description || ''
+  const specs = paramsFor(name)
+  const p = specs.length ? 'params: ' + specs.map(s => s.name + (s.optional ? '?' : '')).join(', ') : '1-click'
+  return desc ? `${desc} (${p})` : `${name} (${p})`
+}
+
+const canSubmitInline = computed(() => {
+  if (!active_method.value || !isMethodEnabled(active_method.value, active_dir.value)) return false
+  for (const spec of active_primary_specs.value) {
+    if (spec.optional) continue
+    if (spec.optional_with_facts && facts.value.length > 0) continue
+    const val = inline_params.value[spec.name]
+    if (val === undefined || String(val).trim() === '') return false
   }
-  return groups
+  return true
 })
 
-const auto_methods = computed(() => Object.keys(method_meta.value).sort()
-  .filter(n => method_meta.value[n]?.is_auto)
-  .map(n => [n, method_meta.value[n].description || '']))
+const inlineSubmitLabel = computed(() => {
+  const hasOptWithFacts = active_primary_specs.value.some(s => s.optional_with_facts && facts.value.length > 0 && !String(inline_params.value[s.name] || '').trim())
+  return hasOptWithFacts ? 'Apply w/ fact ↵' : 'Apply ↵'
+})
+
+const closeInlineBar = () => {
+  active_method.value = ''
+  active_dir.value = ''
+  inline_params.value = {}
+  show_adv_params.value = false
+  theorem_results.value = []
+}
+
+const clickMethodChip = async (name, groupKey) => {
+  if (!isMethodEnabled(name, groupKey)) return
+  const primary = primarySpecsFor(name, groupKey)
+  if (primary.length === 0) {
+    closeInlineBar()
+    const args = {}
+    const dirs = directionsFor(name)
+    if (dirs.includes('backward') && dirs.includes('forward') && groupKey === 'forward') args.target = 'fact'
+    await apply_method(name, args)
+    return
+  }
+  if (active_method.value === name && active_dir.value === groupKey) {
+    closeInlineBar()
+    return
+  }
+  active_method.value = name
+  active_dir.value = groupKey
+  show_adv_params.value = false
+  theorem_results.value = []
+  const next = {}
+  for (const spec of specsForMode(name, groupKey)) {
+    if (spec.default !== undefined) next[spec.name] = spec.default
+  }
+  inline_params.value = next
+  await nextTick()
+  const firstInputSpec = primary.find(s => s.kind !== 'bool')
+  if (firstInputSpec) {
+    const el = inlineInputEls.get(firstInputSpec.name)
+    if (el && el.focus) el.focus()
+  }
+  if (inlineBarRef.value?.scrollIntoView) {
+    inlineBarRef.value.scrollIntoView({ block: 'nearest' })
+  }
+}
+
+const pickTheorem = (specName, thmName) => {
+  inline_params.value[specName] = thmName
+  theorem_results.value = []
+  if (canSubmitInline.value) submitInlineMethod()
+}
+
+const submitInlineMethod = async () => {
+  if (!active_method.value || !canSubmitInline.value) return
+  const mn = active_method.value
+  const dir = active_dir.value
+  const args = {}
+  for (const [k, v] of Object.entries(inline_params.value)) {
+    if (v !== undefined && String(v).trim() !== '') {
+      args[k] = typeof v === 'string' ? v.trim() : v
+    }
+  }
+  const dirs = directionsFor(mn)
+  if (dirs.includes('backward') && dirs.includes('forward') && dir === 'forward') {
+    args.target = 'fact'
+  }
+  await apply_method(mn, args)
+  closeInlineBar()
+}
+
+// Automatically dismiss the inline parameter bar if selection changes invalidate it.
+watch([goal, () => facts.value.length, () => open_goals.value.length], () => {
+  if (active_method.value && !isMethodEnabled(active_method.value, active_dir.value)) {
+    closeInlineBar()
+  }
+})
 
 const derive_suggestions = computed(() => goal.value !== -1 ? [] : search_res.value.filter(r => !r.fuzzy && !isFactRewrite(r)))
 const rewrite_suggestions = computed(() => goal.value !== -1
@@ -371,6 +629,12 @@ const rewrite_suggestions = computed(() => goal.value !== -1
   : search_res.value.filter(r => !r.fuzzy && isFactRewrite(r)))
 const backward_suggestions = computed(() => goal.value === -1 ? [] : search_res.value.filter(r => !r.fuzzy && !isGoalRewrite(r)))
 const suggestCount = computed(() => derive_suggestions.value.length + rewrite_suggestions.value.length + backward_suggestions.value.length)
+
+const isDockCompact = computed(() => {
+  if (goal.value !== -1 || facts.value.length > 0 || active_method.value) return false
+  if (active_tab.value === 'suggest') return !suggestCount.value && !searching.value
+  return open_goals.value.length === 0
+})
 
 const fuzzy_suggestions = computed(() => {
   const groups = new Map()
@@ -549,18 +813,6 @@ const apply_method = async (method_name, args = {}, opts = {}) => {
   await apply_method_ajax(input, args._desc)
 }
 
-const apply_manual_method = async () => {
-  if (!manual_method.value) return
-  const args = {}
-  for (const [k, v] of Object.entries(manual_params.value)) if (v !== undefined && v !== '') args[k] = v
-  const dirs = directionsFor(manual_method.value)
-  if (dirs.includes('backward') && dirs.includes('forward') && goal.value === -1) args.target = 'fact'
-  await apply_method(manual_method.value, args)
-  resetManualParams()
-}
-
-const apply_auto = (method_name) => apply_method(method_name, {})
-
 const apply_method_ajax = async (input, desc = null) => {
   emit('set-status', { status: 'Running' })
   status_text.value = 'Applying...'
@@ -588,6 +840,7 @@ const apply_method_ajax = async (input, desc = null) => {
       status_text.value = ''
       emit('set-message', { type: 'error', data: result.data.error.err_type + ': ' + result.data.error.err_str })
     } else {
+      recordRecent(input.step.method_name)
       if (result.data.new_items) {
         input.step.new_ids = result.data.new_items.map(ni => ni.sid)
         input.step.new_items = result.data.new_items
@@ -765,8 +1018,52 @@ defineExpose({ apply_method, gotoStep, step_backward, step_forward, proof, num_g
 .tab-btn { padding: 5px 12px; border: none; background: none; cursor: pointer; font-size: 12.5px; color: var(--ph-ink-muted); border-bottom: 2px solid transparent; }
 .tab-btn.active { color: var(--ph-accent); border-bottom-color: var(--ph-accent); font-weight: 600; }
 .tab-count { margin-left: 5px; font-family: var(--ph-font-mono); font-size: 10.5px; color: var(--ph-ink-subtle); }
-.tab-content { flex-shrink: 0; height: 175px; max-height: 40%; overflow-y: auto; padding: 8px 12px; background: var(--ph-surface-2); }
-.tab-content.tab-compact { height: auto; min-height: 40px; }
+.tab-content { flex-shrink: 0; max-height: 44%; overflow-y: auto; padding: 8px 12px; background: var(--ph-surface-2); }
+.tab-content.tab-compact { padding: 6px 12px; }
+
+/* Flat full chip palette */
+.palette-tab { display: flex; flex-direction: column; gap: 6px; }
+.palette-row { display: flex; align-items: flex-start; gap: 8px; }
+.palette-recent { padding-bottom: 6px; border-bottom: 1px solid var(--ph-border); }
+.palette-lbl { font-size: 11px; font-weight: 600; color: var(--ph-ink-2); width: 78px; flex-shrink: 0; padding-top: 3px; white-space: nowrap; }
+.palette-lbl-dim { color: var(--ph-ink-subtle); }
+.palette-chips { display: flex; flex-wrap: wrap; gap: 4px 5px; flex: 1; min-width: 0; }
+.method-chip {
+  font-family: var(--ph-font-mono); font-size: 12px; line-height: 1.3;
+  padding: 2px 7px; border-radius: 4px;
+  border: 1px solid var(--ph-border-strong); background: var(--ph-surface); color: var(--ph-ink);
+  cursor: pointer; white-space: nowrap;
+}
+.method-chip:hover:not(:disabled) { border-color: var(--ph-accent); color: var(--ph-accent); background: var(--ph-accent-soft); }
+.method-chip:disabled { opacity: 0.36; cursor: not-allowed; background: var(--ph-surface-2); }
+.method-chip.chip-auto { color: var(--ph-ok); border-color: #bbf7d0; background: var(--ph-ok-bg); }
+.method-chip.chip-auto:hover:not(:disabled) { border-color: var(--ph-ok); background: #dcfce7; }
+.method-chip.chip-auto:disabled { color: var(--ph-ink-muted); border-color: var(--ph-border); background: var(--ph-surface-2); }
+.method-chip.chip-active { background: var(--ph-accent); border-color: var(--ph-accent); color: #fff; font-weight: 600; }
+.chip-dots { opacity: 0.55; margin-left: 1px; }
+
+/* Inline parameter bar */
+.inline-bar {
+  margin-top: 4px; padding: 7px 9px;
+  border: 1px solid var(--ph-accent); border-radius: 6px;
+  background: var(--ph-surface);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.inline-bar-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.inline-method { font-family: var(--ph-font-mono); font-size: 12px; font-weight: 700; color: var(--ph-accent); flex-shrink: 0; }
+.inline-bool { display: inline-flex; align-items: center; gap: 4px; font-family: var(--ph-font-mono); font-size: 12px; color: var(--ph-ink-2); cursor: pointer; flex-shrink: 0; }
+.inline-adv-row { display: flex; flex-direction: column; gap: 5px; padding-top: 5px; border-top: 1px solid var(--ph-border); }
+
+.param-row { display: flex; align-items: center; gap: 6px; }
+.param-label { font-size: 12px; color: var(--ph-ink-2); min-width: 68px; flex-shrink: 0; }
+.param-opt { color: var(--ph-ink-subtle); }
+.param-input-wrap { position: relative; flex: 1; min-width: 150px; }
+.param-input { padding: 3px 7px; font-size: 12.5px; }
+.theorem-dropdown { position: absolute; bottom: calc(100% + 2px); left: 0; right: 0; z-index: 100; background: var(--ph-surface); border: 1px solid var(--ph-border-strong); border-radius: 5px; max-height: 180px; overflow-y: auto; box-shadow: 0 -4px 12px rgba(0,0,0,0.08); }
+.theorem-item { padding: 4px 8px; cursor: pointer; font-size: 11.5px; display: flex; gap: 8px; }
+.theorem-item:hover { background: var(--ph-accent-soft); }
+.th-name { font-family: var(--ph-font-mono); color: var(--ph-accent); flex-shrink: 0; }
+.th-prop { font-family: var(--ph-font-mono); color: var(--ph-ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .suggest-group { margin-bottom: 8px; }
 .suggest-group-title { font-size: 11px; font-weight: 600; color: var(--ph-ink-muted); margin-bottom: 3px; cursor: pointer; }
@@ -780,30 +1077,11 @@ defineExpose({ apply_method, gotoStep, step_backward, step_forward, proof, num_g
 .suggest-result { font-family: var(--ph-font-mono); color: var(--ph-ink); }
 .suggest-needs { color: var(--ph-warn); font-size: 11px; }
 .suggest-nopreview, .suggest-empty { color: var(--ph-ink-subtle); font-size: 12px; }
-.fuzzy-item {
-  margin: 4px 0 6px 6px; border-left: 2px solid var(--ph-border-strong); padding-left: 6px;
-}
+.fuzzy-item { margin: 4px 0 6px 6px; border-left: 2px solid var(--ph-border-strong); padding-left: 6px; }
 .fuzzy-head, .fuzzy-match { display: flex; align-items: baseline; gap: 6px; font-size: 12px; }
 .fuzzy-match { padding: 2px 6px; cursor: pointer; border-radius: 3px; font-size: 11.5px; }
 .fuzzy-match:hover { background: var(--ph-warn-bg); }
 .fuzzy-facts { font-family: var(--ph-font-mono); color: var(--ph-warn); }
-
-.manual-row, .param-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
-.manual-lbl, .param-label { font-size: 12px; color: var(--ph-ink-2); min-width: 68px; flex-shrink: 0; }
-.method-select { flex: 1; padding: 3px 6px; font-size: 12.5px; }
-.manual-apply-row { display: flex; justify-content: flex-end; }
-.param-opt { color: var(--ph-ink-subtle); }
-.param-input-wrap { position: relative; flex: 1; min-width: 0; }
-.param-input { padding: 3px 7px; font-size: 12.5px; }
-.theorem-dropdown { position: absolute; top: 100%; left: 0; right: 0; z-index: 100; background: var(--ph-surface); border: 1px solid var(--ph-border); border-radius: 5px; max-height: 180px; overflow-y: auto; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
-.theorem-item { padding: 4px 8px; cursor: pointer; font-size: 11.5px; display: flex; gap: 8px; }
-.theorem-item:hover { background: var(--ph-accent-soft); }
-.th-name { font-family: var(--ph-font-mono); color: var(--ph-accent); flex-shrink: 0; }
-.th-prop { font-family: var(--ph-font-mono); color: var(--ph-ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.auto-tab { display: flex; flex-wrap: wrap; gap: 6px 14px; }
-.auto-row { display: flex; align-items: center; gap: 6px; min-width: 220px; }
-.auto-desc { font-size: 11.5px; color: var(--ph-ink-muted); }
 
 .proof-footer {
   display: flex; align-items: center; justify-content: space-between;

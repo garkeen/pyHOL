@@ -129,7 +129,9 @@
                     @click="toggle_prove(index)"
                     title="Switch to Prove"
                   >Prove</button>
-                  <button type="button" class="ph-btn ph-btn-xs ph-btn-ghost" @click="close_expanded" title="Close">✕</button>
+                  <button type="button" class="ph-btn ph-btn-xs ph-btn-ghost ph-btn-icon" @click="close_expanded" title="Back" aria-label="Back">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+                  </button>
                 </div>
               </div>
 
@@ -988,9 +990,9 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 .prove-section {
   display: flex;
   flex-direction: column;
-  height: clamp(460px, 78vh, 860px);
-  min-height: 360px;
-  max-height: 88vh;
+  height: clamp(540px, calc(100vh - 76px), 1080px);
+  min-height: 400px;
+  max-height: calc(100vh - 56px);
   resize: vertical;
   overflow: hidden;
   background: var(--ph-surface);
