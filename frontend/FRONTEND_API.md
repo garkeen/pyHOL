@@ -401,7 +401,8 @@
 - 无目标 + 有事实 → 正向搜索；有目标 → 反向搜索。
 - **方法面板与参数表单均由 `state.method_meta` 驱动（无前端方法硬编码）**：
   合并原 `Manual`/`Auto` 为单个平铺 **`Methods`** 按钮面板（无 `<select>` 下拉），按 `Backward / Forward / Direct / Auto` 四行平铺全部方法，行内按后端 `method_meta[name].priority` 将高频方法排在前面，顶部展示 `Recent` 最近使用条（`localStorage` 持久化）。
-  无必填参数的方法（如 `intro`/`apply_prev`/`refl`/`auto`/`simp`/`z3` 等）单击直接执行；需要参数的方法展开紧凑内联参数条并自动聚焦（回车提交、`Esc` 收起，定理输入框带补全，`loc` 等低频可选参数收进 `+ opt` 开关）。`Suggest` tab 显示自动匹配建议与数量徽标。
+  无必填参数的方法（如 `intro`/`apply_prev`/`refl`/`auto`/`simp`/`z3` 等）单击直接执行；需要参数的方法展开紧凑内联参数条并自动聚焦（回车提交、`Esc` 收起，定理输入框补全支持 `↑`/`↓`/`Enter`/`Esc` 键盘选择，`loc` 等低频可选参数收进 `+ opt` 开关）；`rewrite` / `forward` 在有 `facts` 时支持留空直接 `Apply w/ fact ↵`。
+  全局快捷键（弹窗打开或输入框内自动避让）：`Ctrl+Z` / `Alt+←` 回退一步、`Ctrl+Y` / `Ctrl+Shift+Z` / `Alt+→` 前进一步、`Ctrl+S` 保存证明、`Esc` 逐级关闭浮层/补全/内联条/清空选择。`Suggest` tab 显示自动匹配建议与数量徽标。
 
 ### components/proof/ProofLine.vue（证明行）
 

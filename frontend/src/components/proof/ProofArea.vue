@@ -144,7 +144,7 @@
               </div>
 
               <!-- Inline parameter bar (replaces dropdown + Apply and modal for common steps) -->
-              <div v-if="active_method" ref="inlineBarRef" class="inline-bar" @keydown.esc.stop="closeInlineBar">
+              <div v-if="active_method" ref="inlineBarRef" class="inline-bar" @keydown.esc.stop="onInlineEsc">
                 <div class="inline-bar-row">
                   <span class="inline-method">{{ active_method }}</span>
 
@@ -163,14 +163,18 @@
                         v-model="inline_params[spec.name]"
                         class="ph-input param-input"
                         :placeholder="specPlaceholder(spec)"
-                        @input="spec.kind === 'theorem' ? search_theorems(inline_params[spec.name]) : null"
-                        @keydown.enter.prevent="submitInlineMethod"
+                        @focus="spec.kind === 'theorem' ? (active_thm_field = spec.name) : null"
+                        @input="spec.kind === 'theorem' ? search_theorems(inline_params[spec.name], spec.name) : null"
+                        @keydown="onInlineInputKey($event, spec)"
                       />
-                      <div v-if="spec.kind === 'theorem' && theorem_results.length > 0" class="theorem-dropdown">
+                      <div v-if="spec.kind === 'theorem' && active_thm_field === spec.name && theorem_results.length > 0" class="theorem-dropdown">
                         <div
-                          v-for="tr in theorem_results"
+                          v-for="(tr, ti) in theorem_results"
                           :key="tr.name"
+                          :data-thm-idx="ti"
                           class="theorem-item"
+                          :class="{ 'theorem-item-active': ti === active_thm_idx }"
+                          @mouseenter="active_thm_idx = ti"
                           @mousedown.prevent="pickTheorem(spec.name, tr.name)"
                         >
                           <span class="th-name">{{ tr.name }}</span>
@@ -210,14 +214,18 @@
                         v-model="inline_params[spec.name]"
                         class="ph-input param-input"
                         :placeholder="specPlaceholder(spec)"
-                        @input="spec.kind === 'theorem' ? search_theorems(inline_params[spec.name]) : null"
-                        @keydown.enter.prevent="submitInlineMethod"
+                        @focus="spec.kind === 'theorem' ? (active_thm_field = spec.name) : null"
+                        @input="spec.kind === 'theorem' ? search_theorems(inline_params[spec.name], spec.name) : null"
+                        @keydown="onInlineInputKey($event, spec)"
                       />
-                      <div v-if="spec.kind === 'theorem' && theorem_results.length > 0" class="theorem-dropdown">
+                      <div v-if="spec.kind === 'theorem' && active_thm_field === spec.name && theorem_results.length > 0" class="theorem-dropdown">
                         <div
-                          v-for="tr in theorem_results"
+                          v-for="(tr, ti) in theorem_results"
                           :key="tr.name"
+                          :data-thm-idx="ti"
                           class="theorem-item"
+                          :class="{ 'theorem-item-active': ti === active_thm_idx }"
+                          @mouseenter="active_thm_idx = ti"
                           @mousedown.prevent="pickTheorem(spec.name, tr.name)"
                         >
                           <span class="th-name">{{ tr.name }}</span>
@@ -302,7 +310,10 @@
     </div>
 
     <div class="proof-footer">
-      <span class="proof-status">{{ status_text }}</span>
+      <div class="proof-footer-left">
+        <span class="proof-status">{{ status_text }}</span>
+        <span class="proof-shortcuts" title="Keyboard shortcuts">Ctrl+Z/Y step · Alt+←/→ · Ctrl+S save · Esc</span>
+      </div>
       <button class="ph-btn ph-btn-sm ph-btn-success" @click="emit_save">Save Proof</button>
     </div>
   </div>
@@ -369,6 +380,8 @@ const active_dir = ref('')
 const inline_params = ref({})
 const show_adv_params = ref(false)
 const theorem_results = ref([])
+const active_thm_field = ref('')
+const active_thm_idx = ref(-1)
 const show_trust = ref(false)
 const trust_report = ref(null)
 const trust_error = ref('')
@@ -388,6 +401,7 @@ const setInlineInputRef = (name, el) => {
 
 let gotoSeq = 0
 let searchSeq = 0
+let thmSeq = 0
 
 const trust_names = computed(() => currentTrust() ?? knownOracles.value)
 const trust_is_default = computed(() => trustOverride.value === null)
@@ -549,12 +563,56 @@ const inlineSubmitLabel = computed(() => {
   return hasOptWithFacts ? 'Apply w/ fact ↵' : 'Apply ↵'
 })
 
+const clearTheoremDropdown = () => {
+  theorem_results.value = []
+  active_thm_field.value = ''
+  active_thm_idx.value = -1
+}
+
 const closeInlineBar = () => {
   active_method.value = ''
   active_dir.value = ''
   inline_params.value = {}
   show_adv_params.value = false
-  theorem_results.value = []
+  clearTheoremDropdown()
+}
+
+const onInlineEsc = () => {
+  if (theorem_results.value.length > 0) {
+    clearTheoremDropdown()
+    return
+  }
+  closeInlineBar()
+}
+
+const scrollActiveThmIntoView = async () => {
+  await nextTick()
+  const el = inlineBarRef.value?.querySelector(`[data-thm-idx="${active_thm_idx.value}"]`)
+  if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' })
+}
+
+const onInlineInputKey = (e, spec) => {
+  const isThmOpen = spec.kind === 'theorem' && active_thm_field.value === spec.name && theorem_results.value.length > 0
+  if (isThmOpen && e.key === 'ArrowDown') {
+    e.preventDefault()
+    active_thm_idx.value = (active_thm_idx.value + 1) % theorem_results.value.length
+    scrollActiveThmIntoView()
+    return
+  }
+  if (isThmOpen && e.key === 'ArrowUp') {
+    e.preventDefault()
+    active_thm_idx.value = active_thm_idx.value <= 0 ? theorem_results.value.length - 1 : active_thm_idx.value - 1
+    scrollActiveThmIntoView()
+    return
+  }
+  if (e.key === 'Enter') {
+    e.preventDefault()
+    if (isThmOpen && active_thm_idx.value >= 0 && theorem_results.value[active_thm_idx.value]) {
+      pickTheorem(spec.name, theorem_results.value[active_thm_idx.value].name)
+    } else {
+      submitInlineMethod()
+    }
+  }
 }
 
 const clickMethodChip = async (name, groupKey) => {
@@ -575,7 +633,7 @@ const clickMethodChip = async (name, groupKey) => {
   active_method.value = name
   active_dir.value = groupKey
   show_adv_params.value = false
-  theorem_results.value = []
+  clearTheoremDropdown()
   const next = {}
   for (const spec of specsForMode(name, groupKey)) {
     if (spec.default !== undefined) next[spec.name] = spec.default
@@ -594,7 +652,7 @@ const clickMethodChip = async (name, groupKey) => {
 
 const pickTheorem = (specName, thmName) => {
   inline_params.value[specName] = thmName
-  theorem_results.value = []
+  clearTheoremDropdown()
   if (canSubmitInline.value) submitInlineMethod()
 }
 
@@ -874,12 +932,23 @@ const apply_method_ajax = async (input, desc = null) => {
   }
 }
 
-const search_theorems = async (pattern) => {
-  if (!pattern || pattern.length < 2) { theorem_results.value = []; return }
+const search_theorems = async (pattern, fieldName = '') => {
+  const seq = ++thmSeq
+  if (fieldName) active_thm_field.value = fieldName
+  active_thm_idx.value = -1
+  if (!pattern || pattern.length < 2) {
+    theorem_results.value = []
+    return
+  }
   try {
     const res = await api.post('/theorem-search', { theory_name: props.theory_name, thm_name: props.thm_name, pattern })
+    if (seq !== thmSeq) return
     theorem_results.value = res.data.results || []
-  } catch (e) { theorem_results.value = [] }
+    active_thm_idx.value = -1
+  } catch (e) {
+    if (seq !== thmSeq) return
+    theorem_results.value = []
+  }
 }
 
 const gotoStep = async (new_index, set_selected, update_history = false) => {
@@ -940,11 +1009,65 @@ const onDocClick = (e) => {
   }
 }
 
+const isEditableTarget = (el) => {
+  if (!el || !el.tagName) return false
+  const tag = el.tagName.toLowerCase()
+  return tag === 'input' || tag === 'textarea' || tag === 'select' || Boolean(el.isContentEditable)
+}
+
+const onGlobalKeydown = (e) => {
+  if (document.querySelector('.ph-modal-overlay')) return
+  const mod = e.ctrlKey || e.metaKey
+  if (mod && e.key.toLowerCase() === 's') {
+    e.preventDefault()
+    emit_save()
+    return
+  }
+  const typing = isEditableTarget(e.target)
+  if (!typing && mod && !e.shiftKey && e.key.toLowerCase() === 'z') {
+    e.preventDefault()
+    step_backward()
+    return
+  }
+  if (!typing && mod && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+    e.preventDefault()
+    step_forward()
+    return
+  }
+  if (!typing && e.altKey && e.key === 'ArrowLeft') {
+    e.preventDefault()
+    step_backward()
+    return
+  }
+  if (!typing && e.altKey && e.key === 'ArrowRight') {
+    e.preventDefault()
+    step_forward()
+    return
+  }
+  if (e.key === 'Escape') {
+    if (show_trust.value) {
+      show_trust.value = false
+    } else if (theorem_results.value.length > 0) {
+      clearTheoremDropdown()
+    } else if (active_method.value) {
+      closeInlineBar()
+    } else if (!typing && (goal.value !== -1 || facts.value.length > 0)) {
+      goal.value = -1
+      facts.value = []
+      match_thm()
+    }
+  }
+}
+
 onMounted(() => {
   document.addEventListener('click', onDocClick)
+  window.addEventListener('keydown', onGlobalKeydown)
   if (props.prop) init_proof()
 })
-onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
+onBeforeUnmount(() => {
+  document.removeEventListener('click', onDocClick)
+  window.removeEventListener('keydown', onGlobalKeydown)
+})
 defineExpose({ apply_method, gotoStep, step_backward, step_forward, proof, num_gaps, steps, init_proof })
 </script>
 
@@ -1061,7 +1184,7 @@ defineExpose({ apply_method, gotoStep, step_backward, step_forward, proof, num_g
 .param-input { padding: 3px 7px; font-size: 12.5px; }
 .theorem-dropdown { position: absolute; bottom: calc(100% + 2px); left: 0; right: 0; z-index: 100; background: var(--ph-surface); border: 1px solid var(--ph-border-strong); border-radius: 5px; max-height: 180px; overflow-y: auto; box-shadow: 0 -4px 12px rgba(0,0,0,0.08); }
 .theorem-item { padding: 4px 8px; cursor: pointer; font-size: 11.5px; display: flex; gap: 8px; }
-.theorem-item:hover { background: var(--ph-accent-soft); }
+.theorem-item:hover, .theorem-item-active { background: var(--ph-accent-soft); }
 .th-name { font-family: var(--ph-font-mono); color: var(--ph-accent); flex-shrink: 0; }
 .th-prop { font-family: var(--ph-font-mono); color: var(--ph-ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -1087,5 +1210,8 @@ defineExpose({ apply_method, gotoStep, step_backward, step_forward, proof, num_g
   display: flex; align-items: center; justify-content: space-between;
   padding: 6px 12px; border-top: 1px solid var(--ph-border); background: var(--ph-surface); flex-shrink: 0;
 }
+.proof-footer-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .proof-status { font-family: var(--ph-font-mono); font-size: 11px; color: var(--ph-ink-muted); }
+.proof-shortcuts { font-family: var(--ph-font-mono); font-size: 10.5px; color: var(--ph-ink-subtle); }
+@media (max-width: 680px) { .proof-shortcuts { display: none; } }
 </style>
