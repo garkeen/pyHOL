@@ -1,22 +1,23 @@
 # 宏系统与信任模型
 
-> 代码事实以 `kernel/macro.py`、`kernel/theory.py`（宏注册部分）、`core/macro/registry.py` 为准。
+对应代码：`kernel/macro.py`、`kernel/theory.py`（宏注册）、`core/macro/registry.py`、`core/macro/simp.py`、`core/macro/z3.py`、`core/verify.py`。
 
-宏（Macro）是 pyHOL 的核心抽象之一，是"初等证明步骤的缩写"。本章讲宏的机制、信任级别、与校验的关系。
+宏（Macro）把常用的多步原语推导封装成单条证明步骤。
 
 ## 1. 为什么需要宏
 
-原始推理规则（15 条原语）是逻辑的根基，但直接用原语写证明极为冗长。例如应用一次已证定理 `conjI`（`A ⟶ B ⟶ A ∧ B`）来证明 `A ∧ B`，需要：取定理 -> 匹配 -> 替换 -> 两次 `implies_elim`，共 4 步原语。
+原始推理规则（15 条原语）是逻辑根基，但直接手写极其冗长。例如用已证定理 `conj_i`（`A ⟶ B ⟶ A ∧ B`）推导 `A ∧ B`，需要取定理、匹配、替换、两次 `implies_elim`，共 4 步原语。
 
-**宏**把这样的常见模式封装为一步。一次宏调用在 `export` 后的线性证明里作为一条 `ProofItem` 出现，但在 `check_proof` 时可**按需展开**为完整原语证明。这让存储的证明足够短，使系统可扩展到大型证明。
+宏把这类模式封装为一步：在 `export` 后的线性证明中只占一条 `ProofItem`，在校验时再按需展开为完整原语流。这既保持证明文件紧凑，又不放弃独立校验。
 
-## 2. Macro 基类（kernel/macro.py）
+## 2. `Macro` 基类（`kernel/macro.py`）
 
 ```python
 class Macro:
+    name = None        # 注册名，由 register_macro 填入（level-0 oracle 用于 oracle_thm 标签）
     level = None       # 信任级别（见 §4）
-    sig = None         # 参数签名（用于 parse）
-    limit = None       # 可用性闸门定理名（见 §5）
+    sig = None         # 参数签名
+    limit = None       # 可用性闸门定理名（子类可选设置，见 §5）
 
     def eval(self, args, prevs) -> Thm:
         """直接求值：返回宏的结果定理（不产生证明）。"""
@@ -25,45 +26,41 @@ class Macro:
         """展开：返回完整的证明项。"""
 
     def expand(self, prefix, args, prevs) -> Proof:
-        """展开为线性证明（默认实现：调 get_proof_term 后 export）。"""
+        """展开为线性证明（默认：调 get_proof_term 后 export）。"""
 ```
 
-`eval` 的默认实现：把 `prevs` 包成 `sorry`，调 `get_proof_term` 取 `th`。所以普通宏只需实现 `get_proof_term`。
+`eval` 的默认实现把 `prevs` 包成 `ProofTerm.sorry`，再调 `get_proof_term` 取 `.th`，所以普通宏只需实现 `get_proof_term`（且仓库不变量测试 `core/tests/test_macro_invariant.py` 约束普通宏不要擅自覆盖 `eval`）。
 
-`expand` 的默认实现：把 `prevs` 包成 `atom`，调 `get_proof_term` 后 `export(prefix)`。
+`expand` 的默认实现把 `prevs` 包成 `ProofTerm.atom`，调 `get_proof_term` 后 `export(prefix)`。
 
 ## 3. 宏的两种校验方式
 
 | 方式 | 行为 | 信任度 |
 |---|---|---|
-| **展开（expand）** | 校验时用 `get_proof_term` 展开成完整证明再查 | 最高（宏实现有 bug 必暴露） |
-| **求值（eval）** | 直接调 `eval` 算出结论，不展开 | 较低（bug 可能漏检），但快得多 |
+| **展开（expand）** | 用 `get_proof_term` 展开为原语流再重放 | 最高（宏实现有 bug 会在重放时暴露） |
+| **求值（eval）** | 直接调 `eval` 算出结论，产出 `oracle` 假设行 | 依赖实现/外部求解器正确性 |
 
-- **普通宏**（仅 `get_proof_term`）：永远展开，安全性最高。
-- **可信宏**（额外提供 `eval` 与 `level`）：校验时按 `check_level` 决定展开还是求值。
+## 4. 信任级别（`level`）
 
-## 4. 信任级别（level）
-
-| level | 含义 | 行为 |
+| `level` | 含义 | 行为 |
 |---|---|---|
-| `None`（未指定） | 永远展开 | 每次校验都走 `get_proof_term` |
-| `0` | oracle / 不可展开 | 只调 `eval` 求值；结果作为 `oracle` 假设行进入原语流。**必须**在 `verify` 的 `trust` 集里具名放行，否则硬失败 |
-| `1` | 标准宏 | 有完整 `get_proof_term`，展开验证 |
-| `10` | 领域计算 | 有 `get_proof_term`，但依赖某个 `limit` 定理存在 |
+| `None`（未指定） | 永远展开 | 每次校验都展开（如 `auto_close` 展开为 `reference` + 可选替换） |
+| `0` | oracle / 不可展开 | 只调 `eval`，结果通过 `oracle_thm` 以 `oracle` 假设行进入扁平流；**必须**在 `trust` 集中具名放行，否则硬失败 |
+| `1` | 标准宏 | 有完整 `get_proof_term`，验证时展开为原语流 |
+| `10` | 领域计算 | 有 `get_proof_term`，通常依赖某个 `limit` 定理存在 |
 
-`core/verify.py::verify(prf, no_gaps=False, trust=frozenset(), ...)` 是唯一的校验入口：
-- `level == 0` 的宏（oracle）不展开，`rule in trust` 才允许 `eval`，落一条 `oracle` 行；
-- 其余宏（含 `level is None`、`1`、`10`）一律经 `get_proof_term` 展开成原语流；
-- `no_gaps=True` 时 `sorry` 行直接拒绝（严格模式）。
+`core/verify.py::verify(prf, rpt=None, *, no_gaps=False, trust=frozenset(), ...)` 是唯一的校验入口：
+- `level == 0` 的宏（如 `z3`、`nat_eval`、`int_eval`、`real_eval`、`real_norm`、`sympy`）不展开，`rule in trust` 才允许求值并落一条 `oracle` 行；
+- 其余宏（`level` 为 `None`、`1`、`10`）一律经 `get_proof_term` 展开为临时扁平原语流（不改写原证明行），交给 `kernel/replay.py` 独立重放；
+- `no_gaps=True` 时遇到 `sorry` 直接拒绝。
 
-**实践含义**：基础库验证默认拒绝一切 oracle（`trust` 为空）；需要计算类 oracle 时按名显式加入
-`trust`（见 `core/verify.py::validate_theory` 的 `trust` 参数）。没有旧的 `check_level=N` 开关。
+没有旧的 `check_level=N` 开关。基础库验证通过 `core/verify.py::COMPUTATION_ORACLES`（11 个计算 oracle：`nat_eval`、`int_eval`、`int_const_ineq`、`real_eval`、`real_norm`、`real_const_eq`、`real_compare`、`real_const_ineq`、`real_eq_comparison`、`sympy`、`z3`）统一传递默认放行集；`validate_library.py` 和后端 IDE 共用这一口径。
 
-## 5. limit 字段
+## 5. `limit` 字段
 
-`limit` 是一个定理名字。`has_macro(name)` 在检查宏是否可用时，除了检查宏是否注册，还检查 `macro.limit is None or thy.has_theorem(macro.limit)`。
+`limit` 是一个定理名。`has_macro(name)` 除了检查宏已注册，还检查 `macro.limit is None or thy.has_theorem(macro.limit)`。
 
-这用于领域宏依赖特定定理存在的场景。例如 `nat_norm` 宏的 `limit = 'nat_nat_power_def_1'`，只有当该定理已加载时宏才可用。
+这用于领域宏依赖特定定理存在的场景。例如 `nat_norm` 的 `limit = 'nat_nat_power_def_1'`，`int_norm` 的 `limit = 'int_mul_1_l'`，`real_norm` 的 `limit = 'real_neg_0'`，只有相应定理已加载时才可用。
 
 ## 6. 宏的注册
 
@@ -83,78 +80,79 @@ class my_macro(Macro):
         return pt  # ProofTerm
 ```
 
-- `register_macro(name)` 是装饰器，把 `Macro` 实例存入 `global_macros` 字典。
+- `register_macro(name)` 把 `Macro` 实例存入 `theory.global_macros` 并设置 `macro.name = name`。
 - **幂等**：重复注册同一名字是 no-op（支持理论重载）。
 - 注册时不检查 `limit`，只在 `has_macro` 时检查。
 
-## 7. ProofTerm 如何调用宏
+## 7. `ProofTerm` 如何调用宏
 
 `ProofTerm(rule, args, prevs, th)` 构造时：
-1. 若 `rule` 是 `atom`/`sorry`/`variable`/`theorem` 或在 `primitive_deriv` 中：走对应路径。
-2. 否则查 `theory.get_macro(rule)`：
-   - 若 `th` 已提供：直接用。
-   - 否则调 `macro.eval(args, [prev.th for prev in prevs])` 算 `th`。
+1. 若 `rule` 是 `atom` / `sorry` / `variable` / `theorem` 或在 `primitive_deriv` 中，走对应路径。
+2. 否则查 `theory.get_macro(rule)`：若 `th` 已提供则直接使用；若未提供则通过 `eval_macro`（调用 `macro.eval`）算出 `th`。
 
-注意：`ProofTerm` 构造时**总是调 `eval`**（如果 `th` 未提供），即使宏会被展开校验。这是因为 `th` 需要立即用于后续构造，而校验是后续步骤。
+`ProofTerm` 构造阶段总是先算出 `th` 供后续步骤引用；展开校验发生在 `core/verify.py::verify` 阶段。
 
 ## 8. 核心宏目录
 
-注册在 `core/macro/registry.py`（该文件末尾用 `theory.global_macros.update({...})` 一次性登记全部领域无关宏；
-`simp_sweep` 在 `core/macro/simp.py`，`z3` 在 `core/macro/z3.py`）。最常用的宏：
+`core/macro/registry.py` 末尾用 `theory.global_macros.update({...})` 一次性登记全部 **29** 个领域无关宏：
 
-| 宏名 | sig | 功能 |
-|---|---|---|
-| `apply_theorem` | `str` | 应用定理（自动匹配实例化） |
-| `apply_theorem_for` | `(str, Inst)` | 应用定理（显式实例化） |
-| `apply_induct` | `(str, Term, Term)` | 应用归纳原理 |
-| `apply_fact` | `None` | 前向应用 forall/implies 事实 |
-| `apply_fact_for` | `List[Term]` | 前向应用（显式实例化） |
-| `rewrite_goal` | `(str, Term)` | 用定理重写目标 |
-| `rewrite_goal_sym` | `(str, Term)` | 用定理反向重写目标 |
-| `rewrite_goal_with_prev` | `Term` | 用已有事实重写目标 |
-| `rewrite_goal_with_prev_sym` | `Term` | 用已有事实反向重写 |
-| `rewrite_fact` | `str` | 用定理重写事实 |
-| `rewrite_fact_sym` | `str` | 用定理反向重写事实 |
-| `rewrite_fact_with_prev` | `None` | 用一个事实重写另一个 |
-| `intros` | `List[Term]` | 引入变量与假设 |
-| `trivial` | `Term` | 目标已在假设中则关闭 |
-| `forall_elim_gen` | `Term` | 通用全称消除 |
-| `beta_norm` | `None` | β 归一化 |
-| `resolve_theorem` | `(str, Term)` | 用 `~A` 定理 + 事实 `A` 证任意目标 |
-| `accept` | `str` | 直接用定理闭合目标（结论匹配、前提由假设满足） |
-| `auto_close` | `None` | 显式自动闭合缺口 |
-| `rewrite_goal_loc` | `(str, Term)` | 在目标指定子位置重写（`loc` 参数） |
+| 宏名 | `sig` | `level` | 功能 |
+|---|---|---|---|
+| `intros` | `List[Term]` | `1` | 引入变量、假设与存在消除 |
+| `resolve_theorem` | `Tuple[str, Term]` | `1` | 用否定形定理（`~A` / `A⟶false` / `A=false`）+ 事实 `A` 证任意目标 |
+| `beta_norm` | `None` | `1` | β 归一化 |
+| `apply_theorem` | `str` | `1` | 应用定理（自动匹配实例化） |
+| `apply_theorem_for` | `Tuple[str, Inst]` | `1` | 应用定理（显式实例化） |
+| `apply_theorem_inst` | `Tuple[str, Inst]` | `1` | 按给定 `Inst` 实例化定理（`accept` 回退使用） |
+| `accept` | `Tuple[str, Inst, List[Term]]` | `1` | 用定理直接闭合目标（结论匹配、前提由假设满足） |
+| `simp` | `Term` | `1` | `hint_rewrite` 无前提定理定点重写 + β 归一 |
+| `unfold` / `unfold_sym` | `Tuple[str, Term]` | `1` | 展开 / 折叠定义（`top_conv` + β） |
+| `rewrite_goal` / `rewrite_goal_sym` | `Tuple[str, Term]` | `1` | 用定理正向 / 反向重写目标 |
+| `rewrite_goal_loc` / `rewrite_goal_loc_sym` | `Tuple[str, str, Term]` | `1` | 在目标指定 `loc` 位置重写（支持条件 `prevs`） |
+| `rewrite_goal_with_prev` / `rewrite_goal_with_prev_sym` | `Term` | `1` | 用已有事实正向 / 反向重写目标 |
+| `rewrite_fact` / `rewrite_fact_sym` | `str` | `1` | 用定理正向 / 反向重写事实 |
+| `rewrite_fact_loc` / `rewrite_fact_loc_sym` | `Tuple[str, str]` | `1` | 在事实指定 `loc` 位置重写 |
+| `rewrite_fact_with_prev` | `None` | `1` | 用一个事实重写另一个事实 |
+| `apply_induct` | `Tuple[str, Term, Term]` | `1` | 应用归纳原理 |
+| `apply_fact` | `None` | `1` | 前向应用 `∀`/`⟶` 事实 |
+| `apply_fact_for` | `List[Term]` | `1` | 前向应用（显式实例化） |
+| `forall_elim_gen` | `Term` | `1` | 通用全称消除 |
+| `eq_apply` | `Term` | `1` | 对函数等式事实两边同时应用参数 |
+| `eq_abs` | `None` | `1` | 把 `!x. A x = B x` 抽象为 `(%x. A x) = (%x. B x)` |
+| `trivial` | `Term` | `1` | 目标已在蕴含假设链中时直接闭合 |
+| `auto_close` | `None` | `None` | 显式自动闭合行（展开为 `reference` + 可选 `subst_type`/`substitution`） |
 
-> 领域宏（不在 `core/macro/registry.py`）：`resolution`、`imp_conj`、`imp_disj` 注册在
-> `theories/logic/macro.py`；`nat_norm`/`real_norm`/`int_norm` 等在各领域包；`eval_Sem`/`vcg` 在
-> `imperative/imp.py`。
+其余常用宏：
+- `auto`（`core/auto.py`，`level=1`）：`norm` + `solve` + `simp_sweep` 不动点闭环（上限 10 轮）。
+- `z3`（`core/macro/z3.py`，`level=0` oracle）：通过 `Z3Backend` 注入槽调用求解器，避免 `core/macro` 直接 import `solvers/`。
+- `theories/logic/macro.py`：`imp_conj`、`imp_disj`、`resolution`（`level=1`，`limit='resolution_right'`）。
+- `theories/{nat,integer,real,function,expr}/macro.py`：`nat_norm`（`level=10`）、`int_norm`（`level=10`）、`real_norm`（`level=0` oracle）、`nat_const_ineq` / `nat_const_less` / `nat_const_less_eq`（`level=10`）、`nat_eval` / `int_eval` / `int_const_ineq` / `real_eval` / `real_compare` / `real_const_eq` / `real_const_ineq` / `real_eq_comparison`（`level=0` oracle）、`fun_upd_eval` / `prove_avalI`（`level=10`）等。
+- `imperative/imp.py`：`eval_Sem`（`level=10`）、`vcg`（`level=10`）。
 
-## 9. apply_theorem 详解
+## 9. `apply_theorem` 流程
 
-`apply_theorem` 是最常用的宏。它的 `get_proof_term` 流程：
+`apply_theorem` 的 `get_proof_term` 流程：
 
 1. 取定理 `th = theory.get_theorem(name)`。
 2. 分解 `th.prop` 为 `(As, C)`（假设列表与结论）。
-3. 对 `prevs`（输入证明项）与 `As` 做一阶匹配，得到 `inst`。
+3. 对 `prevs` 与 `As` 做一阶匹配，得到 `inst`。
 4. 检查所有类型变量已实例化。
 5. `pt = ProofTerm.theorem(name).subst_type(inst.tyinst).substitution(inst)`。
 6. 若定理非一阶模式，对 `pt` 做 `beta_norm`。
 7. `pt.implies_elim(*pts)` 消除假设。
 8. 对剩余未匹配的 schematic 变量做 `forall_intr`。
 
-`apply_theorem_for` 多接受一个 `Inst`，用于匹配失败时手填实例化。
+`apply_theorem_for` 多接受一个 `Inst`，用于自动匹配不足时显式提供实例化。`core.logic.apply_theorem(th_name, *pts, concl=None, inst=None)` 是包装函数：无 `concl`/`inst` 时调 `apply_theorem` 宏，否则调 `apply_theorem_for`。
 
-`core.logic.apply_theorem(th_name, *pts, concl=None, inst=None)` 是包装函数：无 `concl`/`inst` 时用 `apply_theorem` 宏，否则用 `apply_theorem_for`。
-
-## 10. rewrite_goal 详解
+## 10. `rewrite_goal` 流程
 
 `rewrite_goal_macro` 的 `get_proof_term` 流程：
 
 1. 取等式定理 `eq_pt = ProofTerm.theorem(name)`。
-2. 用 `rewr_conv(eq_pt, sym, conds)` 构造转换。
-3. `cv = then_conv(top_sweep_conv(rewr_cv), beta_norm_conv())`。
-4. `pt = cv.get_proof_term(goal)` 得到 `goal = new_goal` 的等式。
-5. `pt = pt.symmetric()` 得 `new_goal = goal`... 实际是 `pt.equal_elim(pts[0])` 用 `pts[0]`（原目标的 sorry）消除。
+2. 若 `len(pts) == len(eq_pt.assums)`，全部 `pts` 用作条件 `conds`；否则 `len(pts) == len(eq_pt.assums) + 1`，`pts[1:]` 用作 `conds`、`pts[0]` 为原目标。
+3. 用 `rewr_conv(eq_pt, sym=self.sym, conds=...)` 构造转换，再组合 `cv = then_conv(top_sweep_conv(rewr_cv), beta_norm_conv())`。
+4. `pt = cv.get_proof_term(goal)` 得到 `goal = new_goal`，再 `pt = pt.symmetric()` 得到 `new_goal = goal`。
+5. 若 `new_goal` 已是自反等式（`t = t`），用 `pt.equal_elim(refl(t))` 直接闭合；否则用 `pt.equal_elim(pts[0])` 接回原目标缺口。
 
 ## 11. 编写宏的范式
 
@@ -166,37 +164,29 @@ class my_macro(Macro):
         self.sig = Term          # 参数类型
         self.limit = None
 
-    def eval(self, args, prevs):
-        # 可选：若想成为可信宏，提供快速求值
-        ...
-
     def get_proof_term(self, args, pts):
-        # 必须返回 ProofTerm
+        # 必须返回合法的 ProofTerm
         ...
 ```
 
 要点：
-- `get_proof_term` 是核心，必须返回合法的 `ProofTerm`。
-- 若提供 `eval`，需保证 `eval` 的结果与 `get_proof_term` 的 `th` 一致。
-- `sig` 用于 `.pyhol` 格式的参数解析。
-- 宏内部可调用其他宏（通过 `ProofTerm(rule, ...)` 或 `apply_theorem`）。
+- `get_proof_term` 是核心，返回值必须能导出为合法原语流。
+- 普通宏不要自定义 `eval`（走基类默认实现，保证求值与展开一致）。
+- `sig` 用于参数签名校验与序列化。
+- 宏内部可调用其他宏，但不得 import `tactic`（由 `core/tests/test_import_direction.py` 检查）。
 
 ## 12. 与 HOL Light 的对比
 
-pyHOL 的宏系统是**自创**的，HOL Light 没有对应物：
-- HOL Light 的"证明"是 OCaml 运行时的调用序列，不序列化为可重验对象。
-- HOL Light 没有"宏/level/eval"这层。
-- pyHOL 的宏服务于"证明可独立校验 + web IDE"的目标。
+HOL Light 没有独立宏层：
+- HOL Light 的“证明”是 OCaml 运行时的函数调用序列，不默认序列化为可重验对象。
+- pyHOL 引入宏、`level` 和扁平化展开，目的是让线性证明足够短、支持序列化存储和独立重放，并服务于 Web IDE 的单步交互。
 
-## 13. 信任模型总结
+## 13. 信任模型小结
 
-pyHOL 的"严肃性"来自：**一切最终可展开为 15 条原始规则 + 已证定理，且能独立重验**。
-
-- 普通宏：永远展开，安全性最高。
-- 可信宏：用效率换信任，`level` 控制。
-- oracle（Z3 等）：不可展开，依赖外部求解器正确性--这是系统里唯一依赖外部工具的环节。
-- 定义/归纳类型：经 `unchecked_extend` 直接信任，**不在此校验链内**（不查良基性）。
+- **普通/领域宏（`level` 为 `None`/`1`/`10`）**：校验时全部展开为 15 条原语 + 已有定理，宏实现本身不在 TCB 内。
+- **oracle（`level == 0`）**：`z3`、`sympy`、数值求值及 `real_norm` 等不可展开，必须在 `trust` 集合中具名放行并记入信任报告 `rpt.oracles`。
+- **定义与公理**：`fun` 与 `datatype` 在加载期经 `core/defcheck.py` 做结构递归/严格正性检查，并由 `core/datgen.py`、`core/fungen.py` 在支持范围内从良基递归推导等式；超出当前展开范围或显式声明的 `axiom` 通过 `mk_axiom` / `Thm.axiom` 装载，并记入信任报告 `rpt.axioms`。
 
 ---
 
-**下一章**：[`04_conv_matcher.md`](04_conv_matcher.md) -- 转换系统与匹配。
+**下一章**：[`04_conv_matcher.md`](04_conv_matcher.md) — 转换与匹配。

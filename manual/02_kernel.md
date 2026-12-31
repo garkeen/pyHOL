@@ -1,10 +1,8 @@
 # 内核：类型、项、定理与原语
 
-> 代码事实以 `kernel/` 目录为准。本章覆盖 `kernel/type.py`、`kernel/term.py`、`kernel/thm.py`、`kernel/proof.py`、`kernel/proofterm.py`、`kernel/theory.py`、`kernel/report.py`、`kernel/extension.py`。
+逻辑基础见 [`01_hol_logic.md`](01_hol_logic.md)。本章对应 `kernel/` 目录：`type.py`、`term.py`、`thm.py`、`proof.py`、`proofterm.py`、`theory.py`、`extension.py`、`report.py`、`term_ord.py`、`replay.py`、`bootstrap.py`。
 
-逻辑理论见 [`01_hol_logic.md`](01_hol_logic.md)。本章讲 pyHOL 如何用 Python 实现。
-
-## 1. 类型（kernel/type.py）
+## 1. 类型（`kernel/type.py`）
 
 ### 1.1 类层次
 
@@ -15,7 +13,7 @@ Type
 └── TConst(name, *args)      类型构造器，args 为参数元组
 ```
 
-`Type(arg)` 构造器：若 `arg` 已是 `Type` 则直接复制；若是字符串则调 `type_parser`（默认在 `syntax/parser.py` 中设置）。
+`Type(arg)` 构造器：若 `arg` 已是 `Type` 则直接复制；若是字符串则调用 `type_parser`（默认由 `syntax/parser.py` 注入）。
 
 ### 1.2 预定义类型
 
@@ -42,7 +40,7 @@ Type
 
 `TyInst` 是 `UserDict`，键为类型变量名，值为 `Type`。
 
-## 2. 项（kernel/term.py）
+## 2. 项（`kernel/term.py`）
 
 ### 2.1 六种项构造器
 
@@ -60,7 +58,7 @@ Type
 ### 2.2 相等与哈希
 
 - `__eq__` 按 α-等价比较（忽略 `var_name`，比较 `var_T` 与 `body`）。
-- `__hash__` 对 `CONJ`/`DISJ`/`LET` 链有专门优化（避免重复计算）。
+- `__hash__` 对 `CONJ`/`DISJ`/`LET` 链有专门优化，避免重复计算。
 - `__copy__` 深拷贝（类型共享）。
 
 ### 2.3 类型获取
@@ -106,10 +104,10 @@ Type
 | `subst(inst)` | 替换项变量（`Inst`，先匹配类型再替换） |
 | `incr_boundvars(inc)` | 提升松散 bound 变量 |
 | `subst_bound(t)` | `Abs` 的 body 中用 `t` 替换 `Bound(0)`（β-变换的核心） |
-| `beta_conv()` | `(λx. t₁) t₂` -> `t₁[t₂/x]` |
+| `beta_conv()` | `(λx. t₁) t₂` → `t₁[t₂/x]` |
 | `beta_norm()` | 完全 β-归一化 |
 | `subst_norm(inst)` | `subst` + `beta_norm` |
-| `abstract_over(t)` | 把 `t` 在 self 中替换为 `Bound`（`Lambda` 的辅助） |
+| `abstract_over(t)` | 把 `t` 在 `self` 中替换为 `Bound`（`Lambda` 的辅助） |
 
 `Inst` 含三层：`tyinst`（类型）、`var_inst`（普通变量）、`abs_name_inst`（绑定变量改名）。
 
@@ -119,15 +117,15 @@ Type
 
 `Nat(n)` / `Int(n)` / `Real(r)` 是 `Number` 的类型特化。
 
-运算符重载：`__add__`/`__sub__`/`__mul__`/`__truediv__`/`__neg__`/`__pow__`/`__le__`/`__lt__` 等，自动按 `get_type()` 选择常量类型，Python 数字自动提升为项。
+运算符重载：`__add__` / `__sub__` / `__mul__` / `__truediv__` / `__neg__` / `__pow__` / `__le__` / `__lt__` 等，按 `get_type()` 选择常量类型，Python 数字自动提升为项。
 
 ### 2.8 预定义常量
 
 `true`、`false`、`neg`、`conj`、`disj`、`implies`、`equals(T)`、`forall(T)`、`exists(T)`、`plus(T)`、`minus(T)`、`times(T)`、`less(T)` 等，以及辅助构造函数 `Eq`、`Not`、`And`、`Or`、`Implies`、`Lambda`、`Forall`、`Exists`、`Let`。
 
-## 3. 定理（kernel/thm.py）
+## 3. 定理（`kernel/thm.py`）
 
-### 3.1 Thm 类
+### 3.1 `Thm` 类
 
 ```python
 class Thm:
@@ -140,8 +138,8 @@ class Thm:
 - `assums` / `concl`：从 `prop` 用 `strip_implies` 取假设列表与结论。
 - `lhs` / `rhs`：结论为等式时的左右。
 - `__eq__`：`set(hyps)` 相同且 `prop` 相同。
-- `can_prove(target)`：`prop` 相同且 `set(hyps) ⊆ set(target.hyps)`（**子集语义**，关键）。
-- `check_thm_type()`：校验所有 hyps 与 prop 类型为 `bool`。
+- `can_prove(target)`：`prop` 相同且 `set(hyps) ⊆ set(target.hyps)`（**子集语义**）。
+- `check_thm_type()`：校验所有 `hyps` 与 `prop` 类型为 `bool`。
 
 ### 3.2 15 条原始推理规则
 
@@ -161,40 +159,45 @@ class Thm:
 | 10 | `subst_type(tyinst, th)` | `TyInst, Thm -> Thm` | 类型变量替换 |
 | 11 | `substitution(inst, th)` | `Inst, Thm -> Thm` | 项变量替换 |
 | 12 | `beta_conv(t)` | `Term -> Thm` | `⊢ (λx.t₁) t₂ = t₁[t₂/x]` |
-| 13 | `abstraction(x, th)` | `Term, Thm -> Thm` | `t₁=t₂` 得 `(λx.t₁)=(λx.t₂)`，`x` 不在 hyps |
-| 14 | `forall_intr(x, th)` | `Term, Thm -> Thm` | 得 `∀x. th.concl`，`x` 不在 hyps |
+| 13 | `abstraction(x, th)` | `Term, Thm -> Thm` | `t₁=t₂` 得 `(λx.t₁)=(λx.t₂)`，`x` 不在 `hyps` |
+| 14 | `forall_intr(x, th)` | `Term, Thm -> Thm` | 得 `∀x. th.concl`，`x` 不在 `hyps` |
 | 15 | `forall_elim(s, th)` | `Term, Thm -> Thm` | `∀x.t` 得 `t[s/x]` |
 
-`primitive_deriv` 字典：规则名 -> `(函数, 参数签名)`，用于 `check_proof` 分发。
+`primitive_deriv` 字典：规则名 → `(函数, 参数签名)`，用于重放分发。
 
-### 3.3 其他 Thm 方法
+### 3.3 辅助与洞构造器
 
 - `mk_VAR(v)`：构造内部命题 `_VAR(v)`（用于声明变量）。
 - `convert_svar(th)`：把 `Var` 转为 `SVar`（用于定理的 schematic 版本）。
+- `Thm.sorry(prop, *hyps)`：匿名未完成缺口（`sorry` 假设规则）。
+- `Thm.axiom(prop)`：理论公理（`axiom` 假设规则，生产入口仅 `core/defcheck.mk_axiom`）。
+- `oracle_thm(name, prop, *hyps)`（模块级函数）：具名 level-0 oracle 宏结果（`oracle` 假设规则）。
 
-## 4. 线性证明（kernel/proof.py）
+`Thm(...)` 构造器本身在 Python 层不是抽象类型，所以由 `kernel/tests/thm_priv_test.py` 静态禁止 `kernel/` 之外的生产代码裸调 `Thm(...)`，强制走上述命名通道或 `ProofTerm`。
 
-### 4.1 ItemID
+## 4. 线性证明（`kernel/proof.py`）
 
-`ItemID` 表示证明项的层级编号，如 `"1.2.0"` -> `(1, 2, 0)`。支持：
+### 4.1 `ItemID`
+
+`ItemID` 表示证明项的层级编号，如 `"1.2.0"` → `(1, 2, 0)`。支持：
 
 - `incr_id_after(start, n)`：在 `start` 前插入 `n` 行时的编号调整。
 - `decr_id(id_remove)`：删除一行时的编号调整。
 - `can_depend_on(other)`：当前项能否依赖 `other`（同一父级且编号更大）。
 
-### 4.2 ProofItem
+### 4.2 `ProofItem`
 
 ```python
 class ProofItem:
     id: ItemID
-    rule: str           # 规则名（原语名/宏名/theorem/sorry/variable/空串）
-    args                # 规则参数
-    prevs: List[ItemID] # 输入 sequent 的编号
-    th: Optional[Thm]   # 该步得到的定理（校验时填充或检查）
-    subproof: Optional[Proof]  # 展开宏时的子证明
+    rule: str                  # 规则名（原语名/宏名/theorem/sorry/variable/reference/oracle/subproof/空串）
+    args                       # 规则参数
+    prevs: List[ItemID]        # 输入 sequent 的编号
+    th: Optional[Thm]          # 该步得到的定理（校验时填充或核对）
+    subproof: Optional[Proof]  # 展开宏或 intro 子证明
 ```
 
-### 4.3 Proof
+### 4.3 `Proof`
 
 ```python
 class Proof:
@@ -207,9 +210,9 @@ class Proof:
 - `insert_item(item)`：按 `item.id` 插入到正确位置。
 - `get_sorrys()`：返回所有 `sorry` gap。
 
-## 5. 证明项（kernel/proofterm.py）
+## 5. 证明项（`kernel/proofterm.py`）
 
-### 5.1 ProofTerm
+### 5.1 `ProofTerm`
 
 ```python
 class ProofTerm:
@@ -218,24 +221,23 @@ class ProofTerm:
     prevs: List[ProofTerm]
     th: Thm
     gaps: List[Thm]      # 证明中的 sorry 列表
-    checked: bool
 ```
 
 构造器 `ProofTerm(rule, args, prevs, th)`：
-- `rule == 'atom'`：直接用 `th`（用于引用已有证明项）。
+- `rule == 'atom'`：直接用 `th`（引用已有证明项）。
 - `rule == 'sorry'`：`th` 为 gap，`gaps = [th]`。
 - `rule == 'variable'`：声明变量，`th = Thm.mk_VAR`。
 - `rule == 'theorem'`：从 `theory.get_theorem(args)` 取。
 - `rule in primitive_deriv`：调原语函数算 `th`。
-- 否则：调宏的 `eval` 或 `get_proof_term` 算 `th`。
+- 否则：经宏表计算或使用传入的 `th`。
 
-**不可变**：所有组合方法返回新 `ProofTerm`。
+`ProofTerm` 不可变，所有组合方法返回新 `ProofTerm`。模块级 `eval_macro(name, args, prevs=[])` 用于按宏名求值并生成 `ProofTerm`。
 
 ### 5.2 原语对应方法
 
-`ProofTerm` 上有与 15 原语一一对应的方法：`assume`/`reflexive`/`theorem`/`sorry`（静态）、`symmetric`/`transitive`/`combination`/`equal_intr`/`equal_elim`/`implies_intr`/`implies_elim`/`subst_type`/`substitution`/`abstraction`/`forall_intr`/`forall_elim`/`beta_conv`。
+`ProofTerm` 提供与 15 条原语一一对应的方法：`assume` / `reflexive` / `theorem` / `sorry` / `atom` / `variable`（静态）、`symmetric` / `transitive` / `combination` / `equal_intr` / `equal_elim` / `implies_intr` / `implies_elim` / `subst_type` / `substitution` / `abstraction` / `forall_intr` / `forall_elim` / `beta_conv`。
 
-`transitive` 和 `implies_elim` 支持多参数链式调用。`equal_elim`/`transitive` 遇到 reflexivity 会自动跳过。
+`transitive` 和 `implies_elim` 支持多参数链式调用。`equal_elim` / `transitive` 遇到自反等式会自动跳过。
 
 ### 5.3 转换应用 API
 
@@ -246,28 +248,20 @@ class ProofTerm:
 | `on_lhs(*cvs)` | 对等式左端应用 |
 | `on_rhs(*cvs)` | 对等式右端应用 |
 
-### 5.4 策略应用 API
+### 5.4 `export`
 
-| 方法 | 作用 |
-|---|---|
-| `tac(tactic)` | 对首个 gap 应用策略 |
-| `tacs(*tactics)` | 依次应用多个策略 |
+`export(prefix=None, prf=None, subproof=True)`：把 `ProofTerm` 树转为线性 `Proof`。用 `seq_to_id` 字典去重（相同 `th` 只导出一次）。
 
-### 5.5 export
+> `ProofTerm` 不依赖策略层或验证器（已无 `tac`/`tacs`/`check` 方法）；策略调用与独立验证分别在 `tactic/`、`method/` 和 `core/verify.py` + `kernel/replay.py`。
 
-`export(prefix=None, prf=None, subproof=True)`：把 ProofTerm 树转为线性 `Proof`。用 `seq_to_id` 字典去重（相同 `th` 只导出一次）。
+## 6. 理论（`kernel/theory.py`）
 
-### 5.6 check
-
-`check(check_level=0, rpt=None)`：递归展开宏校验。`rpt` 为 `ProofReport`。
-
-## 6. 理论（kernel/theory.py）
-
-### 6.1 Theory 类
+### 6.1 `Theory` 类
 
 ```python
 class Theory:
-    data: dict   # 七张表（见下）
+    data: dict      # 七张表（见下）
+    version: int    # 每次扩展自增，供 core/basic 判断是否需重建理论
 ```
 
 七张表：
@@ -280,46 +274,56 @@ class Theory:
 | `theorems_svar` | `{name: Thm}` | 已证定理（`SVar` 版，缓存） |
 | `attributes` | `{name: (attr,...)}` | 定理属性 |
 | `overload` | `{name: True}` | 重载常量 |
-| `thm_status` | `{name: status}` | 证明状态 |
+| `datatype_constrs` | `{name: constrs}` | 归纳类型构造子表（供 `defcheck`/`datgen` 等使用） |
+
+定理验证状态（`statuses` / `errors`）属于验证流水线输出，不在内核中；它保存在 `core/basic.py`。
 
 ### 6.2 全局单例
 
-`thy` 是全局 `Theory` 单例。`EmptyTheory()` 创建含 `bool`/`fun` 类型与 `equals`/`implies`/`all` 常量的最小理论。`fresh_theory()` 是上下文管理器，保存恢复 `thy`。
+`thy` 是全局 `Theory` 单例。`EmptyTheory()` 创建含 `bool`/`fun` 类型与 `equals`/`implies`/`all` 常量的最小理论。`fresh_theory()` 是上下文管理器，保存并恢复 `thy`。
 
 ### 6.3 关键方法
 
 | 方法 | 说明 |
 |---|---|
 | `check_type(T)` / `check_term(t)` | 良构性检查 |
-| `check_proof(prf, rpt, no_gaps, compute_only, check_level)` | 校验线性证明 |
-| `unchecked_extend(exts)` | 不校验地扩展（生产路径） |
-| `checked_extend(exts)` | 校验地扩展（仅测试用） |
-| `get_theorem(name, svar=True)` | 取定理（默认返回 SVar 版） |
+| `unchecked_extend(exts)` | 不校验证明地扩展（加载路径） |
+| `checked_extend(exts)` | 带检查地扩展（测试用） |
+| `get_theorem(name, svar=True)` | 取定理（默认返回 `SVar` 版） |
 | `get_overload_const_name(name, T)` | 重载常量的展开名 |
 
-### 6.4 check_proof 流程
+### 6.4 证明校验已拆分为两半
 
-对 `Proof` 中每个 `ProofItem`：
-1. `rule == ""`：空行，跳过。
-2. `rule == "sorry"`：gap，记入 report（除非 `no_gaps`）。
-3. `rule == "theorem"`：从理论取定理。
-4. `rule == "variable"`：声明变量。
-5. `rule in primitive_deriv`：调原语函数，真校验。
-6. 否则为宏：若 `macro.level <= check_level` 则调 `eval` 求值（信任跳过）；否则调 `expand` 展开为子证明递归校验。
+`kernel/theory.py` 不再包含旧的 `check_proof` / `check_level`。现在的验证分为两层：
 
-最后检查 `res_th.can_prove(seq.th)`（子集语义）与 `check_thm_type`。
+1. **`core/verify.py::verify`**（认识宏）：按 `level` 展开宏为临时扁平流，核对 `trust` 集合与 `no_gaps`，记录信任报告与四态判定（`VALID` / `DEP_FAILED` / `STEP_FAILED` / `UNPROVED`）。
+2. **`kernel/replay.py::replay`**（不认识宏）：只执行 15 条原语 + 3 条假设规则 + 结构行，核对 `res_th.can_prove(seq.th)`（子集语义）与 `check_thm_type`。
 
-## 7. 宏的注册与查找（kernel/theory.py + kernel/macro.py）
+## 7. 独立重放与内核自举
 
-`global_macros` 字典：宏名 -> `Macro` 实例。
+### 7.1 `kernel/replay.py`
 
-- `register_macro(name)`：装饰器，注册宏类（幂等，支持重载）。
+`replay(prf, axioms=frozenset()) -> (Thm, holes)` 是纯函数，不改写证明、不读理论状态表：
+
+- 封闭规则集：15 条原语 + 3 条假设规则（`sorry`、`axiom`、`oracle`），遇到其余规则名直接抛 `ReplayException`。
+- 另识别结构行：`""`（空行跳过）、`theorem`（命中注入的 `axioms` 集则记一条 `("axiom", name, th)`）、`variable`（`Thm.mk_VAR`）、`reference`（按 `prevs[0]` 复用已推导定理）、`subproof`（递归重放）。
+- 返回 `holes = [(rule, label, Thm)]`，`rule ∈ {'sorry', 'axiom', 'oracle'}`。
+
+### 7.2 `kernel/bootstrap.py`
+
+`bootstrap_macros` 是只用 15 条原语构建 `ProofTerm` 的最小宏表（当前含 `intros`、`trivial`），与 `kernel.theory.global_macros` 分开存放。`expand_macro_proof` 可在纯 `kernel + syntax` 环境下把这些宏展开为原语流并立即经 `kernel.replay` 复核。
+
+## 8. 宏的注册与查找（`kernel/theory.py` + `kernel/macro.py`）
+
+`global_macros` 字典：宏名 → `Macro` 实例。
+
+- `register_macro(name)`：装饰器，注册宏类并填入 `macro.name`（幂等，支持重载）。
 - `has_macro(name)`：宏存在且其 `limit` 定理已在理论中。
 - `get_macro(name)`：取宏实例。
 
-宏的 `level`/`sig`/`limit` 字段见 [`03_macro.md`](03_macro.md)。
+宏的 `level` / `sig` / `limit` 字段见 [`03_macro.md`](03_macro.md)。
 
-## 8. 扩展（kernel/extension.py）
+## 9. 扩展（`kernel/extension.py`）
 
 五种 `Extension`：
 
@@ -331,38 +335,30 @@ class Theory:
 | `Attribute(name, attribute)` | 给定理加属性 |
 | `Overload(name)` | 标记常量为可重载 |
 
-`unchecked_extend` 遍历 `exts`，按类型分发到 `extend_type`/`extend_constant`/`add_theorem` 等。
+`unchecked_extend` 遍历 `exts`，按类型分发到 `extend_type` / `extend_constant` / `add_theorem` 等。
 
-## 9. 报告（kernel/report.py）
+## 10. 报告（`kernel/report.py`）
 
-### 9.1 ProofReport
+### 10.1 `ProofReport`
 
-| 字段 | 说明 |
-|---|---|
-| `steps` | 总步数 |
-| `thm_steps` | 调用已有定理的次数 |
-| `prim_steps` | 原语步数 |
-| `macro_steps` | 宏步数 |
-| `th_names` | 用到的定理名集合 |
-| `macros_eval` / `macros_expand` | 求值/展开的宏名集合 |
-| `gaps` | sorry 列表 |
+记录校验过程中的统计与信任信息：总步数（`steps`）、定理调用次数（`thm_steps`）、原语步数（`prim_steps`）、宏步数（`macro_steps`）、用到的定理名集合（`th_names`）、求值/展开的宏名集合（`macros_eval` / `macros_expand`），以及洞信息（`gaps` / `oracles` / `axioms`）。
 
-### 9.2 ExtensionReport
+### 10.2 `ExtensionReport`
 
 记录 `checked_extend` 时添加的公理列表。
 
-## 10. 项序（kernel/term_ord.py）
+## 11. 项序（`kernel/term_ord.py`）
 
-`fast_compare(t1, t2)` / `fast_compare_typ(T1, T2)`：先按 size、再按 ty、再按结构的字典序比较。用于多项式归一化等需要对项排序的场景。
+`fast_compare(t1, t2)` / `fast_compare_typ(T1, T2)`：先按 size、再按类型、再按结构的字典序比较，用于多项式归一化、度量和 `Thm.__hash__` 排序。
 
-## 11. 信任模型要点
+## 12. 信任模型要点
 
-1. **15 原语是唯一凭空构造定理的入口**，但 `Thm` 构造器本身不强制走原语（比 HOL Light 的抽象 `thm` 类型宽松）。
-2. **`check_proof` 是可选的**：生产路径 `unchecked_extend` 不校验，直接信任定义与公理。
-3. **定义合法性检查**：`Fun`（`def.ind`）须通过**结构递归**检查（恰一个构造器模式参数、递归调用限于模式子项），`Datatype`（`type.ind`）须通过**严格正性**检查（类型不出现于函数定义域、不嵌套于其他归纳类型），否则解析失败拒收。通过检查的等式/类型必存在实现/模型，作为公理加入是一致的。`Definition` 与其他显式公理直接信任。
-4. **宏的信任级别**：普通宏永远展开（最可信）；可信宏（带 `level`+`eval`）可跳过展开换效率；oracle（如 Z3，level 0）不可展开，依赖外部求解器。
-5. **证明可独立重验**：任何 `ProofTerm` 可 `export` 为线性 `Proof`，由 `check_proof` 独立校验。
+1. **15 条原语 + 3 条洞构造器**：`Thm.sorry`、`Thm.axiom`、`oracle_thm` 是唯三的假设构造通道；`kernel/tests/thm_priv_test.py` 静态禁止 `kernel/` 外裸调 `Thm(...)`。
+2. **加载与校验分离**：`unchecked_extend` 只装载声明与公理，不重放证明；独立验证统一走 `core/verify.py::verify` → `kernel/replay.py::replay`。
+3. **定义检查与派生**：`core/defcheck.py` 对 `fun`（`def.ind`）执行词典序结构递归检查、对 `datatype`（`type.ind`，含互递归家族）执行严格正性检查；加载期 `core/datgen.py` 生成 `<T>_wf_subterm` / 解构函数 / `size` 族，`core/fungen.py` 在支持范围内由良基递归推导等式（超出当前范围时保留 `mk_axiom` 路径）。
+4. **宏信任级别**：`level` 为 `None` / `1` / `10` 的宏在验证时一律展开为原语流；`level == 0` 的 oracle 不可展开，必须在 `trust` 集合中具名放行。
+5. **可独立重验**：任何 `ProofTerm` 可 `export` 为线性 `Proof`，经 `core/verify.verify` 展开后交 `kernel/replay.replay` 用封闭规则集重放。
 
 ---
 
-**下一章**：[`03_macro.md`](03_macro.md) -- 宏系统的详细机制与信任级别。
+**下一章**：[`03_macro.md`](03_macro.md) — 宏系统与信任级别。
