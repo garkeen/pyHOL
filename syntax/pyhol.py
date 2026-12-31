@@ -414,11 +414,8 @@ _METHOD_POSITIONAL = {
     'beta': [],
 }
 
-# Keys to skip (goal_id and method_name are handled separately)
-_SKIP_KEYS = {'method_name', 'goal_id'}
-
-# Keys that are fact_ids arrays -> format as comma-separated
-_FACT_KEYS = {'fact_ids'}
+# Keys excluded when serializing named step arguments.
+_SKIP_KEYS = {'method_name'}
 
 # Method-direction metadata, self-described here so pyhol does not
 # import the method layer (audit §9.5: syntax only depends on
@@ -437,88 +434,51 @@ _FORWARD_METHODS = {
 
 
 def _export_step(step):
-    """Export a step dict to a .pyhol line.
+    """Export a stable-ID step dict to a .pyhol line.
 
-    New format: [<- |-> ] method [positional] [key=value ...] goal=N [facts=[N,...]]
-    Old format: goal_id: method [positional] [key=value ...]
+    Format: [← |→ ] method [positional] [key=value ...] [goal=N] [facts=[N,...]]
     """
-    method = step['method_name']
+    method = step.get('method_name')
+    if not isinstance(method, str) or not method:
+        raise AssertionError('_export_step: expected non-empty method_name, got %r' % (step,))
+    if 'goal_id' in step:
+        raise AssertionError('_export_step: legacy positional goal_id is unsupported: %r' % (step,))
+    goal = step.get('goal')
+    if goal is not None and not isinstance(goal, int):
+        raise AssertionError('_export_step: expected int or None for goal, got %r' % (goal,))
 
-    # New format: goal is an int
-    if 'goal' in step and isinstance(step.get('goal'), int):
-        # Dual-mode methods: fact mode is a forward step.
-        if method in ('rewrite', 'inst') and step.get('target') == 'fact':
-            prefix = '→ '
-        elif method in _BACKWARD_METHODS:
-            prefix = '← '
-        elif method in _FORWARD_METHODS:
-            prefix = '→ '
-        else:
-            prefix = ''
-        pos_keys = _METHOD_POSITIONAL.get(method, [])
-        positional = []
-        for k in pos_keys:
-            if k in step:
-                val = str(step[k])
-                if val:
-                    positional.append(_quote_if_needed(val))
-        named = {}
-        for k, v in step.items():
-            if k in _SKIP_KEYS or k in pos_keys or k in ('goal', 'facts', 'new_ids', 'new_items', 'args'):
-                continue
-            named[k] = str(v)
-        parts = [prefix + method]
-        if positional:
-            parts.extend(positional)
-        for k in sorted(named):
-            parts.append('%s=%s' % (k, _quote_if_needed(named[k])))
-        parts.append('goal=%d' % step['goal'])
-        facts = step.get('facts', [])
-        if facts:
-            parts.append('facts=[%s]' % ','.join(str(f) for f in facts))
-        return ' '.join(parts)
-
-    # Old format: goal_id is a string
-    goal_id = step.get('goal_id', '0')
-    positional, named = _step_to_args(method, step)
-    parts = ['%s:' % goal_id, method]
+    # Dual-mode methods: fact mode is a forward step.
+    if method in ('rewrite', 'inst') and step.get('target') == 'fact':
+        prefix = '→ '
+    elif method in _BACKWARD_METHODS:
+        prefix = '← '
+    elif method in _FORWARD_METHODS:
+        prefix = '→ '
+    else:
+        prefix = ''
+    pos_keys = _METHOD_POSITIONAL.get(method, [])
+    positional = []
+    for k in pos_keys:
+        if k in step:
+            val = str(step[k])
+            if val:
+                positional.append(_quote_if_needed(val))
+    named = {}
+    for k, v in step.items():
+        if k in _SKIP_KEYS or k in pos_keys or k in ('goal', 'facts', 'new_ids', 'new_items', 'args'):
+            continue
+        named[k] = str(v)
+    parts = [prefix + method]
     if positional:
         parts.extend(positional)
-    for k, v in sorted(named.items()):
-        parts.append('%s=%s' % (k, _quote_if_needed(v)))
+    for k in sorted(named):
+        parts.append('%s=%s' % (k, _quote_if_needed(named[k])))
+    if isinstance(goal, int):
+        parts.append('goal=%d' % goal)
+    facts = step.get('facts', [])
+    if facts:
+        parts.append('facts=[%s]' % ','.join(str(f) for f in facts))
     return ' '.join(parts)
-
-
-def _step_to_args(method, step):
-    """Convert a step dict to positional and named args."""
-    positional_keys = _METHOD_POSITIONAL.get(method, [])
-    positional = []
-    named = {}
-
-    # Extract positional args
-    for key in positional_keys:
-        if key in step:
-            positional.append(_quote_if_needed(_norm_arrows(step[key])))
-
-    # Extract fact_ids as positional (prefixed with @)
-    if 'fact_ids' in step:
-        fact_ids = step['fact_ids']
-        if isinstance(fact_ids, list):
-            positional.append('@' + ','.join(str(f) for f in fact_ids))
-        else:
-            positional.append('@' + str(fact_ids))
-
-    # Everything else becomes named
-    for key, value in step.items():
-        if key in _SKIP_KEYS:
-            continue
-        if key in positional_keys:
-            continue
-        if key == 'fact_ids':
-            continue
-        named[key] = _norm_arrows(str(value))
-
-    return positional, named
 
 
 def _quote_if_needed(s):

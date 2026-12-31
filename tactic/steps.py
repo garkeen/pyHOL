@@ -528,6 +528,7 @@ class unfold(Tactic):
 
 class rewrite_goal_loc(Tactic):
     """Rewrite the goal at a specific subterm position (loc string).
+    Extra prevs discharge conditional rewrite rule assumptions.
     Recorded as a single rewrite_goal_loc macro line.
     """
     def __init__(self, *, sym=False, loc=''):
@@ -536,24 +537,22 @@ class rewrite_goal_loc(Tactic):
 
     def get_proof_term(self, *, args=None, prevs=None):
         goal = prevs[0].th
-        prevs = prevs[1:]
-        if len(prevs) != 0:
-            raise AssertionError("rewrite_goal_loc")
+        conds = prevs[1:]
         th_name = args
         if not isinstance(th_name, str):
-            raise AssertionError("rewrite_goal_loc")
+            raise AssertionError("rewrite_goal_loc: theorem name must be str")
         theory.get_theorem(th_name)
-        cv = then_conv(loc_conv(self.loc, rewr_conv(th_name, sym=self.sym)),
+        cv = then_conv(loc_conv(self.loc, rewr_conv(th_name, sym=self.sym, conds=conds)),
                        beta_norm_conv())
         eq_th = cv.eval(goal.prop)
         new_goal = eq_th.prop.rhs
         if new_goal == goal.prop:
-            raise AssertionError("rewrite_goal_loc: no effect")
+            raise AssertionError("rewrite_goal_loc: no effect at loc %r" % self.loc)
         macro_name = 'rewrite_goal_loc_sym' if self.sym else 'rewrite_goal_loc'
         if new_goal.is_equals() and new_goal.lhs == new_goal.rhs:
-            return eval_macro(macro_name, (th_name, self.loc, goal.prop), [])
+            return eval_macro(macro_name, (th_name, self.loc, goal.prop), conds)
         return eval_macro(macro_name, (th_name, self.loc, goal.prop),
-                         [Goal(new_goal, goal.hyps).sorry()])
+                         [Goal(new_goal, goal.hyps).sorry()] + conds)
 
 
 class assumption(Tactic):
@@ -800,6 +799,30 @@ class rewrite_fact_forward(Tactic):
         if not has_rewrite(args, prevs[0].prop, sym=self.sym, conds=prevs[1:]):
             raise InvalidDerivationException("rewrite_fact using %s" % args)
         return eval_macro('rewrite_fact_sym' if self.sym else 'rewrite_fact', args, prevs)
+
+
+class rewrite_fact_loc_forward(Tactic):
+    """Forward: rewrite a fact at a specific subterm position (loc string)."""
+    def __init__(self, *, sym=False, loc=''):
+        self.sym = sym
+        self.loc = loc
+
+    def get_proof_term(self, *, args=None, prevs=None):
+        if prevs is None:
+            prevs = []
+        if not isinstance(args, str):
+            raise AssertionError('rewrite_fact_loc_forward: theorem name must be str')
+        if len(prevs) < 1:
+            raise AssertionError('rewrite_fact_loc_forward: need a fact to rewrite')
+        theory.get_theorem(args)
+        cv = then_conv(loc_conv(self.loc, rewr_conv(args, sym=self.sym, conds=prevs[1:])),
+                       beta_norm_conv())
+        eq_th = cv.eval(prevs[0].prop)
+        if eq_th.prop.rhs == prevs[0].prop:
+            raise InvalidDerivationException(
+                "rewrite_fact_loc using %s at %r: no effect" % (args, self.loc))
+        macro_name = 'rewrite_fact_loc_sym' if self.sym else 'rewrite_fact_loc'
+        return eval_macro(macro_name, (args, self.loc), prevs)
 
 
 class apply_fact_forward(Tactic):

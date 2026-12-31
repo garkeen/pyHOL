@@ -197,22 +197,58 @@ def loc_conv(loc: str, cv: Conv) -> Conv:
     """Convert a location string to a conv combinator.
 
     loc format:
-    - "0": go to function part of f(x) -> fun_conv
-    - "1": go to argument part of f(x) -> arg_conv
+    - "": root term itself -> cv
+    - "0": function part of f(x) -> fun_conv
+    - "1": argument part of f(x) -> arg_conv
+    - "b": body of an abstraction (%x. body) -> abs_conv
     - "0.1": argument of function -> fun_conv(arg_conv(...))
-    - "1.0": function of argument -> arg_conv(fun_conv(...))
-
-    Each digit selects which part of a Comb(f, a) to descend into.
+    - "1.b": body inside binder argument (e.g. !x. body) -> arg_conv(abs_conv(...))
 
     """
+    if not loc:
+        return cv
     for digit in reversed(loc.split('.')):
         if digit == '0':
             cv = fun_conv(cv)
         elif digit == '1':
             cv = arg_conv(cv)
+        elif digit == 'b':
+            cv = abs_conv(cv)
         else:
-            raise AssertionError("loc: invalid digit '%s', expected 0 or 1" % digit)
+            raise AssertionError(
+                "loc: invalid step '%s' in %r, expected '0', '1', or 'b'" % (digit, loc))
     return cv
+
+
+def subterm_at(t: Term, loc: str) -> Term:
+    """Return the subterm reached by walking ``loc`` ('0'/'1'/'b').
+
+    When descending through an abstraction ('b'), the body is opened via
+    ``dest_abs()`` so the returned term has no dangling de Bruijn indices.
+    """
+    if not loc:
+        return t
+    cur = t
+    for step in loc.split('.'):
+        if step == '0':
+            if not cur.is_comb():
+                raise AssertionError(
+                    "subterm_at: step '0' expects Comb at loc %r, got %s" % (loc, cur))
+            cur = cur.fun
+        elif step == '1':
+            if not cur.is_comb():
+                raise AssertionError(
+                    "subterm_at: step '1' expects Comb at loc %r, got %s" % (loc, cur))
+            cur = cur.arg
+        elif step == 'b':
+            if not cur.is_abs():
+                raise AssertionError(
+                    "subterm_at: step 'b' expects Abs at loc %r, got %s" % (loc, cur))
+            _, cur = cur.dest_abs()
+        else:
+            raise AssertionError(
+                "subterm_at: invalid step '%s' in %r, expected '0', '1', or 'b'" % (step, loc))
+    return cur
 
 def every_conv(*args):
     if len(args) == 0:

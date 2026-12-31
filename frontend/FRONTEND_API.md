@@ -33,6 +33,8 @@
 | `/api/v2/apply-method` | POST | 应用一个方法步骤 | `ProofArea.apply_method_ajax()` |
 | `/api/v2/backward-search` | POST | 反向搜索（有 goal） | `ProofArea.match_thm()` |
 | `/api/v2/forward-search` | POST | 正向搜索（无 goal，有 facts） | `ProofArea.match_thm()` |
+| `/api/v2/subterm-ast` | POST | 按需返回单条 Goal/Fact 的带 `loc` AST | `ProofArea.toggleLocPicker()` |
+| `/api/v2/subterm-rewrites` | POST | 仅对单个已选 `loc` 子项搜索 `hint_rewrite` 候选 | `SubtermPicker.fetchSuggestions()` |
 | `/api/v2/trust-report` | POST | 完整 verify，返回信任报告 | `ProofArea.check_trust()` |
 
 ### 程序验证（backend/imperative.py）
@@ -401,7 +403,8 @@
 - 无目标 + 有事实 → 正向搜索；有目标 → 反向搜索。
 - **方法面板与参数表单均由 `state.method_meta` 驱动（无前端方法硬编码）**：
   合并原 `Manual`/`Auto` 为单个平铺 **`Methods`** 按钮面板（无 `<select>` 下拉），按 `Backward / Forward / Direct / Auto` 四行平铺全部方法，行内按后端 `method_meta[name].priority` 将高频方法排在前面，顶部展示 `Recent` 最近使用条（`localStorage` 持久化）。
-  无必填参数的方法（如 `intro`/`apply_prev`/`refl`/`auto`/`simp`/`z3` 等）单击直接执行；需要参数的方法展开紧凑内联参数条并自动聚焦（回车提交、`Esc` 收起，定理输入框补全支持 `↑`/`↓`/`Enter`/`Esc` 键盘选择，`loc` 等低频可选参数收进 `+ opt` 开关）；`rewrite` / `forward` 在有 `facts` 时支持留空直接 `Apply w/ fact ↵`。
+  无必填参数的方法（如 `intro`/`apply_prev`/`refl`/`auto`/`simp`/`z3` 等）单击直接执行；需要参数的方法展开紧凑内联参数条并自动聚焦（回车提交、`Esc` 收起，定理输入框补全支持 `↑`/`↓`/`Enter`/`Esc` 键盘选择，`loc` 等低频可选参数收进 `+ opt` 开关）；`rewrite` / `forward` 在有 `facts` 且未指定 `loc` 时支持留空直接 `Apply w/ fact ↵`。
+  `rewrite` 内联条提供 **`Pick loc`** 按需取址模式（平时纯文本零开销；支持 Goal 与 Fact 双模式、`0`/`1`/`b` 穿透 `∀`/`λ`、`SubtermPicker` 悬停高亮 + 面包屑扩缩 + 大公式折叠 + 按需 `Suggest here` 单子项搜索）。
   全局快捷键（弹窗打开或输入框内自动避让）：`Ctrl+Z` / `Alt+←` 回退一步、`Ctrl+Y` / `Ctrl+Shift+Z` / `Alt+→` 前进一步、`Ctrl+S` 保存证明、`Esc` 逐级关闭浮层/补全/内联条/清空选择。`Suggest` tab 显示自动匹配建议与数量徽标。
 
 ### components/proof/ProofLine.vue（证明行）

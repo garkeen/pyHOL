@@ -212,6 +212,38 @@ class PyholStepEscapeTest(unittest.TestCase):
         self.assertEqual(parsed['cut_goal'], step['cut_goal'])
         self.assertEqual(parsed['goal'], 2)
 
+    def testForwardStepWithNoneGoalExportsNewFormat(self):
+        from syntax import pyhol
+        step = {
+            'method_name': 'rewrite',
+            'theorem': 'conj_comm',
+            'goal': None,
+            'facts': [1],
+            'target': 'fact',
+            'loc': '1.b',
+            'new_ids': [5],
+            'new_items': [{'sid': 5, 'prop': 'P x ∧ A'}],
+        }
+        line = pyhol._export_step(step)
+        self.assertTrue(line.startswith('→ rewrite conj_comm '), line)
+        self.assertNotIn('0:', line)
+        self.assertNotIn('new_items', line)
+        parsed = pyhol._parse_step_line(line)
+        self.assertEqual(parsed['method_name'], 'rewrite')
+        self.assertEqual(parsed['theorem'], 'conj_comm')
+        self.assertEqual(parsed['target'], 'fact')
+        self.assertEqual(parsed['loc'], '1.b')
+        self.assertEqual(parsed['facts'], [1])
+
+    def testExportStepRejectsLegacyGoalIdAndInvalidGoal(self):
+        from syntax import pyhol
+        with self.assertRaises(AssertionError):
+            pyhol._export_step({'method_name': 'intro', 'goal_id': '0'})
+        with self.assertRaises(AssertionError):
+            pyhol._export_step({'method_name': 'intro', 'goal': '0'})
+        with self.assertRaises(AssertionError):
+            pyhol._export_step({'goal': 0})
+
 
 if __name__ == "__main__":
     unittest.main()

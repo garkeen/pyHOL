@@ -290,7 +290,8 @@ class unfold_macro(Macro):
 
 class rewrite_goal_loc_macro(Macro):
     """Kernel expansion of position-specific goal rewriting (loc string
-    selects the subterm). Recorded as a single line.
+    selects the subterm, optional extra prevs discharge rewrite conditions).
+    Recorded as a single line.
     """
     def __init__(self, *, sym=False):
         self.level = 1
@@ -301,18 +302,54 @@ class rewrite_goal_loc_macro(Macro):
     def get_proof_term(self, args, pts):
         from core.conv import loc_conv
         th_name, loc, C = args
-        cv = then_conv(loc_conv(loc, rewr_conv(th_name, sym=self.sym)),
+        eq_pt = ProofTerm.theorem(th_name)
+        if len(pts) == len(eq_pt.assums):
+            conds = pts
+            goal_pt = None
+        elif len(pts) == len(eq_pt.assums) + 1:
+            goal_pt = pts[0]
+            conds = pts[1:]
+        else:
+            raise AssertionError(
+                "rewrite_goal_loc_macro: expected %d or %d prevs for %s, got %d" % (
+                    len(eq_pt.assums), len(eq_pt.assums) + 1, th_name, len(pts)))
+        cv = then_conv(loc_conv(loc, rewr_conv(eq_pt, sym=self.sym, conds=conds)),
                        beta_norm_conv())
         pt = cv.get_proof_term(C).symmetric()
-        if len(pts) == 0:
+        if goal_pt is None:
             if not (pt.prop.lhs.is_equals() and
                     pt.prop.lhs.lhs == pt.prop.lhs.rhs):
                 raise AssertionError(
                     "rewrite_goal_loc_macro: expected reflexive result")
             return pt.equal_elim(refl(pt.prop.lhs.lhs))
-        if len(pts) != 1:
-            raise AssertionError("rewrite_goal_loc_macro")
-        return pt.equal_elim(pts[0])
+        return pt.equal_elim(goal_pt)
+
+
+class rewrite_fact_loc_macro(Macro):
+    """Kernel expansion of position-specific fact rewriting."""
+    def __init__(self, *, sym=False):
+        self.level = 1
+        self.sig = Tuple[str, str]
+        self.sym = sym
+        self.limit = None
+
+    def get_proof_term(self, args, pts):
+        from core.conv import loc_conv
+        if not (isinstance(args, tuple) and len(args) == 2 and
+                isinstance(args[0], str) and isinstance(args[1], str)):
+            raise AssertionError("rewrite_fact_loc_macro: signature")
+        th_name, loc = args
+        eq_pt = ProofTerm.theorem(th_name)
+        if len(pts) != len(eq_pt.assums) + 1:
+            raise AssertionError(
+                "rewrite_fact_loc_macro: expected %d prevs for %s, got %d" % (
+                    len(eq_pt.assums) + 1, th_name, len(pts)))
+        cv = then_conv(loc_conv(loc, rewr_conv(eq_pt, sym=self.sym, conds=pts[1:])),
+                       beta_norm_conv())
+        res = pts[0].on_prop(cv)
+        if res == pts[0]:
+            raise InvalidDerivationException("rewrite_fact_loc using %s at %r" % (th_name, loc))
+        return res
 
 class apply_induct_macro(Macro):
     """Apply induction. Directly invokes apply_theorem."""
@@ -680,6 +717,8 @@ theory.global_macros.update({
     "unfold_sym": unfold_macro(sym=True),
     "rewrite_goal_loc": rewrite_goal_loc_macro(),
     "rewrite_goal_loc_sym": rewrite_goal_loc_macro(sym=True),
+    "rewrite_fact_loc": rewrite_fact_loc_macro(),
+    "rewrite_fact_loc_sym": rewrite_fact_loc_macro(sym=True),
     "apply_induct": apply_induct_macro(),
     "apply_fact": apply_fact_macro(),
     "apply_fact_for": apply_fact_macro(with_inst=True),

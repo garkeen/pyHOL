@@ -640,3 +640,63 @@ def test_imp_save_load_vcs_and_cleanup(client, sandbox):
     assert not (sandbox / 'imperative' / 'programs' / 'inc_prog2.imp').exists()
     assert not (sandbox / 'imperative' / 'programs' / 'inc_prog2.pyhol').exists()
 
+
+def test_v2_loc_subterm_ast_rewrites_and_goal_fact_apply(client, sandbox):
+    write_demo(sandbox)
+    base = {
+        'theory_name': 'logic', 'thm_name': '',
+        'vars': {'A': 'bool', 'B': 'bool', 'P': "'a => bool"},
+        'prop': '(!x. A & P x) --> (!x. P x & A)',
+        'steps': [], 'index': 0,
+    }
+    # On-demand AST on root goal includes binder descent path '1.b'.
+    ast_res = post(client, '/api/v2/subterm-ast', {**base, 'target_sid': 0}).get_json()
+    assert 'error' not in ast_res
+    assert ast_res['truncated'] is False
+    assert ast_res['node_count'] >= 5
+
+    # Subterm rewrites specifically targeting RHS binder body '1.1.b' (P x & A).
+    rw_res = post(client, '/api/v2/subterm-rewrites', {
+        **base, 'target_sid': 0, 'loc': '1.1.b',
+    }).get_json()
+    assert 'error' not in rw_res
+    assert any(r['theorem'] == 'conj_comm' for r in rw_res['results'])
+
+    # Apply rewrite with loc inside binder (Goal mode) and verify full replay.
+    step1 = {
+        'method_name': 'rewrite', 'theorem': 'conj_comm',
+        'goal': 0, 'loc': '1.1.b',
+    }
+    r1 = post(client, '/api/v2/apply-method', {**base, 'step': step1}).get_json()
+    assert 'error' not in r1, r1
+    rpt1 = post(client, '/api/v2/trust-report', {
+        **base, 'steps': [step1], 'index': 1,
+    }).get_json()
+    assert 'error' not in rpt1, rpt1
+
+    # Introduce antecedent fact, then rewrite that FACT at loc inside binder ('1.b').
+    step_intro = {'method_name': 'intro', 'goal': 0}
+    r_i = post(client, '/api/v2/apply-method', {**base, 'step': step_intro}).get_json()
+    assert 'error' not in r_i, r_i
+    fact_sid = next(l['sid'] for l in r_i['state']['proof'] if l['rule'] == 'assume')
+    step_fact_rw = {
+        'method_name': 'rewrite', 'theorem': 'conj_comm',
+        'target': 'fact', 'facts': [fact_sid], 'loc': '1.b',
+    }
+    r_f = post(client, '/api/v2/apply-method', {
+        **base, 'steps': [step_intro], 'index': 1, 'step': step_fact_rw,
+    }).get_json()
+    assert 'error' not in r_f, r_f
+    assert any('P x ∧ A' in l['th'] for l in r_f['state']['proof'] if l['rule'] == 'rewrite_fact_loc')
+    rpt2 = post(client, '/api/v2/trust-report', {
+        **base, 'steps': [step_intro, step_fact_rw], 'index': 2,
+    }).get_json()
+    assert 'error' not in rpt2, rpt2
+
+    # Invalid loc must fail cleanly without mutating proof state.
+    bad = post(client, '/api/v2/apply-method', {
+        **base, 'step': {'method_name': 'rewrite', 'theorem': 'conj_comm', 'goal': 0, 'loc': '9'},
+    }).get_json()
+    assert 'error' in bad
+
+

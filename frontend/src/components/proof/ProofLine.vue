@@ -72,7 +72,7 @@
         title="Click to select as goal"
         @click.stop="$emit('select-goal')"
       >{{ line.origin === 'cut' ? 'cut' : 'sorry' }}</span>
-      <span v-else-if="!APPLY_THEOREM_RULES.includes(line.rule)" class="item-text">{{ line.rule }} </span>
+      <span v-else-if="!APPLY_THEOREM_RULES.includes(line.rule)" class="item-text rule-label">{{ line.rule }}</span>
       <span v-if="argDisplay"><Expression :line="argDisplay" /></span>
       <span v-if="line.prevs && line.prevs.length > 0">
         <span class="item-text keyword3"> from </span>
@@ -138,6 +138,7 @@ const varDisplay = computed(() => {
 .sorry-clickable { cursor: pointer; padding: 0 5px; border-radius: 3px; font-weight: 700; color: var(--ph-err); }
 .sorry-clickable:hover { background: var(--ph-err-bg); }
 .sorry-goal { background: var(--ph-err); color: #fff; }
+.rule-label { margin-right: 0.45em; }
 .keyword1 { color: var(--ph-accent); font-weight: 700; }
 .keyword2 { color: var(--ph-kw); font-weight: 700; }
 .keyword3 { color: var(--ph-ink); font-weight: 700; }

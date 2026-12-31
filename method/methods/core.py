@@ -793,10 +793,15 @@ class rewrite_fact_thm_impl(Method):
 
     def apply(self, state: ProofState, id, data, prevs):
         sym_b = 'sym' in data and data['sym'] == 'true'
-        # Checked forward entry: the tactic derives the fact; the line
-        # rule comes from the proof term (no hand-written macro names).
-        state.apply_forward(id, tactic.rewrite_fact_forward(sym=sym_b),
-                             args=data['theorem'], prevs=prevs)
+        loc = data.get('loc', '')
+        if loc:
+            state.apply_forward(id, tactic.rewrite_fact_loc_forward(sym=sym_b, loc=loc),
+                                args=data['theorem'], prevs=prevs)
+        else:
+            # Checked forward entry: the tactic derives the fact; the line
+            # rule comes from the proof term (no hand-written macro names).
+            state.apply_forward(id, tactic.rewrite_fact_forward(sym=sym_b),
+                                 args=data['theorem'], prevs=prevs)
 
 class rewrite_fact_prev_impl(Method):
     """Rewrite fact using a previous equality."""
@@ -1472,8 +1477,8 @@ class rewrite(Method):
          'optional_with_facts': True,
          'placeholder': 'rewrite theorem (omit to rewrite with fact)'},
         {'name': 'sym', 'kind': 'bool', 'optional': True, 'default': 'false'},
-        {'name': 'loc', 'kind': 'text', 'optional': True, 'mode': 'goal',
-         'placeholder': 'subterm path e.g. 0.1'},
+        {'name': 'loc', 'kind': 'text', 'optional': True,
+         'placeholder': 'subterm path e.g. 0.1 or 1.b'},
     ]
     """Rewrite a goal or a fact.
 

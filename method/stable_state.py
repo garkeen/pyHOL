@@ -204,21 +204,6 @@ class StableProofState:
         sps.th2sid[th0] = 0
         return sps
 
-    def replay(self, steps: List[dict]) -> bool:
-        """Replay old-format steps (with positional goal_id/fact_ids).
-
-        Used for loading saved proofs that haven't been converted yet.
-        Returns True on success.
-        """
-        for step in steps:
-            try:
-                apply_method(self.state, step)
-                self.state.verify(compute_only=True)
-                self._find_new_items()
-            except Exception as error:
-                return self._failed(step, error)
-        return True
-
     def replay_new(self, new_steps: list) -> bool:
         """Replay new-format steps (NewStep objects with stable IDs).
 

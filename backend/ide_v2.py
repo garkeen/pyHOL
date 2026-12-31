@@ -47,7 +47,7 @@ def _step_display(step: dict) -> str:
         v = step.get(k)
         if v:
             parts.append(str(v))
-    if step.get('sym'):
+    if step.get('sym') in (True, 'true'):
         parts.append('sym')
     if step.get('loc'):
         parts.append('loc=' + str(step['loc']))
@@ -314,3 +314,134 @@ def v2_forward_search():
         fact_sids = data.get('facts', [])
         res = sps.search_forward(fact_sids)
         return jsonify({'results': res['results'], 'fuzzy': res['fuzzy'], 'ctxt': {}})
+
+
+def _resolve_target_item(sps, target_sid, prefer_goal=True):
+    """Resolve ``target_sid`` to a ProofItem without scanning unrelated proofs."""
+    _, goal_sid2pos, fact_sid2pos = sps._build_sid_maps()
+    sid_map = goal_sid2pos if prefer_goal else fact_sid2pos
+    pos = sid_map.get(target_sid)
+    if pos is None:
+        pos = (fact_sid2pos if prefer_goal else goal_sid2pos).get(target_sid)
+    if pos is None:
+        return None
+    return sps.state.get_proof_item(pos)
+
+
+@app.route('/api/v2/subterm-ast', methods=['POST'])
+def v2_subterm_ast():
+    """Return a location-annotated AST for ONE selected goal or fact.
+
+    Computed strictly on demand when the user enters rewrite `loc` mode.
+    """
+    from syntax import loc_ast
+
+    data = json.loads(request.get_data().decode('utf-8'))
+    target_sid = data.get('target_sid')
+    prefer_goal = bool(data.get('prefer_goal', True))
+    max_nodes = int(data.get('max_nodes', 1200))
+    if target_sid is None:
+        return jsonify({'error': 'target_sid is required'})
+
+    with theory.fresh_theory():
+        try:
+            prop, vars = _load_theory(data['theory_name'], data.get('thm_name'),
+                                      data.get('prop'), data.get('vars', {}))
+            sps = StableProofState.create(prop, vars, trust=_trust_from(data))
+            for step in data.get('steps', [])[:data.get('index', 0)]:
+                sps.apply_method_dict(step)
+            item = _resolve_target_item(sps, target_sid, prefer_goal=prefer_goal)
+            if item is None or item.th is None:
+                return jsonify({'error': 'target sid %r not found' % (target_sid,)})
+            with global_setting(unicode=True):
+                res = loc_ast.term_to_loc_ast(item.th.prop, max_nodes=max_nodes)
+                prop_str = printer.print_term(item.th.prop)
+        except Exception as e:
+            return jsonify({'error': '%s: %s' % (e.__class__.__name__, str(e))})
+
+    return jsonify({
+        'sid': target_sid,
+        'prop': prop_str,
+        'ast': res['ast'],
+        'node_count': res['node_count'],
+        'truncated': res['truncated'],
+    })
+
+
+@app.route('/api/v2/subterm-rewrites', methods=['POST'])
+def v2_subterm_rewrites():
+    """Return hint_rewrite candidates matching ONE specific subterm at ``loc``.
+
+    Never enumerates sibling subterms; invoked only when the user asks for
+    suggestions at the currently picked position.
+    """
+    from core import search as fw_search
+    from core.conv import loc_conv, rewr_conv, subterm_at, then_conv, beta_norm_conv
+
+    data = json.loads(request.get_data().decode('utf-8'))
+    target_sid = data.get('target_sid')
+    loc = data.get('loc', '')
+    prefer_goal = bool(data.get('prefer_goal', True))
+    fact_sids = data.get('facts', [])
+    if target_sid is None:
+        return jsonify({'error': 'target_sid is required'})
+
+    with theory.fresh_theory():
+        try:
+            prop, vars = _load_theory(data['theory_name'], data.get('thm_name'),
+                                      data.get('prop'), data.get('vars', {}))
+            sps = StableProofState.create(prop, vars, trust=_trust_from(data))
+            for step in data.get('steps', [])[:data.get('index', 0)]:
+                sps.apply_method_dict(step)
+            item = _resolve_target_item(sps, target_sid, prefer_goal=prefer_goal)
+            if item is None or item.th is None:
+                return jsonify({'error': 'target sid %r not found' % (target_sid,)})
+
+            cond_ths = []
+            for fsid in fact_sids:
+                fi = _resolve_target_item(sps, fsid, prefer_goal=False)
+                if fi is not None and fi.th is not None:
+                    cond_ths.append(fi.th)
+
+            full_prop = item.th.prop
+            sub = subterm_at(full_prop, loc)
+            results = []
+            seen = set()
+            with global_setting(unicode=True):
+                sub_str = printer.print_term(sub)
+                for category, sym_b in (('hint_rewrite', False), ('hint_rewrite_sym', True)):
+                    for th_name in fw_search.candidates_for(sub, category=category):
+                        key = (th_name, sym_b)
+                        if key in seen:
+                            continue
+                        seen.add(key)
+                        try:
+                            cv = then_conv(
+                                loc_conv(loc, rewr_conv(th_name, sym=sym_b, conds=cond_ths)),
+                                beta_norm_conv(),
+                            )
+                            eq_th = cv.eval(full_prop)
+                            if eq_th.prop.rhs == full_prop:
+                                continue
+                            try:
+                                new_sub_str = printer.print_term(subterm_at(eq_th.prop.rhs, loc))
+                            except Exception:
+                                new_sub_str = printer.print_term(eq_th.prop.rhs)
+                            th = theory.get_theorem(th_name, svar=False)
+                            results.append({
+                                'theorem': th_name,
+                                'sym': 'true' if sym_b else 'false',
+                                '_thm': printer.print_term(th.prop),
+                                '_sub_rhs': new_sub_str,
+                            })
+                        except Exception:
+                            pass
+            results.sort(key=lambda r: (r['theorem'], r['sym']))
+        except Exception as e:
+            return jsonify({'error': '%s: %s' % (e.__class__.__name__, str(e))})
+
+    return jsonify({
+        'loc': loc,
+        'subterm': sub_str,
+        'results': results[:30],
+    })

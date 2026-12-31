@@ -98,7 +98,7 @@
           </button>
         </div>
 
-        <div ref="tabContentRef" class="tab-content" :class="{ 'tab-compact': isDockCompact }">
+        <div ref="tabContentRef" class="tab-content" :class="{ 'tab-compact': isDockCompact, 'tab-picker-open': loc_picker_open }">
           <!-- Unified flat chip palette (ordered by backend method_meta.priority) -->
           <div v-if="active_tab === 'methods'" class="palette-tab">
             <div v-if="isDockCompact" class="suggest-empty">
@@ -185,6 +185,15 @@
                   </template>
 
                   <button
+                    v-if="active_method === 'rewrite' && loc_target"
+                    type="button"
+                    class="ph-btn ph-btn-xs"
+                    :class="{ 'ph-btn-active': loc_picker_open }"
+                    title="Pick a subterm location (on-demand AST for the target line only)"
+                    @click="toggleLocPicker"
+                  >{{ loc_picker_open ? 'Hide loc' : 'Pick loc' }}</button>
+
+                  <button
                     v-if="active_adv_specs.length > 0"
                     type="button"
                     class="ph-btn ph-btn-xs"
@@ -205,6 +214,21 @@
                     @click="closeInlineBar"
                   >Esc</button>
                 </div>
+
+                <SubtermPicker
+                  v-if="loc_picker_open && loc_target"
+                  v-model="inline_params.loc"
+                  :ast="loc_ast_data ? loc_ast_data.ast : null"
+                  :node-count="loc_ast_data ? loc_ast_data.node_count : 0"
+                  :truncated="Boolean(loc_ast_data && loc_ast_data.truncated)"
+                  :loading="loc_ast_loading"
+                  :error="loc_ast_error"
+                  :target-sid="loc_target.sid"
+                  :target-label="loc_target.label"
+                  :request-payload="loc_request_payload"
+                  @pick-rule="applyPickedRule"
+                  @close="loc_picker_open = false"
+                />
 
                 <div v-if="show_adv_params && active_adv_specs.length > 0" class="inline-adv-row">
                   <div v-for="spec in active_adv_specs" :key="'adv-' + spec.name" class="param-row">
@@ -324,6 +348,7 @@ import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import api from '../../api'
 import ProofLine from './ProofLine.vue'
 import ProofHistory from './ProofHistory.vue'
+import SubtermPicker from './SubtermPicker.vue'
 import {
   trustOverride, knownOracles,
   setKnownOracles, setEffectiveTrust,
@@ -379,6 +404,10 @@ const active_method = ref('')
 const active_dir = ref('')
 const inline_params = ref({})
 const show_adv_params = ref(false)
+const loc_picker_open = ref(false)
+const loc_ast_data = ref(null)
+const loc_ast_loading = ref(false)
+const loc_ast_error = ref('')
 const theorem_results = ref([])
 const active_thm_field = ref('')
 const active_thm_idx = ref(-1)
@@ -402,6 +431,7 @@ const setInlineInputRef = (name, el) => {
 let gotoSeq = 0
 let searchSeq = 0
 let thmSeq = 0
+let locAstSeq = 0
 
 const trust_names = computed(() => currentTrust() ?? knownOracles.value)
 const trust_is_default = computed(() => trustOverride.value === null)
@@ -549,9 +579,10 @@ const chipTitle = (name) => {
 
 const canSubmitInline = computed(() => {
   if (!active_method.value || !isMethodEnabled(active_method.value, active_dir.value)) return false
+  const hasLoc = active_method.value === 'rewrite' && Boolean(String(inline_params.value.loc || '').trim())
   for (const spec of active_primary_specs.value) {
     if (spec.optional) continue
-    if (spec.optional_with_facts && facts.value.length > 0) continue
+    if (spec.optional_with_facts && facts.value.length > 0 && !hasLoc) continue
     const val = inline_params.value[spec.name]
     if (val === undefined || String(val).trim() === '') return false
   }
@@ -559,7 +590,8 @@ const canSubmitInline = computed(() => {
 })
 
 const inlineSubmitLabel = computed(() => {
-  const hasOptWithFacts = active_primary_specs.value.some(s => s.optional_with_facts && facts.value.length > 0 && !String(inline_params.value[s.name] || '').trim())
+  const hasLoc = active_method.value === 'rewrite' && Boolean(String(inline_params.value.loc || '').trim())
+  const hasOptWithFacts = !hasLoc && active_primary_specs.value.some(s => s.optional_with_facts && facts.value.length > 0 && !String(inline_params.value[s.name] || '').trim())
   return hasOptWithFacts ? 'Apply w/ fact ↵' : 'Apply ↵'
 })
 
@@ -574,12 +606,111 @@ const closeInlineBar = () => {
   active_dir.value = ''
   inline_params.value = {}
   show_adv_params.value = false
+  loc_picker_open.value = false
+  loc_ast_error.value = ''
   clearTheoremDropdown()
+}
+
+const loc_target = computed(() => {
+  const lines = proof.value
+  if (!lines) return null
+  if (active_dir.value === 'forward' && facts.value.length > 0) {
+    const fi = lines[facts.value[0]]
+    if (!fi || fi.is_goal) return null
+    return {
+      sid: fi.sid,
+      label: 'Fact',
+      prefer_goal: false,
+      cond_sids: facts.value.slice(1).map(i => lines[i]?.sid).filter(s => s !== undefined),
+    }
+  }
+  if (goal.value !== -1 && lines[goal.value]) {
+    return {
+      sid: lines[goal.value].sid,
+      label: 'Goal',
+      prefer_goal: true,
+      cond_sids: facts.value.map(i => lines[i]?.sid).filter(s => s !== undefined),
+    }
+  }
+  return null
+})
+
+const loc_request_payload = computed(() => {
+  const tgt = loc_target.value
+  if (!tgt) return null
+  return withTrust({
+    theory_name: props.theory_name,
+    thm_name: props.thm_name,
+    vars: props.vars,
+    prop: props.prop,
+    steps: payloadSteps(),
+    index: index.value,
+    target_sid: tgt.sid,
+    prefer_goal: tgt.prefer_goal,
+    facts: tgt.cond_sids,
+  })
+})
+
+const toggleLocPicker = async () => {
+  if (loc_picker_open.value) {
+    loc_picker_open.value = false
+    return
+  }
+  const tgt = loc_target.value
+  if (!tgt) return
+  if (inline_params.value.loc === undefined) inline_params.value.loc = ''
+  loc_picker_open.value = true
+  show_adv_params.value = true
+  loc_ast_error.value = ''
+  // Reuse AST cache if same step index and target line.
+  if (loc_ast_data.value && loc_ast_data.value.index === index.value
+      && loc_ast_data.value.sid === tgt.sid
+      && loc_ast_data.value.prefer_goal === tgt.prefer_goal) {
+    return
+  }
+  const seq = ++locAstSeq
+  loc_ast_loading.value = true
+  try {
+    const res = await api.post('/v2/subterm-ast', loc_request_payload.value)
+    if (seq !== locAstSeq) return
+    if (res.data.error) {
+      loc_ast_data.value = null
+      loc_ast_error.value = String(res.data.error)
+    } else {
+      loc_ast_data.value = {
+        index: index.value,
+        sid: tgt.sid,
+        prefer_goal: tgt.prefer_goal,
+        ast: res.data.ast,
+        node_count: res.data.node_count,
+        truncated: res.data.truncated,
+      }
+    }
+  } catch (e) {
+    if (seq === locAstSeq) {
+      loc_ast_data.value = null
+      loc_ast_error.value = 'Failed to load subterm AST'
+    }
+  } finally {
+    if (seq === locAstSeq) loc_ast_loading.value = false
+  }
+}
+
+const applyPickedRule = async ({ theorem, sym, loc }) => {
+  inline_params.value.theorem = theorem
+  inline_params.value.sym = sym
+  inline_params.value.loc = loc
+  loc_picker_open.value = false
+  await submitInlineMethod()
 }
 
 const onInlineEsc = () => {
   if (theorem_results.value.length > 0) {
     clearTheoremDropdown()
+    return
+  }
+  if (loc_picker_open.value) {
+    loc_picker_open.value = false
     return
   }
   closeInlineBar()
@@ -663,7 +794,10 @@ const submitInlineMethod = async () => {
   const args = {}
   for (const [k, v] of Object.entries(inline_params.value)) {
     if (v !== undefined && String(v).trim() !== '') {
-      args[k] = typeof v === 'string' ? v.trim() : v
+      const val = typeof v === 'string' ? v.trim() : v
+      const spec = specsForMode(mn, dir).find(s => s.name === k)
+      if (spec?.kind === 'bool' && spec.default !== undefined && String(val) === String(spec.default)) continue
+      args[k] = val
     }
   }
   const dirs = directionsFor(mn)
@@ -674,8 +808,12 @@ const submitInlineMethod = async () => {
   closeInlineBar()
 }
 
-// Automatically dismiss the inline parameter bar if selection changes invalidate it.
-watch([goal, () => facts.value.length, () => open_goals.value.length], () => {
+// Automatically dismiss the inline parameter bar if selection changes invalidate it,
+// and clear any open loc picker when target changes.
+watch([goal, () => facts.value.length, () => open_goals.value.length, index], () => {
+  loc_picker_open.value = false
+  loc_ast_data.value = null
+  loc_ast_error.value = ''
   if (active_method.value && !isMethodEnabled(active_method.value, active_dir.value)) {
     closeInlineBar()
   }
@@ -903,6 +1041,9 @@ const apply_method_ajax = async (input, desc = null) => {
         input.step.new_ids = result.data.new_items.map(ni => ni.sid)
         input.step.new_items = result.data.new_items
       }
+      if (input.step.goal == null && typeof result.data.history_entry?.goal === 'number') {
+        input.step.goal = result.data.history_entry.goal
+      }
       if (input.step.facts && input.step.facts.length === 0) delete input.step.facts
       steps.value = steps.value.slice(0, index.value)
       steps.value.push(input.step)
@@ -1049,6 +1190,8 @@ const onGlobalKeydown = (e) => {
       show_trust.value = false
     } else if (theorem_results.value.length > 0) {
       clearTheoremDropdown()
+    } else if (loc_picker_open.value) {
+      loc_picker_open.value = false
     } else if (active_method.value) {
       closeInlineBar()
     } else if (!typing && (goal.value !== -1 || facts.value.length > 0)) {
@@ -1143,6 +1286,7 @@ defineExpose({ apply_method, gotoStep, step_backward, step_forward, proof, num_g
 .tab-count { margin-left: 5px; font-family: var(--ph-font-mono); font-size: 10.5px; color: var(--ph-ink-subtle); }
 .tab-content { flex-shrink: 0; max-height: 44%; overflow-y: auto; padding: 8px 12px; background: var(--ph-surface-2); }
 .tab-content.tab-compact { padding: 6px 12px; }
+.tab-content.tab-picker-open { max-height: 62%; }
 
 /* Flat full chip palette */
 .palette-tab { display: flex; flex-direction: column; gap: 6px; }
